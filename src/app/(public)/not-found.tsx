@@ -233,7 +233,7 @@ export default function NotFoundPage() {
       {finalEditorial.length > 0 && (
         <SectionContainer bgClassName="bg-[#FAFAF9] dark:bg-[#1C1917]">
           <div className="w-full">
-            <SectionTitle title="संपादकीय चयन" link="/admin/articles/editorial-picks" />
+            <SectionTitle title="संपादकीय चयन" link="/current-affairs" />
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
               {finalEditorial.map((art: any) => (
                 <ArticleCardMedium key={art.id} article={art} showImage={true} />
