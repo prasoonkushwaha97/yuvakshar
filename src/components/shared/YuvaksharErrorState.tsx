@@ -3,6 +3,7 @@
 import React from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { RotateCcw, Home, ArrowLeft, AlertCircle } from "lucide-react";
 
 export interface YuvaksharErrorStateProps {
@@ -31,6 +32,7 @@ export default function YuvaksharErrorState({
   showBackButton = true,
   fullScreen = true,
 }: YuvaksharErrorStateProps) {
+  const router = useRouter();
   // Scenario default strings
   const getScenarioContent = () => {
     switch (type) {
@@ -82,7 +84,7 @@ export default function YuvaksharErrorState({
     if (typeof window !== "undefined" && window.history.length > 1) {
       window.history.back();
     } else {
-      window.location.href = "/";
+      router.push("/");
     }
   };
 

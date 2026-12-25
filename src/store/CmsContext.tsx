@@ -1173,8 +1173,14 @@ export function CmsProvider({
     }
 
     try {
-      const emailRedirectTo =
-        typeof window !== "undefined" ? `${window.location.origin}/auth/callback?next=/` : undefined;
+      const origin =
+        typeof window !== "undefined"
+          ? window.location.hostname === "yuvakshar.tech" ||
+            window.location.hostname === "www.yuvakshar.tech"
+            ? "https://www.yuvakshar.tech"
+            : window.location.origin
+          : undefined;
+      const emailRedirectTo = origin ? `${origin}/auth/callback?next=/` : undefined;
 
       const { data, error } = await supabase.auth.signUp({
         email: cleanEmail,
@@ -1214,7 +1220,11 @@ export function CmsProvider({
         });
       }
 
-      toast.success("पंजीकरण सफल! कृपया अपने ईमेल में पुष्टिकरण लिंक की जाँच करें।");
+      if (data?.session) {
+        toast.success("पंजीकरण सफल! आपका खाता बन गया है और आप लॉगिन हो चुके हैं।");
+      } else {
+        toast.success("पंजीकरण सफल! कृपया अपने ईमेल में पुष्टिकरण लिंक की जाँच करें।");
+      }
       return true;
     } catch {
       toast.error("पंजीकरण के दौरान नेटवर्क त्रुटि हुई। कृपया पुनः प्रयास करें।");
@@ -1229,8 +1239,14 @@ export function CmsProvider({
       return false;
     }
     try {
-      const emailRedirectTo =
-        typeof window !== "undefined" ? `${window.location.origin}/auth/callback?next=/` : undefined;
+      const origin =
+        typeof window !== "undefined"
+          ? window.location.hostname === "yuvakshar.tech" ||
+            window.location.hostname === "www.yuvakshar.tech"
+            ? "https://www.yuvakshar.tech"
+            : window.location.origin
+          : undefined;
+      const emailRedirectTo = origin ? `${origin}/auth/callback?next=/` : undefined;
       const { error } = await supabase.auth.resend({
         type: "signup",
         email: cleanEmail,
@@ -1260,8 +1276,13 @@ export function CmsProvider({
       return false;
     }
     try {
+      const origin =
+        window.location.hostname === "yuvakshar.tech" ||
+        window.location.hostname === "www.yuvakshar.tech"
+          ? "https://www.yuvakshar.tech"
+          : window.location.origin;
       const { error } = await supabase.auth.resetPasswordForEmail(cleanEmail, {
-        redirectTo: `${window.location.origin}/auth/callback?next=/reset-password`,
+        redirectTo: `${origin}/auth/callback?next=/reset-password`,
       });
       if (error) {
         const msg = String(error.message || "").toLowerCase();
