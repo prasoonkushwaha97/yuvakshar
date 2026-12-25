@@ -288,12 +288,27 @@ function invalidateMagazinePaths(slugOrId?: string) {
 /* PUBLIC LIBRARY & READER QUERIES                                            */
 /* -------------------------------------------------------------------------- */
 
+async function getPublicReadClient() {
+  const { createClient: createAnonClient } = await import("@supabase/supabase-js");
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  if (!url || !anonKey) return null;
+  return createAnonClient(url, anonKey, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+}
+
 export async function getPublicMagazineLibrary(): Promise<{
   prominent: MagazinePublicEdition | null;
   prominentKind: "featured" | "latest";
   previous: MagazinePublicEdition[];
 }> {
-  const { data, error } = await supabaseAdmin
+  const client = await getPublicReadClient();
+  if (!client) {
+    return { prominent: null, prominentKind: "latest", previous: [] };
+  }
+
+  const { data, error } = await client
     .from("magazine_issues")
     .select(PUBLIC_EDITION_SELECT)
     .in("status", ["published", "Published"])
@@ -321,7 +336,10 @@ export async function getPublicMagazineEdition(
   const trimmed = decodeURIComponent(slugOrId).trim().slice(0, 120);
   if (!trimmed) return null;
 
-  const query = supabaseAdmin
+  const client = await getPublicReadClient();
+  if (!client) return null;
+
+  const query = client
     .from("magazine_issues")
     .select(PUBLIC_EDITION_SELECT)
     .in("status", ["published", "Published"]);
