@@ -1,16 +1,23 @@
 "use client";
 
-import { useEffect } from "react";
+import React, { Suspense, useEffect } from "react";
 import { useCms } from "@/store/CmsContext";
 import { useRouter, useSearchParams } from "next/navigation";
-
-import { Suspense } from "react";
 import { safeRelativeRedirect } from "@/lib/security/safe";
+import { ShieldAlert, RotateCw } from "lucide-react";
 
 function LoginContent() {
   const { currentUser, openAuthModal } = useCms();
   const router = useRouter();
   const searchParams = useSearchParams();
+  const errorParam = searchParams.get("error");
+
+  const errorBanner =
+    errorParam === "oauth_disabled"
+      ? "Google साइन-इन बंद कर दिया गया है। कृपया अपने ईमेल और पासवर्ड से लॉगिन करें। पूर्व Google उपयोगकर्ता 'पासवर्ड भूल गए?' चुनकर पासवर्ड सेट कर सकते हैं।"
+      : errorParam === "verification_failed"
+        ? "ईमेल सत्यापन या पासवर्ड रीसेट लिंक अमान्य/समाप्त हो गया है। कृपया नया लिंक प्राप्त करें।"
+        : "";
 
   useEffect(() => {
     if (currentUser) {
@@ -18,20 +25,29 @@ function LoginContent() {
       router.refresh();
       router.replace(redirectTo);
     } else {
-      openAuthModal(undefined, "कृपया आगे बढ़ने के लिए लॉगिन करें।");
+      openAuthModal(undefined, errorBanner || "कृपया अपने ईमेल और पासवर्ड से लॉगिन करें।");
     }
-  }, [currentUser, openAuthModal, router, searchParams]);
+  }, [currentUser, openAuthModal, router, searchParams, errorBanner]);
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-[#0A0F1D] flex items-center justify-center p-4">
-      <div className="text-center">
-        <h1 className="text-2xl font-bold font-serif mb-4">प्रमाणीकरण आवश्यक</h1>
-        <p className="text-slate-500 mb-6">लॉगिन विंडो खोली जा रही है...</p>
-        <button 
-          onClick={() => openAuthModal(undefined, "कृपया आगे बढ़ने के लिए लॉगिन करें।")}
-          className="bg-primary text-white px-6 py-2 rounded-xl font-bold transition-all hover:bg-primary/90 cursor-pointer"
+    <div className="min-h-[80vh] bg-[#FDFCF7] dark:bg-[#0A0F1D] flex items-center justify-center p-4">
+      <div className="max-w-md w-full text-center space-y-4">
+        <h1 className="text-2xl font-bold font-serif text-slate-900 dark:text-white">
+          ईमेल और पासवर्ड लॉगिन
+        </h1>
+        {errorBanner && (
+          <div className="p-3.5 rounded-2xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900 text-xs sm:text-sm text-amber-800 dark:text-amber-300 flex items-start gap-2 text-left">
+            <ShieldAlert className="w-4 h-4 shrink-0 mt-0.5" />
+            <span>{errorBanner}</span>
+          </div>
+        )}
+        <p className="text-sm text-slate-500">लॉगिन विंडो खोली जा रही है...</p>
+        <button
+          type="button"
+          onClick={() => openAuthModal(undefined, errorBanner || "कृपया अपने ईमेल और पासवर्ड से लॉगिन करें।")}
+          className="bg-[#f97316] hover:bg-[#ea580c] text-white px-6 py-2.5 rounded-xl font-bold text-sm transition-all cursor-pointer"
         >
-          लॉगिन करें
+          लॉगिन विंडो खोलें
         </button>
       </div>
     </div>
@@ -40,11 +56,13 @@ function LoginContent() {
 
 export default function LoginPage() {
   return (
-    <Suspense fallback={
-      <div className="min-h-screen bg-slate-50 dark:bg-[#0A0F1D] flex items-center justify-center">
-        <p>लोड हो रहा है...</p>
-      </div>
-    }>
+    <Suspense
+      fallback={
+        <div className="min-h-[80vh] flex items-center justify-center">
+          <RotateCw className="w-6 h-6 animate-spin text-[#f97316]" />
+        </div>
+      }
+    >
       <LoginContent />
     </Suspense>
   );

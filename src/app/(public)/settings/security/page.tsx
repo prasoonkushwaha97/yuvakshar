@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from "react";
 import { getUserSettings, updateUserSettings, getUserLoginHistory } from "@/lib/actions/settingsActions";
 import { supabase } from "@/lib/supabaseClient";
-import { Lock, Monitor, Clock, ShieldAlert, AlertCircle, CheckCircle2, RotateCw } from "lucide-react";
+import { Lock, Monitor, Clock, ShieldAlert, AlertCircle, CheckCircle2, RotateCw, Eye, EyeOff } from "lucide-react";
 
 export default function SecuritySettingsPage() {
   const [securitySettings, setSecuritySettings] = useState<any>({
@@ -14,11 +14,15 @@ export default function SecuritySettingsPage() {
   const [password, setPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [showNewPassword, setShowNewPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
   const [isLoading, setIsLoading] = useState(true);
   const [isSavingPassword, setIsSavingPassword] = useState(false);
   const [passwordSuccess, setPasswordSuccess] = useState(false);
   const [passwordError, setPasswordError] = useState("");
+  const [isRevokingSessions, setIsRevokingSessions] = useState(false);
+  const [sessionMessage, setSessionMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
 
   useEffect(() => {
     async function load() {
@@ -41,11 +45,11 @@ export default function SecuritySettingsPage() {
   const handlePasswordUpdate = async (e: React.FormEvent) => {
     e.preventDefault();
     if (newPassword !== confirmPassword) {
-      setPasswordError("Passwords do not match.");
+      setPasswordError("दोनों पासवर्ड मेल नहीं खाते।");
       return;
     }
     if (newPassword.length < 8) {
-      setPasswordError("Password must be at least 8 characters.");
+      setPasswordError("पासवर्ड कम से कम 8 अक्षरों का होना चाहिए।");
       return;
     }
 
@@ -61,7 +65,14 @@ export default function SecuritySettingsPage() {
       setConfirmPassword("");
       setTimeout(() => setPasswordSuccess(false), 3000);
     } catch (error: any) {
-      setPasswordError(error.message || "Failed to update password.");
+      const msg = String(error?.message || "").toLowerCase();
+      if (msg.includes("same password") || msg.includes("different from the old")) {
+        setPasswordError("नया पासवर्ड पुराने पासवर्ड से अलग होना चाहिए।");
+      } else if (msg.includes("weak") || msg.includes("short")) {
+        setPasswordError("कृपया कम से कम 8 अक्षरों का एक मजबूत पासवर्ड चुनें।");
+      } else {
+        setPasswordError("पासवर्ड अपडेट नहीं किया जा सका। कृपया पुनः प्रयास करें।");
+      }
     } finally {
       setIsSavingPassword(false);
     }
@@ -78,8 +89,23 @@ export default function SecuritySettingsPage() {
   };
 
   const handleLogoutOtherDevices = async () => {
-    // Implementation placeholder for future session revoking capabilities
-    alert("Session management is currently in development. Future updates will allow revoking specific active sessions.");
+    setIsRevokingSessions(true);
+    setSessionMessage(null);
+    try {
+      const { error } = await supabase.auth.signOut({ scope: "others" });
+      if (error) throw error;
+      setSessionMessage({
+        type: "success",
+        text: "अन्य सभी डिवाइस के सक्रिय सत्र समाप्त कर दिए गए हैं।",
+      });
+    } catch {
+      setSessionMessage({
+        type: "error",
+        text: "अन्य डिवाइस से लॉग आउट करने में त्रुटि हुई। कृपया पुनः प्रयास करें।",
+      });
+    } finally {
+      setIsRevokingSessions(false);
+    }
   };
 
   if (isLoading) {
@@ -103,24 +129,50 @@ export default function SecuritySettingsPage() {
           <h3 className="text-lg font-bold text-slate-900 dark:text-white mb-4">पासवर्ड बदलें (Change Password)</h3>
           <div className="space-y-4">
             <div>
-              <label className="text-sm font-bold text-slate-700 dark:text-slate-300">नया पासवर्ड</label>
-              <input
-                type="password"
-                value={newPassword}
-                onChange={(e) => setNewPassword(e.target.value)}
-                className="w-full mt-1 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl p-3 focus:outline-none focus:border-primary text-slate-900 dark:text-white"
-                required
-              />
+              <label htmlFor="security-new-password" className="text-sm font-bold text-slate-700 dark:text-slate-300">नया पासवर्ड</label>
+              <div className="relative mt-1">
+                <input
+                  id="security-new-password"
+                  type={showNewPassword ? "text" : "password"}
+                  autoComplete="new-password"
+                  value={newPassword}
+                  onChange={(e) => setNewPassword(e.target.value)}
+                  className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl p-3 pr-11 focus:outline-none focus:border-primary text-slate-900 dark:text-white"
+                  required
+                  minLength={8}
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowNewPassword((prev) => !prev)}
+                  aria-label={showNewPassword ? "नया पासवर्ड छिपाएं" : "नया पासवर्ड दिखाएं"}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200"
+                >
+                  {showNewPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
+                </button>
+              </div>
             </div>
             <div>
-              <label className="text-sm font-bold text-slate-700 dark:text-slate-300">नया पासवर्ड (पुष्टि करें)</label>
-              <input
-                type="password"
-                value={confirmPassword}
-                onChange={(e) => setConfirmPassword(e.target.value)}
-                className="w-full mt-1 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl p-3 focus:outline-none focus:border-primary text-slate-900 dark:text-white"
-                required
-              />
+              <label htmlFor="security-confirm-password" className="text-sm font-bold text-slate-700 dark:text-slate-300">नया पासवर्ड (पुष्टि करें)</label>
+              <div className="relative mt-1">
+                <input
+                  id="security-confirm-password"
+                  type={showConfirmPassword ? "text" : "password"}
+                  autoComplete="new-password"
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl p-3 pr-11 focus:outline-none focus:border-primary text-slate-900 dark:text-white"
+                  required
+                  minLength={8}
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowConfirmPassword((prev) => !prev)}
+                  aria-label={showConfirmPassword ? "पुष्टि पासवर्ड छिपाएं" : "पुष्टि पासवर्ड दिखाएं"}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200"
+                >
+                  {showConfirmPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
+                </button>
+              </div>
             </div>
             
             {passwordError && (
@@ -172,18 +224,31 @@ export default function SecuritySettingsPage() {
 
         {/* Active Sessions */}
         <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6">
-          <div className="flex items-center justify-between mb-6">
+          <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
             <div>
               <h3 className="text-lg font-bold text-slate-900 dark:text-white">सक्रिय सत्र (Active Sessions)</h3>
               <p className="text-sm text-slate-500">वे डिवाइस जहां आप वर्तमान में लॉग इन हैं।</p>
             </div>
             <button 
+              type="button"
               onClick={handleLogoutOtherDevices}
-              className="text-sm font-bold text-red-600 bg-red-50 hover:bg-red-100 px-4 py-2 rounded-lg transition-colors border border-red-100"
+              disabled={isRevokingSessions}
+              className="text-sm font-bold text-red-600 bg-red-50 hover:bg-red-100 px-4 py-2 rounded-lg transition-colors border border-red-100 disabled:opacity-50 flex items-center gap-2"
             >
+              {isRevokingSessions ? <RotateCw className="w-4 h-4 animate-spin" /> : null}
               अन्य सभी डिवाइस से लॉग आउट करें
             </button>
           </div>
+          {sessionMessage && (
+            <div className={`mb-4 p-3 rounded-xl text-sm flex items-center gap-2 border ${
+              sessionMessage.type === "success"
+                ? "bg-green-50 text-green-700 border-green-200"
+                : "bg-red-50 text-red-600 border-red-200"
+            }`}>
+              {sessionMessage.type === "success" ? <CheckCircle2 className="w-4 h-4 shrink-0" /> : <AlertCircle className="w-4 h-4 shrink-0" />}
+              <p>{sessionMessage.text}</p>
+            </div>
+          )}
           
           <div className="space-y-4">
             {/* Current Session fallbackup */}
@@ -191,8 +256,8 @@ export default function SecuritySettingsPage() {
               <div className="flex items-center gap-4">
                 <Monitor className="w-6 h-6 text-primary" />
                 <div>
-                  <h4 className="font-bold text-slate-900 dark:text-white text-sm">Windows • Chrome</h4>
-                  <p className="text-xs text-slate-500 mt-0.5">India • वर्तमान सत्र (Current Session)</p>
+                  <h4 className="font-bold text-slate-900 dark:text-white text-sm">वर्तमान ब्राउज़र सत्र</h4>
+                  <p className="text-xs text-slate-500 mt-0.5">वर्तमान सक्रिय सत्र (Current Session)</p>
                 </div>
               </div>
               <div className="text-xs font-bold text-primary px-2 py-1 bg-primary/10 rounded">Active</div>

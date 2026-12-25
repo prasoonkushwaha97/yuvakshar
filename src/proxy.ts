@@ -11,6 +11,23 @@ export async function proxy(request: NextRequest) {
     const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
     const pathname = request.nextUrl.pathname;
+    const lowerPath = pathname.toLowerCase();
+    const providerParam = (request.nextUrl.searchParams.get("provider") || "").toLowerCase();
+    const isBlockedOAuthRoute =
+      lowerPath === "/auth/google" ||
+      lowerPath.startsWith("/auth/google/") ||
+      lowerPath === "/api/auth/google" ||
+      lowerPath.startsWith("/api/auth/google/") ||
+      lowerPath === "/login/google" ||
+      lowerPath.startsWith("/oauth/") ||
+      providerParam === "google";
+
+    if (isBlockedOAuthRoute) {
+      const loginUrl = new URL("/login", request.url);
+      loginUrl.searchParams.set("error", "oauth_disabled");
+      return NextResponse.redirect(loginUrl);
+    }
+
     const isProtectedRoute = 
       (pathname.startsWith('/admin') && !pathname.startsWith('/admin/login')) ||
       pathname.startsWith('/workspace');
