@@ -2,31 +2,27 @@
 
 import React, { useState, useEffect, useRef } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useCms } from "@/store/CmsContext";
 import { useLanguage } from "@/store/LanguageContext";
 import { bottomNavLinks } from "@/config/navigation.config";
 import { designTokens } from "@/config/designTokens";
 import { Plus } from "lucide-react";
-
 import { openCreateSheet } from "./GlobalCreateSheet";
-import { useRouter } from "next/navigation";
 
 export default function MobileBottomNav() {
   const pathname = usePathname();
   const router = useRouter();
   const { locale } = useLanguage();
   const { currentUser } = useCms();
-  
+
   const [visible, setVisible] = useState(true);
   const lastScrollYRef = useRef(0);
 
-  // Scroll visibility listeners (collapses on scroll down)
   useEffect(() => {
     lastScrollYRef.current = window.scrollY;
 
     const handleScroll = () => {
-
       const currentScrollY = window.scrollY;
       if (currentScrollY < 10) {
         setVisible(true);
@@ -46,99 +42,90 @@ export default function MobileBottomNav() {
     setVisible(true);
   }, [pathname]);
 
-  // Exclude bottom navigation inside dashboard settings & specific pathways
   if (
-    pathname?.startsWith("/admin") || 
+    pathname?.startsWith("/admin") ||
     pathname === "/login" ||
     pathname === "/register" ||
-    pathname?.startsWith("/workspace/articles/new")
+    pathname?.startsWith("/workspace/articles/new") ||
+    pathname?.startsWith("/community/compose")
   ) {
     return null;
   }
 
-  // Render a standard nav link
-  const renderNavLink = (link: any) => {
+  const isChaupal = pathname?.startsWith("/community");
+
+  const renderNavLink = (link: (typeof bottomNavLinks)[number]) => {
     const Icon = link.icon;
     const isActive = link.href === "/" ? pathname === "/" : pathname?.startsWith(link.href);
-    
+
     return (
       <Link
         key={link.href}
         href={link.href}
-        className="relative flex-1 flex flex-col items-center justify-center gap-0.5 min-h-[44px] group"
+        aria-current={isActive ? "page" : undefined}
+        className="relative flex-1 flex flex-col items-center justify-center gap-0.5 min-h-[44px] group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#f97316]"
         aria-label={locale === "hi" ? link.labelHi : link.labelEn}
       >
-        {/* Active Saffron indicator line */}
         <span
-          className={`absolute top-0 left-1/2 -translate-x-1/2 h-[2.5px] rounded-b-full transition-all duration-300 ${
-            isActive ? "w-8 bg-[#f97316]" : "w-0 bg-transparent"
+          className={`absolute top-0 left-1/2 -translate-x-1/2 h-[2px] rounded-b-full transition-all duration-200 ${
+            isActive ? "w-6 bg-[#f97316]" : "w-0 bg-transparent"
           }`}
         />
 
-        {/* Icon */}
-        <span
-          className={`transition-all duration-200 ${
-            isActive
-              ? "text-[#f97316] scale-110"
-              : "text-gray-400 dark:text-gray-500 group-hover:text-[#f97316]"
-          }`}
-        >
-          <Icon
-            className="w-[20px] h-[20px]"
-            strokeWidth={isActive ? 2.5 : 1.8}
-          />
-        </span>
-
-        {/* Label */}
-        <span
-          className={`text-[9.5px] font-bold leading-none tracking-wide transition-colors duration-200 ${
+        <Icon
+          className={`w-[19px] h-[19px] transition-colors ${
             isActive
               ? "text-[#f97316]"
-              : "text-gray-400 dark:text-gray-500 group-hover:text-gray-650"
+              : "text-slate-500 dark:text-slate-400 group-hover:text-slate-900 dark:group-hover:text-white"
+          }`}
+          strokeWidth={isActive ? 2.2 : 1.75}
+        />
+
+        <span
+          className={`text-[10px] leading-none transition-colors ${
+            isActive
+              ? "font-semibold text-[#f97316]"
+              : "font-medium text-slate-500 dark:text-slate-400"
           }`}
         >
           {locale === "hi" ? link.labelHi : link.labelEn}
         </span>
-
-        {/* Account notifier dot when logged in */}
-        {link.href === "#profile" && currentUser && (
-          <span className="absolute top-2.5 right-[calc(50%-12px)] w-1.5 h-1.5 bg-emerald-500 rounded-full" />
-        )}
       </Link>
     );
   };
 
   return (
-    <>
-      <nav 
-        className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#FDFCF7]/95 dark:bg-[#0B0F19]/95 border-t border-gray-150 dark:border-gray-850 backdrop-blur transition-transform duration-300"
-        style={{ 
-          transform: visible ? "translateY(0)" : "translateY(100%)",
-          paddingBottom: designTokens.spacing.safeAreaBottom
-        }}
-      >
-        <div className="flex items-stretch justify-around h-16 relative">
-          {/* Left two items */}
-          {bottomNavLinks.slice(0, 2).map(renderNavLink)}
+    <nav
+      aria-label="मोबाइल मुख्य नेविगेशन"
+      className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 dark:bg-[#0B0F19]/95 border-t border-slate-200/80 dark:border-slate-800 backdrop-blur-md transition-transform duration-200"
+      style={{
+        transform: visible ? "translateY(0)" : "translateY(100%)",
+        paddingBottom: designTokens.spacing.safeAreaBottom,
+      }}
+    >
+      <div className="flex items-center justify-around h-[58px] relative">
+        {bottomNavLinks.slice(0, 2).map(renderNavLink)}
 
-          {/* Center FAB */}
-          <div className="relative flex-1 flex justify-center h-full">
-            <button
-              onClick={() => {
-                if (!currentUser) router.push("/login");
-                else openCreateSheet();
-              }}
-              className="absolute -top-5 flex items-center justify-center w-[56px] h-[56px] bg-[#f97316] text-white rounded-full shadow-[0_4px_14px_rgba(249,115,22,0.4)] active:scale-95 hover:bg-[#ea580c] transition-all duration-200 focus:outline-none focus:ring-4 focus:ring-[#f97316]/30"
-              aria-label="Create Action"
-            >
-              <Plus className="w-7 h-7" strokeWidth={2.5} />
-            </button>
-          </div>
-
-          {/* Right two items */}
-          {bottomNavLinks.slice(2, 4).map(renderNavLink)}
+        {/* Refined, context-aware central create action */}
+        <div className="relative flex-1 flex items-center justify-center h-full">
+          <button
+            type="button"
+            onClick={() => {
+              if (!currentUser) {
+                router.push(isChaupal ? "/login?redirect_to=%2Fcommunity%2Fcompose" : "/login");
+              } else {
+                openCreateSheet();
+              }
+            }}
+            className="flex items-center justify-center w-11 h-11 bg-[#f97316] hover:bg-[#ea580c] text-white rounded-full shadow-sm active:scale-95 transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[#f97316] cursor-pointer"
+            aria-label={isChaupal ? "चौपाल में नई प्रस्तुति बनाएँ" : "नई सामग्री बनाएँ"}
+          >
+            <Plus className="w-5 h-5" strokeWidth={2.25} />
+          </button>
         </div>
-      </nav>
-    </>
+
+        {bottomNavLinks.slice(2, 4).map(renderNavLink)}
+      </div>
+    </nav>
   );
 }

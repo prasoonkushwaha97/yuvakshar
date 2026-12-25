@@ -57,6 +57,7 @@ import { toast } from "sonner";
 import ChaupalEditorialCard from "./ChaupalEditorialCard";
 
 interface ChaupalComposerProps {
+  initialPostType?: ChaupalPostType;
   initialEditorialSource?: EditorialSourceRef | null;
   initialRoomId?: string | null;
   initialTopic?: string | null;
@@ -76,6 +77,7 @@ const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 const MAX_DOC_BYTES = 10 * 1024 * 1024;
 
 export default function ChaupalComposer({
+  initialPostType = "discussion",
   initialEditorialSource = null,
   initialRoomId = null,
   initialTopic = null,
@@ -93,7 +95,7 @@ export default function ChaupalComposer({
       ? `yuvakshar_chaupal_repost_${initialEditorialSource.sourceId}`
       : "yuvakshar_chaupal_draft_new";
 
-  const [postType, setPostType] = useState<ChaupalPostType>(editingPost?.postType || "discussion");
+  const [postType, setPostType] = useState<ChaupalPostType>(editingPost?.postType || initialPostType);
   const [title, setTitle] = useState(editingPost?.title || "");
   const [topic, setTopic] = useState(editingPost?.topic || initialTopic || "");
   const [roomId, setRoomId] = useState(editingPost?.roomId || initialRoomId || "");

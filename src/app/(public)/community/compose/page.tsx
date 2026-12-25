@@ -2,7 +2,7 @@ import React from "react";
 import ChaupalComposer from "@/components/chaupal/v2/ChaupalComposer";
 import { resolveEditorialSource } from "@/lib/actions/editorialSourceActions";
 import { getChaupalPostById } from "@/lib/actions/chaupalFeedActions";
-import type { EditorialSourceType } from "@/lib/chaupal/types";
+import { CHAUPAL_POST_TYPES, type ChaupalPostType, type EditorialSourceType } from "@/lib/chaupal/types";
 
 export const metadata = {
   title: "नई प्रस्तुति | युवाक्षर चौपाल",
@@ -10,10 +10,13 @@ export const metadata = {
   robots: { index: false, follow: false },
 };
 
+const VALID_POST_TYPES = new Set<string>(CHAUPAL_POST_TYPES.map((t) => t.id));
+
 export default async function ChaupalComposePage({
   searchParams,
 }: {
   searchParams: Promise<{
+    type?: string;
     source_type?: string;
     source_id?: string;
     source_slug?: string;
@@ -23,6 +26,8 @@ export default async function ChaupalComposePage({
   }>;
 }) {
   const sp = await searchParams;
+  const initialPostType =
+    sp.type && VALID_POST_TYPES.has(sp.type) ? (sp.type as ChaupalPostType) : "discussion";
 
   let initialEditorialSource = null;
   if (
@@ -46,6 +51,7 @@ export default async function ChaupalComposePage({
 
   return (
     <ChaupalComposer
+      initialPostType={initialPostType}
       initialEditorialSource={initialEditorialSource}
       initialRoomId={sp.room || null}
       initialTopic={sp.topic || null}
