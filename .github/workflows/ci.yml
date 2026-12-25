@@ -1,0 +1,68 @@
+name: Yuvakshar CI
+
+on:
+  pull_request:
+    branches: [main, development]
+  push:
+    branches: [main, development, "antigravity/**", "copilot/**", "fix/**"]
+
+# Read-only permissions; CI never deploys to production or modifies the production database.
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality:
+    name: Typecheck, Lint, Security, Migrations & Build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+      # Non-secret dummy values allow static verification without production credentials.
+      NEXT_PUBLIC_SUPABASE_URL: "https://ci-example.supabase.co"
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: "ci-dummy-anon-key"
+      SUPABASE_SERVICE_ROLE_KEY: "ci-dummy-service-role-key"
+      NEXT_PUBLIC_SITE_URL: "https://www.yuvakshar.tech"
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Migration numbering conflict check
+        run: node scripts/check-migration-numbers.mjs
+
+      - name: Static secret pattern scan
+        run: |
+          if git ls-files ':!node-v24.0.0-win-x64/**' ':!portable_node/**' | grep -iE '(^|/)\.env($|\.(local|prod|production|staging|dev)$)|\.(pem|key)$'; then
+            echo "Forbidden sensitive filename tracked in Git."
+            exit 1
+          fi
+          if git grep -I -n -E '(BEGIN [A-Z ]*PRIVATE KEY|sk_live_[0-9A-Za-z]+|ghp_[0-9A-Za-z]{20,}|gho_[0-9A-Za-z]{20,}|github_pat_[0-9A-Za-z_]{20,}|AIza[0-9A-Za-z_-]{30,}|AKIA[0-9A-Z]{16}|sbp_[0-9a-zA-Z]{20,}|xox[baprs]-[0-9A-Za-z-]+)' -- ':!.github/workflows/ci.yml' ':!docs/audit/**' ':!node-v24.0.0-win-x64/**' ':!portable_node/**'; then
+            echo "Potential credential detected in tracked files."
+            exit 1
+          fi
+          echo "Secret scan passed."
+
+      - name: TypeScript check
+        run: npx tsc --noEmit
+
+      - name: ESLint check
+        run: npx eslint src/ --max-warnings=750
+
+      - name: Security & RBAC unit tests
+        run: node --experimental-strip-types --test tests/security.test.mjs
+
+      - name: Production build check
+        run: npm run build

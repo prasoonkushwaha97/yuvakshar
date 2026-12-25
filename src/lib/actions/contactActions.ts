@@ -148,7 +148,9 @@ export async function getContactMessages(options?: {
       query = query.or(`name.ilike.${term},email.ilike.${term},category.ilike.${term},content.ilike.${term},subject.ilike.${term}`);
     }
 
-    let { data, error } = await query;
+    const primaryResult = await query;
+    const error = primaryResult.error;
+    let data = primaryResult.data;
 
     console.log("[getContactMessages Audit] Primary Query Error:", error);
     console.log("[getContactMessages Audit] Primary Query Data Count:", data ? data.length : 0);

@@ -48,7 +48,7 @@ export async function getRoomMessages(roomId: string, page = 1, limit = 50) {
       id,
       content,
       created_at,
-      author:profiles!chaupal_messages_author_id_fkey(id, name, username, avatar_url, is_verified)
+      author:profiles!chaupal_messages_author_id_fkey(id, name, username, avatar_url, is_verified:verified)
     `)
     .eq('room_id', roomId)
     .order('created_at', { ascending: false })
@@ -89,7 +89,7 @@ export async function sendMessage(roomId: string, content: string) {
       id,
       content,
       created_at,
-      author:profiles!chaupal_messages_author_id_fkey(id, name, username, avatar_url, is_verified)
+      author:profiles!chaupal_messages_author_id_fkey(id, name, username, avatar_url, is_verified:verified)
     `)
     .single();
 

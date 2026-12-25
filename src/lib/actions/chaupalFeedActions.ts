@@ -19,7 +19,7 @@ export async function getFeedPosts(cursor?: string, limit = 20, filter = 'latest
       is_pinned,
       is_locked,
       group_id,
-      author:profiles!chaupal_posts_author_id_fkey(id, name, username, avatar_url, is_verified, role),
+      author:profiles!chaupal_posts_author_id_fkey(id, name, username, avatar_url, is_verified:verified, role),
       likes:chaupal_post_likes(count),
       comments:chaupal_post_comments(count)
     `)
@@ -263,7 +263,7 @@ export async function addComment(postId: string, content: string, parentId?: str
       parent_id: parentId || null,
       media_url: mediaUrl || null
     }])
-    .select('*, author:profiles(id, name, username, avatar_url, is_verified)')
+    .select('*, author:profiles(id, name, username, avatar_url, is_verified:verified)')
     .single();
 
   if (error) throw new Error(error.message);

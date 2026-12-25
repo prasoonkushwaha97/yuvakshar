@@ -1,13 +1,12 @@
 "use client";
 
 import React, { useState, useRef, useEffect } from "react";
-import { ArrowLeft, Save, Settings, Check, Clock, Globe, Calendar, Image as ImageIcon, Tag, User, Hash, Lock, CheckCircle, Activity, Link as LinkIcon, Bold, Italic, Underline, Strikethrough, Highlighter, AlignLeft, AlignCenter, AlignRight, List, ListOrdered, CheckSquare, Quote, Minus, Code, Terminal, Table, ImagePlus, Images, Type, MousePointer2, Play, Share2, Share, Music, Video, FileText as FileTextIcon, FileCode, Smile, Undo, Redo, Maximize, Focus, SlidersHorizontal, X, Award } from "lucide-react";
+import { ArrowLeft, Save, Check, Clock, Globe, Tag, User, Activity, SlidersHorizontal, X, Award } from "lucide-react";
 import Link from "next/link";
 import { toast } from "sonner";
-import { createArticle, updateArticle, updateArticleStatus } from "@/lib/actions/articleActions";
+import { createArticle, updateArticle } from "@/lib/actions/articleActions";
 import { submitUserArticle } from "@/lib/actions/userSubmissionActions";
 import { useRouter } from "next/navigation";
-import Image from "next/image";
 import { ArticleStatus } from "@/types/content";
 import { RichTextEditor } from "@/components/editor/RichTextEditor";
 import ArticleContent from "@/components/articles/ArticleContent";
@@ -52,7 +51,7 @@ export default function EditorClient({
   // Right Panel Metadata
   const [author, setAuthor] = useState(article?.author_id || article?.profiles?.id || "");
   const [category, setCategory] = useState(article?.category_id || "");
-  const [tags, setTags] = useState<string[]>(article?.tags || []);
+  const [tags, _setTags] = useState<string[]>(article?.tags || []);
   const [coverImage, setCoverImage] = useState(article?.cover_image || "");
   const [slug, setSlug] = useState(article?.slug || "");
   const [seoTitle, setSeoTitle] = useState(article?.meta_title || "");
@@ -63,7 +62,7 @@ export default function EditorClient({
   const [isEditorPick, setIsEditorPick] = useState<boolean>(article?.is_editor_pick || false);
   const [editorPickOrder, setEditorPickOrder] = useState<number>(article?.editor_pick_order ?? 0);
   const [editorPickAt, setEditorPickAt] = useState<string | null>(article?.editor_pick_at || null);
-  const [editorPickBy, setEditorPickBy] = useState<string | null>(article?.editor_pick_by || null);
+  const [editorPickBy, _setEditorPickBy] = useState<string | null>(article?.editor_pick_by || null);
 
   const [categoriesList, setCategoriesList] = useState<Category[]>([]);
   const [authorsList, setAuthorsList] = useState<{id: string, name: string, display_name?: string, username: string}[]>([]);

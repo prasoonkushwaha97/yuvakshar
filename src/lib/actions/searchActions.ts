@@ -118,7 +118,7 @@ export async function globalSearch(query: string): Promise<SearchResult[]> {
 
       const { data: profiles } = await supabase
         .from("profiles")
-        .select("id, name, username, slug, bio, avatar_url, role, is_verified, status")
+        .select("id, name, username, slug, bio, avatar_url, role, is_verified:verified, status")
         .neq("status", "suspended")
         .neq("status", "deleted")
         .or(
@@ -132,7 +132,7 @@ export async function globalSearch(query: string): Promise<SearchResult[]> {
       if (candidateProfiles.length < 5) {
         const { data: allProfiles } = await supabase
           .from("profiles")
-          .select("id, name, username, slug, bio, avatar_url, role, is_verified, status")
+          .select("id, name, username, slug, bio, avatar_url, role, is_verified:verified, status")
           .neq("status", "suspended")
           .neq("status", "deleted")
           .limit(100);

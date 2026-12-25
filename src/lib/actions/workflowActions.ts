@@ -4,6 +4,7 @@ import { supabase } from "@/lib/supabaseClient";
 import { logGovernanceAction } from "./governanceAuditActions";
 import { hasPermission } from "@/lib/rbacService";
 import { revalidatePath } from "next/cache";
+import { invalidateArticleCaches } from "@/lib/cache/revalidatePublic";
 
 export async function moveArticleStatus(article_id: string, new_status: string) {
   // 1. Validate auth and roles
@@ -62,6 +63,7 @@ export async function moveArticleStatus(article_id: string, new_status: string) 
 
   revalidatePath('/admin/workflow');
   revalidatePath('/admin/articles');
+  invalidateArticleCaches();
   
   return true;
 }

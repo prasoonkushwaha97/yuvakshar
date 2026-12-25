@@ -5,6 +5,7 @@ import { hasAnyRole } from "@/lib/rbacService";
 import { logGovernanceAction } from "./governanceAuditActions";
 import { createNotification } from "./notificationActions";
 import { ArticleStatus } from "@/types/content";
+import { invalidateArticleCaches } from "@/lib/cache/revalidatePublic";
 
 // Lifecyle: Draft -> Under Review -> Revision Requested -> Approved -> Scheduled -> Published -> Archived
 
@@ -86,5 +87,6 @@ export async function transitionArticleState(articleId: string, newState: Articl
     await createNotification(article.author_id, 'article_published', 'Article Published!', `Congratulations! Your article "${title}" is now live.`);
   }
 
+  invalidateArticleCaches();
   return true;
 }

@@ -29,7 +29,7 @@ export default function EditorialPicks({ excludeIds = [] }: EditorialPicksProps)
   if (published.length === 0) return null;
 
   // Editorial Picks filter: only articles where is_editor_pick = true
-  let allPicks = published.filter(
+  const allPicks = published.filter(
     (a: any) => a.is_editor_pick === true || a.isEditorPick === true
   );
 
