@@ -1,4 +1,4 @@
-import React from "react";
+import React, { cache } from "react";
 import { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getArticleBySlug, getArticleById, getRelatedArticlesForInfiniteScroll } from "@/lib/actions/articleActions";
@@ -15,7 +15,7 @@ interface ArticlePageProps {
   params: Promise<{ slug: string }>;
 }
 
-async function resolveArticle(rawSlug: string) {
+const resolveArticle = cache(async (rawSlug: string) => {
   const cleanSlug = decodeURIComponent(rawSlug || "").normalize("NFC");
   // Fast cookieless cached lookup for Published articles (deduplicated per request via React.cache)
   let article = await getPublishedArticleBySlugCached(cleanSlug);
@@ -27,7 +27,7 @@ async function resolveArticle(rawSlug: string) {
     article = await getArticleById(cleanSlug);
   }
   return article;
-}
+});
 
 export async function generateMetadata({ params }: ArticlePageProps): Promise<Metadata> {
   try {
