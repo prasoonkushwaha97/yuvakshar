@@ -244,45 +244,8 @@ export const incrementArticleLikesInDb = async (id: string): Promise<void> => {
 
 // ─── PROFILEPersistence (Author extensions) ─────────────────────────────────
 
-export const mapDbProfileToProfile = (dbProfile: any): Profile => {
-  if (!dbProfile) return dbProfile;
-  const profile = { ...dbProfile };
-  
-  const name = dbProfile.name;
-  let canonicalName = name;
-  if (!name || name === "NEW USER" || name === "" || name.includes("@")) {
-    canonicalName = name || "User";
-  }
-  
-  profile.name = canonicalName;
-
-  const custom = dbProfile.social_links || {};
-  
-  const customFields = [
-    "username", "username_changed_at", "previous_username", "slug", "cover_url",
-    "designation", "current_role", "verification_badge", "institution", "expertise_tags",
-    "orcid_id", "google_scholar_url", "academic_credentials", "education",
-    "academic_background", "research_interests", "professional_experience",
-    "social_contributions", "publications_list", "reputation_score", "reputation_tier"
-  ];
-  
-  customFields.forEach(field => {
-    if (custom[field] !== undefined && profile[field] === undefined) {
-      profile[field] = custom[field];
-    }
-  });
-
-  if (custom.public_visibility !== undefined && profile.publicVisibility === undefined) {
-    profile.publicVisibility = custom.public_visibility;
-  } else if (dbProfile.public_visibility !== undefined && profile.publicVisibility === undefined) {
-    profile.publicVisibility = dbProfile.public_visibility;
-  }
-    if (!profile.slug && profile.username) {
-      profile.slug = profile.username;
-    }
-
-  return profile;
-};
+import { mapDbProfileToProfile } from "./profileMapper";
+export { mapDbProfileToProfile };
 
 import { SupabaseUserRepository } from "../domains/users/repositories/userRepository";
 

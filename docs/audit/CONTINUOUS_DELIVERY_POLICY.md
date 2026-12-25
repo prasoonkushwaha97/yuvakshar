@@ -64,11 +64,12 @@ Current live verification on `2026-12-25`:
 
 | Safeguard | Current Status | Required Owner / Setup Action |
 | :--- | :--- | :--- |
-| Project-scoped GitHub push access (Antigravity VM) | **BLOCKED (`HTTP 403`)** | Create/select an Antigravity project and attach `prasoonkushwaha97/yuvakshar` (confirm Antigravity GitHub App write permission). |
-| GitHub Actions CI workflow active on `main` | **NOT ACTIVE** (`[]` workflows on remote) | Merge `antigravity/production-readiness` (containing `.github/workflows/ci.yml` + `scripts/check-migration-numbers.mjs`) into `main`/`development`. |
-| Branch protection / Ruleset on `main` & `development` | **Unverified / Rulesets `[]`** (`protection` returned `HTTP 403` to integration) | In GitHub **Settings → Rules → Rulesets** (or Branches), protect `main` and `development`: require PR, disallow force pushes & deletions, require status check **`Typecheck, Lint, Security, Migrations & Build`** + **Vercel** check, require up-to-date branch before merge (serialized integration). |
-| Apex domain TLS (`https://yuvakshar.tech`) | **BROKEN (`curl (60)`)** | Remove conflicting `AAAA 2400:6180:0:d0::e08:a001` at Orderbox DNS ([`APEX_SSL_REMEDIATION.md`](file:///home/antigravity/prasoonkushwaha97/yuvakshar/docs/audit/APEX_SSL_REMEDIATION.md)). Until fixed, `https://www.yuvakshar.tech` is the valid HTTPS host. |
-| Production DB migrations `048–051` | **Pending Approval** | Manual `pg_dump` + Storage snapshot, then approve executing `048 → 049 → 050 → 051`. Do **not** deploy Copilot's un-renumbered `048–051` magazine migrations. |
+| Project-scoped GitHub push access (Antigravity VM) | **✅ ACTIVE** | Project `Yuvakshar` created and `prasoonkushwaha97/yuvakshar` attached; `antigravity/production-readiness` pushed. |
+| GitHub Actions CI workflow (`Yuvakshar CI`) | **✅ PASSING ON PR #2** | Push run `51745697914` & PR run `51745728203` succeeded; becomes active on `main`/`development` once merged. |
+| Branch protection on `main` & `development` | **✅ ENABLED** | `strict: true` (serialized up-to-date merges), `allow_force_pushes: false`, `allow_deletions: false`, required checks: **`Typecheck, Lint, Security, Migrations & Build`** + **`Vercel`**, `enforce_admins: false`. |
+| Vercel Preview environment variables | **❌ BLOCKED (Missing Preview Env)** | All 16 Vercel env vars are scoped strictly to `production`. Approve either a free staging Supabase project or public anon-only vars (`NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `NEXT_PUBLIC_SITE_URL`) for `preview` so `Vercel` passes on PR #2. |
+| Apex domain TLS (`https://yuvakshar.tech`) | **❌ BROKEN (`curl (60)`)** | Remove conflicting `AAAA 2400:6180:0:d0::e08:a001` at Orderbox DNS ([`APEX_SSL_REMEDIATION.md`](file:///home/antigravity/prasoonkushwaha97/yuvakshar/docs/audit/APEX_SSL_REMEDIATION.md)). Until fixed, `https://www.yuvakshar.tech` is the valid HTTPS host. |
+| Production DB migrations `048–051` | **⏳ Pending Approval** | Manual `pg_dump` + Storage snapshot, then approve executing `048 → 049 → 050 → 051`. Do **not** deploy Copilot's un-renumbered `048–051` magazine migrations. |
 | Older Copilot Windows checkout | **Must NOT deploy directly** | Follow [`ANTIGRAVITY_COPILOT_HANDOVER.md`](file:///home/antigravity/prasoonkushwaha97/yuvakshar/docs/audit/ANTIGRAVITY_COPILOT_HANDOVER.md): fix composer errors, security defects, and renumber migrations to `052+`. |
 
 ---

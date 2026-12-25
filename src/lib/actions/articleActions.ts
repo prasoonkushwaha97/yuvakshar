@@ -6,7 +6,7 @@ import { createClient } from "@/utils/supabase/server";
 import { hasAnyRole } from "@/lib/rbacService";
 import { logGovernanceAction } from "./governanceAuditActions";
 import { Article, ArticleStatus } from "@/types/content";
-import { mapDbProfileToProfile } from "@/lib/repositoryService";
+import { mapDbProfileToProfile } from "@/lib/profileMapper";
 import { getArticleImage } from "@/utils/imageHelper";
 import { STORAGE_CONFIG } from "@/config/storage.config";
 import {
