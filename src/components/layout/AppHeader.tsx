@@ -13,6 +13,7 @@ import SearchModal from "./SearchModal";
 import { ROUTES } from "@/utils/routes";
 import { AnimatePresence, motion } from "framer-motion";
 import Avatar from "@/components/shared/Avatar";
+import NotificationBell from "@/components/notifications/NotificationBell";
 
 function DesktopNavItem({ link, pathname, locale }: { link: NavigationLink, pathname: string, locale: string }) {
   const [isHovered, setIsHovered] = useState(false);
@@ -243,6 +244,8 @@ export default function AppHeader({ categories = [] }: { categories?: any[] }) {
             >
               <Search className="w-[18px] h-[18px]" strokeWidth={2.2} />
             </button>
+
+            <NotificationBell />
 
             <button 
               onClick={toggleTheme}

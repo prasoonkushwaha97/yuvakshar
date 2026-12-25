@@ -2,6 +2,7 @@
 
 import { createClient } from "@/utils/supabase/server";
 import { sanitizePostgrestSearch } from "@/lib/security/safe";
+import { decodeChaupalContent, stripHtmlToText } from "@/lib/chaupal/codec";
 
 export interface SearchResult {
   id: string;
@@ -91,8 +92,14 @@ function scoreProfileMatch(profile: Record<string, any>, rawQuery: string): numb
   return score;
 }
 
-export async function globalSearch(query: string): Promise<SearchResult[]> {
+export type SearchContext = "global" | "news" | "magazine" | "chaupal";
+
+export async function globalSearch(
+  query: string,
+  options?: { context?: SearchContext }
+): Promise<SearchResult[]> {
   if (typeof query !== "string") return [];
+  const context: SearchContext = options?.context || "global";
   const normalizedRaw = query.normalize("NFC").trim();
   if (normalizedRaw.length < 2) return [];
 
@@ -245,22 +252,25 @@ export async function globalSearch(query: string): Promise<SearchResult[]> {
       }
     }
 
-    // 4. Map Public Chaupal Posts
+    // 4. Map Public Chaupal Posts (decodes v2 titles & strips HTML envelope safely)
     for (const post of (postsRes.data || []) as Record<string, any>[]) {
       const profile = Array.isArray(post.profiles) ? post.profiles[0] : post.profiles;
       const uniqueId = `chaupal-${post.id}`;
       if (!seenIds.has(uniqueId)) {
         seenIds.add(uniqueId);
-        const contentStr = String(post.content || "");
+        const decoded = decodeChaupalContent(String(post.content || ""));
+        const plainBody = stripHtmlToText(decoded.body, 140);
+        const displayTitle = decoded.envelope?.title || (plainBody ? (plainBody.length > 80 ? `${plainBody.slice(0, 80)}...` : plainBody) : "चौपाल चर्चा");
         results.push({
           id: uniqueId,
           type: "chaupal_post",
-          title: contentStr ? (contentStr.length > 80 ? `${contentStr.slice(0, 80)}...` : contentStr) : "चौपाल चर्चा",
+          title: displayTitle,
+          subtitle: decoded.envelope?.title ? plainBody : undefined,
           author: profile?.name || "उपयोगकर्ता",
           thumbnail: profile?.avatar_url,
           url: `/community/discussion/thread/${encodeURIComponent(String(post.id))}`,
           date: post.created_at,
-          score: 40,
+          score: decoded.envelope?.title?.toLowerCase().includes(cleanQ) ? 95 : 50,
         });
       }
     }
@@ -318,6 +328,19 @@ export async function globalSearch(query: string): Promise<SearchResult[]> {
           url: `/search?q=${encodeURIComponent(String(t.name || t.slug))}`,
           score,
         });
+      }
+    }
+
+    // D-18: Context-aware relevance boost (prioritizes originating section without excluding other public results)
+    if (context !== "global") {
+      for (const r of results) {
+        if (context === "chaupal" && (r.type === "chaupal_post" || r.type === "chaupal_discussion")) {
+          r.score += 60;
+        } else if (context === "news" && r.type === "article") {
+          r.score += 60;
+        } else if (context === "magazine" && r.type === "magazine") {
+          r.score += 60;
+        }
       }
     }
 
