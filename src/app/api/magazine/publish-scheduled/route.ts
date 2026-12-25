@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { publishMagazineEditionInternal } from "@/lib/actions/magazineActions";
+import { processNotificationQueue } from "@/lib/server/notificationQueue";
 
 export const dynamic = "force-dynamic";
 
@@ -41,5 +42,13 @@ export async function GET(req: NextRequest) {
     }
   }
 
-  return NextResponse.json({ ok: true, checked: due?.length || 0, published, failed });
+  const notificationQueue = await processNotificationQueue(15).catch(() => null);
+
+  return NextResponse.json({
+    ok: true,
+    checked: due?.length || 0,
+    published,
+    failed,
+    notificationQueue,
+  });
 }
