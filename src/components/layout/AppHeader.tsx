@@ -165,6 +165,10 @@ export default function AppHeader({ categories = [] }: { categories?: any[] }) {
     router.refresh();
   };
 
+  if (pathname?.startsWith("/magazine/read/")) {
+    return null;
+  }
+
   return (
     <>
       {/* 1. Header Layout Frame */}

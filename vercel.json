@@ -1,0 +1,8 @@
+{
+  "crons": [
+    {
+      "path": "/api/magazine/publish-scheduled",
+      "schedule": "0 3 * * *"
+    }
+  ]
+}

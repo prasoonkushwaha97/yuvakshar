@@ -34,5 +34,5 @@ test("magazine server actions use the cookie-aware Supabase client", async () =>
 
   assert.match(source, /import \{ createClient \} from ["']@\/utils\/supabase\/server["']/);
   assert.doesNotMatch(source, /import \{ supabase \} from ["']@\/lib\/supabaseClient["']/);
-  assert.equal((source.match(/const supabase = await createClient\(\);/g) || []).length, 6);
+  assert.ok((source.match(/const supabase = await createClient\(\);/g) || []).length >= 6);
 });

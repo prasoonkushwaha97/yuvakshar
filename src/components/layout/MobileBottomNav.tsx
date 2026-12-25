@@ -47,7 +47,8 @@ export default function MobileBottomNav() {
     pathname === "/login" ||
     pathname === "/register" ||
     pathname?.startsWith("/workspace/articles/new") ||
-    pathname?.startsWith("/community/compose")
+    pathname?.startsWith("/community/compose") ||
+    pathname?.startsWith("/magazine/read/")
   ) {
     return null;
   }
