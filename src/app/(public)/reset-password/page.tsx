@@ -91,7 +91,14 @@ function ResetPasswordContent() {
     try {
       const { error: updateErr } = await supabase.auth.updateUser({ password: newPassword });
       if (updateErr) {
-        setError("पासवर्ड अपडेट करने में त्रुटि हुई। कृपया नया रीसेट लिंक मँगवाएँ।");
+        const msg = String(updateErr.message || "").toLowerCase();
+        if (msg.includes("same password") || msg.includes("different from the old")) {
+          setError("नया पासवर्ड पुराने पासवर्ड से अलग होना चाहिए।");
+        } else if (msg.includes("weak") || msg.includes("pwned") || msg.includes("leaked")) {
+          setError("यह पासवर्ड कमजोर या असुरक्षित है। कृपया अक्षर, अंक और चिह्नों के साथ एक मजबूत पासवर्ड चुनें।");
+        } else {
+          setError("पासवर्ड अपडेट करने में त्रुटि हुई। कृपया नया रीसेट लिंक मँगवाएँ।");
+        }
         return;
       }
       setStatus("success");

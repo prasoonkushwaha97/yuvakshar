@@ -5,13 +5,24 @@ import { getUserSettings, updateUserSettings, getUserLoginHistory } from "@/lib/
 import { supabase } from "@/lib/supabaseClient";
 import { Lock, Monitor, Clock, ShieldAlert, AlertCircle, CheckCircle2, RotateCw, Eye, EyeOff } from "lucide-react";
 
+interface SecuritySettingsState {
+  future_2fa_enabled: boolean;
+}
+
+interface LoginHistoryItem {
+  id: string;
+  ip_address?: string | null;
+  location?: string | null;
+  login_time: string;
+  status?: string | null;
+}
+
 export default function SecuritySettingsPage() {
-  const [securitySettings, setSecuritySettings] = useState<any>({
+  const [securitySettings, setSecuritySettings] = useState<SecuritySettingsState>({
     future_2fa_enabled: false
   });
-  const [loginHistory, setLoginHistory] = useState<any[]>([]);
+  const [loginHistory, setLoginHistory] = useState<LoginHistoryItem[]>([]);
 
-  const [password, setPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [showNewPassword, setShowNewPassword] = useState(false);
@@ -60,15 +71,14 @@ export default function SecuritySettingsPage() {
       if (error) throw error;
       
       setPasswordSuccess(true);
-      setPassword("");
       setNewPassword("");
       setConfirmPassword("");
       setTimeout(() => setPasswordSuccess(false), 3000);
-    } catch (error: any) {
-      const msg = String(error?.message || "").toLowerCase();
+    } catch (error: unknown) {
+      const msg = (error instanceof Error ? error.message : "").toLowerCase();
       if (msg.includes("same password") || msg.includes("different from the old")) {
         setPasswordError("नया पासवर्ड पुराने पासवर्ड से अलग होना चाहिए।");
-      } else if (msg.includes("weak") || msg.includes("short")) {
+      } else if (msg.includes("weak") || msg.includes("short") || msg.includes("pwned") || msg.includes("leaked")) {
         setPasswordError("कृपया कम से कम 8 अक्षरों का एक मजबूत पासवर्ड चुनें।");
       } else {
         setPasswordError("पासवर्ड अपडेट नहीं किया जा सका। कृपया पुनः प्रयास करें।");
@@ -276,7 +286,7 @@ export default function SecuritySettingsPage() {
             </div>
           ) : (
             <div className="space-y-2">
-              {loginHistory?.map((log: any) => (
+              {loginHistory?.map((log: LoginHistoryItem) => (
                 <div key={log.id} className="flex items-center justify-between p-3 hover:bg-slate-50 dark:hover:bg-slate-800/50 rounded-lg border border-transparent hover:border-slate-200 dark:hover:border-slate-700 transition-colors">
                   <div className="flex gap-3 items-center">
                     <Clock className="w-4 h-4 text-slate-400" />
@@ -287,7 +297,7 @@ export default function SecuritySettingsPage() {
                       <div className="text-xs text-slate-500">{new Date(log.login_time).toLocaleString()}</div>
                     </div>
                   </div>
-                  {log.success ? (
+                  {String(log.status || "").toLowerCase() === "success" ? (
                     <span className="text-xs font-bold text-green-600 bg-green-50 px-2 py-1 rounded">सफल (Success)</span>
                   ) : (
                     <span className="text-xs font-bold text-red-600 bg-red-50 px-2 py-1 rounded">विफल (Failed)</span>
