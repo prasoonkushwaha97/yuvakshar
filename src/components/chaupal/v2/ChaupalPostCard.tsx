@@ -445,12 +445,22 @@ export default function ChaupalPostCard({ post, isDetail = false, onDeleted }: C
 
         {/* Sanitized Rich Body Text */}
         {safeBodyHtml && post.postType !== "poll" && (
-          <div
-            className={`prose prose-sm sm:prose-base dark:prose-invert max-w-none font-sans leading-[1.65] text-slate-700 dark:text-slate-300 prose-p:my-1.5 prose-table:overflow-x-auto prose-table:block md:prose-table:table prose-a:text-[#ea580c] break-words ${
-              !isDetail ? "line-clamp-[5]" : ""
-            }`}
-            dangerouslySetInnerHTML={{ __html: safeBodyHtml }}
-          />
+          <div>
+            <div
+              className={`prose prose-sm sm:prose-base dark:prose-invert max-w-none font-sans leading-[1.65] text-slate-700 dark:text-slate-300 prose-p:my-1.5 prose-table:overflow-x-auto prose-table:block md:prose-table:table prose-a:text-[#ea580c] break-words ${
+                !isDetail ? "line-clamp-[5]" : ""
+              }`}
+              dangerouslySetInnerHTML={{ __html: safeBodyHtml }}
+            />
+            {!isDetail && safeBodyHtml.replace(/<[^>]+>/g, "").trim().length > 220 && (
+              <Link
+                href={threadUrl}
+                className="inline-block mt-1 text-xs font-medium text-[#ea580c] hover:underline"
+              >
+                और पढ़ें
+              </Link>
+            )}
+          </div>
         )}
 
         {/* Poll Widget */}
