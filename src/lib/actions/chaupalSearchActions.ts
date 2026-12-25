@@ -20,7 +20,7 @@ export async function searchChaupal(query: string, tab: 'discussions' | 'users' 
         is_pinned,
         is_locked,
         group_id,
-        author:profiles!chaupal_posts_author_id_fkey(id, name, username, avatar_url, is_verified, role),
+        author:profiles!chaupal_posts_author_id_fkey(id, name, username, avatar_url, is_verified:verified, role),
         likes:chaupal_post_likes(count),
         comments:chaupal_post_comments(count)
       `)
@@ -59,7 +59,7 @@ export async function searchChaupal(query: string, tab: 'discussions' | 'users' 
   if (tab === 'users') {
     const { data: users, error } = await supabase
       .from('profiles')
-      .select('id, name, username, avatar_url, is_verified, role, public_identity')
+      .select('id, name, username, avatar_url, is_verified:verified, role, public_identity')
       .or(`name.ilike.${searchQuery},username.ilike.${searchQuery}`)
       .limit(20);
 

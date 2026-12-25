@@ -1,12 +1,13 @@
 "use server";
 
-import { supabase } from "@/lib/supabaseClient";
+import { createClient } from "@/utils/supabase/server";
 import { logGovernanceAction } from "./governanceAuditActions";
 import { hasPermission } from "@/lib/rbacService";
 import { revalidatePath } from "next/cache";
 import { notifyMagazineCreated, notifyMagazinePublished, notifyMagazineArchived } from "@/lib/notificationService";
 
 export async function createMagazineIssue(data: { title: string, slug: string, volume: number, issue_number: number }) {
+  const supabase = await createClient();
   const { data: authData } = await supabase.auth.getUser().catch(() => ({ data: { user: null }, error: { message: 'Auth network error' } }));
   const userId = authData?.user?.id;
   
@@ -29,12 +30,14 @@ export async function createMagazineIssue(data: { title: string, slug: string, v
 }
 
 export async function getMagazineIssues() {
+  const supabase = await createClient();
   const { data, error } = await supabase.from('magazine_issues').select('*').order('created_at', { ascending: false });
   if (error) throw error;
   return data;
 }
 
 export async function getMagazineIssueById(id: string) {
+  const supabase = await createClient();
   const { data, error } = await supabase
     .from('magazine_issues')
     .select(`
@@ -53,6 +56,7 @@ export async function getMagazineIssueById(id: string) {
 }
 
 export async function addSectionToIssue(issue_id: string, title: string) {
+  const supabase = await createClient();
   if (!await hasPermission("manage_system")) throw new Error("Forbidden");
   
   const { data, error } = await supabase.from('magazine_sections').insert({ issue_id, title }).select().single();
@@ -63,6 +67,7 @@ export async function addSectionToIssue(issue_id: string, title: string) {
 }
 
 export async function addArticleToIssue(issue_id: string, article_id: string, section_id?: string) {
+  const supabase = await createClient();
   if (!await hasPermission("manage_system")) throw new Error("Forbidden");
   
   const { data: authData } = await supabase.auth.getUser().catch(() => ({ data: { user: null }, error: { message: 'Auth network error' } }));
@@ -82,6 +87,7 @@ export async function addArticleToIssue(issue_id: string, article_id: string, se
 }
 
 export async function updateIssueStatus(issue_id: string, status: string) {
+  const supabase = await createClient();
   if (!await hasPermission("manage_system")) throw new Error("Forbidden");
   
   const payload: any = { status };
