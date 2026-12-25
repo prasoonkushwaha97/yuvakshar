@@ -25,13 +25,15 @@ export default function ChaupalBookmarksPage() {
 
   if (!currentUser) {
     return (
-      <div className="bg-white dark:bg-[#0F172A] border border-slate-200 dark:border-slate-800 rounded-2xl p-10 text-center space-y-4">
-        <Bookmark className="w-9 h-9 mx-auto text-slate-300" />
-        <p className="text-sm text-slate-600 dark:text-slate-400">अपने चौपाल बुकमार्क देखने के लिए कृपया लॉगिन करें।</p>
+      <div className="py-14 text-center space-y-3">
+        <Bookmark className="w-8 h-8 mx-auto text-slate-300 dark:text-slate-600" strokeWidth={1.6} />
+        <p className="text-sm text-slate-600 dark:text-slate-400">
+          अपने चौपाल बुकमार्क देखने के लिए कृपया लॉगिन करें।
+        </p>
         <button
           type="button"
           onClick={() => openAuthModal(undefined, "कृपया लॉगिन करें।")}
-          className="px-6 py-2.5 rounded-full bg-[#f97316] text-white text-sm font-bold cursor-pointer"
+          className="px-5 py-2 rounded-full bg-[#f97316] hover:bg-[#ea580c] text-white text-xs font-semibold cursor-pointer"
         >
           लॉगिन करें
         </button>
@@ -40,25 +42,26 @@ export default function ChaupalBookmarksPage() {
   }
 
   return (
-    <div className="space-y-4">
-      <div className="bg-white dark:bg-[#0F172A] border border-slate-200 dark:border-slate-800 rounded-2xl p-4">
-        <h2 className="font-serif font-bold text-xl text-slate-900 dark:text-white flex items-center gap-2">
-          <Bookmark className="w-5 h-5 text-[#f97316]" />
-          सहेजी गई चौपाल चर्चाएँ
+    <div className="pt-3">
+      <div className="pb-2.5 border-b border-slate-100 dark:border-slate-800/80">
+        <h2 className="font-serif font-semibold text-base text-slate-900 dark:text-white">
+          सहेजी गई चर्चाएँ
         </h2>
-        <p className="text-xs text-slate-500 mt-0.5">केवल आपके लिए दृश्यमान निजी बुकमार्क सूची।</p>
+        <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+          केवल आपके लिए दृश्यमान निजी बुकमार्क।
+        </p>
       </div>
 
       {loading ? (
         <div className="py-12 flex justify-center text-slate-400">
-          <Loader2 className="w-6 h-6 animate-spin" />
+          <Loader2 className="w-5 h-5 animate-spin" />
         </div>
       ) : posts.length === 0 ? (
-        <div className="bg-white dark:bg-[#0F172A] border border-slate-200 dark:border-slate-800 rounded-2xl p-10 text-center text-sm text-slate-500">
+        <div className="py-14 text-center text-sm text-slate-500">
           अभी कोई चर्चा बुकमार्क नहीं की गई है।
         </div>
       ) : (
-        <div className="space-y-4">
+        <div className="divide-y divide-slate-200/80 dark:divide-slate-800/80">
           {posts.map((post) => (
             <ChaupalPostCard key={post.id} post={post} />
           ))}

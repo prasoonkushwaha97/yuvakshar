@@ -1,5 +1,4 @@
 import React from "react";
-import { CH_CLASS } from "./design";
 
 interface SkeletonProps {
   type: "feed-card" | "room-item" | "chat-bubble" | "group-card" | "profile-header";
@@ -8,32 +7,31 @@ interface SkeletonProps {
 
 function FeedCardSkeleton() {
   return (
-    <div className={`p-4 sm:p-6 flex flex-col gap-4 animate-pulse ${CH_CLASS.card}`}>
-      <div className="flex items-center gap-3">
-        <div className="w-10 h-10 rounded-full bg-slate-200 dark:bg-slate-800" />
-        <div className="flex flex-col gap-2">
-          <div className="h-4 w-32 bg-slate-200 dark:bg-slate-800 rounded-md" />
-          <div className="h-3 w-24 bg-slate-200 dark:bg-slate-800 rounded-md" />
-        </div>
+    <div className="py-5 flex flex-col gap-3 animate-pulse">
+      <div className="flex items-center gap-2.5">
+        <div className="w-8 h-8 rounded-full bg-slate-200/80 dark:bg-slate-800 shrink-0" />
+        <div className="h-3.5 w-28 bg-slate-200/80 dark:bg-slate-800 rounded" />
+        <div className="h-3 w-16 bg-slate-100 dark:bg-slate-800/60 rounded" />
       </div>
-      <div className="flex flex-col gap-2 mt-2">
-        <div className="h-4 w-full bg-slate-200 dark:bg-slate-800 rounded-md" />
-        <div className="h-4 w-[90%] bg-slate-200 dark:bg-slate-800 rounded-md" />
-        <div className="h-4 w-[60%] bg-slate-200 dark:bg-slate-800 rounded-md" />
+      <div className="space-y-2">
+        <div className="h-4 w-4/5 bg-slate-200/80 dark:bg-slate-800 rounded" />
+        <div className="h-3.5 w-full bg-slate-100 dark:bg-slate-800/70 rounded" />
+        <div className="h-3.5 w-2/3 bg-slate-100 dark:bg-slate-800/70 rounded" />
       </div>
-      <div className="w-full h-48 bg-slate-200 dark:bg-slate-800 rounded-xl mt-2" />
+      <div className="flex items-center gap-5 pt-1">
+        <div className="h-3 w-12 bg-slate-100 dark:bg-slate-800/60 rounded" />
+        <div className="h-3 w-8 bg-slate-100 dark:bg-slate-800/60 rounded" />
+        <div className="h-3 w-8 bg-slate-100 dark:bg-slate-800/60 rounded" />
+      </div>
     </div>
   );
 }
 
 function RoomItemSkeleton() {
   return (
-    <div className="flex items-center gap-3 p-3 animate-pulse">
-      <div className="w-12 h-12 rounded-2xl bg-slate-200 dark:bg-slate-800 shrink-0" />
-      <div className="flex flex-col gap-2 flex-1">
-        <div className="h-4 w-3/4 bg-slate-200 dark:bg-slate-800 rounded-md" />
-        <div className="h-3 w-1/2 bg-slate-200 dark:bg-slate-800 rounded-md" />
-      </div>
+    <div className="py-3.5 flex flex-col gap-2 animate-pulse">
+      <div className="h-4 w-40 bg-slate-200/80 dark:bg-slate-800 rounded" />
+      <div className="h-3 w-5/6 bg-slate-100 dark:bg-slate-800/70 rounded" />
     </div>
   );
 }
@@ -46,7 +44,7 @@ export default function SkeletonLoader({ type, count = 1 }: SkeletonProps) {
       case "room-item":
         return <RoomItemSkeleton key={i} />;
       default:
-        return <div key={i} className="h-20 bg-slate-200 dark:bg-slate-800 rounded-xl animate-pulse" />;
+        return <div key={i} className="h-16 bg-slate-100 dark:bg-slate-800 rounded-lg animate-pulse my-2" />;
     }
   });
 
