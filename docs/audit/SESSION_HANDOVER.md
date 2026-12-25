@@ -1,20 +1,32 @@
 # YUVAKSHAR — Session Handover
 
 - **Last Updated**: 2026-12-25 (UTC)
-- **Current Branch**: `antigravity/production-readiness` (Draft PR #2 targeting `development`; `main` & `development` protected and untouched at `80e9d96`)
-- **Base Commit**: `80e9d961ed397574acc5e323bca7c0ad8bc10e37`
-- **Prior Checkpoints**: `670a3c9`, `f21a172`, `658feff`, `40d2f7e` (handover), `75bea49` (CI safeguards + policy) + `profileMapper` decoupling & `PRODUCTION_ROLLOUT_PLAN.md` commit
-- **Last Completed Task**: Enabled GitHub branch protection on `main` & `development` (`strict: true`, required checks `Typecheck, Lint, Security, Migrations & Build` + `Vercel`, no force push/deletion), verified both GitHub Actions CI runs green (`51745697914`, `51745728203`), diagnosed Vercel Preview build error (`dpl_7gmMpkfbeWaJ4FcYF9gqC1F9ieDi`: all 16 Vercel env vars scoped strictly to `production`), decoupled pure `mapDbProfileToProfile` into `src/lib/profileMapper.ts` so Server Actions do not import browser `supabaseClient.ts`, and authored [PRODUCTION_ROLLOUT_PLAN.md](file:///home/antigravity/prasoonkushwaha97/yuvakshar/docs/audit/PRODUCTION_ROLLOUT_PLAN.md).
+- **Merged Shared Baseline (`development`)**: **`327c57df813b2b9a64a516d5a31e505a48eba60f`** (PR #2 merged via `--merge`, preserving `40d2f7e` & `8519783`)
+- **Production Branch (`main`)**: Untouched & protected at **`80e9d961ed397574acc5e323bca7c0ad8bc10e37`**
+- **Current Working Branch**: `antigravity/rollout-readiness-docs` (updating rollout, rollback, policy & handover docs)
+- **Staging Supabase (`$0`/mo Free tier)**: `yuvakshar-staging` (`cfddnlpvhxvjdkpquzzm`, `ap-northeast-1`, PG `17.12.0.012`, `ACTIVE_HEALTHY`, synthetic fixtures only, `google: false`)
+- **Production Supabase**: `fbvffiotmlxypxmtlrsz` (`ap-northeast-1`, PG `17.6.1.127`, Free tier, `0` branches, `18 MB` DB, `~54 MB` Storage / `71` objects, `notifications: 0`) — **UNMODIFIED**
+- **Verified Preview Deployment**: `dpl_9N2fTZAKvwJMsa6qx2YxRsSjtgMr` — `https://yuvakshar-fgkidbyzl-prasoonkushwaha9754-3168s-projects.vercel.app` (`8519783`, **READY**, `iad1`, isolated staging public env vars)
+- **Live Production Rollback Target**: `dpl_DwC1mzwYrTaHD7e5BdiCWWMWVvWi` (`80e9d96`)
 
-## Key Verified Findings to Remember
-- **Supabase Plan**: `free` (`tier_free`), `0` branches — **NO self-service automated daily backups or PITR**; owner MUST take manual `pg_dump` + Storage snapshot before running migrations `048→049→050→051`.
-- **Region Mismatch**: Vercel functions execute in `iad1` (US East) while Supabase runs in `ap-northeast-1` (Tokyo).
-- **Apex SSL (`yuvakshar.tech`)**: Conflicting non-Vercel `AAAA 2400:6180:0:d0::e08:a001` at Orderbox DNS (`curl (60)`).
-- **Vercel Preview Blocker**: Zero `preview` env vars exist (all 16 are `production`-only).
+## Completed in This Cycle
+1. Created `$0`/mo isolated `yuvakshar-staging` (`cfddnlpvhxvjdkpquzzm`), applied zero-data schema bootstrap + authoritative migrations `048 → 049 → 050 → 051`, seeded synthetic Hindi fixtures, verified anon RLS/draft isolation, signup escalation block, and **`403 AccessDenied` on anon `image/png` uploads across all 5 storage buckets** (`yuvakshar-media`, `articles`, `avatars`, `chaupal-media`, `chaupal_media`).
+2. Configured staging public env vars on Vercel `preview` & `development` only (production untouched, zero prod service-role creds); Preview `dpl_9N2fTZAKvwJMsa6qx2YxRsSjtgMr` built **READY**.
+3. Verified live Preview routes (`/`, `/category/itihas`, `/articles/staging-hindi-digital-journalism`, `/articles/staging-secret-draft-do-not-expose`, `/magazine`, `/search?q=स्टेजिंग`, `/sitemap.xml`, `/news-sitemap.xml`, `/robots.txt`, `/admin` `307`, `/workspace` `307`, `/login`), security headers, draft exclusion, and Playwright responsive sweep (`320–1440px`, zero overflow/page errors).
+4. Confirmed GitHub branch protection active on `main` & `development` (`strict: true`, PRs required, `Typecheck, Lint, Security, Migrations & Build` + `Vercel`, no force push/delete, `enforce_admins: false`).
+5. Marked PR #2 ready and merged into `development` (`327c57df813b2b9a64a516d5a31e505a48eba60f`); posted Copilot handover comment (`#issuecomment-8059881409`).
+6. Documented exact prod backup/restore drill commands, `048–051` migration & reverse rollback plan, verified Orderbox DNS conflict (`AAAA 2400:6180:0:d0::e08:a001`), and Vercel Hobby 1-region evaluation (`iad1` → `hnd1` recommended #1).
+
+## Known Open Items / Minor Follow-Ups
+- **Draft soft-404 (minor SEO polish)**: `/articles/staging-secret-draft-do-not-expose` leaks zero draft content (`noindex`, `लेख उपलब्ध नहीं है | युवाक्षर`) but returns HTTP `200` due to streaming boundary before `notFound()`.
+- **Branch protection `enforce_admins`**: Currently `false` (owner break-glass); owner can switch to `true` if strict admin enforcement is desired.
 - **Direct Publish & Archive**: Strictly restricted to `Admin` and `Founder`.
-- **Copilot Coordination**: No `copilot/*` branch pushed yet; Copilot must renumber its magazine migrations `048–051` to **`052+`**.
+- **Copilot Coordination**: No `copilot/*` branch pushed yet; Copilot must base on `origin/development` (`327c57d`) and renumber migrations to **`052+`**.
 
-## Pending / Owner-Gated Next Actions
-1. Approve Vercel **`preview`** env vars (staging Supabase project recommended, or public anon-only `NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_ANON_KEY`) so Vercel Preview turns green on Draft PR #2.
-2. Complete Preview QA (OAuth, login, editor, uploads, CSP review, live-data Lighthouse) → mark PR #2 Ready & merge into `development`.
-3. Follow [PRODUCTION_ROLLOUT_PLAN.md](file:///home/antigravity/prasoonkushwaha97/yuvakshar/docs/audit/PRODUCTION_ROLLOUT_PLAN.md) for manual backup, migrations `048→051`, Orderbox `AAAA` DNS removal, Vercel region switch (`hnd1`/`sin1`), Auth MFA + leaked-password protection, and `development` → `main` promotion.
+## Owner-Gated Next Actions (Explicit Approval Required)
+1. **Production Backup & Restore Drill**: Run `pg_dump` (`18 MB`) + Storage mirror (`~54 MB`) + isolated Docker Postgres 17 restore test per [PRODUCTION_ROLLOUT_PLAN.md](file:///home/antigravity/prasoonkushwaha97/yuvakshar/docs/audit/PRODUCTION_ROLLOUT_PLAN.md) (remote VM lacks `pg_dump` and prod DB password; Free tier has no built-in backups/PITR).
+2. **Production Migrations**: Approve executing `048 → 049 → 050 → 051` on `fbvffiotmlxypxmtlrsz`.
+3. **Apex Domain SSL**: Remove `AAAA 2400:6180:0:d0::e08:a001` from `yuvakshar.tech` at Orderbox DNS (`www.yuvakshar.tech` is clean).
+4. **Vercel Function Region**: Approve switching Hobby single region from `iad1` → **`hnd1`** (Tokyo, #1) or `sin1` (Singapore).
+5. **Staging Google OAuth & Auth Hardening**: Configure Google OAuth client on `cfddnlpvhxvjdkpquzzm` (`google: false` currently) for live OAuth + authenticated editor/upload QA; separately approve prod Leaked Password Protection + `Founder`/`Admin` MFA.
+6. **Production Release**: Open & merge `development` → `main` once items 1–3 are complete; then activate continuous production delivery for both agents.
