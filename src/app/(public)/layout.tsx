@@ -3,6 +3,7 @@ import AppHeader from "@/components/layout/AppHeader";
 import Footer from "@/components/layout/Footer";
 import MobileBottomNav from "@/components/layout/MobileBottomNav";
 import GlobalCreateSheet from "@/components/layout/GlobalCreateSheet";
+import { GlobalNotificationProvider } from "@/hooks/useGlobalNotifications";
 import { getCachedPublicCategories } from "@/lib/queries/publicContent";
 
 export default async function PublicLayout({
@@ -13,12 +14,12 @@ export default async function PublicLayout({
   const categories = await getCachedPublicCategories();
 
   return (
-    <>
+    <GlobalNotificationProvider>
       <AppHeader categories={categories} />
       {children}
       <Footer />
       <MobileBottomNav />
       <GlobalCreateSheet />
-    </>
+    </GlobalNotificationProvider>
   );
 }

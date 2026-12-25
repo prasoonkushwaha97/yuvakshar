@@ -56,10 +56,11 @@ export const primaryLinks: NavigationLink[] = [
     href: "/community", 
     icon: MessageSquare,
     subLinks: [
-      { labelHi: "चर्चाएँ", labelEn: "Discussions", href: "/community/discussion" },
-      { labelHi: "समूह", labelEn: "Groups", href: "/community/groups" },
-      { labelHi: "प्रश्नोत्तर", labelEn: "Q&A", href: "/community/qna" },
-      { labelHi: "कार्यक्रम", labelEn: "Events", href: "/community/events" }
+      { labelHi: "मुख्य चौपाल", labelEn: "Main Chaupal", href: "/community" },
+      { labelHi: "चर्चा कक्ष", labelEn: "Discussion Rooms", href: "/community/discussion" },
+      { labelHi: "मेरी पोस्ट और ड्राफ्ट", labelEn: "My Posts & Drafts", href: "/community/my-posts" },
+      { labelHi: "बुकमार्क", labelEn: "Bookmarks", href: "/community/bookmarks" },
+      { labelHi: "प्रशासनिक सहायता", labelEn: "Support", href: "/community/support" }
     ]
   },
   { labelHi: "हमारे बारे में", labelEn: "About", href: "/about", icon: Info },
@@ -70,7 +71,7 @@ export const primaryLinks: NavigationLink[] = [
 export const profileActions = [
   { labelHi: "मेरी प्रोफ़ाइल", labelEn: "Profile", href: "/u", icon: User },
   { labelHi: "बुकमार्क सूची", labelEn: "Bookmarks", href: "/bookmarks", icon: Bookmark },
-  { labelHi: "सूचनाएं", labelEn: "Notifications", href: "/community/notifications", icon: Bell },
+  { labelHi: "सूचना केंद्र", labelEn: "Notifications", href: "/notifications", icon: Bell },
   { labelHi: "सेटिंग्स", labelEn: "Settings", href: "/settings", icon: Settings },
   { labelHi: "लॉगआउट करें", labelEn: "Logout", href: "#logout", icon: LogOut, isDanger: true }
 ];
