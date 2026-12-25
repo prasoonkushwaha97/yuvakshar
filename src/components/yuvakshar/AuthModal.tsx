@@ -182,25 +182,41 @@ export default function AuthModal() {
       return;
     }
 
+    const cleanMobile = mobile.trim();
+    if (cleanMobile && !/^[0-9+\-\s()]{7,20}$/.test(cleanMobile)) {
+      setErrorMessage("कृपया एक मान्य मोबाइल नंबर दर्ज करें या इसे खाली छोड़ दें।");
+      triggerShake();
+      return;
+    }
+
     setErrorMessage("");
     setIsLoading(true);
     try {
-      const success = await registerUser(
+      const result = await registerUser(
         cleanEmail,
         cleanUsername,
         "Normal User",
         cleanName,
-        mobile.trim(),
+        cleanMobile,
         password
       );
-      if (success) {
+      if (result.ok) {
         confetti({ particleCount: 90, spread: 70, origin: { y: 0.65 } });
-        setSuccessMessage("खाता बन गया! कृपया अपना ईमेल सत्यापित करें और लॉगिन करें।");
+        if (result.needsEmailVerification) {
+          setSuccessMessage("खाता बन गया! कृपया अपना ईमेल सत्यापित करें और लॉगिन करें।");
+          setShowResendLink(true);
+        } else {
+          setSuccessMessage("पंजीकरण सफल! आपका खाता बन गया है और आप लॉगिन हो चुके हैं।");
+          setShowResendLink(false);
+          window.setTimeout(() => {
+            closeAuthModal();
+            router.refresh();
+          }, 1200);
+        }
         setPassword("");
         setConfirmPassword("");
-        setShowResendLink(true);
       } else {
-        setErrorMessage("पंजीकरण पूरा नहीं हो सका। कृपया विवरण जाँचकर पुनः प्रयास करें।");
+        setErrorMessage(result.error || "पंजीकरण पूरा नहीं हो सका। कृपया विवरण जाँचकर पुनः प्रयास करें।");
         triggerShake();
       }
     } finally {

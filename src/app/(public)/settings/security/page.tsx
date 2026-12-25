@@ -13,8 +13,9 @@ interface LoginHistoryItem {
   id: string;
   ip_address?: string | null;
   location?: string | null;
+  device_info?: string | null;
   login_time: string;
-  status?: string | null;
+  success?: boolean | null;
 }
 
 export default function SecuritySettingsPage() {
@@ -297,7 +298,7 @@ export default function SecuritySettingsPage() {
                       <div className="text-xs text-slate-500">{new Date(log.login_time).toLocaleString()}</div>
                     </div>
                   </div>
-                  {String(log.status || "").toLowerCase() === "success" ? (
+                  {log.success ? (
                     <span className="text-xs font-bold text-green-600 bg-green-50 px-2 py-1 rounded">सफल (Success)</span>
                   ) : (
                     <span className="text-xs font-bold text-red-600 bg-red-50 px-2 py-1 rounded">विफल (Failed)</span>

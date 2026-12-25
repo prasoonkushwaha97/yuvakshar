@@ -1,0 +1,12 @@
+-- =============================================================================
+-- Rollback Note for Migration 053: Fix public.handle_new_user()
+-- =============================================================================
+-- CAUTION: Do NOT roll back to the pre-048 `handle_new_user()` definition while
+-- `public.profiles.username` remains NOT NULL without a default, because doing
+-- so re-introduces the P0 23502 signup failure for all new registrations.
+--
+-- If you ever need to replace `handle_new_user()` logic, apply a forward
+-- CREATE OR REPLACE FUNCTION that always supplies a valid unique `username`,
+-- canonical `role` ('Subscriber'), `status` ('active'), and `SET search_path = public`.
+-- =============================================================================
+SELECT 'Migration 053 rollback is intentionally manual to prevent restoring P0 23502 signup crash.' AS notice;

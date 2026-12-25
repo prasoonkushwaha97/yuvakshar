@@ -108,3 +108,28 @@ test("AuthModal preserves email/password features without Google button or separ
   assert.match(content, /EyeOff/);
   assert.doesNotMatch(content, /handleGoogleLogin|GoogleAuth|accounts\.google\.com/i);
 });
+
+test("Migration 053 fixes handle_new_user() NOT NULL username crash with least-privilege Subscriber role", () => {
+  const mig053 = path.join(ROOT, "supabase/migrations/20261225000002_053_fix_handle_new_user_signup.sql");
+  assert.ok(fs.existsSync(mig053), "Expected migration 053 to exist");
+
+  const sql = fs.readFileSync(mig053, "utf8");
+  assert.match(sql, /INSERT INTO public\.profiles \(id, name, username, role, status, created_at\)/i);
+  assert.match(sql, /'Subscriber'/);
+  assert.match(sql, /SET search_path = public/i);
+  assert.match(sql, /ON CONFLICT \(id\) DO NOTHING/i);
+  assert.match(sql, /REVOKE ALL ON FUNCTION public\.handle_new_user\(\) FROM PUBLIC, anon, authenticated/i);
+  assert.doesNotMatch(sql, /assigned_role\s*:=\s*'Super Admin'/i);
+});
+
+test("registerUser returns structured safe Hindi errors and settingsActions matches user_login_history schema", () => {
+  const cms = fs.readFileSync(path.join(ROOT, "src/store/CmsContext.tsx"), "utf8");
+  assert.match(cms, /needsEmailVerification/);
+  assert.match(cms, /database error saving new user/);
+  assert.match(cms, /data\.user\.identities\.length === 0/);
+  assert.match(cms, /\.ilike\("username", escapedUsername\)/);
+
+  const settingsActions = fs.readFileSync(path.join(ROOT, "src/lib/actions/settingsActions.ts"), "utf8");
+  assert.match(settingsActions, /device_info,\s*success/);
+  assert.doesNotMatch(settingsActions, /device_type,\s*status/);
+});

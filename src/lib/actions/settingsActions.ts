@@ -397,7 +397,7 @@ export async function getUserLoginHistory() {
 
   const { data, error } = await supabase
     .from("user_login_history")
-    .select("id, user_id, login_time, ip_address, user_agent, location, device_type, status")
+    .select("id, user_id, login_time, ip_address, user_agent, location, device_info, success")
     .eq("user_id", user.id)
     .order("login_time", { ascending: false })
     .limit(10);

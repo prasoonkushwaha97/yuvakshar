@@ -284,7 +284,7 @@ interface CmsContextType {
   leaderboard: QuizLeaderboardEntry[];
   // Auth Operations (Email & Password exclusively)
   loginUser: (email: string, passwordInput?: string, rememberMe?: boolean) => Promise<boolean>;
-  registerUser: (email: string, username: string, role: string, customName: string, customMobile: string, passwordInput: string) => Promise<boolean>;
+  registerUser: (email: string, username: string, role: string, customName: string, customMobile: string, passwordInput: string) => Promise<{ ok: boolean; error?: string; needsEmailVerification?: boolean }>;
   resendVerificationEmail: (email: string) => Promise<boolean>;
   checkUsernameAvailability: (username: string) => { available: boolean; message: string };
   logoutUser: () => void;
@@ -1133,7 +1133,17 @@ export function CmsProvider({
 
   const checkUsernameAvailability = (username: string) => {
     const validation = validateUsername(username);
-    if (!validation.valid) return { available: false, message: validation.error || "अमान्य यूज़रनेम" };
+    if (!validation.valid) {
+      const err = String(validation.error || "");
+      const localized = err.includes("Reserved")
+        ? "यह यूज़रनेम आरक्षित है। कृपया दूसरा यूज़रनेम चुनें।"
+        : err.includes("between 3 and 30")
+          ? "यूज़रनेम 3 से 30 वर्णों के बीच होना चाहिए।"
+          : err.includes("spaces")
+            ? "यूज़रनेम में रिक्त स्थान (space) नहीं हो सकता।"
+            : "यूज़रनेम में केवल अंग्रेज़ी अक्षर, अंक, _, -, और . अनुमत हैं।";
+      return { available: false, message: localized };
+    }
     
     const lower = username.toLowerCase();
     const isTaken = users.some(u => u.username && u.username.toLowerCase() === lower);
@@ -1142,37 +1152,70 @@ export function CmsProvider({
     return { available: true, message: "उपलब्ध" };
   };
 
-  const registerUser = async (email: string, username: string, _role: string, customName: string, customMobile: string, passwordInput: string): Promise<boolean> => {
+  const registerUser = async (
+    email: string,
+    username: string,
+    _role: string,
+    customName: string,
+    customMobile: string,
+    passwordInput: string
+  ): Promise<{ ok: boolean; error?: string; needsEmailVerification?: boolean }> => {
     const cleanEmail = String(email || "").trim().toLowerCase();
     const cleanName = String(customName || "").trim();
     const cleanUsername = String(username || "").trim().toLowerCase();
     const cleanMobile = String(customMobile || "").trim();
 
     if (!cleanName || cleanName.length < 2) {
-      toast.error("कृपया अपना पूरा नाम दर्ज करें।");
-      return false;
+      const error = "कृपया अपना पूरा नाम दर्ज करें।";
+      toast.error(error);
+      return { ok: false, error };
     }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
-      toast.error("कृपया एक मान्य ईमेल पता दर्ज करें।");
-      return false;
+      const error = "कृपया एक मान्य ईमेल पता दर्ज करें।";
+      toast.error(error);
+      return { ok: false, error };
     }
     if (!passwordInput || passwordInput.length < 8) {
-      toast.error("पासवर्ड कम से कम 8 अक्षरों का होना चाहिए।");
-      return false;
+      const error = "पासवर्ड कम से कम 8 अक्षरों का होना चाहिए।";
+      toast.error(error);
+      return { ok: false, error };
+    }
+    if (cleanMobile && !/^[0-9+\-\s()]{7,20}$/.test(cleanMobile)) {
+      const error = "कृपया एक मान्य मोबाइल नंबर दर्ज करें या इसे खाली छोड़ दें।";
+      toast.error(error);
+      return { ok: false, error };
     }
 
     const availability = checkUsernameAvailability(cleanUsername);
     if (!availability.available) {
       toast.error(availability.message);
-      return false;
+      return { ok: false, error: availability.message };
     }
+
     const configError = getSupabaseConfigError();
     if (configError) {
-      toast.error("पंजीकरण सेवा अभी उपलब्ध नहीं है।");
-      return false;
+      const error = "पंजीकरण सेवा अभी उपलब्ध नहीं है।";
+      toast.error(error);
+      return { ok: false, error };
     }
 
     try {
+      // Server-authoritative case-insensitive username availability check (escape '_' LIKE wildcard)
+      const escapedUsername = cleanUsername.replace(/\\/g, "\\\\").replace(/%/g, "\\%").replace(/_/g, "\\_");
+      const { data: existingUsername } = await supabase
+        .from("profiles")
+        .select("id, username")
+        .ilike("username", escapedUsername)
+        .limit(5);
+      if (
+        existingUsername &&
+        existingUsername.some((row) => String(row.username || "").toLowerCase() === cleanUsername)
+      ) {
+        const error = "यह यूज़रनेम पहले से उपयोग में है। कृपया कोई दूसरा यूज़रनेम चुनें।";
+        toast.error(error);
+        return { ok: false, error };
+      }
+
       const origin =
         typeof window !== "undefined"
           ? window.location.hostname === "yuvakshar.tech" ||
@@ -1182,53 +1225,81 @@ export function CmsProvider({
           : undefined;
       const emailRedirectTo = origin ? `${origin}/auth/callback?next=/` : undefined;
 
+      const userMetadata: Record<string, string> = {
+        name: cleanName,
+        username: cleanUsername,
+      };
+      if (cleanMobile) {
+        userMetadata.mobile = cleanMobile;
+      }
+
       const { data, error } = await supabase.auth.signUp({
         email: cleanEmail,
         password: passwordInput,
         options: {
           emailRedirectTo,
-          data: {
-            name: cleanName,
-            username: cleanUsername,
-            mobile: cleanMobile,
-          },
+          data: userMetadata,
         },
       });
 
       if (error) {
         const msg = String(error.message || "").toLowerCase();
-        if (msg.includes("already registered") || msg.includes("already exists")) {
-          toast.error("यह ईमेल पहले से पंजीकृत है। कृपया लॉगिन करें या 'पासवर्ड भूल गए?' चुनें।");
-        } else if (msg.includes("rate limit")) {
-          toast.error("बहुत अधिक प्रयास किए गए हैं। कृपया कुछ मिनट बाद पुनः प्रयास करें।");
-        } else {
-          toast.error("खाता बनाने में त्रुटि हुई। कृपया पुनः प्रयास करें।");
+        let friendly = "खाता बनाने में त्रुटि हुई। कृपया पुनः प्रयास करें।";
+        if (msg.includes("already registered") || msg.includes("already exists") || msg.includes("user already")) {
+          friendly = "यह ईमेल पहले से पंजीकृत है। कृपया लॉगिन करें या 'पासवर्ड भूल गए?' चुनें।";
+        } else if (msg.includes("rate limit") || msg.includes("too many")) {
+          friendly = "बहुत अधिक प्रयास किए गए हैं। कृपया कुछ मिनट बाद पुनः प्रयास करें।";
+        } else if (msg.includes("database error saving new user")) {
+          friendly = "पंजीकरण अभी तकनीकी कारणों से पूरा नहीं हो पा रहा है। कृपया थोड़ी देर बाद पुनः प्रयास करें।";
+        } else if (msg.includes("weak") || msg.includes("pwned") || msg.includes("leaked")) {
+          friendly = "यह पासवर्ड कमजोर या असुरक्षित है। कृपया अक्षर, अंक और चिह्नों के साथ एक मजबूत पासवर्ड चुनें।";
+        } else if (msg.includes("invalid") && msg.includes("email")) {
+          friendly = "कृपया एक मान्य ईमेल पता दर्ज करें।";
         }
-        return false;
+        toast.error(friendly);
+        return { ok: false, error: friendly };
       }
 
-      // Create initial profile only when an active session is issued (when email confirmation is off);
-      // otherwise database trigger creates it safely on signup.
+      // Supabase returns empty identities when email already exists and confirmation is enabled (anti-enumeration)
+      if (data?.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
+        const error = "यह ईमेल पहले से पंजीकृत है। कृपया लॉगिन करें या 'पासवर्ड भूल गए?' चुनें।";
+        toast.error(error);
+        return { ok: false, error };
+      }
+
+      // Profile is created atomically by the `on_auth_user_created` DB trigger (`handle_new_user`).
+      // Only fall back to a least-privilege insert if an active session was issued and the row is somehow missing.
       if (data?.user && data?.session) {
-        const safeSlug = cleanUsername.replace(/[^a-z0-9_.-]/g, "") || `user-${Math.floor(1000 + Math.random() * 9000)}`;
-        await supabase.from("profiles").upsert({
-          id: data.user.id,
-          name: cleanName,
-          username: cleanUsername,
-          slug: safeSlug,
-          status: "active",
-        });
+        const { data: existingProfile } = await supabase
+          .from("profiles")
+          .select("id")
+          .eq("id", data.user.id)
+          .maybeSingle();
+
+        if (!existingProfile) {
+          const safeSlug = cleanUsername.replace(/[^a-z0-9_.-]/g, "") || `user-${Math.floor(1000 + Math.random() * 9000)}`;
+          await supabase.from("profiles").insert({
+            id: data.user.id,
+            name: cleanName,
+            username: cleanUsername,
+            slug: safeSlug,
+            role: "Subscriber",
+            status: "active",
+          });
+        }
       }
 
-      if (data?.session) {
-        toast.success("पंजीकरण सफल! आपका खाता बन गया है और आप लॉगिन हो चुके हैं।");
-      } else {
+      const needsEmailVerification = !data?.session;
+      if (needsEmailVerification) {
         toast.success("पंजीकरण सफल! कृपया अपने ईमेल में पुष्टिकरण लिंक की जाँच करें।");
+      } else {
+        toast.success("पंजीकरण सफल! आपका खाता बन गया है और आप लॉगिन हो चुके हैं।");
       }
-      return true;
+      return { ok: true, needsEmailVerification };
     } catch {
-      toast.error("पंजीकरण के दौरान नेटवर्क त्रुटि हुई। कृपया पुनः प्रयास करें।");
-      return false;
+      const error = "पंजीकरण के दौरान नेटवर्क त्रुटि हुई। कृपया पुनः प्रयास करें।";
+      toast.error(error);
+      return { ok: false, error };
     }
   };
 
