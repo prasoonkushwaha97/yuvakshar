@@ -97,12 +97,14 @@ export async function createCategory(data: Partial<Category>) {
 
   const supabase = await createClient();
 
+  await validateMaxDepth(data.parent_id || null);
+
   const { data: result, error } = await supabase
     .from("categories")
     .insert([{
-      name: data.name_hi || data.name_en || "",
-      slug: data.slug || "",
-      description: data.description_hi || data.description_en || "",
+      name: (data.name_hi || data.name_en || "").trim(),
+      slug: (data.slug || "").trim(),
+      description: (data.description_hi || data.description_en || "").trim(),
       parent_id: data.parent_id || null,
       language_code: "hi"
     }])
@@ -123,15 +125,23 @@ export async function updateCategory(id: string, data: Partial<Category>) {
 
   const supabase = await createClient();
 
-  const updateData: any = {};
+  if (data.parent_id !== undefined) {
+    await validateMaxDepth(data.parent_id || null, id);
+  }
+
+  const updateData: Record<string, unknown> = {};
   if (data.name_hi !== undefined || data.name_en !== undefined) {
-    updateData.name = data.name_hi || data.name_en;
+    const cleanName = (data.name_hi || data.name_en || "").trim();
+    if (!cleanName) throw new Error("Category name cannot be empty.");
+    updateData.name = cleanName;
   }
   if (data.slug !== undefined) {
-    updateData.slug = data.slug;
+    const cleanSlug = data.slug.trim();
+    if (!cleanSlug) throw new Error("Category slug cannot be empty.");
+    updateData.slug = cleanSlug;
   }
   if (data.description_hi !== undefined || data.description_en !== undefined) {
-    updateData.description = data.description_hi || data.description_en;
+    updateData.description = (data.description_hi || data.description_en || "").trim();
   }
   if (data.parent_id !== undefined) {
     updateData.parent_id = data.parent_id;
@@ -146,6 +156,7 @@ export async function updateCategory(id: string, data: Partial<Category>) {
 
   await logGovernanceAction("update", "category", id, { fields_updated: Object.keys(updateData) });
   revalidatePath("/admin/categories");
+  invalidatePublicContent(["categories", "public-articles", "homepage"], ["/", "/categories", "/sitemap.xml"]);
   return { success: true };
 }
 
@@ -186,14 +197,19 @@ export async function deleteCategory(id: string) {
 
   await logGovernanceAction("delete", "category", id);
   revalidatePath("/admin/categories");
+  invalidatePublicContent(["categories", "public-articles", "homepage"], ["/", "/categories", "/sitemap.xml"]);
   return { success: true };
 }
 
 export async function mergeCategories(sourceId: string, targetId: string) {
+  const isAuthorized = await hasAnyRole(['founder', 'admin']);
+  if (!isAuthorized) throw new Error("Unauthorized action.");
+
   const supabase = await createClient();
   const { data: authData } = await supabase.auth.getUser().catch(() => ({ data: { user: null }, error: { message: 'Auth network error' } }));
   if (!authData?.user) throw new Error("Unauthorized");
 
+  if (!sourceId || !targetId) throw new Error("Source and target categories are required.");
   if (sourceId === targetId) throw new Error("Cannot merge a category into itself.");
 
   // Move articles
@@ -214,24 +230,34 @@ export async function mergeCategories(sourceId: string, targetId: string) {
 
   await logGovernanceAction("merge", "category", targetId, { merged_source_id: sourceId });
   revalidatePath("/admin/categories");
+  invalidatePublicContent(["categories", "public-articles", "homepage"], ["/", "/categories", "/sitemap.xml"]);
   return { success: true };
 }
 
 export async function reorderCategories(updates: { id: string; sort_order: number }[]) {
+  const isAuthorized = await hasAnyRole(['founder', 'admin', 'editor']);
+  if (!isAuthorized) throw new Error("Unauthorized action.");
+
+  if (!Array.isArray(updates) || updates.length === 0 || updates.length > 200) {
+    throw new Error("Invalid reorder payload.");
+  }
+
   const supabase = await createClient();
   const { data: authData } = await supabase.auth.getUser().catch(() => ({ data: { user: null }, error: { message: 'Auth network error' } }));
   if (!authData?.user) throw new Error("Unauthorized");
 
-  // Update sequentially for now (upsert can be complex with partial data)
+  // Note: live categories table does not have sort_order yet; surface errors cleanly rather than ignoring
   for (const update of updates) {
-    await supabase
+    const { error } = await supabase
       .from("categories")
-      .update({ sort_order: update.sort_order })
+      .update({ sort_order: Math.floor(Number(update.sort_order) || 0) })
       .eq("id", update.id);
+    if (error) throw new Error(`Failed to reorder category: ${error.message}`);
   }
 
   await logGovernanceAction("reorder", "category", null, { updated_count: updates.length });
   revalidatePath("/admin/categories");
+  invalidatePublicContent(["categories", "public-articles", "homepage"], ["/", "/categories", "/sitemap.xml"]);
   return { success: true };
 }
 

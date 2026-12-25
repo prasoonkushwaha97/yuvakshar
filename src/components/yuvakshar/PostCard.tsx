@@ -72,7 +72,6 @@ export default function PostCard({
   const hasVoted = post.poll_votes && currentUser && currentUser.id in post.poll_votes;
   const voteTotal = post.poll_votes ? Object.keys(post.poll_votes).length : 0;
   const badge = getPostTypeBadge(post.post_type);
-  const reputation = 0 || 120;
 
   const effectiveAuthorProfile = authorProfile || post.authorProfile;
   const hoverUserId = effectiveAuthorProfile?.id || post.user_id;
@@ -166,10 +165,6 @@ export default function PostCard({
                   {post.user_rank}
                 </span>
               )}
-              
-              <span className="text-[10px] text-amber-500 font-bold font-hindi flex items-center" title="Reputation Score">
-                ⭐ {reputation}
-              </span>
             </div>
             
             <div className="flex items-center space-x-1.5 text-[11px] text-slate-500 mt-0.5">

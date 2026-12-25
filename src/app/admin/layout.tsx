@@ -18,7 +18,7 @@ export default async function AdminLayout({
   const user = await getCurrentUser();
   
   if (!user) {
-    redirect('/admin/login');
+    redirect('/login?redirect_to=/admin');
   }
 
   // Ensure they have at least one valid backend role

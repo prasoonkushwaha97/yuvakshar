@@ -61,8 +61,8 @@ jobs:
       - name: ESLint check
         run: npx eslint src/ --max-warnings=750
 
-      - name: Security & RBAC unit tests
-        run: node --experimental-strip-types --test tests/security.test.mjs
+      - name: Security, RBAC & Chaupal 2.0 unit tests
+        run: node --experimental-strip-types --test tests/security.test.mjs tests/chaupal-v2.test.mjs
 
       - name: Production build check
         run: npm run build

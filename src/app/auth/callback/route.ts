@@ -1,13 +1,11 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/utils/supabase/server";
+import { safeForwardedOrigin, safeRelativeRedirect } from "@/lib/security/safe";
 
 export async function GET(request: Request) {
   const { searchParams, origin } = new URL(request.url);
   const code = searchParams.get("code");
-  const next = searchParams.get("next") ?? "/";
-
-  // Ensure next path starts with a single slash to prevent open redirect vulnerabilities
-  const safeNext = next.startsWith("/") && !next.startsWith("//") ? next : "/";
+  const safeNext = safeRelativeRedirect(searchParams.get("next"), "/");
 
   if (code) {
     try {
@@ -16,22 +14,19 @@ export async function GET(request: Request) {
 
       if (!error) {
         const forwardedHost = request.headers.get("x-forwarded-host");
-        const isLocalEnv = process.env.NODE_ENV === "development";
-
-        let targetOrigin = origin;
-        if (!isLocalEnv && forwardedHost) {
-          targetOrigin = `https://${forwardedHost}`;
-        }
+        const targetOrigin =
+          process.env.NODE_ENV === "development"
+            ? origin
+            : safeForwardedOrigin(forwardedHost, origin);
 
         return NextResponse.redirect(`${targetOrigin}${safeNext}`);
       } else {
-        console.error("Supabase auth callback exchangeCodeForSession error:", error.message);
+        console.error("Supabase auth callback error:", error.message);
       }
     } catch (err) {
-      console.error("Supabase auth callback unexpected exception:", err);
+      console.error("Supabase auth callback exception:", err instanceof Error ? err.message : "unknown");
     }
   }
 
-  // Fallback redirect if code is missing or exchange fails
   return NextResponse.redirect(`${origin}${safeNext}`);
 }

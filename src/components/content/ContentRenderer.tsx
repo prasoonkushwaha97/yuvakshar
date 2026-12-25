@@ -6,14 +6,14 @@ import remarkGfm from "remark-gfm";
 import rehypeSanitize, { defaultSchema } from "rehype-sanitize";
 import rehypeRaw from "rehype-raw";
 import { cn } from "@/lib/utils";
+import { safeEmbedUrl, safeUrl } from "@/lib/security/safe";
 
 const customSanitizeSchema = {
   ...defaultSchema,
-  tagNames: [...(defaultSchema.tagNames || []), 'iframe'],
+  tagNames: [...(defaultSchema.tagNames || []), "iframe"],
   attributes: {
     ...defaultSchema.attributes,
-    '*': [...(defaultSchema.attributes?.['*'] || []), 'className', 'style'],
-    iframe: ['src', 'width', 'height', 'title', 'allow', 'allowFullScreen', 'frameBorder', 'allowfullscreen', 'frameborder'],
+    iframe: ["src", "width", "height", "title", "allow", "allowFullScreen", "allowfullscreen", "frameBorder", "frameborder"],
   },
 };
 
@@ -84,6 +84,39 @@ export function ContentRenderer({
       <ReactMarkdown
         remarkPlugins={[remarkGfm]}
         rehypePlugins={[rehypeRaw, [rehypeSanitize, customSanitizeSchema]]}
+        components={{
+          iframe: ({ src, title, width, height }) => {
+            const validated = safeEmbedUrl(typeof src === "string" ? src : null);
+            if (!validated) return null;
+            return (
+              <iframe
+                src={validated}
+                title={typeof title === "string" ? title : "Embedded video"}
+                width={width || "100%"}
+                height={height || "400"}
+                loading="lazy"
+                referrerPolicy="no-referrer"
+                sandbox="allow-scripts allow-same-origin allow-presentation"
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                allowFullScreen
+                className="w-full aspect-video rounded-xl border-0"
+              />
+            );
+          },
+          a: ({ href, children }) => {
+            const validated = safeUrl(typeof href === "string" ? href : null, "#");
+            const isExternal = validated.startsWith("http://") || validated.startsWith("https://");
+            return (
+              <a
+                href={validated}
+                target={isExternal ? "_blank" : undefined}
+                rel={isExternal ? "noopener noreferrer nofollow" : undefined}
+              >
+                {children}
+              </a>
+            );
+          },
+        }}
       >
         {content}
       </ReactMarkdown>

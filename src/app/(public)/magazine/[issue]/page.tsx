@@ -5,9 +5,10 @@ import { useParams, useRouter } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
 import { useCms } from "@/store/CmsContext";
-import { ArrowLeft, BookOpen, Download, Share2, Calendar, ChevronRight, PlayCircle, Layers, Unlock } from "lucide-react";
+import { ArrowLeft, BookOpen, Download, Share2, Calendar, ChevronRight, PlayCircle, Layers, Unlock, Repeat2 } from "lucide-react";
 import { motion } from "framer-motion";
 import type { MagazineIssue } from "@/store/types";
+import RelatedChaupalDiscussions from "@/components/chaupal/v2/RelatedChaupalDiscussions";
 
 export default function MagazineIssueDetailsPage() {
   const { issue } = useParams();
@@ -151,9 +152,9 @@ export default function MagazineIssueDetailsPage() {
                 <span className="text-lg">अभी पढ़ें (Read Now)</span>
               </Link>
               
-              {mag.pdfSourceUrl && (
+              {mag.pdfSourceUrl && /^(https?:\/\/|\/(?!\/))/i.test(String(mag.pdfSourceUrl).trim()) && (
                 <a 
-                  href={mag.pdfSourceUrl} 
+                  href={String(mag.pdfSourceUrl).trim()} 
                   target="_blank"
                   rel="noopener noreferrer"
                   className="px-6 py-4 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 rounded-full font-bold flex items-center gap-2 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors flex-1 sm:flex-none justify-center"
@@ -163,6 +164,13 @@ export default function MagazineIssueDetailsPage() {
                 </a>
               )}
               
+              <Link
+                href={`/community/compose?source_type=magazine_issue&source_id=${encodeURIComponent(mag.id)}`}
+                className="px-6 py-4 bg-orange-50 dark:bg-orange-950/40 border border-orange-200 dark:border-orange-900 text-[#f97316] rounded-full font-bold flex items-center gap-2 hover:bg-orange-100 dark:hover:bg-orange-900/40 transition-colors flex-1 sm:flex-none justify-center"
+              >
+                <Repeat2 className="w-5 h-5" /> चौपाल में रीपोस्ट
+              </Link>
+
               <button 
                 onClick={handleShare}
                 className="px-6 py-4 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 rounded-full font-bold flex items-center gap-2 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors flex-1 sm:flex-none justify-center"
@@ -170,6 +178,13 @@ export default function MagazineIssueDetailsPage() {
                 <Share2 className="w-5 h-5" /> शेयर
               </button>
             </div>
+
+            <RelatedChaupalDiscussions
+              sourceType="magazine_issue"
+              sourceId={mag.id}
+              sourceSlug={mag.id}
+              title={mag.issue}
+            />
 
             {/* Pages Preview (Table of Contents alternative) */}
             {mag.pages && mag.pages.length > 0 && (

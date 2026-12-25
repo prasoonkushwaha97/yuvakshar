@@ -17,10 +17,9 @@ export const HeadingRenderer = ({ block }: { block: EditorBlock & { type: "headi
 
 export const ParagraphRenderer = ({ block }: { block: EditorBlock & { type: "paragraph" } }) => {
   return (
-    <p 
-      className="text-lg leading-relaxed text-slate-700 dark:text-slate-300 my-4" 
-      dangerouslySetInnerHTML={{ __html: block.content.text }} 
-    />
+    <p className="text-lg leading-relaxed text-slate-700 dark:text-slate-300 my-4 whitespace-pre-wrap">
+      {block.content.text}
+    </p>
   );
 };
 

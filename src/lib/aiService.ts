@@ -22,6 +22,7 @@ export async function callOpenAi(apiKey: string, prompt: string, systemPrompt?: 
       temperature: 0.7,
       max_tokens: 1500,
     }),
+    signal: AbortSignal.timeout(30_000),
   });
 
   if (!response.ok) {
@@ -36,10 +37,11 @@ export async function callOpenAi(apiKey: string, prompt: string, systemPrompt?: 
 export async function callGemini(apiKey: string, prompt: string, systemPrompt?: string): Promise<string> {
   const fullPrompt = systemPrompt ? `${systemPrompt}\n\n${prompt}` : prompt;
   
-  const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${apiKey}`, {
+  const response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent", {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
+      "x-goog-api-key": apiKey,
     },
     body: JSON.stringify({
       contents: [
@@ -54,6 +56,7 @@ export async function callGemini(apiKey: string, prompt: string, systemPrompt?: 
         temperature: 0.7,
       }
     }),
+    signal: AbortSignal.timeout(30_000),
   });
 
   if (!response.ok) {

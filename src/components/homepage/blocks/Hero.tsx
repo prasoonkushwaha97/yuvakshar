@@ -20,7 +20,7 @@ export default function Hero() {
   // Filter published / featured articles for the slide
   const slides = articles
     ? [...articles]
-        .filter((art) => art.status === "Published" || art.status === "Approved" || !art.status)
+        .filter((art) => art.status === "Published")
         .slice(0, 5)
     : [];
 

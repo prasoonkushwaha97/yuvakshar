@@ -10,18 +10,18 @@ const profileQueryFiles = [
   "src/hooks/useChaupalRealtime.ts",
 ];
 
-test("profile queries select the database verified column under the existing is_verified alias", async () => {
+test("profile queries select the database verified column directly or via is_verified:verified alias", async () => {
   for (const path of profileQueryFiles) {
     const source = await readFile(new URL(`../${path}`, import.meta.url), "utf8");
     const selections = [...source.matchAll(/\.select\(\s*(["'`])([\s\S]*?)\1/g)];
     const profileSelections = selections
       .map(([, , selection]) => selection)
-      .filter((selection) => selection.includes("is_verified"));
+      .filter((selection) => selection.includes("verified"));
 
     assert.ok(profileSelections.length > 0, `${path} should include a profile verification query`);
     for (const selection of profileSelections) {
       assert.doesNotMatch(selection, /(?:^|[,\s(])is_verified(?:[,)\s]|$)/, path);
-      assert.match(selection, /is_verified:verified/, path);
+      assert.match(selection, /\b(?:is_verified:)?verified\b/, path);
     }
   }
 });

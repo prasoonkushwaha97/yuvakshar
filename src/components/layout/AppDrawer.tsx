@@ -98,13 +98,13 @@ export default function AppDrawer({ isOpen, onClose, mode, onLogout, categories 
             {mode === "navigation" ? (
               <Link href="/" onClick={onClose} className="flex items-center shrink-0 hover:opacity-90 transition-opacity duration-200 cursor-pointer">
                 <Image
-                  src="/yuvakshar_logo_official.png"
+                  src="/yuvakshar_logo_header.webp"
                   alt="युवाक्षर"
-                  width={128}
+                  width={72}
                   height={32}
+                  loading="lazy"
                   className="h-[32px] w-auto object-contain"
                   style={{ width: 'auto' }}
-                  priority
                 />
               </Link>
             ) : (

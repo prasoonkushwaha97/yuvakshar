@@ -3,6 +3,7 @@ import { Users, FileText, MessageSquare, BookOpen, AlertTriangle, Clock, CheckCi
 import { dashboardAnalyticsService } from "@/lib/dashboardAnalyticsService";
 import { getContactStats } from "@/lib/actions/contactActions";
 import { getRecentNotifications } from "@/lib/actions/notificationActions";
+import { safeUrl } from "@/lib/security/safe";
 import Link from "next/link";
 
 export const dynamic = 'force-dynamic';
@@ -40,22 +41,24 @@ function getHindiGreeting(userName: string = "संपादक"): { greeting: 
 const formatHindiNumber = (num: number) => new Intl.NumberFormat("hi-IN").format(num || 0);
 
 export default async function AdminDashboardPage() {
-  const data = await dashboardAnalyticsService.getDashboardStats();
-  const contactRes = await getContactStats();
+  const [data, contactRes, recentNotifications] = await Promise.all([
+    dashboardAnalyticsService.getDashboardStats(),
+    getContactStats(),
+    getRecentNotifications(5),
+  ]);
   const contactStats = contactRes.stats;
-  const recentNotifications = await getRecentNotifications(5);
 
   const { greeting, subtitle } = getHindiGreeting("संपादक");
 
   const stats = [
-    { label: "प्रकाशित लेख", value: formatHindiNumber(data.publishedArticles), icon: CheckCircle, link: "/admin/articles?tab=published", color: "text-green-500" },
-    { label: "प्रारूप", value: formatHindiNumber(data.draftArticles), icon: PenTool, link: "/admin/articles?tab=drafts" },
-    { label: "समीक्षा हेतु लंबित", value: formatHindiNumber(data.pendingReview), icon: Clock, link: "/admin/articles?tab=pending", color: "text-orange-500" },
-    { label: "संशोधन आवश्यक", value: formatHindiNumber(data.needsRevision), icon: Edit3, link: "/admin/articles?tab=revision" },
-    { label: "अस्वीकृत", value: formatHindiNumber(data.rejectedArticles), icon: XCircle, link: "/admin/articles?tab=rejected", color: "text-red-500" },
-    { label: "संग्रहीत", value: formatHindiNumber(data.archivedArticles), icon: Archive, link: "/admin/articles?tab=archived" },
+    { label: "प्रकाशित लेख", value: formatHindiNumber(data.publishedArticles), icon: CheckCircle, link: "/admin/articles?status=Published", color: "text-green-500" },
+    { label: "प्रारूप", value: formatHindiNumber(data.draftArticles), icon: PenTool, link: "/admin/articles?status=Draft" },
+    { label: "समीक्षा हेतु लंबित", value: formatHindiNumber(data.pendingReview), icon: Clock, link: "/admin/articles?status=Under+Review", color: "text-orange-500" },
+    { label: "संशोधन आवश्यक", value: formatHindiNumber(data.needsRevision), icon: Edit3, link: "/admin/articles?status=Revision+Requested" },
+    { label: "अस्वीकृत", value: formatHindiNumber(data.rejectedArticles), icon: XCircle, link: "/admin/articles?status=Rejected", color: "text-red-500" },
+    { label: "संग्रहीत", value: formatHindiNumber(data.archivedArticles), icon: Archive, link: "/admin/articles?status=Archived" },
     { label: "विशेष लेख", value: formatHindiNumber(data.featuredArticles), icon: Star, link: "/admin/articles?featured=true", color: "text-yellow-500" },
-    { label: "प्राथमिकता वाले कार्य", value: formatHindiNumber(data.priorityAssignments), icon: AlertTriangle, link: "/admin/articles?tab=priority", color: "text-red-600" },
+    { label: "प्राथमिकता वाले कार्य", value: formatHindiNumber(data.priorityAssignments), icon: AlertTriangle, link: "/admin/articles", color: "text-red-600" },
     { label: "पत्रिका के अंक", value: formatHindiNumber(data.magazineIssues), icon: BookOpen, link: "/admin/magazine", color: "text-indigo-500" },
     { label: "संपादकीय टीम", value: formatHindiNumber(data.editorialTeamMembers), icon: Users, link: "/admin/users", color: "text-blue-500" },
     { label: "चौपाल पाठक", value: formatHindiNumber(data.communityUsers), icon: MessageSquare, link: "/admin/users" },
@@ -128,6 +131,7 @@ export default async function AdminDashboardPage() {
           <Link 
             href="/" 
             target="_blank"
+            rel="noopener noreferrer"
             className="bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 px-4 py-2.5 rounded-xl font-bold text-sm hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors flex items-center gap-2"
           >
             <ExternalLink className="w-4 h-4" />
@@ -235,7 +239,7 @@ export default async function AdminDashboardPage() {
               return (
                 <Link
                   key={notif.id}
-                  href={notif.action_url ?? "/admin/notifications"}
+                  href={safeUrl(notif.action_url, "") || "/admin/notifications"}
                   className="flex items-start gap-3 px-6 py-3.5 hover:bg-slate-50 dark:hover:bg-slate-900/40 transition-colors"
                 >
                   <span className="text-base mt-0.5 shrink-0">{typeEmoji[notif.type] ?? "🔵"}</span>

@@ -5,6 +5,7 @@ import { useCms } from "@/store/CmsContext";
 import { useRouter, useSearchParams } from "next/navigation";
 
 import { Suspense } from "react";
+import { safeRelativeRedirect } from "@/lib/security/safe";
 
 function LoginContent() {
   const { currentUser, openAuthModal } = useCms();
@@ -13,7 +14,7 @@ function LoginContent() {
 
   useEffect(() => {
     if (currentUser) {
-      const redirectTo = searchParams.get("redirect_to") || "/";
+      const redirectTo = safeRelativeRedirect(searchParams.get("redirect_to"), "/");
       router.refresh();
       router.replace(redirectTo);
     } else {

@@ -21,9 +21,7 @@ export default function EditorialPicks({ excludeIds = [] }: EditorialPicksProps)
   const { articles } = useCms();
 
   const published = articles
-    ? [...articles].filter(
-        (art: any) => art.status === "Published" || art.status === "Approved" || !art.status
-      )
+    ? [...articles].filter((art: any) => art.status === "Published")
     : [];
 
   if (published.length === 0) return null;

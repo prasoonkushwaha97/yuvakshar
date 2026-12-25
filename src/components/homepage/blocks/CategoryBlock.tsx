@@ -18,7 +18,7 @@ export default function CategoryBlock({ categoryName, englishName, limit = 4, ex
   const { articles } = useCms();
 
   const categoryArticles = articles
-    .filter((art: any) => art.status === "Published" || art.status === "Approved" || !art.status)
+    .filter((art: any) => art.status === "Published")
     .filter((art: any) => !excludeIds.includes(art.id))
     .filter(
       (art: any) => 

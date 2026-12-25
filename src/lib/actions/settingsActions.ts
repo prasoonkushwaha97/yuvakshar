@@ -2,13 +2,71 @@
 
 import { createClient } from "@/utils/supabase/server";
 import { revalidatePath } from "next/cache";
-import { updateProfile } from "@/lib/repositoryService";
 import { Profile } from "@/store/types";
 import { RESERVED_USERNAMES } from "@/utils/username";
+import { safeUrl } from "@/lib/security/safe";
+
+const ALLOWED_SETTINGS_CATEGORIES = new Set(["appearance", "notifications", "privacy", "language"]);
+
+const ALLOWED_SOCIAL_KEYS = new Set([
+  "twitter",
+  "x",
+  "instagram",
+  "facebook",
+  "linkedin",
+  "youtube",
+  "github",
+  "telegram",
+  "whatsapp",
+  "threads",
+  "website",
+  "designation",
+  "current_role",
+  "institution",
+  "expertise_tags",
+  "orcid_id",
+  "google_scholar_url",
+  "academic_credentials",
+  "education",
+  "academic_background",
+  "research_interests",
+  "professional_experience",
+  "social_contributions",
+  "publications_list",
+  "public_visibility",
+  "city",
+  "state",
+  "country",
+]);
+
+function sanitizeSocialLinks(
+  existing: Record<string, unknown>,
+  incoming: Record<string, unknown>
+): Record<string, unknown> {
+  const result: Record<string, unknown> = { ...existing };
+  for (const [key, value] of Object.entries(incoming)) {
+    if (!ALLOWED_SOCIAL_KEYS.has(key)) continue;
+    if (
+      ["twitter", "x", "instagram", "facebook", "linkedin", "youtube", "github", "telegram", "threads", "website", "google_scholar_url"].includes(key)
+    ) {
+      if (typeof value === "string" && value.trim()) {
+        const cleaned = safeUrl(value, "");
+        if (cleaned) result[key] = cleaned;
+      } else if (value === "" || value === null) {
+        delete result[key];
+      }
+    } else {
+      result[key] = value;
+    }
+  }
+  return result;
+}
 
 export async function getUserSettings() {
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser().catch(() => ({ data: { user: null }, error: { message: 'Auth network error' } }));
+  const {
+    data: { user },
+  } = await supabase.auth.getUser().catch(() => ({ data: { user: null }, error: { message: "Auth network error" } }));
 
   if (!user) {
     throw new Error("Unauthorized");
@@ -16,27 +74,26 @@ export async function getUserSettings() {
 
   const { data, error } = await supabase
     .from("user_settings")
-    .select("*")
+    .select("id, appearance, notifications, privacy, language, future_2fa_enabled, updated_at")
     .eq("id", user.id)
     .single();
 
   if (error) {
-    if (error.code === 'PGRST116') {
-      // Try creating it if missing (in case trigger missed it)
+    if (error.code === "PGRST116") {
       const { data: newData, error: insertError } = await supabase
         .from("user_settings")
         .insert([{ id: user.id }])
-        .select()
+        .select("id, appearance, notifications, privacy, language, future_2fa_enabled, updated_at")
         .single();
-        
+
       if (!insertError && newData) return newData;
 
       return {
-        appearance: { theme: 'system', fontSize: 'medium', readingWidth: 'standard', reducedMotion: false, highContrast: false },
-        notifications: { email: true, inApp: true, digest: 'weekly', community: true, comments: true, mentions: true, editorial: true },
-        privacy: { profileVisibility: 'public', activityVisibility: 'public', searchable: true },
-        language: { interfaceLanguage: 'hi', contentLanguage: 'hi', bilingualMode: false },
-        future_2fa_enabled: false
+        appearance: { theme: "system", fontSize: "medium", readingWidth: "standard", reducedMotion: false, highContrast: false },
+        notifications: { email: true, inApp: true, digest: "weekly", community: true, comments: true, mentions: true, editorial: true },
+        privacy: { profileVisibility: "public", activityVisibility: "public", searchable: true },
+        language: { interfaceLanguage: "hi", contentLanguage: "hi", bilingualMode: false },
+        future_2fa_enabled: false,
       };
     }
     throw error;
@@ -45,17 +102,35 @@ export async function getUserSettings() {
   return data;
 }
 
-export async function updateUserSettings(category: string, data: any) {
+export async function updateUserSettings(category: string, data: Record<string, unknown> | boolean) {
+  if (!ALLOWED_SETTINGS_CATEGORIES.has(category)) {
+    throw new Error("Invalid settings category.");
+  }
+  if (category === "future_2fa_enabled") {
+    if (typeof data !== "boolean") {
+      throw new Error("Invalid 2FA preference value.");
+    }
+  } else if (!data || typeof data !== "object" || Array.isArray(data)) {
+    throw new Error("Invalid settings payload.");
+  }
+
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser().catch(() => ({ data: { user: null }, error: { message: 'Auth network error' } }));
+  const {
+    data: { user },
+  } = await supabase.auth.getUser().catch(() => ({ data: { user: null }, error: { message: "Auth network error" } }));
 
   if (!user) {
     throw new Error("Unauthorized");
   }
 
+  const updatePayload: Record<string, unknown> = {
+    updated_at: new Date().toISOString(),
+  };
+  updatePayload[category] = data;
+
   const { error } = await supabase
     .from("user_settings")
-    .update({ [category]: data, updated_at: new Date().toISOString() })
+    .update(updatePayload)
     .eq("id", user.id);
 
   if (error) {
@@ -66,18 +141,28 @@ export async function updateUserSettings(category: string, data: any) {
   return { success: true };
 }
 
+/**
+ * Updates only explicitly allowlisted self-editable profile fields.
+ * Privileged columns (role, status, verified, verification_type, badges, views_count, badge_color)
+ * can NEVER be modified through this action.
+ */
 export async function updateUserAccount(data: Partial<Profile>) {
+  if (!data || typeof data !== "object") {
+    throw new Error("Invalid profile update payload.");
+  }
+
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser().catch(() => ({ data: { user: null }, error: { message: 'Auth network error' } }));
+  const {
+    data: { user },
+  } = await supabase.auth.getUser().catch(() => ({ data: { user: null }, error: { message: "Auth network error" } }));
 
   if (!user) {
     throw new Error("Unauthorized");
   }
 
-  // Fetch the existing profile to get current social_links and other attributes
   const { data: currentProfile, error: profileError } = await supabase
     .from("profiles")
-    .select("*")
+    .select("id, name, username, slug, bio, avatar_url, cover_url, website, location, social_links, username_changed_at, previous_username")
     .eq("id", user.id)
     .single();
 
@@ -85,43 +170,83 @@ export async function updateUserAccount(data: Partial<Profile>) {
     throw profileError;
   }
 
-  const existingProfile = currentProfile || {};
-  const existingSocialLinks = existingProfile.social_links || {};
-  
-  const profileToUpdate: any = {
-    ...existingProfile,
-    ...data,
-    id: user.id,
+  const existingProfile = currentProfile || ({} as Record<string, unknown>);
+  const existingSocialLinks =
+    existingProfile.social_links && typeof existingProfile.social_links === "object"
+      ? (existingProfile.social_links as Record<string, unknown>)
+      : {};
+
+  const updatePayload: Record<string, unknown> = {
+    updated_at: new Date().toISOString(),
   };
 
-  // Ensure canonical name is synchronized
-  if (data.name !== undefined) {
-    profileToUpdate.name = data.name.trim();
+  if (typeof data.name === "string") {
+    const cleanName = data.name.trim();
+    if (!cleanName || cleanName.length > 100) {
+      throw new Error("नाम 1-100 वर्णों के बीच होना चाहिए।");
+    }
+    updatePayload.name = cleanName;
   }
 
-  // Synchronize username and slug with full validation
-  if (data.username !== undefined) {
+  if (typeof data.bio === "string") {
+    updatePayload.bio = data.bio.trim().slice(0, 1000);
+  } else if (data.bio === null) {
+    updatePayload.bio = null;
+  }
+
+  if (typeof data.avatar_url === "string") {
+    const cleaned = safeUrl(data.avatar_url, "");
+    if (!cleaned && data.avatar_url.trim() !== "") {
+      throw new Error("अमान्य अवतार URL।");
+    }
+    updatePayload.avatar_url = cleaned || null;
+  }
+
+  if (typeof data.cover_url === "string") {
+    const cleaned = safeUrl(data.cover_url, "");
+    if (!cleaned && data.cover_url.trim() !== "") {
+      throw new Error("अमान्य कवर इमेज URL।");
+    }
+    updatePayload.cover_url = cleaned || null;
+  }
+
+  if (typeof data.website === "string") {
+    const rawSite = data.website.trim();
+    if (!rawSite) {
+      updatePayload.website = null;
+    } else {
+      const cleaned = safeUrl(rawSite, "");
+      if (!cleaned || cleaned === "#") {
+        throw new Error("कृपया मान्य वेबसाइट URL (https://...) दर्ज करें।");
+      }
+      updatePayload.website = cleaned;
+    }
+  } else if (data.website === null) {
+    updatePayload.website = null;
+  }
+
+  // Handle username change with case-insensitive uniqueness and validation
+  if (typeof data.username === "string") {
     const rawUsername = data.username.trim().toLowerCase();
-    
-    // Check validation constraints
     if (!rawUsername) {
       throw new Error("उपयोगकर्ता नाम आवश्यक है।");
     }
 
     const usernameRegex = /^[a-z0-9_.-]{3,30}$/;
     if (!usernameRegex.test(rawUsername)) {
-      throw new Error("उपयोगकर्ता नाम अमान्य है। यह 3-30 वर्णों का होना चाहिए और केवल अक्षरों, अंकों, अंडरस्कोर (_), अवधियों (.) और हाइफ़न (-) का उपयोग कर सकता है।");
+      throw new Error(
+        "उपयोगकर्ता नाम अमान्य है। यह 3-30 वर्णों का होना चाहिए और केवल अक्षरों, अंकों, अंडरस्कोर (_), अवधियों (.) और हाइफ़न (-) का उपयोग कर सकता है।"
+      );
     }
 
     if (RESERVED_USERNAMES.includes(rawUsername)) {
       throw new Error("यह उपयोगकर्ता नाम आरक्षित है।");
     }
 
-    // Enforce uniqueness
     const { data: existingUser } = await supabase
       .from("profiles")
       .select("id")
-      .eq("username", rawUsername)
+      .ilike("username", rawUsername)
       .neq("id", user.id)
       .maybeSingle();
 
@@ -129,56 +254,119 @@ export async function updateUserAccount(data: Partial<Profile>) {
       throw new Error("यह उपयोगकर्ता नाम (Username) पहले से उपयोग में है।");
     }
 
-    // Insert username_history on change
-    if (existingProfile.username && existingProfile.username.toLowerCase() !== rawUsername) {
-      await supabase.from("username_history").insert({
+    const prevUsername = typeof existingProfile.username === "string" ? existingProfile.username : null;
+    if (prevUsername && prevUsername.toLowerCase() !== rawUsername) {
+      const { error: historyErr } = await supabase.from("username_history").insert({
         user_id: user.id,
-        old_username: existingProfile.username,
+        old_username: prevUsername,
         new_username: rawUsername,
       });
-      profileToUpdate.previous_username = existingProfile.username;
-      profileToUpdate.username_changed_at = new Date().toISOString();
+      if (historyErr) {
+        console.warn("username_history insert skipped:", historyErr.code || historyErr.message);
+      }
+      updatePayload.previous_username = prevUsername;
+      updatePayload.username_changed_at = new Date().toISOString();
     }
 
-    profileToUpdate.username = rawUsername;
-    profileToUpdate.slug = rawUsername;
+    updatePayload.username = rawUsername;
+    updatePayload.slug = rawUsername;
   }
 
-  // Properly merge social links if any new ones are supplied
-  if (data.social_links !== undefined) {
-    profileToUpdate.social_links = {
-      ...existingSocialLinks,
-      ...data.social_links
-    };
+  // Safe social_links merge — never permits verification_badge / reputation spoofing
+  let nextSocialLinks: Record<string, unknown> = { ...existingSocialLinks };
+  let socialChanged = false;
+
+  if (data.social_links && typeof data.social_links === "object") {
+    nextSocialLinks = sanitizeSocialLinks(nextSocialLinks, data.social_links as Record<string, unknown>);
+    socialChanged = true;
   }
 
-  // Handle location fields (city, state, country)
-  if (data.city !== undefined || data.state !== undefined || data.country !== undefined) {
-    const cleanCity = data.city !== undefined ? data.city.trim() : (existingProfile.city || '').trim();
-    const cleanState = data.state !== undefined ? data.state.trim() : (existingProfile.state || '').trim();
-    const cleanCountry = data.country !== undefined ? data.country.trim() : (existingProfile.country || '').trim();
+  // Safe academic/professional self-declared metadata stored in social_links JSONB
+  const selfProfileMetaFields = [
+    "designation",
+    "institution",
+    "expertise_tags",
+    "orcid_id",
+    "google_scholar_url",
+    "academic_credentials",
+    "education",
+    "academic_background",
+    "research_interests",
+    "professional_experience",
+    "social_contributions",
+    "publications_list",
+  ] as const;
 
-    profileToUpdate.city = cleanCity;
-    profileToUpdate.state = cleanState;
-    profileToUpdate.country = cleanCountry;
+  for (const field of selfProfileMetaFields) {
+    const val = (data as Record<string, unknown>)[field];
+    if (val !== undefined) {
+      if (field === "google_scholar_url" && typeof val === "string" && val.trim()) {
+        const cleaned = safeUrl(val, "");
+        if (cleaned) nextSocialLinks[field] = cleaned;
+      } else {
+        nextSocialLinks[field] = val;
+      }
+      socialChanged = true;
+    }
+  }
+
+  if (data.publicVisibility !== undefined) {
+    nextSocialLinks.public_visibility = data.publicVisibility;
+    socialChanged = true;
+  }
+
+  // Location fields: live profiles table stores `location` text (not separate city/state/country columns)
+  if (typeof data.city === "string" || typeof data.state === "string" || typeof data.country === "string") {
+    const cleanCity = typeof data.city === "string" ? data.city.trim().slice(0, 80) : String(existingSocialLinks.city || "");
+    const cleanState = typeof data.state === "string" ? data.state.trim().slice(0, 80) : String(existingSocialLinks.state || "");
+    const cleanCountry = typeof data.country === "string" ? data.country.trim().slice(0, 80) : String(existingSocialLinks.country || "");
+
+    nextSocialLinks.city = cleanCity;
+    nextSocialLinks.state = cleanState;
+    nextSocialLinks.country = cleanCountry;
+    socialChanged = true;
 
     const parts = [cleanCity, cleanState, cleanCountry].filter(Boolean);
-    profileToUpdate.location = parts.length > 0 ? parts.join(", ") : null;
+    updatePayload.location = parts.length > 0 ? parts.join(", ") : null;
+  } else if (typeof data.location === "string") {
+    updatePayload.location = data.location.trim().slice(0, 200) || null;
   }
 
-  const { data: updatedProfile, error } = await updateProfile(profileToUpdate, supabase);
+  if (socialChanged) {
+    updatePayload.social_links = nextSocialLinks;
+  }
+
+  const { data: updatedProfile, error } = await supabase
+    .from("profiles")
+    .update(updatePayload)
+    .eq("id", user.id)
+    .select("id, name, role, status, bio, avatar_url, social_links, badges, views_count, created_at, updated_at, verified, verification_type, badge_color, cover_url, website, location, slug, username, username_changed_at, previous_username")
+    .single();
 
   if (error) {
-    throw new Error(error);
+    if (error.code === "23505") {
+      throw new Error("यह उपयोगकर्ता नाम (Username) पहले से उपयोग में है।");
+    }
+    throw new Error(error.message);
   }
 
   revalidatePath("/settings/account");
+  if (updatedProfile?.username) {
+    revalidatePath(`/u/${updatedProfile.username}`);
+  }
   return { success: true, user: updatedProfile };
 }
 
 export async function updateAvatarUrl(avatar_url: string) {
+  const cleaned = safeUrl(avatar_url, "");
+  if (!cleaned || cleaned === "#") {
+    throw new Error("अमान्य अवतार URL।");
+  }
+
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser().catch(() => ({ data: { user: null }, error: { message: 'Auth network error' } }));
+  const {
+    data: { user },
+  } = await supabase.auth.getUser().catch(() => ({ data: { user: null }, error: { message: "Auth network error" } }));
 
   if (!user) {
     throw new Error("Unauthorized");
@@ -186,7 +374,7 @@ export async function updateAvatarUrl(avatar_url: string) {
 
   const { error } = await supabase
     .from("profiles")
-    .update({ avatar_url })
+    .update({ avatar_url: cleaned, updated_at: new Date().toISOString() })
     .eq("id", user.id);
 
   if (error) {
@@ -199,7 +387,9 @@ export async function updateAvatarUrl(avatar_url: string) {
 
 export async function getUserLoginHistory() {
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser().catch(() => ({ data: { user: null }, error: { message: 'Auth network error' } }));
+  const {
+    data: { user },
+  } = await supabase.auth.getUser().catch(() => ({ data: { user: null }, error: { message: "Auth network error" } }));
 
   if (!user) {
     throw new Error("Unauthorized");
@@ -207,7 +397,7 @@ export async function getUserLoginHistory() {
 
   const { data, error } = await supabase
     .from("user_login_history")
-    .select("*")
+    .select("id, user_id, login_time, ip_address, user_agent, location, device_type, status")
     .eq("user_id", user.id)
     .order("login_time", { ascending: false })
     .limit(10);

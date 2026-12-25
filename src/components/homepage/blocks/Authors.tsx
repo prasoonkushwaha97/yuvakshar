@@ -11,7 +11,7 @@ export default function Authors() {
   const { articles, users } = useCms();
 
   const published = articles.filter(
-    (art: any) => art.status === "Published" || art.status === "Approved" || !art.status
+    (art: any) => art.status === "Published"
   );
 
   // Extract author names & count their articles

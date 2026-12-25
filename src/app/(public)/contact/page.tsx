@@ -117,11 +117,11 @@ export default function ContactPage() {
     }
   }, []);
 
-  // Auto-save draft on changes
+  // Auto-save draft placeholder (no local persistence active)
   useEffect(() => {
     if (isSubmitting || submitSuccess) return;
-    const draftData = { name, email, mobile, category, message };
-  }, [name, email, mobile, email, mobile, name, category, message, isSubmitting, submitSuccess]);
+    void { name, email, mobile, category, message };
+  }, [name, email, mobile, category, message, isSubmitting, submitSuccess]);
 
   const handleRestoreDraft = () => {
     if (draftToRestore) {
@@ -197,7 +197,7 @@ export default function ContactPage() {
         category: categoryLabel,
         name,
         email,
-        mobile: mobile || null,
+        mobile: mobile || undefined,
         subject: `संपर्क संदेश: ${categoryLabel}`,
         content: message,
       });

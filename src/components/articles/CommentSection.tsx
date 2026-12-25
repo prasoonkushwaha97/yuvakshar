@@ -8,19 +8,20 @@ import { Heart, Flag, Edit2, Trash2, Reply, MoreVertical, User, ChevronDown, Che
 import Avatar from "@/components/shared/Avatar";
 import DiscussionComposer from "@/components/shared/DiscussionComposer";
 import { supabase } from "@/lib/supabaseClient";
+import { escapeHtml } from "@/lib/security/safe";
 
 interface CommentSectionProps {
   articleId: string;
 }
 
-// Basic formatting for rich text (bold, italic)
+// Escape raw HTML BEFORE applying minimal bold/italic/line-break formatting (prevents Stored XSS)
 const formatRichText = (text: string) => {
   if (!text) return "";
-  const html = text
+  const escaped = escapeHtml(text);
+  return escaped
     .replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>")
     .replace(/\*(.*?)\*/g, "<em>$1</em>")
     .replace(/\n/g, "<br />");
-  return html;
 };
 
 export default function CommentSection({ articleId }: CommentSectionProps) {
@@ -42,8 +43,8 @@ export default function CommentSection({ articleId }: CommentSectionProps) {
     let finalContent = content.trim();
 
     if (imageFile) {
-      const fileExt = imageFile.name.split('.').pop();
-      const fileName = `${Math.random()}.${fileExt}`;
+      const fileExt = (imageFile.name.split('.').pop() || 'png').replace(/[^a-zA-Z0-9]/g, '').slice(0, 8);
+      const fileName = `${crypto.randomUUID()}.${fileExt}`;
       const filePath = `${currentUser.id}/${fileName}`;
   
       const { error: uploadError } = await supabase.storage
@@ -74,8 +75,9 @@ export default function CommentSection({ articleId }: CommentSectionProps) {
     const [showReplies, setShowReplies] = useState(false);
     const [menuOpen, setMenuOpen] = useState(false);
 
-    const isOwner = currentUser?.name === comment.name;
-    const isEditor = currentUser?.role === "Editor" || currentUser?.role === "Founder";
+    // Ownership MUST check immutable user_id (never spoofable display name)
+    const isOwner = Boolean(currentUser?.id && comment.user_id && currentUser.id === comment.user_id);
+    const isEditor = currentUser?.role === "Editor" || currentUser?.role === "Admin" || currentUser?.role === "Founder";
 
     const handleEdit = async () => {
       if (!editVal.trim()) return;
@@ -98,12 +100,6 @@ export default function CommentSection({ articleId }: CommentSectionProps) {
             <div className="flex items-center justify-between mb-2">
               <div className="flex items-center gap-2">
                 <span className="font-bold text-slate-900 dark:text-slate-100">{comment.name}</span>
-                {comment.name === "Editor" && (
-                  <span className="bg-blue-100 text-blue-700 text-[10px] px-2 py-0.5 rounded-full font-bold">सम्पादक</span>
-                )}
-                {comment.name === "Founder" && (
-                  <span className="bg-purple-100 text-purple-700 text-[10px] px-2 py-0.5 rounded-full font-bold">संस्थापक</span>
-                )}
                 <span className="text-xs text-slate-400">
                   {formatDistanceToNow(new Date(comment.created_at), { addSuffix: true, locale: hi })}
                 </span>
@@ -111,7 +107,12 @@ export default function CommentSection({ articleId }: CommentSectionProps) {
               
               {/* Actions Menu */}
               <div className="relative">
-                <button onClick={() => setMenuOpen(!menuOpen)} className="p-1 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 opacity-0 group-hover:opacity-100 transition-opacity">
+                <button
+                  onClick={() => setMenuOpen(!menuOpen)}
+                  aria-label="टिप्पणी विकल्प"
+                  aria-expanded={menuOpen}
+                  className="p-2 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 opacity-70 sm:opacity-0 sm:group-hover:opacity-100 focus:opacity-100 transition-opacity"
+                >
                   <MoreVertical className="w-4 h-4" />
                 </button>
                 {menuOpen && (

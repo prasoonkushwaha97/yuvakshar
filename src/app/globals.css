@@ -1,5 +1,3 @@
-@import url('https://fonts.googleapis.com/css2?family=Noto+Serif+Devanagari:wght@400;500;600;700;800&family=Noto+Sans+Devanagari:wght@300;400;500;600;700;800&family=Inter:wght@300;400;500;600;700&display=swap');
-
 @import "tailwindcss";
 @import "tw-animate-css";
 @plugin "@tailwindcss/typography";
@@ -10,7 +8,7 @@
   --color-foreground: var(--foreground);
   
   --font-serif: var(--font-noto-serif-deva), Georgia, serif;
-  --font-sans: var(--font-noto-sans-deva), var(--font-hind), var(--font-mukta), var(--font-inter), sans-serif, system-ui;
+  --font-sans: var(--font-noto-sans-deva), var(--font-inter), sans-serif, system-ui;
   
   --color-yuvakshar-saffron: #F57C00;
   --color-yuvakshar-light-bg: #F8F5EE;

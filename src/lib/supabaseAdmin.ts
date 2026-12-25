@@ -1,45 +1,39 @@
-import { createClient } from "@supabase/supabase-js";
+import "server-only";
+import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 
-// Ensure this file is never imported in a client component
-if (typeof window !== "undefined") {
-  throw new Error("supabaseAdmin.ts must only be used on the server side");
-}
+let cachedClient: SupabaseClient | null = null;
 
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+function getAdminClient(): SupabaseClient {
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
 
-let cachedClient: any = null;
-
-const getAdminClient = () => {
   if (!supabaseUrl) {
-    throw new Error("CRITICAL: NEXT_PUBLIC_SUPABASE_URL is required for administrative database operations but was not provided in the environment variables.");
-  }
-  const keyToUse = supabaseServiceKey || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-  if (!keyToUse) {
-    throw new Error("CRITICAL: Neither SUPABASE_SERVICE_ROLE_KEY nor NEXT_PUBLIC_SUPABASE_ANON_KEY was provided in the environment variables.");
+    throw new Error("CRITICAL: NEXT_PUBLIC_SUPABASE_URL is required for administrative database operations.");
   }
   if (!supabaseServiceKey) {
-    console.warn("WARNING: SUPABASE_SERVICE_ROLE_KEY is missing. Falling back to anon key. Administrative operations may fail due to RLS.");
+    throw new Error(
+      "CRITICAL: SUPABASE_SERVICE_ROLE_KEY is required for administrative database operations. Refusing to fall back to the anon key."
+    );
   }
 
   if (!cachedClient) {
-    cachedClient = createClient(supabaseUrl, keyToUse, {
+    cachedClient = createClient(supabaseUrl, supabaseServiceKey, {
       auth: {
         autoRefreshToken: false,
-        persistSession: false
-      }
+        persistSession: false,
+      },
     });
   }
   return cachedClient;
-};
+}
 
-export const supabaseAdmin = new Proxy({} as any, {
-  get(target, prop) {
+export const supabaseAdmin: SupabaseClient = new Proxy({} as SupabaseClient, {
+  get(_target, prop) {
     const client = getAdminClient();
-    const value = client[prop];
+    const value = Reflect.get(client, prop, client);
     if (typeof value === "function") {
       return value.bind(client);
     }
     return value;
-  }
+  },
 });

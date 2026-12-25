@@ -18,7 +18,7 @@ export default function TopStories() {
 
   const published = articles
     ? [...articles].filter(
-        (art: any) => art.status === "Published" || art.status === "Approved" || !art.status
+        (art: any) => art.status === "Published"
       )
     : [];
 

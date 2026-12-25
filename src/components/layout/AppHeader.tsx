@@ -13,6 +13,7 @@ import SearchModal from "./SearchModal";
 import { ROUTES } from "@/utils/routes";
 import { AnimatePresence, motion } from "framer-motion";
 import Avatar from "@/components/shared/Avatar";
+import NotificationBell from "@/components/notifications/NotificationBell";
 
 function DesktopNavItem({ link, pathname, locale }: { link: NavigationLink, pathname: string, locale: string }) {
   const [isHovered, setIsHovered] = useState(false);
@@ -184,14 +185,15 @@ export default function AppHeader({ categories = [] }: { categories?: any[] }) {
 
             <Link href="/" className="flex items-center shrink-0 hover:opacity-90 transition-opacity duration-200 cursor-pointer" title="युवाक्षर">
               <Image
-                src="/yuvakshar_logo_official.png"
+                src="/yuvakshar_logo_header.webp"
                 alt="युवाक्षर"
-                width={232}
+                width={130}
                 height={58}
                 className="h-[42px] md:h-[48px] lg:h-[58px] w-auto object-contain dark:brightness-110 dark:drop-shadow-[0_2px_8px_rgba(255,255,255,0.25)] transition-all"
                 style={{ width: 'auto' }}
                 priority
-                sizes="(max-width: 768px) 160px, (max-width: 1024px) 200px, 240px"
+                fetchPriority="high"
+                sizes="(max-width: 768px) 94px, (max-width: 1024px) 108px, 130px"
               />
               <span className="sr-only">युवाक्षर</span>
             </Link>
@@ -242,6 +244,8 @@ export default function AppHeader({ categories = [] }: { categories?: any[] }) {
             >
               <Search className="w-[18px] h-[18px]" strokeWidth={2.2} />
             </button>
+
+            <NotificationBell />
 
             <button 
               onClick={toggleTheme}

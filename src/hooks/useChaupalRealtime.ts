@@ -29,7 +29,7 @@ export function useChaupalRealtime(roomId: string, initialMessages: any[] = []) 
           // Optimization: the user who sent it doesn't need to fetch, but other clients do.
           const { data: author } = await supabase
             .from('profiles')
-            .select('id, name, username, avatar_url, is_verified:verified')
+            .select('id, name, username, avatar_url, verified')
             .eq('id', payload.new.author_id)
             .single();
 
@@ -37,7 +37,7 @@ export function useChaupalRealtime(roomId: string, initialMessages: any[] = []) 
             id: payload.new.id,
             content: payload.new.content,
             timestamp: payload.new.created_at,
-            author: author ? { ...author, avatarUrl: author.avatar_url } : { id: payload.new.author_id, name: 'Unknown' }
+            author: author ? { ...author, is_verified: Boolean(author.verified), avatarUrl: author.avatar_url } : { id: payload.new.author_id, name: 'Unknown' }
           };
 
           setMessages((prev) => {
