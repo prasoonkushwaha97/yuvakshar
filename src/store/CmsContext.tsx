@@ -1,6 +1,7 @@
 "use client";
 
 import React, {  createContext, useContext, useState, useEffect , useCallback } from "react";
+import { toast } from "sonner";
 import { supabase, isSupabaseConfigured, getSupabaseConfigError, checkConnectionHealth, checkStorageHealth } from "@/lib/supabaseClient";
 import { validateUsername, generateFallbackUsername } from "@/utils/username";
 
@@ -281,10 +282,10 @@ interface CmsContextType {
   quizAttempts: QuizAttempt[];
   quizSettings: Record<string, QuizSettings>;
   leaderboard: QuizLeaderboardEntry[];
-  // Auth Operations
-  loginUser: (email: string, passwordInput?: string) => Promise<boolean>;
-  loginWithGoogle: (redirectToUrl?: string) => Promise<void>;
+  // Auth Operations (Email & Password exclusively)
+  loginUser: (email: string, passwordInput?: string, rememberMe?: boolean) => Promise<boolean>;
   registerUser: (email: string, username: string, role: string, customName: string, customMobile: string, passwordInput: string) => Promise<boolean>;
+  resendVerificationEmail: (email: string) => Promise<boolean>;
   checkUsernameAvailability: (username: string) => { available: boolean; message: string };
   logoutUser: () => void;
   toggleBookmark: (articleId: string) => Promise<void>;
@@ -606,6 +607,23 @@ export function CmsProvider({
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
       setAuthLoading(true);
+      if (
+        event === "INITIAL_SESSION" &&
+        session?.user &&
+        typeof window !== "undefined" &&
+        window.location.pathname !== "/reset-password" &&
+        window.location.pathname !== "/auth/callback"
+      ) {
+        const rememberPref = window.localStorage.getItem("yuvakshar_remember_me");
+        const sessionActive = window.sessionStorage.getItem("yuvakshar_session_active");
+        if (rememberPref === "false" && !sessionActive) {
+          window.localStorage.removeItem("yuvakshar_remember_me");
+          await supabase.auth.signOut({ scope: "local" });
+          setCurrentUser(null);
+          setAuthLoading(false);
+          return;
+        }
+      }
       if (session?.user) {
         try {
           // Fetch user profile from Supabase profiles table
@@ -1060,182 +1078,203 @@ export function CmsProvider({
     }
   }, []);
 
-  // 2. Auth Operations
-  const loginWithGoogle = async (redirectToUrl?: string): Promise<void> => {
+  // 2. Auth Operations (Email ID & Password exclusively — Google OAuth disabled)
+  const loginUser = async (email: string, passwordInput?: string, rememberMe = true): Promise<boolean> => {
     const configError = getSupabaseConfigError();
     if (configError) {
-      alert(configError);
-      return;
-    }
-
-    const targetPath = redirectToUrl || (typeof window !== "undefined" ? (window.location.pathname + window.location.search) : "/");
-    const callbackUrl = `${window.location.origin}/auth/callback?next=${encodeURIComponent(targetPath)}`;
-
-    const { error } = await supabase.auth.signInWithOAuth({
-      provider: "google",
-      options: { redirectTo: callbackUrl }
-    });
-    if (error) {
-      alert("❌ Google provider disabled: " + error.message);
-    }
-    // Let the browser redirect, do not resolve with boolean
-    await new Promise(() => {}); 
-  };
-
-  const loginUser = async (email: string, passwordInput?: string): Promise<boolean> => {
-    const configError = getSupabaseConfigError();
-    if (configError) {
-      alert(configError);
+      toast.error("प्रमाणीकरण सेवा अभी उपलब्ध नहीं है।");
       return false;
     }
-    
-    try {
-      if (email === "google.reader@gmail.com") {
-        // Fallback for any lingering calls
-        loginWithGoogle();
-        return false; 
-      }
 
-      if (passwordInput) {
-        const { error } = await supabase.auth.signInWithPassword({
-          email,
-          password: passwordInput,
-        });
-        if (error) {
-          alert("❌ Supabase connection failed: " + error.message);
-          return false;
+    const cleanEmail = String(email || "").trim().toLowerCase();
+    if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      toast.error("कृपया एक मान्य ईमेल पता दर्ज करें।");
+      return false;
+    }
+    if (!passwordInput) {
+      toast.error("लॉगिन के लिए पासवर्ड आवश्यक है।");
+      return false;
+    }
+
+    try {
+      const { error } = await supabase.auth.signInWithPassword({
+        email: cleanEmail,
+        password: passwordInput,
+      });
+      if (error) {
+        const msg = String(error.message || "").toLowerCase();
+        if (msg.includes("email not confirmed")) {
+          toast.error("कृपया पहले अपना ईमेल सत्यापित करें। नीचे से सत्यापन लिंक पुनः भेजें।");
+        } else if (msg.includes("invalid login credentials")) {
+          toast.error("अमान्य ईमेल पता या पासवर्ड। यदि आप पहले Google से लॉगिन करते थे, तो 'पासवर्ड भूल गए?' से नया पासवर्ड सेट करें।");
+        } else if (msg.includes("rate limit") || msg.includes("too many")) {
+          toast.error("बहुत अधिक प्रयास किए गए हैं। कृपया कुछ मिनट बाद पुनः प्रयास करें।");
+        } else {
+          toast.error("लॉगिन विफल रहा। कृपया पुनः प्रयास करें।");
         }
-        return true;
-      } else {
-        alert("Password is required for login.");
         return false;
       }
-    } catch (err: any) {
-      alert("❌ Supabase connection failed: " + err.message);
+
+      if (typeof window !== "undefined") {
+        if (rememberMe) {
+          window.localStorage.setItem("yuvakshar_remember_me", "true");
+          window.sessionStorage.removeItem("yuvakshar_session_active");
+        } else {
+          window.localStorage.setItem("yuvakshar_remember_me", "false");
+          window.sessionStorage.setItem("yuvakshar_session_active", "true");
+        }
+      }
+      return true;
+    } catch {
+      toast.error("लॉगिन के दौरान नेटवर्क त्रुटि हुई। कृपया पुनः प्रयास करें।");
       return false;
     }
   };
 
   const checkUsernameAvailability = (username: string) => {
     const validation = validateUsername(username);
-    if (!validation.valid) return { available: false, message: validation.error || 'Invalid username' };
+    if (!validation.valid) return { available: false, message: validation.error || "अमान्य यूज़रनेम" };
     
     const lower = username.toLowerCase();
     const isTaken = users.some(u => u.username && u.username.toLowerCase() === lower);
-    if (isTaken) return { available: false, message: 'Username is already taken.' };
+    if (isTaken) return { available: false, message: "यह यूज़रनेम पहले से उपयोग में है।" };
     
-    return { available: true, message: 'Available' };
+    return { available: true, message: "उपलब्ध" };
   };
 
   const registerUser = async (email: string, username: string, _role: string, customName: string, customMobile: string, passwordInput: string): Promise<boolean> => {
-    const availability = checkUsernameAvailability(username);
+    const cleanEmail = String(email || "").trim().toLowerCase();
+    const cleanName = String(customName || "").trim();
+    const cleanUsername = String(username || "").trim().toLowerCase();
+    const cleanMobile = String(customMobile || "").trim();
+
+    if (!cleanName || cleanName.length < 2) {
+      toast.error("कृपया अपना पूरा नाम दर्ज करें।");
+      return false;
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      toast.error("कृपया एक मान्य ईमेल पता दर्ज करें।");
+      return false;
+    }
+    if (!passwordInput || passwordInput.length < 8) {
+      toast.error("पासवर्ड कम से कम 8 अक्षरों का होना चाहिए।");
+      return false;
+    }
+
+    const availability = checkUsernameAvailability(cleanUsername);
     if (!availability.available) {
-      alert(availability.message);
+      toast.error(availability.message);
       return false;
     }
     const configError = getSupabaseConfigError();
     if (configError) {
-      alert(configError);
+      toast.error("पंजीकरण सेवा अभी उपलब्ध नहीं है।");
       return false;
     }
 
     try {
+      const emailRedirectTo =
+        typeof window !== "undefined" ? `${window.location.origin}/auth/callback?next=/` : undefined;
+
       const { data, error } = await supabase.auth.signUp({
-        email,
+        email: cleanEmail,
         password: passwordInput,
         options: {
+          emailRedirectTo,
           data: {
-            name: customName,
-            username: username,
-            mobile: customMobile,
-          }
-        }
+            name: cleanName,
+            username: cleanUsername,
+            mobile: cleanMobile,
+          },
+        },
       });
 
       if (error) {
-        alert("❌ Supabase connection failed: " + error.message);
+        const msg = String(error.message || "").toLowerCase();
+        if (msg.includes("already registered") || msg.includes("already exists")) {
+          toast.error("यह ईमेल पहले से पंजीकृत है। कृपया लॉगिन करें या 'पासवर्ड भूल गए?' चुनें।");
+        } else if (msg.includes("rate limit")) {
+          toast.error("बहुत अधिक प्रयास किए गए हैं। कृपया कुछ मिनट बाद पुनः प्रयास करें।");
+        } else {
+          toast.error("खाता बनाने में त्रुटि हुई। कृपया पुनः प्रयास करें।");
+        }
         return false;
       }
 
-      // Automatically create the initial profile
-      if (data?.user) {
-        const newProfile: Profile = {
+      // Create initial profile only when an active session is issued (when email confirmation is off);
+      // otherwise database trigger creates it safely on signup.
+      if (data?.user && data?.session) {
+        const safeSlug = cleanUsername.replace(/[^a-z0-9_.-]/g, "") || `user-${Math.floor(1000 + Math.random() * 9000)}`;
+        await supabase.from("profiles").upsert({
           id: data.user.id,
-          name: customName || email.split("@")[0].toUpperCase(),
-          username: username, email: email,
-          mobile: customMobile,
-          role: "Subscriber" as Profile["role"],
+          name: cleanName,
+          username: cleanUsername,
+          slug: safeSlug,
           status: "active",
-          joinDate: new Date().toLocaleDateString("hi-IN", { year: "numeric", month: "long" }),
-          slug: (customName || email.split("@")[0]).toLowerCase().replace(/[^a-z0-9_]/g, ""),
-          // Chaupal Identity Defaults
-
-          social_posts_count: 0,
-          social_replies_count: 0,
-          groups_count: 0,
-
-        };
-        
-        const dbFields = [
-          "id", "name", "role", "status", "bio", "avatar_url", "social_links", "badges",
-          "views_count"
-        ];
-        const filteredProfile: any = {};
-        dbFields.forEach(key => {
-          if ((newProfile as any)[key] !== undefined) {
-            filteredProfile[key] = (newProfile as any)[key];
-          }
         });
-        
-        const customFields = [
-          "username", "username_changed_at", "previous_username", "slug", "cover_url",
-          "designation", "current_role", "verification_badge", "institution", "expertise_tags",
-          "orcid_id", "google_scholar_url", "academic_credentials", "education",
-          "academic_background", "research_interests", "professional_experience",
-          "social_contributions", "publications_list", "reputation_score", "reputation_tier"
-        ];
-        
-        const currentSocialLinks = { ...(newProfile.social_links || {}) } as any;
-        customFields.forEach(field => {
-          if ((newProfile as any)[field] !== undefined) {
-            currentSocialLinks[field] = (newProfile as any)[field];
-          }
-        });
-        if (newProfile.publicVisibility !== undefined) {
-          currentSocialLinks.public_visibility = newProfile.publicVisibility;
-        }
-        filteredProfile.social_links = currentSocialLinks;
-
-        console.log("PROFILE UPDATE PAYLOAD", filteredProfile);
-        await supabase.from("profiles").upsert(filteredProfile);
       }
 
-      alert("पंजीकरण सफल! कृपया अपने ईमेल में पुष्टिकरण लिंक की जांच करें।");
+      toast.success("पंजीकरण सफल! कृपया अपने ईमेल में पुष्टिकरण लिंक की जाँच करें।");
       return true;
-    } catch (err: any) {
-      alert("❌ Supabase connection failed: " + err.message);
+    } catch {
+      toast.error("पंजीकरण के दौरान नेटवर्क त्रुटि हुई। कृपया पुनः प्रयास करें।");
       return false;
     }
   };
 
-const sendPasswordReset = async (email: string): Promise<boolean> => {
-    const configError = getSupabaseConfigError();
-    if (configError) {
-      alert(configError);
+  const resendVerificationEmail = async (email: string): Promise<boolean> => {
+    const cleanEmail = String(email || "").trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      toast.error("कृपया एक मान्य ईमेल पता दर्ज करें।");
       return false;
     }
     try {
-      const { error } = await supabase.auth.resetPasswordForEmail(email, {
-        redirectTo: `${window.location.origin}/reset-password`
+      const emailRedirectTo =
+        typeof window !== "undefined" ? `${window.location.origin}/auth/callback?next=/` : undefined;
+      const { error } = await supabase.auth.resend({
+        type: "signup",
+        email: cleanEmail,
+        options: { emailRedirectTo },
       });
       if (error) {
-        alert("❌ Supabase connection failed: " + error.message);
+        toast.error("सत्यापन ईमेल भेजा नहीं जा सका। कृपया थोड़ी देर बाद प्रयास करें।");
         return false;
       }
-      alert("पासवर्ड रीसेट लिंक आपके ईमेल पर भेज दिया गया है!");
+      toast.success("सत्यापन लिंक आपके ईमेल पर भेज दिया गया है।");
       return true;
-    } catch (err: any) {
-      alert("❌ Supabase connection failed: " + err.message);
+    } catch {
+      toast.error("सत्यापन ईमेल भेजने में त्रुटि हुई।");
+      return false;
+    }
+  };
+
+  const sendPasswordReset = async (email: string): Promise<boolean> => {
+    const configError = getSupabaseConfigError();
+    if (configError) {
+      toast.error("पासवर्ड रीसेट सेवा अभी उपलब्ध नहीं है।");
+      return false;
+    }
+    const cleanEmail = String(email || "").trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      toast.error("कृपया एक मान्य ईमेल पता दर्ज करें।");
+      return false;
+    }
+    try {
+      const { error } = await supabase.auth.resetPasswordForEmail(cleanEmail, {
+        redirectTo: `${window.location.origin}/auth/callback?next=/reset-password`,
+      });
+      if (error) {
+        const msg = String(error.message || "").toLowerCase();
+        if (msg.includes("rate limit")) {
+          toast.error("कृपया 60 सेकंड प्रतीक्षा करके पुनः प्रयास करें।");
+          return false;
+        }
+      }
+      // Always show non-enumerating success message for security
+      toast.success("यदि यह ईमेल पंजीकृत है, तो पासवर्ड रीसेट लिंक भेज दिया गया है।");
+      return true;
+    } catch {
+      toast.error("पासवर्ड रीसेट लिंक भेजने में त्रुटि हुई।");
       return false;
     }
   };
@@ -1293,7 +1332,11 @@ const sendPasswordReset = async (email: string): Promise<boolean> => {
       await supabase.auth.signOut();
     }
     setCurrentUser(null);
-    localStorage.removeItem("yuvakshar_session_user");
+    if (typeof window !== "undefined") {
+      localStorage.removeItem("yuvakshar_session_user");
+      localStorage.removeItem("yuvakshar_remember_me");
+      sessionStorage.removeItem("yuvakshar_session_active");
+    }
     logActivity("Logged out of session");
   };
 
@@ -2999,7 +3042,7 @@ Body: बधाई हो ${u.name}! आपका संगठन खाता �
         layouts,
         users,
         loginUser,
-        loginWithGoogle,
+        resendVerificationEmail,
         registerUser,
         checkUsernameAvailability,
         logoutUser,
