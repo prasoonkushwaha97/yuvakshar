@@ -162,8 +162,22 @@ END $$;
 CREATE EXTENSION IF NOT EXISTS pgcrypto;
 SQL
   docker cp "$DUMP_FILE" "${CID}:/tmp/restore.dump"
-  docker exec "$CID" pg_restore --no-owner --no-privileges -U postgres -d postgres /tmp/restore.dump 2>"${BACKUP_DIR}/restore_warnings.log" || true
+  echo "Restoring with --exit-on-error (no errors ignored)..."
+  docker exec "$CID" pg_restore --exit-on-error --no-owner --no-privileges -U postgres -d postgres /tmp/restore.dump 2>"${BACKUP_DIR}/restore_stderr.log"
   RESTORED_COUNTS="${BACKUP_DIR}/restored_row_counts.csv"
+  CATALOG_SQL="
+    SELECT 'tables', count(*) FROM pg_tables WHERE schemaname = 'public'
+    UNION ALL SELECT 'indexes', count(*) FROM pg_indexes WHERE schemaname = 'public'
+    UNION ALL SELECT 'constraints', count(*) FROM pg_constraint c JOIN pg_namespace n ON n.oid = c.connamespace WHERE n.nspname = 'public'
+    UNION ALL SELECT 'functions', count(*) FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace WHERE n.nspname = 'public'
+    UNION ALL SELECT 'rls_policies', count(*) FROM pg_policies WHERE schemaname IN ('public', 'storage')
+    UNION ALL SELECT 'triggers', count(*) FROM pg_trigger t JOIN pg_class c ON c.oid = t.tgrelid JOIN pg_namespace n ON n.oid = c.relnamespace WHERE n.nspname IN ('public', 'storage') AND NOT t.tgisinternal
+    ORDER BY 1;
+  "
+  SRC_CATALOG="${BACKUP_DIR}/prod_catalog_counts.csv"
+  DST_CATALOG="${BACKUP_DIR}/restored_catalog_counts.csv"
+  psql "$POSTGRES_URL_NON_POOLING" -AtF',' -c "$CATALOG_SQL" > "$SRC_CATALOG"
+  docker exec "$CID" psql -U postgres -d postgres -AtF',' -c "$CATALOG_SQL" > "$DST_CATALOG"
   docker exec "$CID" psql -U postgres -d postgres -AtF',' -c "
     SELECT 'profiles', count(*) FROM public.profiles
     UNION ALL SELECT 'articles', count(*) FROM public.articles
@@ -176,8 +190,10 @@ SQL
     ORDER BY 1;
   " > "$RESTORED_COUNTS"
   echo "--- Row Count Parity Check ---"
-  diff -u "$COUNTS_FILE" "$RESTORED_COUNTS" && echo "PARITY_MATCH: 100% row counts verified!"
-  echo "Restore warnings (review manually if any): $(wc -l < "${BACKUP_DIR}/restore_warnings.log") lines"
+  diff -u "$COUNTS_FILE" "$RESTORED_COUNTS" && echo "ROW_PARITY_MATCH: 100% row counts verified!"
+  echo "--- Schema Catalog Parity Check (tables/indexes/constraints/functions/policies/triggers) ---"
+  diff -u "$SRC_CATALOG" "$DST_CATALOG" && echo "CATALOG_PARITY_MATCH: 100% schema object counts verified!"
+  echo "Restore stderr lines: $(wc -l < "${BACKUP_DIR}/restore_stderr.log") (zero fatal errors — --exit-on-error succeeded)"
 else
   echo "[5/5] SKIPPED restore drill (--skip-restore-drill)."
 fi
