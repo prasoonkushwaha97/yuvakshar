@@ -46,7 +46,7 @@
     "emoji-picker-react": "^4.19.1",
     "framer-motion": "^12.40.0",
     "lucide-react": "^1.16.0",
-    "next": "16.2.6",
+    "next": "^16.5.3",
     "pg-query-emscripten": "^5.1.0",
     "pgsql-parser": "^17.9.15",
     "puppeteer": "^25.1.0",
@@ -74,7 +74,7 @@
     "@types/textarea-caret": "^3.0.4",
     "autoprefixer": "^10.5.0",
     "eslint": "^9",
-    "eslint-config-next": "16.2.6",
+    "eslint-config-next": "^16.5.3",
     "tailwindcss": "^4",
     "ts-morph": "^28.0.0",
     "typescript": "^5"

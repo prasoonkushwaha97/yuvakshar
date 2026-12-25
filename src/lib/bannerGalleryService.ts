@@ -1,5 +1,6 @@
 import { BannerGalleryItem, Profile } from "@/store/types";
 import { supabase } from "@/lib/supabaseClient";
+import { safeUrl } from "@/lib/security/safe";
 
 export const BANNER_CATEGORIES = [
   "Books & Library",
@@ -122,15 +123,21 @@ export async function getBannerGallery(includeDisabled = false): Promise<BannerG
  * Save / Update a gallery banner item.
  */
 export async function saveBannerGalleryItem(item: BannerGalleryItem): Promise<BannerGalleryItem[]> {
+  const safeImageUrl = safeUrl(item.image_url, "");
+  if (!safeImageUrl) {
+    throw new Error("अमान्य बैनर छवि URL (Invalid banner image URL)");
+  }
+  const sanitizedItem: BannerGalleryItem = { ...item, image_url: safeImageUrl };
+
   const current = await getBannerGallery(true);
-  const existingIndex = current.findIndex((i) => i.id === item.id);
+  const existingIndex = current.findIndex((i) => i.id === sanitizedItem.id);
 
   let updated: BannerGalleryItem[];
   if (existingIndex >= 0) {
     updated = [...current];
-    updated[existingIndex] = { ...item, updated_at: new Date().toISOString() };
+    updated[existingIndex] = { ...sanitizedItem, updated_at: new Date().toISOString() };
   } else {
-    updated = [...current, { ...item, created_at: new Date().toISOString() }];
+    updated = [...current, { ...sanitizedItem, created_at: new Date().toISOString() }];
   }
 
   // Persist locally
@@ -138,9 +145,9 @@ export async function saveBannerGalleryItem(item: BannerGalleryItem): Promise<Ba
     localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(updated));
   }
 
-  // Persist to Supabase if available
+  // Persist to Supabase if available (enforced by server-side RLS once table exists)
   try {
-    await supabase.from("banner_gallery").upsert([item]);
+    await supabase.from("banner_gallery").upsert([sanitizedItem]);
   } catch {}
 
   return updated;
@@ -168,10 +175,17 @@ export async function deleteBannerGalleryItem(id: string): Promise<BannerGallery
  * Reorder gallery banner items.
  */
 export async function reorderBannerGalleryItems(items: BannerGalleryItem[]): Promise<BannerGalleryItem[]> {
-  const reordered = items.map((item, idx) => ({
-    ...item,
-    sort_order: idx + 1,
-  }));
+  const reordered = items
+    .map((item, idx) => {
+      const validUrl = safeUrl(item.image_url, "");
+      if (!validUrl) return null;
+      return {
+        ...item,
+        image_url: validUrl,
+        sort_order: idx + 1,
+      };
+    })
+    .filter((item): item is BannerGalleryItem => item !== null);
 
   if (typeof window !== "undefined") {
     localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(reordered));
@@ -195,10 +209,12 @@ export function getProfileBannerUrl(user: Profile | any, galleryItems?: BannerGa
 
   // 1. Priority 1: User Custom Banner
   if (user.custom_banner_url && user.custom_banner_url.trim()) {
-    return user.custom_banner_url.trim();
+    const valid = safeUrl(user.custom_banner_url.trim(), "");
+    if (valid) return valid;
   }
   if (user.cover_url && user.cover_url.trim()) {
-    return user.cover_url.trim();
+    const valid = safeUrl(user.cover_url.trim(), "");
+    if (valid) return valid;
   }
 
   // 2. Priority 2: Selected Gallery Banner
@@ -206,7 +222,8 @@ export function getProfileBannerUrl(user: Profile | any, galleryItems?: BannerGa
     const list = galleryItems || INITIAL_PRESET_BANNERS;
     const found = list.find((g) => g.id === user.selected_gallery_banner_id);
     if (found && found.image_url) {
-      return found.image_url;
+      const valid = safeUrl(found.image_url, "");
+      if (valid) return valid;
     }
   }
 

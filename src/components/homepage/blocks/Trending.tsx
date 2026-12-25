@@ -12,7 +12,7 @@ export default function Trending() {
   const { articles } = useCms();
 
   const published = articles.filter(
-    (art: any) => art.status === "Published" || art.status === "Approved" || !art.status
+    (art: any) => art.status === "Published"
   );
 
   // Extract dynamic tags from articles

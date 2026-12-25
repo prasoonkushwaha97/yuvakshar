@@ -151,9 +151,9 @@ export default function MagazineIssueDetailsPage() {
                 <span className="text-lg">अभी पढ़ें (Read Now)</span>
               </Link>
               
-              {mag.pdfSourceUrl && (
+              {mag.pdfSourceUrl && /^(https?:\/\/|\/(?!\/))/i.test(String(mag.pdfSourceUrl).trim()) && (
                 <a 
-                  href={mag.pdfSourceUrl} 
+                  href={String(mag.pdfSourceUrl).trim()} 
                   target="_blank"
                   rel="noopener noreferrer"
                   className="px-6 py-4 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 rounded-full font-bold flex items-center gap-2 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors flex-1 sm:flex-none justify-center"

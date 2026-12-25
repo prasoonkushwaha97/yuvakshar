@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation";
 import { Search, Pin, MessageSquare, Megaphone } from "lucide-react";
 import { CH_CLASS, CH_ANIMATIONS, CH_COLORS } from "../shared/design";
 import UserIdentity from "@/components/shared/UserIdentity";
-import { getRooms } from "@/lib/actions/chaupalRoomActions";
+import { getPublicRooms } from "@/lib/actions/chaupalRoomActions";
 
 interface Room {
   id: string;
@@ -27,7 +27,7 @@ export default function RoomListSidebar() {
     async function loadRooms() {
       setIsLoading(true);
       try {
-        const fetchedRooms = await getRooms();
+        const fetchedRooms = await getPublicRooms();
         if (isMounted) setRooms(fetchedRooms);
       } catch (err) {
         console.error("Failed to load rooms:", err);

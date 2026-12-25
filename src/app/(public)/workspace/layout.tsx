@@ -5,18 +5,17 @@ import { useRouter, usePathname } from "next/navigation";
 import { useCms } from "@/store/CmsContext";
 
 export default function WorkspaceLayout({ children }: { children: React.ReactNode }) {
-  const { currentUser } = useCms();
+  const { currentUser, authLoading } = useCms();
   const router = useRouter();
   const pathname = usePathname();
 
   useEffect(() => {
-    // If not logged in, redirect to login page with return URL
-    if (currentUser === null) {
+    if (!authLoading && currentUser === null) {
       router.push(`/login?redirect_to=${encodeURIComponent(pathname)}`);
     }
-  }, [currentUser, router, pathname]);
+  }, [currentUser, authLoading, router, pathname]);
 
-  if (!currentUser) return null; // Prevent flicker
+  if (authLoading || !currentUser) return null;
 
   const isEditorPage = pathname.includes('/articles/new') || pathname.includes('/articles/submission/');
 

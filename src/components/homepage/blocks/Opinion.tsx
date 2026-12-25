@@ -12,7 +12,7 @@ export default function Opinion() {
 
   // Filter articles with opinion content
   const opinionArticles = articles
-    .filter((a: any) => a.status === "Published" || a.status === "Approved" || !a.status)
+    .filter((a: any) => a.status === "Published")
     .filter((a: any) => a.category === "विश्लेषण" || a.category === "विचार" || a.authorRole)
     .slice(0, 4);
 

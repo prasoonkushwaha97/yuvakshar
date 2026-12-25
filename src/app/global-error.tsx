@@ -11,8 +11,11 @@ export default function GlobalError({
   reset: () => void;
 }) {
   useEffect(() => {
-    // Log fatal root layout error safely for developer debugging
-    console.error("[Yuvakshar Global Fatal Error]:", error);
+    if (process.env.NODE_ENV !== "production") {
+      console.error("[Yuvakshar Global Fatal Error]:", error);
+    } else if (error?.digest) {
+      console.error("[Yuvakshar Global Fatal Error]:", error.digest);
+    }
   }, [error]);
 
   return (

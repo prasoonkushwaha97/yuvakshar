@@ -3,8 +3,15 @@
 import React, { useState, useRef, useEffect, useLayoutEffect } from "react";
 import { createPortal } from "react-dom";
 import { Smile, X } from "lucide-react";
-import EmojiPicker, { Theme, EmojiClickData } from "emoji-picker-react";
+import dynamic from "next/dynamic";
+import type { EmojiClickData } from "emoji-picker-react";
+import { Theme } from "emoji-picker-react";
 import { CH_ANIMATIONS } from "@/components/chaupal/shared/design";
+
+const EmojiPicker = dynamic(() => import("emoji-picker-react"), {
+  ssr: false,
+  loading: () => <div className="p-6 text-xs text-slate-400">लोड हो रहा है...</div>,
+});
 
 interface EmojiDropdownProps {
   onEmojiSelect: (emojiData: EmojiClickData) => void;
@@ -52,7 +59,7 @@ export default function EmojiDropdown({
     const pickerHeight = 400;
     const pickerWidth = 320;
 
-    let pos: { top?: number; bottom?: number; left?: number; right?: number; transformOrigin?: string } = {};
+    const pos: { top?: number; bottom?: number; left?: number; right?: number; transformOrigin?: string } = {};
 
     // Determine vertical direction (up vs down)
     const spaceBelow = viewportHeight - rect.bottom;

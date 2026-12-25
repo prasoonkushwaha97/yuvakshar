@@ -14,7 +14,7 @@ export const metadata = {
 export default async function EditorialPicksAdminPage() {
   const canManage = await hasPermission("manage_articles");
   if (!canManage) {
-    redirect("/admin/unauthorized");
+    redirect("/unauthorized");
   }
 
   const picks = await getEditorialPicks(50);

@@ -1,3 +1,4 @@
+import "server-only";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { ArticleStatus } from "@/types/content";
 
@@ -21,41 +22,42 @@ export interface DashboardStats {
 export const dashboardAnalyticsService = {
   async getDashboardStats(): Promise<DashboardStats> {
     const countStatus = async (status: string) => {
-      const { count } = await supabaseAdmin.from('articles').select('*', { count: 'exact', head: true }).eq('status', status);
+      const { count } = await supabaseAdmin.from('articles').select('id', { count: 'exact', head: true }).eq('status', status);
       return count || 0;
     };
     
-    // Arrays for 'in' queries
     const countPendingReview = async () => {
-      const { count } = await supabaseAdmin.from('articles').select('*', { count: 'exact', head: true }).in('status', [ArticleStatus.Submitted, ArticleStatus.RevisionRequested, ArticleStatus.UnderReview]);
+      const { count } = await supabaseAdmin.from('articles').select('id', { count: 'exact', head: true }).in('status', [ArticleStatus.Submitted, ArticleStatus.RevisionRequested, ArticleStatus.UnderReview]);
       return count || 0;
     };
 
     const countFeatured = async () => {
-      const { count } = await supabaseAdmin.from('articles').select('*', { count: 'exact', head: true }).eq('featured', true);
+      const { count } = await supabaseAdmin.from('articles').select('id', { count: 'exact', head: true }).eq('featured', true);
       return count || 0;
     };
 
     const countPriority = async () => {
-      // The priority column does not exist on the articles table yet.
       return 0;
     };
     
     const countMagazines = async () => {
-      const { count } = await supabaseAdmin.from('magazine_issues').select('*', { count: 'exact', head: true });
+      const { count } = await supabaseAdmin.from('magazine_issues').select('id', { count: 'exact', head: true });
       return count || 0;
     };
     
     const countTotalUsers = async () => {
-      const { count } = await supabaseAdmin.from('profiles').select('*', { count: 'exact', head: true });
+      const { count } = await supabaseAdmin.from('profiles').select('id', { count: 'exact', head: true });
       return count || 0;
     };
 
     const getEditorialCount = async () => {
-      const { data, error } = await supabaseAdmin.from('user_roles').select('user_id, roles!inner(slug)').in('roles.slug', ['founder', 'admin', 'editor']);
-      if (!data || error) return 0;
-      const uniqueUsers = new Set(data.map((d: any) => d.user_id));
-      return uniqueUsers.size;
+      // Canonical RBAC source (migration 040): count from profiles.role instead of legacy user_roles
+      const { count, error } = await supabaseAdmin
+        .from('profiles')
+        .select('id', { count: 'exact', head: true })
+        .in('role', ['Founder', 'Admin', 'Editor', 'founder', 'admin', 'editor']);
+      if (error) return 0;
+      return count || 0;
     };
 
     const [

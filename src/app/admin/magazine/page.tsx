@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 
 export default async function MagazineDashboard() {
   const canAccess = await hasPermission("manage_system");
-  if (!canAccess) redirect("/admin/unauthorized");
+  if (!canAccess) redirect("/unauthorized");
 
   const issues = await getMagazineIssues();
 

@@ -17,7 +17,7 @@ export default function LatestNews({ excludeIds = [] }: LatestNewsProps) {
 
   // Initial local articles from CmsContext
   const published = articles.filter(
-    (art: any) => art.status === "Published" || art.status === "Approved" || !art.status
+    (art: any) => art.status === "Published"
   );
 
   // Filter out hero/featured excluded articles AND articles older than 5 days

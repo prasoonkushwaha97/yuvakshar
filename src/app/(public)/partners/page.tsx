@@ -14,12 +14,12 @@ export const metadata: Metadata = {
   title: 'हमारे सहयोगी | Yuvakshar Partners',
   description: 'युवाक्षर के सहयोगी संस्थानों और संगठनों के बारे में जानें।',
   alternates: {
-    canonical: 'https://yuvakshar.com/partners',
+    canonical: 'https://www.yuvakshar.tech/partners',
   },
   openGraph: {
     title: 'हमारे सहयोगी | युवाक्षर',
     description: 'युवाक्षर के सहयोगी संस्थानों और संगठनों के बारे में जानें।',
-    url: 'https://yuvakshar.tech/partners',
+    url: 'https://www.yuvakshar.tech/partners',
     siteName: 'युवाक्षर',
     locale: 'hi_IN',
     type: 'website',

@@ -55,13 +55,12 @@ export default function UserProfile() {
 
   const isLoading = authLoading || cmsDataLoading || (!dbUser && users.length === 0);
   const user = dbUser || ({} as any);
-  console.log("LOGGING: Profile page user state/props:", user);
   const isOwner = currentUser?.id === user.id;
 
   // Published articles filter
   const userArticles = useMemo(() => {
     return (articles || []).filter(a => {
-      const isPublished = a.status === "Published" || a.status === "Approved";
+      const isPublished = a.status === "Published";
       const matchId = (a as any).author_id === user.id;
       const matchName = (a as any).author === user.name && !["NEW USER", "पाठक (Reader)", "Admin"].includes(user.name);
       return isPublished && (matchId || matchName);

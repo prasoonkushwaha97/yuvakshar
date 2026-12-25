@@ -53,7 +53,7 @@ export default function NotFoundPage() {
   // 1. Filter published articles with valid slugs
   const publishedArticles = (articles || []).filter(
     (art: any) =>
-      (art.status === "Published" || art.status === "Approved" || !art.status) &&
+      (art.status === "Published") &&
       art.slug &&
       art.slug !== "null" &&
       art.slug !== "undefined"

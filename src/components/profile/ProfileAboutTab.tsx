@@ -34,8 +34,8 @@ export default function ProfileAboutTab({ user }: ProfileAboutTabProps) {
           <div className="flex items-center gap-3 text-sm text-slate-600 dark:text-slate-400">
             <Globe className="w-4 h-4 text-slate-400 shrink-0" />
             {user.website ? (
-              <a href={user.website} target="_blank" rel="noreferrer" className="hover:text-[#F97316] hover:underline transition-colors truncate">
-                {user.website.replace(/^https?:\/\//, '')}
+              <a href={(() => { const u = user.website.trim(); return /^https?:\/\//i.test(u) ? u : "#"; })()} target="_blank" rel="noopener noreferrer nofollow" className="hover:text-[#F97316] hover:underline transition-colors truncate">
+                {user.website.replace(/^https?:\/\//i, '')}
               </a>
             ) : (
               <span>वेबसाइट उपलब्ध नहीं</span>

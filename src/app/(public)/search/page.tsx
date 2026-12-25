@@ -50,29 +50,38 @@ function SearchPageContent() {
     return () => clearTimeout(handler);
   }, [query]);
 
+  const activeTabRef = React.useRef(activeTab);
   useEffect(() => {
+    activeTabRef.current = activeTab;
+  }, [activeTab]);
+
+  useEffect(() => {
+    let cancelled = false;
     if (debouncedQuery.trim().length >= 2) {
       setIsSearching(true);
       globalSearch(debouncedQuery).then((res) => {
+        if (cancelled) return;
         setResults(res);
         setIsSearching(false);
-        // Ensure current tab has results, if not switch to all
+        const tab = activeTabRef.current;
         let hasResults = false;
-        if (activeTab === "all") hasResults = res.length > 0;
-        else if (activeTab === "chaupal") hasResults = res.some(r => r.type.startsWith("chaupal_"));
-        else if (activeTab === "taxonomies") hasResults = res.some(r => r.type === "category" || r.type === "tag");
-        else hasResults = res.some(r => r.type === activeTab);
+        if (tab === "all") hasResults = res.length > 0;
+        else if (tab === "chaupal") hasResults = res.some(r => r.type.startsWith("chaupal_"));
+        else if (tab === "taxonomies") hasResults = res.some(r => r.type === "category" || r.type === "tag");
+        else hasResults = res.some(r => r.type === tab);
 
         if (!hasResults && res.length > 0) {
           setActiveTab("all");
         }
       }).catch((err) => {
+        if (cancelled) return;
         console.error(err);
         setIsSearching(false);
       });
     } else {
       setResults([]);
     }
+    return () => { cancelled = true; };
   }, [debouncedQuery]);
 
   const filteredResults = activeTab === "all" ? results : results.filter(r => {
@@ -229,7 +238,7 @@ function SearchPageContent() {
                     {/* Icon/Thumbnail */}
                     <div className="shrink-0 w-12 h-12 md:w-16 md:h-16 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center overflow-hidden border border-slate-200 dark:border-slate-700">
                       {res.thumbnail ? (
-                        <img src={res.thumbnail} className="w-full h-full object-cover" />
+                        <img src={res.thumbnail} alt={res.title || ""} className="w-full h-full object-cover" />
                       ) : (
                         getIconForType(res.type)
                       )}
@@ -241,7 +250,7 @@ function SearchPageContent() {
                         <span className="text-[10px] uppercase font-bold tracking-wider text-slate-500 font-hindi border border-slate-200 dark:border-slate-700 px-2 py-0.5 rounded-full bg-slate-50 dark:bg-slate-800">
                           {getLabelForType(res.type)}
                         </span>
-                        {res.meta?.categorySlug && (
+                        {typeof res.meta?.categorySlug === "string" && res.meta.categorySlug && (
                           <span className="text-[10px] uppercase font-bold tracking-wider text-[#ea580c] bg-[#ea580c]/10 px-2 py-0.5 rounded-full font-hindi">
                             {res.meta.categorySlug}
                           </span>

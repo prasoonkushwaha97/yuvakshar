@@ -91,17 +91,17 @@ export default function ProfileIdentityCard({
         )}
 
         {/* Website URL */}
-        {user.website && (
+        {user.website && /^https?:\/\//i.test(user.website.trim()) && (
           <div className="pt-1">
             <a 
-              href={user.website} 
+              href={user.website.trim()} 
               target="_blank" 
-              rel="noopener noreferrer" 
+              rel="noopener noreferrer nofollow" 
               className="inline-flex items-center gap-1.5 text-xs sm:text-sm text-slate-500 dark:text-slate-400 hover:text-[#F97316] dark:hover:text-[#F97316] transition-colors"
             >
               <LinkIcon className="w-3.5 h-3.5" />
               <span className="underline underline-offset-4 decoration-slate-300 dark:decoration-slate-700">
-                {user.website.replace(/^https?:\/\//, '')}
+                {user.website.replace(/^https?:\/\//i, '')}
               </span>
             </a>
           </div>

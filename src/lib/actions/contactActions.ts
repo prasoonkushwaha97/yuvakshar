@@ -1,16 +1,21 @@
 "use server";
 
-import { createClient } from "@/utils/supabase/server";
-import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { revalidatePath } from "next/cache";
-import { notifyContactMessage, notifyContactMessageHighPriority } from "@/lib/notificationService";
+import { createClient } from "@/utils/supabase/server";
+import { hasAnyRole } from "@/lib/rbacService";
+import { isUuid, sanitizePostgrestSearch } from "@/lib/security/safe";
+import { checkPublicRateLimit } from "@/lib/security/rateLimit";
+import {
+  notifyContactMessage,
+  notifyContactMessageHighPriority,
+} from "@/lib/notificationService";
 
 export interface ContactMessagePayload {
   type?: string;
   category: string;
   name: string;
   email: string;
-  mobile?: string | null;
+  mobile?: string;
   subject?: string;
   content: string;
 }
@@ -25,7 +30,7 @@ export interface ContactMessageRecord {
   subject?: string | null;
   content: string;
   status: "NEW" | "READ" | "ARCHIVED" | "New" | "Read" | "Archived" | string;
-  replies?: any;
+  replies?: unknown;
   created_at: string;
 }
 
@@ -35,66 +40,69 @@ export interface ContactMessageStats {
   todayCount: number;
 }
 
+const ALLOWED_CONTACT_STATUS_MAP: Record<string, "New" | "Read" | "Archived"> = {
+  new: "New",
+  read: "Read",
+  archived: "Archived",
+};
+
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
 /**
- * Save a public contact message submission into Supabase contact_messages table
+ * Save a public contact message submission into Supabase contact_messages table.
  */
 export async function createContactMessage(payload: ContactMessagePayload) {
   try {
-    const supabase = await createClient();
+    const name = typeof payload?.name === "string" ? payload.name.trim() : "";
+    const email = typeof payload?.email === "string" ? payload.email.trim().toLowerCase() : "";
+    const category = typeof payload?.category === "string" ? payload.category.trim() : "";
+    const content = typeof payload?.content === "string" ? payload.content.trim() : "";
+    const mobile = typeof payload?.mobile === "string" ? payload.mobile.trim() : "";
+    const subject = typeof payload?.subject === "string" ? payload.subject.trim() : "";
 
-    // 1. Audit user session & role
-    const { data: { user }, error: authError } = await supabase.auth.getUser().catch(() => ({ data: { user: null }, error: null }));
-    console.log("[ContactInsert Audit] Auth Session User:", user ? { id: user.id, email: user.email, role: user.role } : "Anonymous/Unauthenticated");
-    if (authError) {
-      console.log("[ContactInsert Audit] Auth Session Error:", authError.message);
+    if (!name || name.length > 150) {
+      return { success: false, error: "कृपया मान्य नाम दर्ज करें (अधिकतम 150 वर्ण)।" };
     }
-
-    const { type = "contact", category, name, email, mobile, subject, content } = payload;
-
-    if (!name || !name.trim()) {
-      return { success: false, error: "कृपया अपना नाम दर्ज करें।" };
-    }
-    if (!email || !email.trim() || !email.includes("@")) {
+    if (!email || email.length > 254 || !EMAIL_REGEX.test(email)) {
       return { success: false, error: "कृपया एक मान्य ईमेल पता दर्ज करें।" };
     }
-    if (!content || !content.trim()) {
-      return { success: false, error: "कृपया अपना संदेश दर्ज करें।" };
-    }
-    if (!category || !category.trim()) {
+    if (!category || category.length > 100) {
       return { success: false, error: "कृपया विषय श्रेणी चुनें।" };
     }
+    if (!content || content.length > 5000) {
+      return { success: false, error: "कृपया अपना संदेश दर्ज करें (अधिकतम 5000 वर्ण)।" };
+    }
+    if (mobile && mobile.length > 30) {
+      return { success: false, error: "कृपया मान्य मोबाइल नंबर दर्ज करें।" };
+    }
 
-    const cleanCategory = category.trim();
-    const cleanSubject = subject && subject.trim() ? subject.trim() : `संपर्क संदेश: ${cleanCategory}`;
+    const rate = await checkPublicRateLimit("contact", email, 5, 10 * 60 * 1000);
+    if (!rate.allowed) {
+      return {
+        success: false,
+        error: "बहुत अधिक प्रयास किए गए हैं। कृपया कुछ मिनट बाद पुनः प्रयास करें।",
+      };
+    }
 
-    // Exact schema payload matching public.contact_messages table
+    const cleanSubject = subject ? subject.slice(0, 200) : `संपर्क संदेश: ${category}`;
+
     const insertPayload = {
-      type: (type || "contact").trim(),
-      category: cleanCategory,
-      name: name.trim(),
-      email: email.trim().toLowerCase(),
-      mobile: mobile && mobile.trim() ? mobile.trim() : null,
+      type: "contact",
+      category,
+      name,
+      email,
+      mobile: mobile || null,
       subject: cleanSubject,
-      content: content.trim(),
+      content,
       status: "New",
     };
 
-    console.log("[ContactInsert Audit] Exact Insert Payload:", JSON.stringify(insertPayload, null, 2));
+    const supabase = await createClient();
+    const { error } = await supabase.from("contact_messages").insert(insertPayload);
 
-    // Execute INSERT without calling .select() to prevent triggering SELECT RLS policy check on public submissions
-    const response = await supabase
-      .from("contact_messages")
-      .insert(insertPayload);
-
-    console.log("[ContactInsert Audit] Exact Supabase Response:", JSON.stringify({
-      error: response.error,
-      status: response.status,
-      statusText: response.statusText,
-    }, null, 2));
-
-    if (response.error) {
-      console.error("[ContactInsert Audit] Supabase Insert Error:", response.error);
-      return { success: false, error: response.error.message || "संदेश भेजने में विफल।" };
+    if (error) {
+      console.error("createContactMessage database error:", error.code || error.message);
+      return { success: false, error: "संदेश भेजने में विफल। कृपया पुनः प्रयास करें।" };
     }
 
     try {
@@ -104,134 +112,101 @@ export async function createContactMessage(payload: ContactMessagePayload) {
       // Ignored outside Next.js request lifecycle
     }
 
-    // Notify admins about new contact message (fire and forget)
-    const isUrgent = (cleanCategory || "").toLowerCase().includes("urgent");
+    const isUrgent = category.toLowerCase().includes("urgent");
     if (isUrgent) {
-      notifyContactMessageHighPriority("", insertPayload.name).catch(() => {});
+      notifyContactMessageHighPriority("", name).catch(() => {});
     } else {
-      notifyContactMessage("", insertPayload.name, insertPayload.subject).catch(() => {});
+      notifyContactMessage("", name, cleanSubject).catch(() => {});
     }
 
     return { success: true };
   } catch (err: unknown) {
-    const errorMessage = err instanceof Error ? err.message : "सर्वर त्रुटि।";
-    console.error("[ContactInsert Audit] Exception in createContactMessage:", err);
-    return { success: false, error: errorMessage };
+    console.error("Exception in createContactMessage:", err instanceof Error ? err.message : "unknown");
+    return { success: false, error: "सर्वर त्रुटि।" };
   }
 }
 
 /**
- * Fetch all contact messages with search, status filter, and sorting
+ * Fetch contact messages (Founder/Admin only, RLS-scoped, no unauthenticated admin fallback).
  */
 export async function getContactMessages(options?: {
   status?: string;
   search?: string;
 }) {
   try {
+    const isAuthorized = await hasAnyRole(["founder", "admin"]);
+    if (!isAuthorized) {
+      return { success: false, data: [] as ContactMessageRecord[], error: "अनधिकृत पहुँच।" };
+    }
+
     const supabase = await createClient();
-
-    console.log("[getContactMessages Audit] Target Table: public.contact_messages");
-    console.log("[getContactMessages Audit] Filter options received:", JSON.stringify(options || {}, null, 2));
-
     let query = supabase
       .from("contact_messages")
-      .select("*")
-      .order("created_at", { ascending: false });
+      .select("id, type, category, name, email, mobile, subject, content, status, replies, created_at")
+      .order("created_at", { ascending: false })
+      .limit(200);
 
-    if (options?.status && options.status !== "ALL") {
-      const formattedStatus = options.status === "NEW" ? "New" : options.status === "READ" ? "Read" : options.status === "ARCHIVED" ? "Archived" : options.status;
-      query = query.or(`status.eq.${formattedStatus},status.eq.${formattedStatus.toUpperCase()}`);
+    if (options?.status && options.status.toUpperCase() !== "ALL") {
+      const normalized = ALLOWED_CONTACT_STATUS_MAP[options.status.trim().toLowerCase()];
+      if (!normalized) {
+        return { success: false, data: [] as ContactMessageRecord[], error: "अमान्य स्थिति फ़िल्टर।" };
+      }
+      query = query.in("status", [normalized, normalized.toUpperCase()]);
     }
 
-    if (options?.search && options.search.trim()) {
-      const term = `%${options.search.trim()}%`;
-      query = query.or(`name.ilike.${term},email.ilike.${term},category.ilike.${term},content.ilike.${term},subject.ilike.${term}`);
+    const cleanSearch = sanitizePostgrestSearch(options?.search, 100);
+    if (cleanSearch) {
+      const term = `%${cleanSearch}%`;
+      query = query.or(
+        `name.ilike.${term},email.ilike.${term},category.ilike.${term},content.ilike.${term},subject.ilike.${term}`
+      );
     }
 
-    let { data, error } = await query;
+    const { data, error } = await query;
 
-    console.log("[getContactMessages Audit] Primary Query Error:", error);
-    console.log("[getContactMessages Audit] Primary Query Data Count:", data ? data.length : 0);
-
-    // Fallback to supabaseAdmin if session client returns no records due to unauthenticated/local session context
-    if ((!data || data.length === 0) && !error) {
-      let adminQuery = supabaseAdmin
-        .from("contact_messages")
-        .select("*")
-        .order("created_at", { ascending: false });
-
-      if (options?.status && options.status !== "ALL") {
-        const formattedStatus = options.status === "NEW" ? "New" : options.status === "READ" ? "Read" : options.status === "ARCHIVED" ? "Archived" : options.status;
-        adminQuery = adminQuery.or(`status.eq.${formattedStatus},status.eq.${formattedStatus.toUpperCase()}`);
-      }
-
-      if (options?.search && options.search.trim()) {
-        const term = `%${options.search.trim()}%`;
-        adminQuery = adminQuery.or(`name.ilike.${term},email.ilike.${term},category.ilike.${term},content.ilike.${term},subject.ilike.${term}`);
-      }
-
-      const adminRes = await adminQuery;
-      console.log("[getContactMessages Audit] supabaseAdmin Query Error:", adminRes.error);
-      console.log("[getContactMessages Audit] supabaseAdmin Data Count:", adminRes.data ? adminRes.data.length : 0);
-
-      if (adminRes.data && adminRes.data.length > 0) {
-        data = adminRes.data;
-      }
-    }
-
-    console.log("[getContactMessages Audit] Final Returned Array Count:", data ? data.length : 0);
-    if (data && data.length > 0) {
-      console.log("[getContactMessages Audit] Sample Returned Row:", JSON.stringify(data[0], null, 2));
+    if (error) {
+      console.error("getContactMessages error:", error.code || error.message);
+      return { success: false, data: [] as ContactMessageRecord[], error: "संदेश लोड करने में त्रुटि।" };
     }
 
     return { success: true, data: (data as ContactMessageRecord[]) || [] };
   } catch (err: unknown) {
-    const errorMessage = err instanceof Error ? err.message : "त्रुटि हुई।";
-    console.error("[getContactMessages Audit] Exception:", err);
-    return { success: false, data: [] as ContactMessageRecord[], error: errorMessage };
+    console.error("Exception in getContactMessages:", err instanceof Error ? err.message : "unknown");
+    return { success: false, data: [] as ContactMessageRecord[], error: "त्रुटि हुई।" };
   }
 }
 
 /**
- * Update contact message status (New, Read, Archived)
+ * Update contact message status (Founder/Admin only).
  */
-export async function updateContactMessageStatus(id: string, status: "NEW" | "READ" | "ARCHIVED" | "New" | "Read" | "Archived") {
+export async function updateContactMessageStatus(
+  id: string,
+  status: "NEW" | "READ" | "ARCHIVED" | "New" | "Read" | "Archived"
+) {
   try {
+    const isAuthorized = await hasAnyRole(["founder", "admin"]);
+    if (!isAuthorized) {
+      return { success: false, error: "अनधिकृत पहुँच।" };
+    }
+    if (!isUuid(id)) {
+      return { success: false, error: "अमान्य संदेश ID।" };
+    }
+
+    const formattedStatus = ALLOWED_CONTACT_STATUS_MAP[String(status || "").trim().toLowerCase()];
+    if (!formattedStatus) {
+      return { success: false, error: "अमान्य स्थिति मान।" };
+    }
+
     const supabase = await createClient();
-    const formattedStatus = status === "NEW" ? "New" : status === "READ" ? "Read" : status === "ARCHIVED" ? "Archived" : status;
-
-    console.log("[updateContactMessageStatus Audit] Updating message ID:", id, "New Status:", formattedStatus);
-
-    let { data, error } = await supabase
+    const { data, error } = await supabase
       .from("contact_messages")
       .update({ status: formattedStatus })
       .eq("id", id)
-      .select("*")
+      .select("id, type, category, name, email, mobile, subject, content, status, replies, created_at")
       .maybeSingle();
 
-    console.log("[updateContactMessageStatus Audit] Primary update error:", error, "data:", data);
-
     if (error || !data) {
-      const adminRes = await supabaseAdmin
-        .from("contact_messages")
-        .update({ status: formattedStatus })
-        .eq("id", id)
-        .select("*")
-        .maybeSingle();
-
-      console.log("[updateContactMessageStatus Audit] supabaseAdmin update error:", adminRes.error, "data:", adminRes.data);
-      if (adminRes.data) {
-        data = adminRes.data;
-        error = null;
-      } else if (adminRes.error) {
-        error = adminRes.error;
-      }
-    }
-
-    if (error || !data) {
-      const errMs = error ? error.message : "संदेश का अद्यतन विफल रहा।";
-      console.error("[updateContactMessageStatus Audit] Failed to update status:", errMs);
-      return { success: false, error: errMs };
+      return { success: false, error: error ? "संदेश का अद्यतन विफल रहा।" : "संदेश नहीं मिला।" };
     }
 
     try {
@@ -243,40 +218,32 @@ export async function updateContactMessageStatus(id: string, status: "NEW" | "RE
 
     return { success: true, data: data as ContactMessageRecord };
   } catch (err: unknown) {
-    const errorMessage = err instanceof Error ? err.message : "अद्यतन त्रुटि।";
-    console.error("Exception in updateContactMessageStatus:", err);
-    return { success: false, error: errorMessage };
+    console.error("Exception in updateContactMessageStatus:", err instanceof Error ? err.message : "unknown");
+    return { success: false, error: "अद्यतन त्रुटि।" };
   }
 }
 
 /**
- * Delete a contact message
+ * Delete a contact message (Founder/Admin only).
  */
 export async function deleteContactMessage(id: string) {
   try {
+    const isAuthorized = await hasAnyRole(["founder", "admin"]);
+    if (!isAuthorized) {
+      return { success: false, error: "अनधिकृत पहुँच।" };
+    }
+    if (!isUuid(id)) {
+      return { success: false, error: "अमान्य संदेश ID।" };
+    }
+
     const supabase = await createClient();
-
-    console.log("[deleteContactMessage Audit] Deleting message ID:", id);
-
-    let { error } = await supabase
+    const { error } = await supabase
       .from("contact_messages")
       .delete()
       .eq("id", id);
 
-    console.log("[deleteContactMessage Audit] Primary delete error:", error);
-
     if (error) {
-      const adminRes = await supabaseAdmin
-        .from("contact_messages")
-        .delete()
-        .eq("id", id);
-      console.log("[deleteContactMessage Audit] supabaseAdmin delete error:", adminRes.error);
-      error = adminRes.error;
-    }
-
-    if (error) {
-      console.error("[deleteContactMessage Audit] Error deleting contact message:", error);
-      return { success: false, error: error.message };
+      return { success: false, error: "संदेश हटाने में त्रुटि।" };
     }
 
     try {
@@ -288,58 +255,47 @@ export async function deleteContactMessage(id: string) {
 
     return { success: true };
   } catch (err: unknown) {
-    const errorMessage = err instanceof Error ? err.message : "हटाने में त्रुटि।";
-    console.error("Exception in deleteContactMessage:", err);
-    return { success: false, error: errorMessage };
+    console.error("Exception in deleteContactMessage:", err instanceof Error ? err.message : "unknown");
+    return { success: false, error: "हटाने में त्रुटि।" };
   }
 }
 
 /**
- * Fetch stats for Admin Dashboard & Notifications
+ * Fetch aggregate contact message stats using SQL COUNT queries (Founder/Admin only).
  */
 export async function getContactStats(): Promise<{
   success: boolean;
   stats: ContactMessageStats;
 }> {
   try {
-    const res = await getContactMessages({ status: "ALL" });
-    if (!res.success || !res.data) {
-      return {
-        success: false,
-        stats: { total: 0, newCount: 0, todayCount: 0 },
-      };
+    const isAuthorized = await hasAnyRole(["founder", "admin"]);
+    if (!isAuthorized) {
+      return { success: false, stats: { total: 0, newCount: 0, todayCount: 0 } };
     }
 
-    const messages = res.data;
-    const total = messages.length;
+    const supabase = await createClient();
+    const startOfTodayUtc = new Date();
+    startOfTodayUtc.setUTCHours(0, 0, 0, 0);
 
-    // Support Title Case ('New') and Uppercase ('NEW')
-    const newCount = messages.filter(
-      (m) => m.status === "NEW" || m.status === "New" || m.status?.toUpperCase() === "NEW"
-    ).length;
-
-    // Robust Date comparison for today's submissions (local & ISO match)
-    const now = new Date();
-    const todayYMD = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
-    const todayCount = messages.filter((m) => {
-      if (!m.created_at) return false;
-      const d = new Date(m.created_at);
-      const dYMD = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-      return dYMD === todayYMD;
-    }).length;
-
-    console.log("[getContactStats Audit] Calculated Stats -> Total:", total, "New:", newCount, "Today:", todayCount);
+    const [totalRes, newRes, todayRes] = await Promise.all([
+      supabase.from("contact_messages").select("id", { count: "exact", head: true }),
+      supabase.from("contact_messages").select("id", { count: "exact", head: true }).in("status", ["New", "NEW"]),
+      supabase
+        .from("contact_messages")
+        .select("id", { count: "exact", head: true })
+        .gte("created_at", startOfTodayUtc.toISOString()),
+    ]);
 
     return {
       success: true,
-      stats: { total, newCount, todayCount },
+      stats: {
+        total: totalRes.count ?? 0,
+        newCount: newRes.count ?? 0,
+        todayCount: todayRes.count ?? 0,
+      },
     };
   } catch (err: unknown) {
-    console.error("Exception in getContactStats:", err);
-    return {
-      success: false,
-      stats: { total: 0, newCount: 0, todayCount: 0 },
-    };
+    console.error("Exception in getContactStats:", err instanceof Error ? err.message : "unknown");
+    return { success: false, stats: { total: 0, newCount: 0, todayCount: 0 } };
   }
 }
-

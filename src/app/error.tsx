@@ -11,8 +11,11 @@ export default function Error({
   reset: () => void;
 }) {
   useEffect(() => {
-    // Log error details for developers safely without exposing to UI
-    console.error("[Yuvakshar Application Error]:", error);
+    if (process.env.NODE_ENV !== "production") {
+      console.error("[Yuvakshar Application Error]:", error);
+    } else if (error?.digest) {
+      console.error("[Yuvakshar Application Error]:", error.digest);
+    }
   }, [error]);
 
   return (

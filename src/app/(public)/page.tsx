@@ -1,333 +1,302 @@
-"use client";
-
-import React, { useState, useEffect, Suspense } from "react";
-import { useSearchParams } from "next/navigation";
-import { useCms } from "@/store/CmsContext";
-import { useLanguage } from "@/store/LanguageContext";
-import { getSectionsForLayout } from "@/lib/actions/homepageCmsActions";
-
-// Skeletons
-import { HeroSkeleton, CategorySkeleton } from "@/components/homepage/shared/Skeleton";
-
-// Layout
-
-// Blocks
-import Hero from "@/components/homepage/blocks/Hero";
-import CategoryBlock from "@/components/homepage/blocks/CategoryBlock";
-import Magazine from "@/components/homepage/blocks/Magazine";
-import TopStories from "@/components/homepage/blocks/TopStories";
-import EditorialPicks from "@/components/homepage/blocks/EditorialPicks";
-import LatestNews from "@/components/homepage/blocks/LatestNews";
+import React from "react";
+import Link from "next/link";
+import Image from "next/image";
+import { Award, ChevronRight } from "lucide-react";
+import {
+  getCachedEditorialPicks,
+  getCachedPublishedArticles,
+  getCachedPublishedMagazines,
+} from "@/lib/queries/publicContent";
+import { CANONICAL_SITE_URL, safeJsonLd } from "@/lib/security/safe";
+import { stripMarkdown } from "@/lib/markdown";
+import { getArticleUrl, getMagazineUrl } from "@/utils/routes";
+import { getArticleImage } from "@/utils/imageHelper";
+import { formatDisplayDate } from "@/utils/date";
+import HeroSliderClient from "@/components/homepage/blocks/HeroSliderClient";
 import InfiniteArticleFeed from "@/components/homepage/blocks/InfiniteArticleFeed";
 
-// Error Boundary for Individual Layout Sections
-class SectionErrorBoundary extends React.Component<{ children: React.ReactNode }, { hasError: boolean }> {
-  constructor(props: { children: React.ReactNode }) {
-    super(props);
-    this.state = { hasError: false };
-  }
+export const revalidate = 60;
 
-  static getDerivedStateFromError() {
-    return { hasError: true };
-  }
+export default async function HomePage() {
+  // Fetch all public homepage content in parallel from cookieless unstable_cache
+  const [publishedArticles, editorialPicks, magazines] = await Promise.all([
+    getCachedPublishedArticles(60),
+    getCachedEditorialPicks(8),
+    getCachedPublishedMagazines(),
+  ]);
 
-  componentDidCatch(_error: any, _errorInfo: any) {
-    // Gracefully handle section render errors in production
-  }
-
-  render() {
-    if (this.state.hasError) return null; // Gracefully hide only the failed section
-    return this.props.children;
-  }
-}
-
-function HomeContent() {
-  const { locale } = useLanguage();
-  const { articles, homepageSections, authLoading, cmsDataLoading } = useCms();
-  const searchParams = useSearchParams();
-
-  // Dynamic Preview states
-  const [isMounted, setIsMounted] = useState(false);
-  const [previewSections, setPreviewSections] = useState<any[] | null>(null);
-  const [previewLoading, setPreviewLoading] = useState(false);
-
-  useEffect(() => {
-    setIsMounted(true);
-    const isPreview = searchParams.get("preview") === "true";
-    const layoutId = searchParams.get("layout_id");
-    
-    if (isPreview && layoutId) {
-      loadPreviewLayout(layoutId);
-    }
-  }, [searchParams]);
-
-  const loadPreviewLayout = async (layoutId: string) => {
-    setPreviewLoading(true);
-    try {
-      const data = await getSectionsForLayout(layoutId);
-      setPreviewSections(data);
-    } catch (err) {
-      console.error("Failed to load preview sections:", err);
-    } finally {
-      setPreviewLoading(false);
-    }
+  const websiteJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    url: CANONICAL_SITE_URL,
+    name: "युवाक्षर",
+    alternateName: ["Yuvakshar", "Yuvakshar Tech"],
+    inLanguage: "hi-IN",
+    potentialAction: {
+      "@type": "SearchAction",
+      target: {
+        "@type": "EntryPoint",
+        urlTemplate: `${CANONICAL_SITE_URL}/search?q={search_term_string}`,
+      },
+      "query-input": "required name=search_term_string",
+    },
   };
 
-  if (!isMounted || previewLoading || authLoading || cmsDataLoading) {
+  if (publishedArticles.length === 0) {
     return (
-      <div className="w-full min-h-screen bg-white dark:bg-[#0A0A0A] pb-4 font-sans">
-        <div className="max-w-[1400px] mx-auto px-4 md:px-8 pt-4 lg:pt-6 pb-10 lg:pb-14 space-y-12">
-          <HeroSkeleton />
-          <CategorySkeleton />
+      <div className="w-full min-h-[60vh] bg-[#FAFAF9] dark:bg-[#1C1917] px-4 md:px-8 py-24 text-center">
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: safeJsonLd(websiteJsonLd) }}
+        />
+        <div className="max-w-lg mx-auto border border-stone-200 dark:border-stone-800 rounded-2xl p-10 bg-white dark:bg-stone-900">
+          <h1 className="text-2xl font-serif font-black mb-2 text-stone-900 dark:text-stone-100">
+            लेख शीघ्र प्रकाशित किए जाएंगे
+          </h1>
+          <p className="text-sm text-stone-600 dark:text-stone-400">
+            युवाक्षर संपादकीय कक्ष में विमर्श जारी है। जल्द ही ताज़ा खबरें और बौद्धिक विचार यहाँ उपलब्ध होंगे।
+          </p>
         </div>
       </div>
     );
   }
 
-  // Check if articles are loaded
-  const publishedArticles = articles.filter(
-    (art: any) => art.status === "Published" || art.status === "Approved" || !art.status
+  // Deduplicated homepage sections (mirrors existing visual layout order: Hero → Editorial Picks → Latest News → Magazine → Feed)
+  const heroSlides = publishedArticles.slice(0, 5);
+  const heroSlideIds = new Set(heroSlides.map((a: any) => a.id));
+
+  const editorialStackArticles = publishedArticles
+    .filter((a: any) => a.id !== heroSlides[0]?.id)
+    .slice(0, 3);
+  const editorialStack = editorialStackArticles.map((art: any) => ({
+    title: art.category || "विशेष लेख",
+    article: art,
+  }));
+
+  const usedAboveFold = new Set([
+    ...heroSlides.slice(0, 3).map((a: any) => a.id),
+    ...editorialStackArticles.map((a: any) => a.id),
+  ]);
+
+  const picks = editorialPicks.length > 0 ? editorialPicks.slice(0, 8) : [];
+  const pickIds = new Set(picks.map((a: any) => a.id));
+
+  const latestNews = publishedArticles
+    .filter((a: any) => !usedAboveFold.has(a.id) && !pickIds.has(a.id))
+    .slice(0, 8);
+
+  const excludeIdsForFeed = Array.from(
+    new Set([...usedAboveFold, ...pickIds, ...latestNews.map((a: any) => a.id)])
   );
 
-  const hasData = publishedArticles.length > 0;
-
-  if (!hasData) {
-    return (
-      <div className="w-full min-h-screen bg-white dark:bg-[#0A0A0A] pb-16 font-sans">
-        <div className="max-w-[1400px] mx-auto px-4 md:px-8 py-24 text-center border border-gray-150 dark:border-gray-850 rounded-lg my-12 bg-gray-50 dark:bg-gray-900">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className="w-16 h-16 text-gray-300 mx-auto mb-4">
-            <path strokeLinecap="round" strokeLinejoin="round" d="M12 7.5h1.5m-1.5 3h1.5m-7.5 3h7.5m-7.5 3h7.5m3-9h3.375c.621 0 1.125.504 1.125 1.125V18a2.25 2.25 0 0 1-2.25 2.25H5.25A2.25 2.25 0 0 1 3 18V6.125c0-.621.504-1.125 1.125-1.125H11.25M12 7.5v6" />
-          </svg>
-          <h2 className="text-2xl font-serif font-black mb-2 text-gray-800 dark:text-gray-200">लेख शीघ्र प्रकाशित किए जाएंगे</h2>
-          <p className="text-sm text-gray-500 max-w-sm mx-auto">युवाक्षर संपादकीय कक्ष में विमर्श जारी है। जल्द ही ताज़ा खबरें और बौद्धिक विचार यहाँ उपलब्ध होंगे।</p>
-        </div>
-      </div>
-    );
-  }
-
-  // --- DYNAMIC DEDUPLICATION GATHERING ---
-  const sliderArticles = publishedArticles.slice(0, 3);
-  const remainingAfterHeroSlider = publishedArticles.filter((a: any) => !sliderArticles.map((sa: any) => sa.id).includes(a.id));
-  
-  const getArticleByCategory = (catKeywords: string[], fallbackIdx: number) => {
-    const matched = remainingAfterHeroSlider.find((a: any) => 
-      catKeywords.some(keyword => 
-        (a.category || "").toLowerCase().includes(keyword) || 
-        (a.category_hi || "").toLowerCase().includes(keyword)
-      )
-    );
-    return matched || remainingAfterHeroSlider[fallbackIdx] || publishedArticles[fallbackIdx] || null;
-  };
-
-  const politicsArticle = getArticleByCategory(["राजनीति", "politics"], 0);
-  const economyArticle = getArticleByCategory(["अर्थव्यवस्था", "economy", "business", "व्यवसाय"], 1);
-  const techArticle = getArticleByCategory(["तकनीक", "tech", "science", "विज्ञान"], 2);
-
-  const heroExcludedIds = [
-    ...sliderArticles.map((a: any) => a.id),
-    politicsArticle?.id,
-    economyArticle?.id,
-    techArticle?.id
-  ].filter(Boolean) as string[];
-
-  const remainingForTopStories = publishedArticles.filter((a: any) => !heroExcludedIds.includes(a.id));
-  const topStoriesArticles = remainingForTopStories.slice(0, 8);
-  const topStoriesIds = topStoriesArticles.map((a: any) => a.id);
-  const excludeIdsForLatest = [...new Set([...heroExcludedIds, ...topStoriesIds])];
-
-  const latestNewsArticles = publishedArticles
-    .filter((a: any) => !excludeIdsForLatest.includes(a.id))
-    .slice(0, 10);
-  const latestNewsIds = latestNewsArticles.map((a: any) => a.id);
-  const excludeIdsForCategories = [...new Set([...excludeIdsForLatest, ...latestNewsIds])];
-
-  const getCategoryArticles = (keywords: string[], excludes: string[]) => {
-    return publishedArticles
-      .filter((a: any) => !excludes.includes(a.id))
-      .filter((a: any) => 
-        keywords.some(keyword => 
-          (a.category || "").toLowerCase().includes(keyword) || 
-          (a.category_hi || "").toLowerCase().includes(keyword)
-        )
-      )
-      .slice(0, 4);
-  };
-
-  const politicsCatArticles = getCategoryArticles(["राजनीति", "politics"], excludeIdsForCategories);
-  const politicsCatIds = politicsCatArticles.map((a: any) => a.id);
-  const afterPoliticsExcludes = [...excludeIdsForCategories, ...politicsCatIds];
-
-  const societyCatArticles = getCategoryArticles(["समाज", "society"], afterPoliticsExcludes);
-  const societyCatIds = societyCatArticles.map((a: any) => a.id);
-  const afterSocietyExcludes = [...afterPoliticsExcludes, ...societyCatIds];
-
-  const economyCatArticles = getCategoryArticles(["अर्थव्यवस्था", "economy", "business", "व्यवसाय"], afterSocietyExcludes);
-  const economyCatIds = economyCatArticles.map((a: any) => a.id);
-  const afterEconomyExcludes = [...afterSocietyExcludes, ...economyCatIds];
-
-  const educationCatArticles = getCategoryArticles(["शिक्षा", "education"], afterEconomyExcludes);
-  const educationCatIds = educationCatArticles.map((a: any) => a.id);
-  const afterEducationExcludes = [...afterEconomyExcludes, ...educationCatIds];
-
-  const scienceCatArticles = getCategoryArticles(["विज्ञान", "science", "तकनीक", "tech"], afterEducationExcludes);
-  const scienceCatIds = scienceCatArticles.map((a: any) => a.id);
-  const afterScienceExcludes = [...afterEducationExcludes, ...scienceCatIds];
-
-  const cultureCatArticles = getCategoryArticles(["संस्कृति", "culture", "art", "कला"], afterScienceExcludes);
-  const cultureCatIds = cultureCatArticles.map((a: any) => a.id);
-  const afterCultureExcludes = [...afterScienceExcludes, ...cultureCatIds];
-
-  const envCatArticles = getCategoryArticles(["पर्यावरण", "environment"], afterCultureExcludes);
-  const envCatIds = envCatArticles.map((a: any) => a.id);
-  const afterEnvExcludes = [...afterCultureExcludes, ...envCatIds];
-
-  const sportsCatArticles = getCategoryArticles(["खेल", "sports"], afterEnvExcludes);
-  const sportsCatIds = sportsCatArticles.map((a: any) => a.id);
-  const finalExcludesBeforeEditorial = [...afterEnvExcludes, ...sportsCatIds];
-
-  // --- LAYOUT ENGINE NORMALIZATION & REGISTRY ---
-  const extractNormalizedType = (section: any): string => {
-    let raw = section?.section_type || section?.type || section?.section || "";
-    if (!raw && section?.id) {
-      const idStr = String(section.id);
-      raw = idStr.replace(/^sec[-_]?/i, "").replace(/[-_]?\d+$/g, "");
-    }
-    return String(raw)
-      .toLowerCase()
-      .replace(/[^a-z0-9]/g, "")
-      .trim();
-  };
-
-  const activeDbSections = previewSections 
-    ? previewSections.filter((sec: any) => sec.is_visible !== false)
-    : Array.isArray(homepageSections)
-      ? homepageSections.filter((sec: any) => sec.is_visible !== false && sec.visible !== false && sec.active !== false)
-      : [];
-
-  const renderDbSection = (section: any) => {
-    const normalizedType = extractNormalizedType(section);
-    const catName = section.category_name || section.category || section.title || "";
-    const artLimit = section.article_count || section.limit || 4;
-
-    if (process.env.NODE_ENV !== "production") {
-      console.log(`[Homepage Engine] Section Loaded -> ID: "${section.id}", Type: "${section.type || section.section_type}", Normalized: "${normalizedType}", Visible: ${section.is_visible !== false}`);
-    }
-
-    switch (normalizedType) {
-      case "hero":
-        return <Hero />;
-      case "topstories":
-      case "topstory":
-      case "top":
-        return <TopStories />;
-      case "editorial":
-      case "editorialpicks":
-      case "editorialpick":
-      case "editorpick":
-      case "editorpicks":
-      case "editorspick":
-      case "editorspicks":
-        return <EditorialPicks excludeIds={finalExcludesBeforeEditorial} />;
-      case "latestnews":
-      case "latestnew":
-      case "latest":
-        return <LatestNews excludeIds={excludeIdsForLatest} />;
-      case "magazine":
-      case "magazines":
-        return <Magazine />;
-      case "categoryblock":
-      case "category":
-        if (!catName || catName.trim() === "") return null;
-        return <CategoryBlock categoryName={catName} limit={artLimit} excludeIds={excludeIdsForCategories} />;
-      case "breakingticker":
-      case "trending":
-      case "opinion":
-      case "community":
-      case "popular":
-      case "authors":
-      case "videos":
-      case "video":
-        // Recognised section types that are planned but not yet implemented.
-        // Return null silently — no warning, no broken UI.
-        return null;
-      default: {
-        // Fallback fuzzy matchers for safe resilience
-        if (normalizedType.includes("editorial") || normalizedType.includes("editor")) {
-          return <EditorialPicks excludeIds={finalExcludesBeforeEditorial} />;
-        }
-        if (normalizedType.includes("hero")) {
-          return <Hero />;
-        }
-        if (normalizedType.includes("latest")) {
-          return <LatestNews excludeIds={excludeIdsForLatest} />;
-        }
-        if (normalizedType.includes("magazine")) {
-          return <Magazine />;
-        }
-        if (normalizedType.includes("category")) {
-          return <CategoryBlock categoryName={catName || "विविध"} limit={artLimit} excludeIds={excludeIdsForCategories} />;
-        }
-
-        // Log to console only — never render debug UI to the page.
-        if (process.env.NODE_ENV !== "production") {
-          console.warn(`[Homepage Engine] Skipping unknown section -> ID: "${section.id}", Type: "${section.type || section.section_type}", Normalized: "${normalizedType}". Reason: No component registered for this type.`);
-        }
-        return null;
-      }
-    }
-  };
+  // Keep unused heroSlideIds clean
+  void heroSlideIds;
 
   return (
-    <div className="w-full min-h-screen bg-[#FAFAF9] dark:bg-[#1C1917] text-[#292524] dark:text-[#E7E5E4] pb-2 font-sans overflow-x-hidden transition-colors duration-300">
-      
-      {/* Official Google Site Name JSON-LD WebSite Structured Data */}
+    <div className="w-full min-h-screen bg-[#FAFAF9] dark:bg-[#1C1917] text-[#292524] dark:text-[#E7E5E4] pb-6 font-sans overflow-x-hidden transition-colors duration-300">
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{
-          __html: JSON.stringify({
-            "@context": "https://schema.org",
-            "@type": "WebSite",
-            "url": "https://yuvakshar.tech",
-            "name": "युवाक्षर",
-            "alternateName": [
-              "Yuvakshar",
-              "Yuvakshar Tech"
-            ]
-          })
-        }}
+        dangerouslySetInnerHTML={{ __html: safeJsonLd(websiteJsonLd) }}
       />
-      
-      {/* Unified Homepage Layout Pipeline (Strict Ordering) */}
-      
-      {/* CMS Driven Layout Pipeline */}
-      {activeDbSections.length > 0 ? (
-        activeDbSections.map((section: any, idx: number) => (
-          <SectionErrorBoundary key={section.id || idx}>
-            {renderDbSection(section)}
-          </SectionErrorBoundary>
-        ))
-      ) : (
-        <>
-          <SectionErrorBoundary><Hero /></SectionErrorBoundary>
-          <SectionErrorBoundary><EditorialPicks excludeIds={finalExcludesBeforeEditorial} /></SectionErrorBoundary>
-          <SectionErrorBoundary><LatestNews excludeIds={excludeIdsForLatest} /></SectionErrorBoundary>
-          <SectionErrorBoundary><Magazine /></SectionErrorBoundary>
-        </>
+
+      {/* 1. HERO (Immediate SSR with semantic <h1> and high-priority LCP image) */}
+      <HeroSliderClient slides={heroSlides} editorialStack={editorialStack} />
+
+      {/* 2. EDITORIAL PICKS */}
+      {picks.length > 0 && (
+        <section className="w-full max-w-[1400px] mx-auto px-4 md:px-8 py-8 lg:py-12">
+          <div className="flex items-center justify-between mb-6 border-b border-stone-200 dark:border-stone-800 pb-3">
+            <div className="flex items-center space-x-2">
+              <Award className="w-5 h-5 text-stone-800 dark:text-stone-300" aria-hidden="true" />
+              <h2 className="font-serif font-semibold text-lg md:text-xl text-stone-900 dark:text-stone-100 uppercase tracking-wider">
+                संपादकीय चयन
+              </h2>
+            </div>
+          </div>
+
+          <div className="flex sm:grid sm:grid-cols-2 lg:grid-cols-4 gap-6 overflow-x-auto sm:overflow-x-visible pb-4 sm:pb-0 snap-x snap-mandatory scrollbar-none -mx-4 px-4 md:mx-0 md:px-0">
+            {picks.map((art: any) => {
+              const title = stripMarkdown(art.title || art.title_hi || "");
+              const summary = stripMarkdown(art.summary || art.summary_hi || "");
+              const imageUrl = getArticleImage(art);
+              const authorName = art.profiles?.name || art.author || "युवाक्षर डेस्क";
+              return (
+                <article
+                  key={art.id}
+                  className="group flex flex-col w-[80vw] sm:w-auto shrink-0 sm:shrink bg-transparent border-b sm:border-r sm:border-b-0 border-stone-200 dark:border-stone-800 last:border-0 sm:pr-4 last:pr-0 hover:-translate-y-0.5 transition-transform duration-300 snap-start"
+                >
+                  <Link
+                    href={getArticleUrl(art)}
+                    className="block relative aspect-[16/10] w-full overflow-hidden bg-stone-100 dark:bg-stone-900 mb-3 rounded-lg shrink-0"
+                  >
+                    <Image
+                      src={imageUrl}
+                      alt={title}
+                      className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-500"
+                      loading="lazy"
+                      fill
+                      unoptimized
+                      sizes="(max-width: 640px) 80vw, (max-width: 1024px) 50vw, 25vw"
+                    />
+                    <span className="absolute top-2.5 left-2.5 z-10 bg-white/95 dark:bg-black/90 text-stone-900 dark:text-stone-200 text-[11px] font-sans font-semibold uppercase tracking-wider px-2 py-0.5 rounded-sm">
+                      {art.category || "संपादकीय"}
+                    </span>
+                  </Link>
+
+                  <div className="flex-1 flex flex-col px-0.5">
+                    <Link href={getArticleUrl(art)} className="block mb-2">
+                      <h3 className="text-base md:text-lg font-serif font-semibold leading-[1.5] text-stone-900 dark:text-stone-100 line-clamp-2 group-hover:text-[#c2410c] transition-colors">
+                        {title}
+                      </h3>
+                    </Link>
+                    {summary && (
+                      <p className="text-stone-600 dark:text-stone-400 text-sm leading-relaxed mb-3 font-serif line-clamp-2">
+                        {summary}
+                      </p>
+                    )}
+                    <div className="mt-auto pt-2.5 border-t border-stone-200/70 dark:border-stone-800/80 text-xs text-stone-600 dark:text-stone-400 flex items-center gap-2">
+                      <span className="font-medium truncate">{authorName}</span>
+                      <span aria-hidden="true">•</span>
+                      <time dateTime={art.created_at} className="shrink-0">
+                        {formatDisplayDate(art.created_at)}
+                      </time>
+                    </div>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        </section>
       )}
 
-      {/* Infinite Article Feed — begins after all homepage sections */}
-      <InfiniteArticleFeed
-        allArticles={publishedArticles}
-        excludeIds={finalExcludesBeforeEditorial}
-      />
-    </div>
-  );
-}
+      {/* 3. LATEST NEWS */}
+      {latestNews.length > 0 && (
+        <section className="w-full max-w-[1400px] mx-auto px-4 md:px-8 py-8 lg:py-12">
+          <div className="flex items-center justify-between mb-6 border-b border-stone-200 dark:border-stone-800 pb-3">
+            <div className="flex items-center space-x-2">
+              <span className="w-2 h-2 rounded-full bg-[#c2410c]" aria-hidden="true" />
+              <h2 className="font-serif font-semibold text-lg md:text-xl text-stone-900 dark:text-stone-100 uppercase tracking-wider">
+                हाल ही में प्रकाशित
+              </h2>
+            </div>
+            <Link
+              href="/current-affairs"
+              className="text-xs font-sans font-bold uppercase tracking-wider text-stone-600 dark:text-stone-400 hover:text-[#c2410c] flex items-center gap-1"
+            >
+              <span>सभी देखें</span>
+              <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
+            </Link>
+          </div>
 
-export default function Home() {
-  return (
-    <Suspense fallback={null}>
-      <HomeContent />
-    </Suspense>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 lg:gap-8">
+            {latestNews.map((art: any) => {
+              const title = stripMarkdown(art.title || art.title_hi || "");
+              const imageUrl = getArticleImage(art);
+              const authorName = art.profiles?.name || art.author || "युवाक्षर डेस्क";
+              return (
+                <article
+                  key={art.id}
+                  className="group flex flex-col h-full bg-white dark:bg-zinc-900/40 rounded-2xl p-3 border border-slate-200/70 dark:border-zinc-800/60 hover:border-[#f97316]/30 hover:-translate-y-0.5 hover:shadow-md transition-all duration-300"
+                >
+                  <Link
+                    href={getArticleUrl(art)}
+                    className="block relative w-full aspect-[16/10] mb-3 shrink-0 overflow-hidden rounded-xl bg-slate-100 dark:bg-zinc-900"
+                  >
+                    <Image
+                      src={imageUrl}
+                      alt={title}
+                      className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-500"
+                      loading="lazy"
+                      fill
+                      unoptimized
+                      sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
+                    />
+                  </Link>
+                  <div className="flex-1 flex flex-col px-0.5">
+                    <span className="text-[11px] uppercase tracking-wider font-bold text-[#c2410c] mb-1.5 truncate">
+                      {art.category || "समाचार"}
+                    </span>
+                    <Link href={getArticleUrl(art)} className="block mb-2.5">
+                      <h3 className="font-bold font-serif text-base sm:text-[17px] leading-[1.5] text-slate-900 dark:text-zinc-100 line-clamp-3 group-hover:text-[#c2410c] transition-colors">
+                        {title}
+                      </h3>
+                    </Link>
+                    <div className="mt-auto pt-2.5 border-t border-slate-100 dark:border-zinc-800/60 text-xs text-slate-600 dark:text-slate-400 flex items-center gap-2">
+                      <span className="font-medium truncate">{authorName}</span>
+                      <span aria-hidden="true">•</span>
+                      <time dateTime={art.created_at} className="shrink-0">
+                        {formatDisplayDate(art.created_at)}
+                      </time>
+                    </div>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
+      {/* 4. MAGAZINE SHOWCASE (Preserved, deferred module) */}
+      {magazines.length > 0 && (
+        <section className="w-full py-12 lg:py-16 bg-[#F5F4EF] dark:bg-[#1A1814] border-t border-stone-200/60 dark:border-stone-800/40">
+          <div className="max-w-[1400px] mx-auto px-4 md:px-8">
+            <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 mb-10">
+              <div className="space-y-1.5">
+                <span className="text-[11px] font-sans font-bold uppercase tracking-[0.25em] text-[#c2410c]">
+                  पत्रिका विशेष
+                </span>
+                <h2 className="text-3xl md:text-4xl font-serif font-black text-stone-900 dark:text-stone-100">
+                  पत्रिका
+                </h2>
+                <p className="text-sm md:text-base font-serif text-stone-600 dark:text-stone-400">
+                  युवाक्षर के नवीनतम अंक पढ़ें
+                </p>
+              </div>
+              <Link
+                href="/magazine"
+                className="inline-flex items-center gap-1.5 text-xs font-sans font-bold uppercase tracking-widest text-stone-700 dark:text-stone-300 hover:text-[#c2410c]"
+              >
+                <span>सभी अंक देखें</span>
+                <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
+              </Link>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+              {magazines.slice(0, 4).map((mag: any) => (
+                <Link
+                  key={mag.id}
+                  href={getMagazineUrl(mag)}
+                  className="group bg-white dark:bg-stone-900 rounded-2xl overflow-hidden border border-stone-200 dark:border-stone-800 hover:shadow-lg transition-all p-4 flex flex-col gap-3"
+                >
+                  <div className="relative aspect-[3/4] w-full overflow-hidden rounded-xl bg-stone-100 dark:bg-stone-800">
+                    {mag.cover_image ? (
+                      <Image
+                        src={mag.cover_image}
+                        alt={mag.title || "युवाक्षर पत्रिका"}
+                        fill
+                        unoptimized
+                        loading="lazy"
+                        className="object-cover group-hover:scale-[1.03] transition-transform duration-500"
+                        sizes="(max-width: 640px) 100vw, 25vw"
+                      />
+                    ) : (
+                      <div className="w-full h-full flex items-center justify-center text-stone-400 font-serif text-lg">
+                        युवाक्षर
+                      </div>
+                    )}
+                  </div>
+                  <h3 className="font-serif font-bold text-lg text-stone-900 dark:text-stone-100 group-hover:text-[#c2410c] transition-colors">
+                    {mag.title}
+                  </h3>
+                </Link>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* 5. INFINITE ARTICLE FEED */}
+      <InfiniteArticleFeed allArticles={publishedArticles} excludeIds={excludeIdsForFeed} />
+    </div>
   );
 }

@@ -1,18 +1,20 @@
-import { NextResponse } from 'next/server';
+import { NextResponse } from "next/server";
+import { hasAnyRole } from "@/lib/rbacService";
+
+export const dynamic = "force-dynamic";
 
 export async function GET() {
-  const urlExists = !!process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const keyExists = !!process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-
-  console.log("==== SUPABASE DIAGNOSTICS ====");
-  console.log("SUPABASE_URL_EXISTS:", urlExists);
-  console.log("SUPABASE_KEY_EXISTS:", keyExists);
-  console.log("===============================");
+  if (process.env.NODE_ENV === "production") {
+    const isAuthorized = await hasAnyRole(["founder", "admin"]);
+    if (!isAuthorized) {
+      return NextResponse.json({ error: "Not found" }, { status: 404 });
+    }
+  }
 
   return NextResponse.json({
-    SUPABASE_URL_EXISTS: urlExists,
-    SUPABASE_KEY_EXISTS: keyExists,
+    SUPABASE_URL_EXISTS: !!process.env.NEXT_PUBLIC_SUPABASE_URL,
+    SUPABASE_KEY_EXISTS: !!process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
     NODE_ENV: process.env.NODE_ENV,
-    TIMESTAMP: new Date().toISOString()
+    TIMESTAMP: new Date().toISOString(),
   });
 }
