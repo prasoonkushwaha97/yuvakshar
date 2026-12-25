@@ -185,6 +185,7 @@ export async function publishLayoutVersion(layoutId: string) {
 
   invalidatePublicContent(["homepage", "public-articles"], ["/"]);
   revalidatePath("/", "layout");
+  invalidatePublicContent(["homepage", "public-articles"], ["/"]);
   return { success: true };
 }
 

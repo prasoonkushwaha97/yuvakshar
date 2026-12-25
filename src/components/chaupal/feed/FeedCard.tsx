@@ -1,12 +1,11 @@
-import UserIdentity from "@/components/shared/UserIdentity";
 import AuthorLink from "@/components/shared/AuthorLink";
 import React, { useState } from "react";
 import { useCms } from "@/store/CmsContext";
 import Image from "next/image";
 import Link from "next/link";
-import { MoreHorizontal, Heart, MessageCircle, Repeat2, Bookmark, Share, Globe, Users, Trash2, Edit3, ShieldAlert, EyeOff, Pin, Lock } from "lucide-react";
-import { CH_CLASS, CH_COLORS, CH_ANIMATIONS, CH_RADIUS } from "../shared/design";
-import { toggleLikePost, deletePost, toggleBookmarkPost, reportPost, pinPost, lockPost, hidePost } from "@/lib/actions/chaupalFeedActions";
+import { MoreHorizontal, Heart, MessageCircle, Repeat2, Bookmark, Share, Globe, Users, Pin } from "lucide-react";
+import { CH_ANIMATIONS, CH_RADIUS } from "../shared/design";
+import { toggleLikePost, deletePost, toggleBookmarkPost, reportPost, pinPost } from "@/lib/actions/chaupalFeedActions";
 import Avatar from "@/components/shared/Avatar";
 
 
@@ -102,7 +101,7 @@ export default function FeedCard({ post, onDelete }: FeedCardProps) {
     setLikesCount(prev => prevLiked ? prev - 1 : prev + 1);
     try {
       await toggleLikePost(post.id);
-    } catch (err) {
+    } catch (_err) {
       setIsLiked(prevLiked);
       setLikesCount(prevCount);
     }
@@ -113,7 +112,7 @@ export default function FeedCard({ post, onDelete }: FeedCardProps) {
     setIsSaved(!isSaved);
     try {
       await toggleBookmarkPost(post.id);
-    } catch (err) {
+    } catch (_err) {
       setIsSaved(prevSaved);
     }
   };
@@ -123,7 +122,7 @@ export default function FeedCard({ post, onDelete }: FeedCardProps) {
       try {
         await deletePost(post.id);
         if (onDelete) onDelete(post.id);
-      } catch (err) {
+      } catch (_err) {
         alert("Delete failed");
       }
     }
@@ -134,7 +133,7 @@ export default function FeedCard({ post, onDelete }: FeedCardProps) {
     try {
       await reportPost(post.id, "Inappropriate content");
       alert("रिपोर्ट दर्ज कर ली गई है।");
-    } catch (err) {
+    } catch (_err) {
       alert("Report failed");
     }
     setMenuOpen(false);
@@ -144,7 +143,7 @@ export default function FeedCard({ post, onDelete }: FeedCardProps) {
     try {
       await pinPost(post.id, !isPinned);
       setIsPinned(!isPinned);
-    } catch (err) {
+    } catch (_err) {
       alert("Pin action failed");
     }
     setMenuOpen(false);
