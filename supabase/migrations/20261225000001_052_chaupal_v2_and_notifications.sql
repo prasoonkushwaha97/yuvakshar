@@ -147,7 +147,7 @@ CREATE POLICY "room_proposals_select_own_or_staff" ON public.chaupal_room_propos
     (select auth.uid()) = proposed_by
     OR EXISTS (
       SELECT 1 FROM public.profiles p
-      WHERE p.id = (select auth.uid()) AND lower(coalesce(p.role, '')) IN ('founder','admin')
+      WHERE p.id = (select auth.uid()) AND COALESCE(p.status, 'active') = 'active' AND lower(coalesce(p.role, '')) IN ('founder','admin')
     )
   );
 
@@ -162,7 +162,13 @@ CREATE POLICY "room_proposals_update_admin" ON public.chaupal_room_proposals
   USING (
     EXISTS (
       SELECT 1 FROM public.profiles p
-      WHERE p.id = (select auth.uid()) AND lower(coalesce(p.role, '')) IN ('founder','admin')
+      WHERE p.id = (select auth.uid()) AND COALESCE(p.status, 'active') = 'active' AND lower(coalesce(p.role, '')) IN ('founder','admin')
+    )
+  )
+  WITH CHECK (
+    EXISTS (
+      SELECT 1 FROM public.profiles p
+      WHERE p.id = (select auth.uid()) AND COALESCE(p.status, 'active') = 'active' AND lower(coalesce(p.role, '')) IN ('founder','admin')
     )
   );
 
@@ -187,7 +193,7 @@ CREATE POLICY "room_mods_select_auth" ON public.chaupal_room_moderators
     (select auth.uid()) = user_id
     OR EXISTS (
       SELECT 1 FROM public.profiles p
-      WHERE p.id = (select auth.uid()) AND lower(coalesce(p.role, '')) IN ('founder','admin')
+      WHERE p.id = (select auth.uid()) AND COALESCE(p.status, 'active') = 'active' AND lower(coalesce(p.role, '')) IN ('founder','admin')
     )
   );
 
@@ -197,13 +203,13 @@ CREATE POLICY "room_mods_manage_admin" ON public.chaupal_room_moderators
   USING (
     EXISTS (
       SELECT 1 FROM public.profiles p
-      WHERE p.id = (select auth.uid()) AND lower(coalesce(p.role, '')) IN ('founder','admin')
+      WHERE p.id = (select auth.uid()) AND COALESCE(p.status, 'active') = 'active' AND lower(coalesce(p.role, '')) IN ('founder','admin')
     )
   )
   WITH CHECK (
     EXISTS (
       SELECT 1 FROM public.profiles p
-      WHERE p.id = (select auth.uid()) AND lower(coalesce(p.role, '')) IN ('founder','admin')
+      WHERE p.id = (select auth.uid()) AND COALESCE(p.status, 'active') = 'active' AND lower(coalesce(p.role, '')) IN ('founder','admin')
     )
   );
 
@@ -235,7 +241,7 @@ CREATE POLICY "post_revisions_select_public_or_owner" ON public.chaupal_post_rev
     OR (select auth.uid()) = editor_id
     OR EXISTS (
       SELECT 1 FROM public.profiles pr
-      WHERE pr.id = (select auth.uid()) AND lower(coalesce(pr.role, '')) IN ('founder','admin')
+      WHERE pr.id = (select auth.uid()) AND COALESCE(pr.status, 'active') = 'active' AND lower(coalesce(pr.role, '')) IN ('founder','admin')
     )
   );
 
@@ -280,7 +286,7 @@ CREATE POLICY "appeals_select_own_or_admin" ON public.chaupal_appeals
     (select auth.uid()) = user_id
     OR EXISTS (
       SELECT 1 FROM public.profiles p
-      WHERE p.id = (select auth.uid()) AND lower(coalesce(p.role, '')) IN ('founder','admin')
+      WHERE p.id = (select auth.uid()) AND COALESCE(p.status, 'active') = 'active' AND lower(coalesce(p.role, '')) IN ('founder','admin')
     )
   );
 
@@ -295,7 +301,13 @@ CREATE POLICY "appeals_update_admin" ON public.chaupal_appeals
   USING (
     EXISTS (
       SELECT 1 FROM public.profiles p
-      WHERE p.id = (select auth.uid()) AND lower(coalesce(p.role, '')) IN ('founder','admin')
+      WHERE p.id = (select auth.uid()) AND COALESCE(p.status, 'active') = 'active' AND lower(coalesce(p.role, '')) IN ('founder','admin')
+    )
+  )
+  WITH CHECK (
+    EXISTS (
+      SELECT 1 FROM public.profiles p
+      WHERE p.id = (select auth.uid()) AND COALESCE(p.status, 'active') = 'active' AND lower(coalesce(p.role, '')) IN ('founder','admin')
     )
   );
 
@@ -324,7 +336,7 @@ CREATE POLICY "support_select_own_or_admin" ON public.chaupal_support_messages
     (select auth.uid()) = user_id
     OR EXISTS (
       SELECT 1 FROM public.profiles p
-      WHERE p.id = (select auth.uid()) AND lower(coalesce(p.role, '')) IN ('founder','admin')
+      WHERE p.id = (select auth.uid()) AND COALESCE(p.status, 'active') = 'active' AND lower(coalesce(p.role, '')) IN ('founder','admin')
     )
   );
 
@@ -339,7 +351,13 @@ CREATE POLICY "support_update_admin" ON public.chaupal_support_messages
   USING (
     EXISTS (
       SELECT 1 FROM public.profiles p
-      WHERE p.id = (select auth.uid()) AND lower(coalesce(p.role, '')) IN ('founder','admin')
+      WHERE p.id = (select auth.uid()) AND COALESCE(p.status, 'active') = 'active' AND lower(coalesce(p.role, '')) IN ('founder','admin')
+    )
+  )
+  WITH CHECK (
+    EXISTS (
+      SELECT 1 FROM public.profiles p
+      WHERE p.id = (select auth.uid()) AND COALESCE(p.status, 'active') = 'active' AND lower(coalesce(p.role, '')) IN ('founder','admin')
     )
   );
 
@@ -375,7 +393,7 @@ BEGIN
           target_user IS NULL
           AND EXISTS (
             SELECT 1 FROM public.profiles p
-            WHERE p.id = (select auth.uid()) AND lower(coalesce(p.role, '')) IN ('founder','admin','editor')
+            WHERE p.id = (select auth.uid()) AND COALESCE(p.status, 'active') = 'active' AND lower(coalesce(p.role, '')) IN ('founder','admin','editor')
           )
         )
       );
@@ -389,7 +407,7 @@ BEGIN
           target_user IS NULL
           AND EXISTS (
             SELECT 1 FROM public.profiles p
-            WHERE p.id = (select auth.uid()) AND lower(coalesce(p.role, '')) IN ('founder','admin','editor')
+            WHERE p.id = (select auth.uid()) AND COALESCE(p.status, 'active') = 'active' AND lower(coalesce(p.role, '')) IN ('founder','admin','editor')
           )
         )
       )
@@ -399,7 +417,7 @@ BEGIN
           target_user IS NULL
           AND EXISTS (
             SELECT 1 FROM public.profiles p
-            WHERE p.id = (select auth.uid()) AND lower(coalesce(p.role, '')) IN ('founder','admin','editor')
+            WHERE p.id = (select auth.uid()) AND COALESCE(p.status, 'active') = 'active' AND lower(coalesce(p.role, '')) IN ('founder','admin','editor')
           )
         )
       );
@@ -453,5 +471,7 @@ DROP TRIGGER IF EXISTS trg_chaupal_post_activity ON public.chaupal_post_comments
 CREATE TRIGGER trg_chaupal_post_activity
   AFTER INSERT OR DELETE ON public.chaupal_post_comments
   FOR EACH ROW EXECUTE FUNCTION public.update_chaupal_post_activity();
+
+REVOKE ALL ON FUNCTION public.update_chaupal_post_activity() FROM PUBLIC, anon, authenticated;
 
 COMMIT;
