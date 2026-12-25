@@ -5,6 +5,7 @@ import { logGovernanceAction } from "./governanceAuditActions";
 import { hasPermission } from "@/lib/rbacService";
 import { revalidatePath } from "next/cache";
 import { notifyMagazineCreated, notifyMagazinePublished, notifyMagazineArchived } from "@/lib/notificationService";
+import { invalidatePublicContent } from "@/lib/cache/revalidatePublic";
 
 export async function createMagazineIssue(data: { title: string, slug: string, volume: number, issue_number: number }) {
   const supabase = await createClient();
@@ -25,6 +26,7 @@ export async function createMagazineIssue(data: { title: string, slug: string, v
   await logGovernanceAction("CREATE_MAGAZINE_ISSUE", "magazine_issues", issue.id, { title: issue.title });
   notifyMagazineCreated(issue.id, issue.title).catch(() => {});
   revalidatePath('/admin/magazine');
+  invalidatePublicContent(["magazines"], ["/magazine", "/sitemap.xml"]);
   
   return issue;
 }

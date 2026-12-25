@@ -4,6 +4,7 @@ import { createClient } from "@/utils/supabase/server";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { hasAnyRole } from "@/lib/rbacService";
 import { revalidatePath } from "next/cache";
+import { invalidateArticleCaches } from "@/lib/cache/revalidatePublic";
 import { logGovernanceAction } from "./governanceAuditActions";
 import { Article, ArticleStatus } from "@/types/content";
 import { mapDbProfileToProfile } from "@/lib/repositoryService";
@@ -270,6 +271,7 @@ export async function createArticle(data: Partial<Article>) {
   await logGovernanceAction("create", "article", result.id, { title: data.title_hi, status: insertData.status });
   revalidatePath("/admin/articles");
   revalidatePath("/admin");
+  invalidateArticleCaches(typeof insertData.slug === "string" ? insertData.slug : null);
   return { success: true, id: result.id };
 }
 
@@ -606,7 +608,7 @@ export async function getRelatedArticlesForInfiniteScroll(
     // If categoryId is provided, we can prioritize them, but for simplicity let's 
     // fetch limit * 3 articles, sort them in JS if we need to prioritize category,
     // or just rely on supabase to give us some matches.
-    let query = supabase
+    const query = supabase
       .from("articles")
       .select("*, categories(id, name, slug), profiles(id, name, avatar_url, social_links)")
       .eq("status", ArticleStatus.Published)

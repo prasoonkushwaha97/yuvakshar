@@ -62,7 +62,7 @@ export async function getAdminUsersList(): Promise<AdminUserRecord[]> {
     return adminRoles.includes(normalizedRole);
   });
 
-  let uniqueAdminProfilesMap = new Map();
+  const uniqueAdminProfilesMap = new Map();
   adminProfiles.forEach((p: any) => {
     if (!uniqueAdminProfilesMap.has(p.id)) {
       uniqueAdminProfilesMap.set(p.id, p);
@@ -70,7 +70,7 @@ export async function getAdminUsersList(): Promise<AdminUserRecord[]> {
   });
   const uniqueAdminProfiles = Array.from(uniqueAdminProfilesMap.values());
 
-  let authUsersMap: Record<string, string> = {};
+  const authUsersMap: Record<string, string> = {};
   try {
     const { data: authData } = await supabaseAdmin.auth.admin.listUsers();
     if (authData?.users) {
@@ -386,8 +386,8 @@ export async function getCommunityUsersList({
   }
 
   // Fetch Auth Users mapping to attach emails and search by email
-  let authUsersMap: Record<string, string> = {};
-  let userIdsMatchingEmail: string[] = [];
+  const authUsersMap: Record<string, string> = {};
+  const userIdsMatchingEmail: string[] = [];
   try {
     const { data: authData } = await supabaseAdmin.auth.admin.listUsers();
     if (authData?.users) {
@@ -445,7 +445,7 @@ export async function getCommunityUsersList({
     roles: []
   })) || [];
 
-  let uniqueDataMap = new Map();
+  const uniqueDataMap = new Map();
   mappedData.forEach((user: any) => {
     if (!uniqueDataMap.has(user.id)) {
       uniqueDataMap.set(user.id, user);

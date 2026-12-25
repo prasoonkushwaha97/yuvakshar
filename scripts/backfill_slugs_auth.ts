@@ -10,7 +10,7 @@ const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
 const supabase = createClient(supabaseUrl, supabaseKey);
 
 function generateSlug(name: string | null, id: string, existingSlugs: Set<string>): string {
-  let raw = (name && name.trim()) || `user-${id.substring(0, 6)}`;
+  const raw = (name && name.trim()) || `user-${id.substring(0, 6)}`;
   
   // Normalize: lowercase, remove non-alphanumeric except hyphen
   let base = raw

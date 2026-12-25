@@ -3,6 +3,7 @@
 import { createClient } from '@/utils/supabase/server';
 import { revalidatePath } from 'next/cache';
 import { notifyBrandingUpdated, notifyLogoChanged, notifySeoUpdated } from '@/lib/notificationService';
+import { invalidatePublicContent } from '@/lib/cache/revalidatePublic';
 
 export async function getSiteSettings() {
   const supabase = await createClient();
@@ -40,6 +41,7 @@ export async function updateSiteSetting(key: string, value: any, is_public: bool
   }
 
   revalidatePath('/', 'layout');
+  invalidatePublicContent(['site-settings', 'homepage'], ['/']);
   return { success: true };
 }
 

@@ -10,7 +10,7 @@ const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PU
 const supabase = createClient(supabaseUrl, supabaseKey);
 
 function generateSlug(name: string | null, email: string | null, id: string, existingSlugs: Set<string>): string {
-  let raw = (name && name.trim()) || (email && email.split("@")[0]) || `user-${id.substring(0, 6)}`;
+  const raw = (name && name.trim()) || (email && email.split("@")[0]) || `user-${id.substring(0, 6)}`;
   
   // Normalize: lowercase, remove non-alphanumeric except hyphen
   let base = raw
@@ -49,7 +49,7 @@ async function main() {
   }
 
   // 2. Fetch Auth Users for email fallback mapping if needed
-  let authEmailMap: Record<string, string> = {};
+  const authEmailMap: Record<string, string> = {};
   try {
     const { data: authData } = await supabase.auth.admin.listUsers();
     if (authData?.users) {

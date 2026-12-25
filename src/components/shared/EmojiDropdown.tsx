@@ -52,7 +52,7 @@ export default function EmojiDropdown({
     const pickerHeight = 400;
     const pickerWidth = 320;
 
-    let pos: { top?: number; bottom?: number; left?: number; right?: number; transformOrigin?: string } = {};
+    const pos: { top?: number; bottom?: number; left?: number; right?: number; transformOrigin?: string } = {};
 
     // Determine vertical direction (up vs down)
     const spaceBelow = viewportHeight - rect.bottom;

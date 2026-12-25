@@ -2,6 +2,7 @@
 
 import { createClient } from "@/utils/supabase/server";
 import { revalidatePath } from "next/cache";
+import { invalidatePublicContent } from "@/lib/cache/revalidatePublic";
 
 // 1. Helper to verify editor/admin permission
 async function verifyEditorialPermission() {
@@ -183,6 +184,7 @@ export async function publishLayoutVersion(layoutId: string) {
   });
 
   revalidatePath("/", "layout");
+  invalidatePublicContent(["homepage", "public-articles"], ["/"]);
   return { success: true };
 }
 

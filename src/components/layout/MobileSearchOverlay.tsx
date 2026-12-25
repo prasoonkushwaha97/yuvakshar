@@ -75,7 +75,7 @@ export default function MobileSearchOverlay({ open, onClose }: MobileSearchOverl
     if (debouncedQuery.trim().length >= 2) {
       setIsSearching(true);
       globalSearch(debouncedQuery).then((res) => {
-        let combined = [...res];
+        const combined = [...res];
 
         if (cmsUsers && cmsUsers.length > 0) {
           const rawQ = debouncedQuery.trim().toLowerCase().replace(/^@/, '');
