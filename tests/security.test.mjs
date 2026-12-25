@@ -182,3 +182,69 @@ test("safeHexColor accepts valid hex and falls back on CSS injection", () => {
   assert.equal(safeHexColor("red; background:url(x)", "#000000"), "#000000");
   assert.equal(safeHexColor(null, "#EA580C"), "#EA580C");
 });
+
+import fs from "node:fs";
+import path from "node:path";
+import { BoundedRateLimiter, extractClientIp } from "../src/lib/security/rateLimitCore.ts";
+
+test("BoundedRateLimiter enforces window limits, resets after expiry, and evicts oldest keys", () => {
+  const limiter = new BoundedRateLimiter(2);
+  const t0 = 1_000_000;
+
+  assert.equal(limiter.check("contact:1.2.3.4:a@b.com", 2, 10_000, t0).allowed, true);
+  assert.equal(limiter.check("contact:1.2.3.4:a@b.com", 2, 10_000, t0 + 1000).remaining, 0);
+  const blocked = limiter.check("contact:1.2.3.4:a@b.com", 2, 10_000, t0 + 2000);
+  assert.equal(blocked.allowed, false);
+  assert.equal(blocked.remaining, 0);
+  assert.equal(blocked.resetAt, t0 + 10_000);
+
+  // Resets after sliding window expires
+  assert.equal(limiter.check("contact:1.2.3.4:a@b.com", 2, 10_000, t0 + 11_001).allowed, true);
+
+  // Evicts oldest key when maxKeys (2) is exceeded
+  limiter.check("k2", 1, 10_000, t0 + 11_002);
+  limiter.check("k3", 1, 10_000, t0 + 11_003); // evicts first key
+  assert.equal(limiter.check("contact:1.2.3.4:a@b.com", 2, 10_000, t0 + 11_004).remaining, 1);
+});
+
+test("extractClientIp prefers x-real-ip, parses first x-forwarded-for, and bounds length", () => {
+  const makeHeaders = (map) => ({ get: (k) => map[k.toLowerCase()] ?? null });
+  assert.equal(extractClientIp(makeHeaders({ "x-real-ip": "203.0.113.10", "x-forwarded-for": "1.1.1.1, 2.2.2.2" })), "203.0.113.10");
+  assert.equal(extractClientIp(makeHeaders({ "x-forwarded-for": "198.51.100.5, 10.0.0.1" })), "198.51.100.5");
+  assert.equal(extractClientIp(makeHeaders({ "x-real-ip": "x".repeat(200) })), "unknown");
+  assert.equal(extractClientIp(makeHeaders({})), "unknown");
+});
+
+test("publicContent cached queries restrict articles and magazines to Published status", () => {
+  const src = fs.readFileSync(path.join(process.cwd(), "src/lib/queries/publicContent.ts"), "utf8");
+  const articleQueries = src.match(/\.from\("articles"\)/g) || [];
+  const publishedFilters = src.match(/\.eq\("status", "Published"\)/g) || [];
+  assert.ok(articleQueries.length >= 6, `Expected >=6 articles queries, got ${articleQueries.length}`);
+  assert.equal(
+    publishedFilters.length,
+    articleQueries.length,
+    "Every .from('articles') query in publicContent.ts must filter .eq('status', 'Published')"
+  );
+
+  const magQueries = src.match(/\.from\("magazine_issues"\)/g) || [];
+  const magFilters = src.match(/\.in\("status", \["published", "Published"\]\)/g) || [];
+  assert.equal(magFilters.length, magQueries.length);
+});
+
+test("public mutation modules wire revalidateTag via revalidatePublic helper", () => {
+  const files = [
+    "src/lib/actions/articleActions.ts",
+    "src/lib/actions/articleWorkflowActions.ts",
+    "src/lib/actions/workflowActions.ts",
+    "src/lib/actions/homepageCmsActions.ts",
+    "src/lib/actions/categoryActions.ts",
+    "src/lib/actions/globalSettingsActions.ts",
+    "src/lib/actions/magazineActions.ts",
+  ];
+  for (const rel of files) {
+    const src = fs.readFileSync(path.join(process.cwd(), rel), "utf8");
+    const hasCall =
+      /\binvalidateArticleCaches\s*\(/.test(src) || /\binvalidatePublicContent\s*\(/.test(src);
+    assert.equal(hasCall, true, `${rel} must invoke invalidateArticleCaches or invalidatePublicContent`);
+  }
+});

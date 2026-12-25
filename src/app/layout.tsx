@@ -4,7 +4,7 @@ import { LanguageProvider } from "@/store/LanguageContext";
 import { CmsProvider } from "@/store/CmsContext";
 import AuthModalLoader from "@/components/yuvakshar/AuthModalLoader";
 import { ToastProvider } from "@/components/ui/ToastProvider";
-import { Noto_Sans_Devanagari, Noto_Serif_Devanagari, Hind, Mukta, Inter } from "next/font/google";
+import { Noto_Sans_Devanagari, Noto_Serif_Devanagari, Inter } from "next/font/google";
 import fs from "fs";
 import path from "path";
 import Script from "next/script";
@@ -16,7 +16,7 @@ import {
 } from "@/lib/queries/publicContent";
 import { CANONICAL_SITE_URL, safeJsonLd } from "@/lib/security/safe";
 
-// Use variable fonts for primary Devanagari & Latin families (cuts 27 preloads to ~2-4 files and fixes Turbopack query deduplication)
+// Variable fonts for primary Devanagari & Latin families (minimal preload, zero duplicate external CSS @import)
 const notoSansDeva = Noto_Sans_Devanagari({
   subsets: ["devanagari", "latin"],
   variable: "--font-noto-sans-deva",
@@ -29,23 +29,6 @@ const notoSerifDeva = Noto_Serif_Devanagari({
   variable: "--font-noto-serif-deva",
   display: "swap",
   preload: true,
-});
-
-// Secondary fonts preserved as CSS variables without aggressive preload storms
-const hindFont = Hind({
-  subsets: ["devanagari", "latin"],
-  weight: ["400", "600", "700"],
-  variable: "--font-hind",
-  display: "swap",
-  preload: false,
-});
-
-const muktaFont = Mukta({
-  subsets: ["devanagari", "latin"],
-  weight: ["400", "600", "700"],
-  variable: "--font-mukta",
-  display: "swap",
-  preload: false,
 });
 
 const interFont = Inter({
@@ -207,7 +190,7 @@ export default async function RootLayout({
     <html
       lang="hi"
       suppressHydrationWarning
-      className={`h-full scroll-smooth ${notoSansDeva.variable} ${notoSerifDeva.variable} ${hindFont.variable} ${muktaFont.variable} ${interFont.variable}`}
+      className={`h-full scroll-smooth ${notoSansDeva.variable} ${notoSerifDeva.variable} ${interFont.variable}`}
     >
       <head>
         <script

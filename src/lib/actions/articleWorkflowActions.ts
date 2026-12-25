@@ -7,6 +7,7 @@ import { emitUserNotification } from "@/lib/server/notificationEmitter";
 import { logGovernanceAction } from "./governanceAuditActions";
 import { ArticleStatus } from "@/types/content";
 import { isUuid } from "@/lib/security/safe";
+import { invalidateArticleCaches } from "@/lib/cache/revalidatePublic";
 
 // Lifecycle: Draft -> Under Review -> Revision Requested -> Approved -> Scheduled -> Published -> Archived
 export async function transitionArticleState(articleId: string, newState: ArticleStatus, notes: string = "") {
@@ -117,6 +118,6 @@ export async function transitionArticleState(articleId: string, newState: Articl
   }
 
   revalidatePath("/admin/articles");
-  revalidatePath("/");
+  invalidateArticleCaches();
   return true;
 }

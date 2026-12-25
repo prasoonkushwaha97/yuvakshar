@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { invalidatePublicContent } from "@/lib/cache/revalidatePublic";
 import { createClient } from "@/utils/supabase/server";
 import { hasAnyRole } from "@/lib/rbacService";
 import { isUuid, safeUrl } from "@/lib/security/safe";
@@ -58,6 +59,7 @@ export async function updateSiteSetting(key: string, value: unknown, is_public: 
     notifyBrandingUpdated().catch(() => {});
   }
 
+  invalidatePublicContent(["site-settings", "homepage"], ["/"]);
   revalidatePath("/", "layout");
   revalidatePath("/admin/cms/settings");
   return { success: true };
@@ -97,6 +99,7 @@ export async function toggleFeatureFlag(flag_key: string, is_enabled: boolean) {
     return { success: false, error: error.message };
   }
 
+  invalidatePublicContent(["site-settings", "homepage"], ["/"]);
   revalidatePath("/", "layout");
   return { success: true };
 }
@@ -133,6 +136,7 @@ export async function createNavigationItem(menu_id: string, label: string, url: 
   if (error) {
     return { success: false, error: error.message };
   }
+  invalidatePublicContent(["navigation", "site-settings"], ["/"]);
   revalidatePath("/", "layout");
   revalidatePath("/admin/cms/navigation");
   return { success: true };
@@ -152,6 +156,7 @@ export async function deleteNavigationItem(item_id: string) {
   if (error) {
     return { success: false, error: error.message };
   }
+  invalidatePublicContent(["navigation", "site-settings"], ["/"]);
   revalidatePath("/", "layout");
   revalidatePath("/admin/cms/navigation");
   return { success: true };
@@ -194,8 +199,8 @@ export async function updateHomepageSection(id: string, updates: Record<string, 
   if (error) {
     return { success: false, error: error.message };
   }
+  invalidatePublicContent(["homepage", "public-articles"], ["/"]);
   revalidatePath("/", "layout");
-  revalidatePath("/");
   return { success: true };
 }
 
@@ -244,6 +249,7 @@ export async function updateAdvertisement(id: string, updates: Record<string, un
   if (error) {
     return { success: false, error: error.message };
   }
+  invalidatePublicContent(["ads"], ["/"]);
   revalidatePath("/", "layout");
   revalidatePath("/admin/cms/ads");
   return { success: true };
@@ -295,6 +301,7 @@ export async function updateSeoSetting(id: string, updates: Record<string, unkno
   if (error) {
     return { success: false, error: error.message };
   }
+  invalidatePublicContent(["site-settings"], ["/"]);
   revalidatePath("/", "layout");
   return { success: true };
 }

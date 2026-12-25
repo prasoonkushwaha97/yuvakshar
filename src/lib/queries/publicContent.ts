@@ -323,3 +323,51 @@ export const getSitemapData = unstable_cache(
   ["public-sitemap-data"],
   { revalidate: 1800, tags: ["public-articles", "categories", "magazines"] }
 );
+
+/**
+ * Cached Published-only category lookup + article list for ISR /category/[slug] pages.
+ * Never returns Draft, Submitted, Under Review, Rejected, Scheduled, or Archived articles.
+ */
+export const getCachedCategoryArticles = unstable_cache(
+  async (rawSlug: string, limit = 60) => {
+    const cleanSlug = typeof rawSlug === "string" ? decodeURIComponent(rawSlug).trim().normalize("NFC") : "";
+    if (!cleanSlug || cleanSlug.length > 150) return { category: null, articles: [] as Article[] };
+    const supabase = getPublicSupabaseClient();
+    if (!supabase) return { category: null, articles: [] as Article[] };
+
+    const { data: catData } = await supabase
+      .from("categories")
+      .select("id, name, slug, description, parent_id")
+      .eq("slug", cleanSlug)
+      .maybeSingle();
+
+    let category = catData;
+    if (!category) {
+      const { data: byName } = await supabase
+        .from("categories")
+        .select("id, name, slug, description, parent_id")
+        .eq("name", cleanSlug)
+        .maybeSingle();
+      category = byName;
+    }
+
+    if (!category) {
+      return { category: null, articles: [] as Article[] };
+    }
+
+    const { data: arts } = await supabase
+      .from("articles")
+      .select(PUBLIC_ARTICLE_CARD_SELECT)
+      .eq("status", "Published")
+      .eq("category_id", category.id)
+      .order("created_at", { ascending: false })
+      .limit(Math.min(120, Math.max(1, limit)));
+
+    return {
+      category,
+      articles: ((arts || []) as Record<string, any>[]).map(normalizePublicArticle),
+    };
+  },
+  ["public-category-articles"],
+  { revalidate: 60, tags: ["public-articles", "categories"] }
+);

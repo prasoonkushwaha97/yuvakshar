@@ -15,11 +15,26 @@ const cspHeader = [
   "frame-ancestors 'self'",
 ].join("; ");
 
+const securityHeaders = [
+  { key: "X-Content-Type-Options", value: "nosniff" },
+  { key: "X-Frame-Options", value: "SAMEORIGIN" },
+  { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+  { key: "Permissions-Policy", value: "camera=(), microphone=(self), geolocation=()" },
+  { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains; preload" },
+  { key: "Cross-Origin-Opener-Policy", value: "same-origin-allow-popups" },
+  { key: "X-Permitted-Cross-Domain-Policies", value: "none" },
+  { key: "Content-Security-Policy-Report-Only", value: cspHeader },
+];
+
 const nextConfig: NextConfig = {
   outputFileTracingRoot: path.resolve(__dirname),
+  poweredByHeader: false,
+  compress: true,
   images: {
     // Keep unoptimized until Supabase Storage custom domain / optimizer IP resolution is verified in prod.
     unoptimized: true,
+    formats: ["image/avif", "image/webp"],
+    minimumCacheTTL: 3600,
     remotePatterns: [
       { protocol: "https", hostname: "fbvffiotmlxypxmtlrsz.supabase.co" },
       { protocol: "https", hostname: "*.supabase.co" },
@@ -35,12 +50,12 @@ const nextConfig: NextConfig = {
     return [
       {
         source: "/(.*)",
+        headers: securityHeaders,
+      },
+      {
+        source: "/:all*(svg|jpg|jpeg|png|webp|avif|ico|woff2)",
         headers: [
-          { key: "X-Content-Type-Options", value: "nosniff" },
-          { key: "X-Frame-Options", value: "SAMEORIGIN" },
-          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
-          { key: "Permissions-Policy", value: "camera=(), microphone=(self), geolocation=()" },
-          { key: "Content-Security-Policy-Report-Only", value: cspHeader },
+          { key: "Cache-Control", value: "public, max-age=31536000, immutable" },
         ],
       },
     ];

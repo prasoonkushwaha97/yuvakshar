@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { invalidateArticleCaches } from "@/lib/cache/revalidatePublic";
 import { createClient } from "@/utils/supabase/server";
 import { hasAnyRole } from "@/lib/rbacService";
 import { logGovernanceAction } from "./governanceAuditActions";
@@ -252,7 +253,9 @@ export async function createArticle(data: Partial<Article>) {
   await logGovernanceAction("create", "article", result.id, { status: insertData.status });
   revalidatePath("/admin/articles");
   revalidatePath("/admin");
-  revalidatePath("/");
+  if (insertData.status === ArticleStatus.Published) {
+    invalidateArticleCaches(typeof insertData.slug === "string" ? insertData.slug : null);
+  }
   return { success: true, id: result.id };
 }
 
@@ -286,7 +289,7 @@ export async function updateArticle(id: string, data: Partial<Article>) {
   revalidatePath("/admin/articles");
   revalidatePath("/admin");
   revalidatePath(`/admin/articles/${id}`);
-  revalidatePath("/");
+  invalidateArticleCaches(typeof updateData.slug === "string" ? updateData.slug : null);
   return { success: true };
 }
 
@@ -312,7 +315,7 @@ export async function toggleFeaturedArticle(id: string, is_featured: boolean) {
 
   revalidatePath("/admin/articles");
   revalidatePath("/admin");
-  revalidatePath("/");
+  invalidateArticleCaches();
   return { success: true };
 }
 
@@ -347,7 +350,7 @@ export async function deleteArticle(id: string) {
   if (!isAuthorized) throw new Error("Unauthorized action.");
 
   const supabase = await createClient();
-  const { data: art } = await supabase.from("articles").select("cover_image").eq("id", id).single();
+  const { data: art } = await supabase.from("articles").select("cover_image, slug").eq("id", id).single();
 
   const { error } = await supabase.from("articles").delete().eq("id", id);
   if (error) throw new Error(error.message);
@@ -359,8 +362,7 @@ export async function deleteArticle(id: string) {
   await logGovernanceAction("delete", "article", id);
   revalidatePath("/admin/articles");
   revalidatePath("/admin");
-  revalidatePath("/");
-  revalidatePath("/sitemap.xml");
+  invalidateArticleCaches(art?.slug || null);
   return { success: true };
 }
 
@@ -384,8 +386,7 @@ export async function bulkDeleteArticles(ids: string[]) {
   await logGovernanceAction("bulk_delete", "article", null, { deleted_count: safeIds.length });
   revalidatePath("/admin/articles");
   revalidatePath("/admin");
-  revalidatePath("/");
-  revalidatePath("/sitemap.xml");
+  invalidateArticleCaches();
   return { success: true };
 }
 
@@ -404,8 +405,7 @@ export async function bulkUpdateArticleStatus(ids: string[], status: ArticleStat
   await logGovernanceAction("bulk_status_update", "article", null, { updated_count: safeIds.length, new_status: status });
   revalidatePath("/admin/articles");
   revalidatePath("/admin");
-  revalidatePath("/");
-  revalidatePath("/sitemap.xml");
+  invalidateArticleCaches();
   return { success: true };
 }
 
@@ -544,11 +544,7 @@ export async function updateArticleStatus(id: string, status: ArticleStatus | st
   revalidatePath("/admin/articles");
   revalidatePath("/admin");
   revalidatePath(`/admin/articles/${id}`);
-  revalidatePath("/");
-  revalidatePath("/sitemap.xml");
-  if (currentArticle.slug) {
-    revalidatePath(`/articles/${currentArticle.slug}`);
-  }
+  invalidateArticleCaches(currentArticle.slug || null);
   return { success: true };
 }
 
@@ -682,7 +678,7 @@ export async function toggleEditorialPick(id: string, is_editor_pick: boolean, o
   revalidatePath("/admin/articles");
   revalidatePath("/admin/articles/editorial-picks");
   revalidatePath("/admin");
-  revalidatePath("/");
+  invalidateArticleCaches();
   return { success: true, data };
 }
 
@@ -726,7 +722,7 @@ export async function bulkUpdateEditorialPicks(ids: string[], is_editor_pick: bo
   revalidatePath("/admin/articles");
   revalidatePath("/admin/articles/editorial-picks");
   revalidatePath("/admin");
-  revalidatePath("/");
+  invalidateArticleCaches();
   return { success: true, data };
 }
 
@@ -755,7 +751,7 @@ export async function updateEditorialPickOrders(items: { id: string; editor_pick
   revalidatePath("/admin/articles");
   revalidatePath("/admin/articles/editorial-picks");
   revalidatePath("/admin");
-  revalidatePath("/");
+  invalidateArticleCaches();
   return { success: true };
 }
 

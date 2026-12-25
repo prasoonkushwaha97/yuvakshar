@@ -11,7 +11,11 @@ export default function PublicError({
   reset: () => void;
 }) {
   useEffect(() => {
-    console.error("[Yuvakshar Public Section Error]:", error);
+    if (process.env.NODE_ENV !== "production") {
+      console.error("[Yuvakshar Public Section Error]:", error);
+    } else if (error?.digest) {
+      console.error("[Yuvakshar Public Section Error]:", error.digest);
+    }
   }, [error]);
 
   return (

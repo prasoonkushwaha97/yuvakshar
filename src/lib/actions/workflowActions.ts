@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/utils/supabase/server";
 import { hasAnyRole } from "@/lib/rbacService";
 import { isUuid } from "@/lib/security/safe";
+import { invalidateArticleCaches } from "@/lib/cache/revalidatePublic";
 import { ArticleStatus } from "@/types/content";
 import { logGovernanceAction } from "./governanceAuditActions";
 
@@ -76,6 +77,6 @@ export async function moveArticleStatus(article_id: string, new_status: string) 
   });
 
   revalidatePath("/admin/articles");
-  revalidatePath("/");
+  invalidateArticleCaches();
   return true;
 }

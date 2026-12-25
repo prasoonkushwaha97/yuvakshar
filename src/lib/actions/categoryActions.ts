@@ -3,6 +3,7 @@
 import { createClient } from "@/utils/supabase/server";
 import { hasAnyRole } from "@/lib/rbacService";
 import { revalidatePath } from "next/cache";
+import { invalidatePublicContent } from "@/lib/cache/revalidatePublic";
 import { logGovernanceAction } from "./governanceAuditActions";
 
 import { Category } from "@/types/content";
@@ -114,7 +115,7 @@ export async function createCategory(data: Partial<Category>) {
 
   await logGovernanceAction("create", "category", result.id, { name_hi: data.name_hi });
   revalidatePath("/admin/categories");
-  revalidatePath("/");
+  invalidatePublicContent(["categories", "public-articles", "homepage"], ["/", "/categories", "/sitemap.xml"]);
   return { success: true };
 }
 
@@ -155,7 +156,7 @@ export async function updateCategory(id: string, data: Partial<Category>) {
 
   await logGovernanceAction("update", "category", id, { fields_updated: Object.keys(updateData) });
   revalidatePath("/admin/categories");
-  revalidatePath("/");
+  invalidatePublicContent(["categories", "public-articles", "homepage"], ["/", "/categories", "/sitemap.xml"]);
   return { success: true };
 }
 
@@ -196,7 +197,7 @@ export async function deleteCategory(id: string) {
 
   await logGovernanceAction("delete", "category", id);
   revalidatePath("/admin/categories");
-  revalidatePath("/");
+  invalidatePublicContent(["categories", "public-articles", "homepage"], ["/", "/categories", "/sitemap.xml"]);
   return { success: true };
 }
 
@@ -229,7 +230,7 @@ export async function mergeCategories(sourceId: string, targetId: string) {
 
   await logGovernanceAction("merge", "category", targetId, { merged_source_id: sourceId });
   revalidatePath("/admin/categories");
-  revalidatePath("/");
+  invalidatePublicContent(["categories", "public-articles", "homepage"], ["/", "/categories", "/sitemap.xml"]);
   return { success: true };
 }
 
@@ -256,7 +257,7 @@ export async function reorderCategories(updates: { id: string; sort_order: numbe
 
   await logGovernanceAction("reorder", "category", null, { updated_count: updates.length });
   revalidatePath("/admin/categories");
-  revalidatePath("/");
+  invalidatePublicContent(["categories", "public-articles", "homepage"], ["/", "/categories", "/sitemap.xml"]);
   return { success: true };
 }
 

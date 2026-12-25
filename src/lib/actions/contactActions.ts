@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/utils/supabase/server";
 import { hasAnyRole } from "@/lib/rbacService";
 import { isUuid, sanitizePostgrestSearch } from "@/lib/security/safe";
+import { checkPublicRateLimit } from "@/lib/security/rateLimit";
 import {
   notifyContactMessage,
   notifyContactMessageHighPriority,
@@ -73,6 +74,14 @@ export async function createContactMessage(payload: ContactMessagePayload) {
     }
     if (mobile && mobile.length > 30) {
       return { success: false, error: "कृपया मान्य मोबाइल नंबर दर्ज करें।" };
+    }
+
+    const rate = await checkPublicRateLimit("contact", email, 5, 10 * 60 * 1000);
+    if (!rate.allowed) {
+      return {
+        success: false,
+        error: "बहुत अधिक प्रयास किए गए हैं। कृपया कुछ मिनट बाद पुनः प्रयास करें।",
+      };
     }
 
     const cleanSubject = subject ? subject.slice(0, 200) : `संपर्क संदेश: ${category}`;

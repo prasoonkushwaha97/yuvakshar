@@ -14,6 +14,11 @@ export default function Footer() {
     return null;
   }
 
+  const resolvedLogoUrl =
+    !settings.appearance.logo_url || settings.appearance.logo_url === "/yuvakshar_logo_official.png"
+      ? "/yuvakshar_logo_header.webp"
+      : settings.appearance.logo_url;
+
   return (
     <footer className="w-full bg-[#FAF8F3] dark:bg-[#040711] text-[#1E1E1E] dark:text-slate-300 border-t border-[#E7E2D8] dark:border-slate-800/80 pt-8 pb-6 lg:pt-12 lg:pb-8 relative z-30">
       <div className="max-w-6xl mx-auto px-4 md:px-8">
@@ -23,14 +28,15 @@ export default function Footer() {
           {/* Brand Block */}
           <div className="flex flex-col items-center space-y-1 mb-3">
             <Image 
-              src={settings.appearance.logo_url || "/yuvakshar_logo_official.png"} 
+              src={resolvedLogoUrl} 
               alt="युवाक्षर लोगो" 
+              loading="lazy"
               className="h-[36px] w-auto object-contain dark:brightness-110 dark:drop-shadow-[0_2px_8px_rgba(255,255,255,0.25)] transition-all" 
               style={{ width: 'auto' }}
               onError={(e) => {
-                (e.target as HTMLImageElement).src = "/yuvakshar_logo_official.png";
+                (e.target as HTMLImageElement).src = "/yuvakshar_logo_header.webp";
               }} 
-              width={144} 
+              width={80} 
               height={36} 
             />
             <p className="text-slate-500 font-serif text-[11px]">
@@ -79,14 +85,15 @@ export default function Footer() {
             {/* Column 1: Brand */}
             <div className="flex flex-col items-start col-span-1">
               <Image 
-                src={settings.appearance.logo_url || "/yuvakshar_logo_official.png"} 
+                src={resolvedLogoUrl} 
                 alt="युवाक्षर लोगो" 
+                loading="lazy"
                 className="h-[48px] w-auto object-contain mb-3 dark:brightness-110 dark:drop-shadow-[0_2px_8px_rgba(255,255,255,0.25)] transition-all" 
                 style={{ width: 'auto' }}
                 onError={(e) => {
-                  (e.target as HTMLImageElement).src = "/yuvakshar_logo_official.png";
+                  (e.target as HTMLImageElement).src = "/yuvakshar_logo_header.webp";
                 }} 
-                width={192} 
+                width={107} 
                 height={48} 
               />
               <p className="text-slate-600 dark:text-slate-400 font-serif text-sm">

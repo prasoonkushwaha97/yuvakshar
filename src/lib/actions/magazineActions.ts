@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { invalidatePublicContent } from "@/lib/cache/revalidatePublic";
 import { createClient } from "@/utils/supabase/server";
 import { hasAnyRole, hasPermission } from "@/lib/rbacService";
 import { isUuid } from "@/lib/security/safe";
@@ -42,7 +43,7 @@ export async function createMagazineIssue(data: { title: string; slug: string; v
   await logGovernanceAction("CREATE_MAGAZINE_ISSUE", "magazine_issues", issue.id, { title: issue.title });
   notifyMagazineCreated(issue.id, issue.title).catch(() => {});
   revalidatePath("/admin/magazine");
-  revalidatePath("/magazine");
+  invalidatePublicContent(["magazines"], ["/magazine", "/sitemap.xml"]);
 
   return issue;
 }
@@ -160,7 +161,7 @@ export async function updateIssueStatus(issue_id: string, status: string) {
   }
 
   revalidatePath("/admin/magazine");
-  revalidatePath("/magazine");
+  invalidatePublicContent(["magazines"], ["/magazine", "/sitemap.xml"]);
   revalidatePath(`/admin/magazine/builder/${issue_id}`);
 
   return true;
