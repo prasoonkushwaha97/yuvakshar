@@ -37,7 +37,9 @@ export default function HeroSliderClient({ slides, editorialStack }: HeroSliderC
       window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
     if (prefersReduced) return;
 
-    const interval = setInterval(nextSlide, 7000);
+    const interval = setInterval(() => {
+      setCurrentIndex((prev) => (prev >= slides.length - 1 ? 0 : prev + 1));
+    }, 7000);
     return () => clearInterval(interval);
   }, [slides.length]);
 

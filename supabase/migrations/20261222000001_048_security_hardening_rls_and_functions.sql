@@ -49,17 +49,49 @@ AS $$
 $$;
 
 -- Prevent handle_new_user() from ever assigning invalid 'Super Admin' role
+-- and populate NOT NULL profiles.username with a unique value matching ^[a-zA-Z0-9_.-]{3,30}$
 CREATE OR REPLACE FUNCTION public.handle_new_user()
 RETURNS trigger
 LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = public
 AS $$
+DECLARE
+  v_display_name text;
+  v_raw_username text;
+  v_base text;
+  v_candidate text;
+  v_suffix int := 1;
 BEGIN
-  INSERT INTO public.profiles (id, name, role, status, created_at)
+  v_display_name := COALESCE(
+    NULLIF(TRIM(NEW.raw_user_meta_data->>'name'), ''),
+    NULLIF(split_part(COALESCE(NEW.email, ''), '@', 1), ''),
+    'User'
+  );
+
+  v_raw_username := COALESCE(
+    NULLIF(TRIM(NEW.raw_user_meta_data->>'username'), ''),
+    NULLIF(split_part(COALESCE(NEW.email, ''), '@', 1), ''),
+    'user_' || LEFT(REPLACE(NEW.id::text, '-', ''), 8)
+  );
+
+  v_base := LOWER(REGEXP_REPLACE(v_raw_username, '[^a-zA-Z0-9_.-]', '', 'g'));
+  IF LENGTH(v_base) < 3 THEN
+    v_base := 'user_' || LEFT(REPLACE(NEW.id::text, '-', ''), 8);
+  END IF;
+  v_base := LEFT(v_base, 24);
+  v_candidate := v_base;
+
+  WHILE EXISTS (SELECT 1 FROM public.profiles WHERE LOWER(username) = LOWER(v_candidate)) LOOP
+    v_suffix := v_suffix + 1;
+    v_candidate := LEFT(v_base, 29 - LENGTH(v_suffix::text)) || '_' || v_suffix::text;
+  END LOOP;
+
+  INSERT INTO public.profiles (id, name, username, role, status, created_at)
   VALUES (
     NEW.id,
-    COALESCE(NULLIF(TRIM(NEW.raw_user_meta_data->>'name'), ''), split_part(NEW.email, '@', 1)),
+    v_display_name,
+    v_candidate,
     'Subscriber',
     'active',
     NOW()
@@ -192,6 +224,7 @@ CREATE POLICY "Authenticated users can upload yuvakshar media"
   TO authenticated
   WITH CHECK (bucket_id = 'yuvakshar-media');
 
+DROP POLICY IF EXISTS "Owners or staff can update yuvakshar media" ON storage.objects;
 CREATE POLICY "Owners or staff can update yuvakshar media"
   ON storage.objects
   FOR UPDATE
@@ -205,6 +238,7 @@ CREATE POLICY "Owners or staff can update yuvakshar media"
     AND (owner = (SELECT auth.uid()) OR public.auth_has_any_role(ARRAY['founder', 'admin', 'editor']))
   );
 
+DROP POLICY IF EXISTS "Owners or staff can delete yuvakshar media" ON storage.objects;
 CREATE POLICY "Owners or staff can delete yuvakshar media"
   ON storage.objects
   FOR DELETE
@@ -218,6 +252,7 @@ CREATE POLICY "Owners or staff can delete yuvakshar media"
 DROP POLICY IF EXISTS "Authenticated users can delete articles" ON storage.objects;
 DROP POLICY IF EXISTS "Authenticated users can update articles" ON storage.objects;
 
+DROP POLICY IF EXISTS "Owners or staff can update articles media" ON storage.objects;
 CREATE POLICY "Owners or staff can update articles media"
   ON storage.objects
   FOR UPDATE
@@ -231,6 +266,7 @@ CREATE POLICY "Owners or staff can update articles media"
     AND (owner = (SELECT auth.uid()) OR public.auth_has_any_role(ARRAY['founder', 'admin', 'editor']))
   );
 
+DROP POLICY IF EXISTS "Owners or staff can delete articles media" ON storage.objects;
 CREATE POLICY "Owners or staff can delete articles media"
   ON storage.objects
   FOR DELETE
@@ -240,20 +276,23 @@ CREATE POLICY "Owners or staff can delete articles media"
     AND (owner = (SELECT auth.uid()) OR public.auth_has_any_role(ARRAY['founder', 'admin', 'editor']))
   );
 
--- Scope avatars uploads/updates/deletes to authenticated owners (folder prefix check optional if legacy filenames exist)
+-- Scope avatars uploads strictly to the authenticated user's <uid>/ folder prefix
+-- (verified read-only: all 8 live objects in avatars follow <uid>/... naming)
 DROP POLICY IF EXISTS "Authenticated users can upload avatars" ON storage.objects;
 DROP POLICY IF EXISTS "Owners can update avatars" ON storage.objects;
 DROP POLICY IF EXISTS "Owners can delete avatars" ON storage.objects;
 
+DROP POLICY IF EXISTS "Authenticated users can upload own avatars" ON storage.objects;
 CREATE POLICY "Authenticated users can upload own avatars"
   ON storage.objects
   FOR INSERT
   TO authenticated
   WITH CHECK (
     bucket_id = 'avatars'
-    AND (owner = (SELECT auth.uid()) OR (storage.foldername(name))[1] = (SELECT auth.uid())::text)
+    AND (storage.foldername(name))[1] = (SELECT auth.uid())::text
   );
 
+DROP POLICY IF EXISTS "Owners can update own avatars" ON storage.objects;
 CREATE POLICY "Owners can update own avatars"
   ON storage.objects
   FOR UPDATE
@@ -261,6 +300,7 @@ CREATE POLICY "Owners can update own avatars"
   USING (bucket_id = 'avatars' AND owner = (SELECT auth.uid()))
   WITH CHECK (bucket_id = 'avatars' AND owner = (SELECT auth.uid()));
 
+DROP POLICY IF EXISTS "Owners can delete own avatars" ON storage.objects;
 CREATE POLICY "Owners can delete own avatars"
   ON storage.objects
   FOR DELETE
@@ -293,11 +333,13 @@ DROP POLICY IF EXISTS "Admins can manage site_settings" ON public.site_settings;
 DROP POLICY IF EXISTS "Admins can view private settings" ON public.site_settings;
 DROP POLICY IF EXISTS "Public Site Settings are viewable by everyone" ON public.site_settings;
 
+DROP POLICY IF EXISTS "Public site settings are viewable by everyone" ON public.site_settings;
 CREATE POLICY "Public site settings are viewable by everyone"
   ON public.site_settings
   FOR SELECT
   USING (is_public = true);
 
+DROP POLICY IF EXISTS "Admins can view all site settings" ON public.site_settings;
 CREATE POLICY "Admins can view all site settings"
   ON public.site_settings
   FOR SELECT
@@ -320,6 +362,7 @@ DROP POLICY IF EXISTS "Articles are viewable by everyone if published" ON public
 
 -- audit_logs
 DROP POLICY IF EXISTS "Allow admin all access to audit_logs" ON public.audit_logs;
+DROP POLICY IF EXISTS "Admins can access audit_logs" ON public.audit_logs;
 CREATE POLICY "Admins can access audit_logs"
   ON public.audit_logs
   FOR ALL
@@ -330,10 +373,12 @@ CREATE POLICY "Admins can access audit_logs"
 -- comments
 DROP POLICY IF EXISTS "Admins can manage comments" ON public.comments;
 DROP POLICY IF EXISTS "Comments are viewable if approved" ON public.comments;
+DROP POLICY IF EXISTS "Comments are viewable if approved or staff" ON public.comments;
 CREATE POLICY "Comments are viewable if approved or staff"
   ON public.comments
   FOR SELECT
   USING (status = 'approved' OR public.auth_has_any_role(ARRAY['founder', 'admin', 'editor']));
+DROP POLICY IF EXISTS "Staff can manage comments" ON public.comments;
 CREATE POLICY "Staff can manage comments"
   ON public.comments
   FOR ALL
@@ -344,6 +389,7 @@ CREATE POLICY "Staff can manage comments"
 -- contact_messages
 DROP POLICY IF EXISTS "Contact messages manageable by staff" ON public.contact_messages;
 DROP POLICY IF EXISTS "Contact messages insertable by public" ON public.contact_messages;
+DROP POLICY IF EXISTS "Admins can manage contact_messages" ON public.contact_messages;
 CREATE POLICY "Admins can manage contact_messages"
   ON public.contact_messages
   FOR ALL
@@ -354,11 +400,13 @@ CREATE POLICY "Admins can manage contact_messages"
 -- guest_submissions
 DROP POLICY IF EXISTS "Allow editors to update guest submissions" ON public.guest_submissions;
 DROP POLICY IF EXISTS "Allow editors to view guest submissions" ON public.guest_submissions;
+DROP POLICY IF EXISTS "Staff can view guest submissions" ON public.guest_submissions;
 CREATE POLICY "Staff can view guest submissions"
   ON public.guest_submissions
   FOR SELECT
   TO authenticated
   USING (public.auth_has_any_role(ARRAY['founder', 'admin', 'editor']));
+DROP POLICY IF EXISTS "Staff can update guest submissions" ON public.guest_submissions;
 CREATE POLICY "Staff can update guest submissions"
   ON public.guest_submissions
   FOR UPDATE
@@ -372,6 +420,7 @@ DROP POLICY IF EXISTS "Homepage layouts manageable by editors and admins" ON pub
 DROP POLICY IF EXISTS "Homepage layouts viewable by everyone" ON public.homepage_layouts;
 DROP POLICY IF EXISTS "homepage_layouts_public_select" ON public.homepage_layouts;
 DROP POLICY IF EXISTS "homepage_layouts_admin_all" ON public.homepage_layouts;
+DROP POLICY IF EXISTS "Staff can manage homepage layouts" ON public.homepage_layouts;
 CREATE POLICY "Staff can manage homepage layouts"
   ON public.homepage_layouts
   FOR ALL
@@ -417,6 +466,7 @@ CREATE POLICY "magazine_issues_delete"
 
 -- media_assets
 DROP POLICY IF EXISTS "Allow admin all access for media_assets" ON public.media_assets;
+DROP POLICY IF EXISTS "Admins and editors can manage media_assets" ON public.media_assets;
 CREATE POLICY "Admins and editors can manage media_assets"
   ON public.media_assets
   FOR ALL
@@ -478,6 +528,10 @@ $$;
 
 ALTER TABLE public.notifications ENABLE ROW LEVEL SECURITY;
 
+REVOKE ALL ON public.notifications FROM PUBLIC, anon;
+GRANT SELECT, UPDATE, DELETE ON public.notifications TO authenticated;
+GRANT ALL ON public.notifications TO service_role;
+
 DROP POLICY IF EXISTS "Staff can read broadcast notifications" ON public.notifications;
 DROP POLICY IF EXISTS "User can read own targeted notifications" ON public.notifications;
 DROP POLICY IF EXISTS "Staff can update notification read state" ON public.notifications;
@@ -501,6 +555,7 @@ CREATE POLICY "User can read own targeted notifications"
   TO authenticated
   USING (target_user = (SELECT auth.uid()));
 
+DROP POLICY IF EXISTS "Staff can update broadcast notification read state" ON public.notifications;
 CREATE POLICY "Staff can update broadcast notification read state"
   ON public.notifications
   FOR UPDATE
@@ -514,6 +569,7 @@ CREATE POLICY "Staff can update broadcast notification read state"
     AND public.auth_has_any_role(ARRAY['founder', 'admin', 'editor'])
   );
 
+DROP POLICY IF EXISTS "User can update own targeted notifications" ON public.notifications;
 CREATE POLICY "User can update own targeted notifications"
   ON public.notifications
   FOR UPDATE
@@ -521,6 +577,7 @@ CREATE POLICY "User can update own targeted notifications"
   USING (target_user = (SELECT auth.uid()))
   WITH CHECK (target_user = (SELECT auth.uid()));
 
+DROP POLICY IF EXISTS "Admins can delete notifications" ON public.notifications;
 CREATE POLICY "Admins can delete notifications"
   ON public.notifications
   FOR DELETE

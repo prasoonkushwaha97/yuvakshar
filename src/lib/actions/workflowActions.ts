@@ -38,10 +38,12 @@ export async function moveArticleStatus(article_id: string, new_status: string) 
   const isFounder = await hasAnyRole(["founder"]);
 
   if (
-    (new_status === ArticleStatus.Published || new_status === ArticleStatus.Scheduled) &&
+    (new_status === ArticleStatus.Published ||
+      new_status === ArticleStatus.Scheduled ||
+      new_status === ArticleStatus.Archived) &&
     !isFounderOrAdmin
   ) {
-    throw new Error("Forbidden: Only Admin or Founder can publish or schedule articles");
+    throw new Error("Forbidden: Only Admin or Founder can publish, schedule, or archive articles");
   }
 
   // Fetch old status using live column names (title, status)

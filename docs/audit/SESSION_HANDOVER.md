@@ -1,34 +1,18 @@
 # YUVAKSHAR — Session Handover
 
-- **Last Updated**: 2026-12-22
-- **Current Branch**: `fix/production-readiness` (local only; nothing committed or pushed)
-- **Base Commit**: `80e9d961ed397574acc5e323bca7c0ad8bc10e37` (`main` and `development` untouched)
-- **Last Completed Task**: Full local verification (`tsc`, `eslint`, 12/12 unit tests, Next.js 16.2.6 production build, local `next start` smoke check) and creation of all 15 `docs/audit/` reports.
-- **Current Task**: Ready for owner review, approval, and staged rollout.
+- **Last Updated**: 2026-12-25 (UTC)
+- **Current Branch**: `fix/production-readiness` (local only; nothing pushed, no PR opened, no prod deploy)
+- **Base Commit**: `80e9d961ed397574acc5e323bca7c0ad8bc10e37` (`main` untouched)
+- **Prior Checkpoint Commit**: `670a3c9` (127 files) + follow-up pre-production verification commit (see `git log -n 2`)
+- **Last Completed Task**: Full pre-production verification — Supabase Free-tier backup/PITR check, Postgres 17 migration + idempotency + abort guard + RLS + rollback tests (`048` username & GRANT fixes caught & verified), PostgREST HTTP E2E (`14/14`), `workflowActions.ts` archive RBAC fix, ESLint 697-warning audit (+ 3 hook/race fixes), Chrome 158 Lighthouse (Mobile `94`/Desktop `100` lab) + 8-viewport responsive matrix (`24/24` zero overflow), apex SSL AAAA conflict diagnosis, and cleanup proposal.
 
-## Outstanding Uncommitted Changes
+## Key Verified Findings to Remember
+- **Supabase Plan**: `free` (`tier_free`), `0` branches — **NO self-service automated daily backups or PITR**; owner MUST take manual `pg_dump` + Storage snapshot before running migrations `048`→`049`→`050`.
+- **Apex SSL (`yuvakshar.tech`)**: Conflicting non-Vercel `AAAA 2400:6180:0:d0::e08:a001` at Orderbox DNS (`misconfigured: true`); only `www.yuvakshar.tech` has a TLS cert.
+- **Direct Publish & Archive**: Strictly restricted to `Admin` and `Founder` across `articleActions.ts`, `articleWorkflowActions.ts`, and `workflowActions.ts`.
+- **Deferred Modules**: Chaupal (Phase 09) and Magazine (Phase 11) remain deferred (note `/magazine` and `/community` lack `<h1>` in empty/loading state).
 
-- **97 tracked files modified** + new files:
-  - Security & RBAC helpers (`src/lib/security/safe.ts`, `src/lib/server/notificationEmitter.ts`)
-  - Cookieless ISR caching & hero (`src/lib/supabasePublic.ts`, `src/lib/queries/publicContent.ts`, `src/components/homepage/blocks/HeroSliderClient.tsx`, `src/components/yuvakshar/AuthModalLoader.tsx`)
-  - Google News sitemap (`src/app/news-sitemap.xml/route.ts`)
-  - Prepared migrations (`supabase/migrations/2026122200000{1,2,3}_0{48,49,50}_*.sql`) & rollbacks (`supabase/rollbacks/*.sql`)
-  - Unit tests (`tests/security.test.mjs`) & read-only CI (`.github/workflows/ci.yml`)
-  - Audit reports (`docs/audit/*.md`, all 15 files)
-
-## Pending Tests (Not Possible Without Staging / Live Auth / Deployed Preview)
-- Authenticated Google OAuth + email/password E2E flows.
-- Authenticated Admin Panel & Editorial workflow mutations against live/staging Supabase.
-- Live DB verification of migrations `048`, `049`, `050` (including anon storage write rejection and Subscriber `profiles.role` update rejection).
-- Lighthouse Mobile/Desktop & 320px–1920px visual QA against Vercel Preview.
-
-## Known Production Errors (Still Live Until Release)
-- `/community` throws `column profiles_1.is_verified does not exist` in Vercel deployment `dpl_DwC1mzwYrTaHD7e5BdiCWWMWVvWi` (fixed locally).
-- `https://yuvakshar.tech/` fails TLS hostname verification (`curl: (60)`).
-- Live `yuvakshar-media` bucket allows unauthenticated writes/deletes; `profiles` allows self-column updates; `site_settings` exposes all rows via `USING (true)`.
-
-## Exact Next Action (Owner-Gated)
-1. Review `docs/audit/FINAL_REPORT.md` and `supabase/migrations/20261222000001_048_security_hardening_rls_and_functions.sql`.
-2. Confirm Supabase backup/PITR, then test & apply `048`, `049`, `050` in staging → production.
-3. Confirm Editor direct-publish policy (`Admin`/`Founder` only vs `Editor` allowed).
-4. Approve committing & pushing `fix/production-readiness` to GitHub, adding `NEXT_PUBLIC_SITE_URL=https://www.yuvakshar.tech` in Vercel, fixing apex SSL for `yuvakshar.tech`, enabling Auth Leaked Password Protection, and deploying Vercel Preview → Production.
+## Pending / Owner-Gated Next Actions
+1. Review [PRE_PRODUCTION_VERIFICATION_REPORT.md](file:///home/antigravity/prasoonkushwaha97/yuvakshar/docs/audit/PRE_PRODUCTION_VERIFICATION_REPORT.md), [APEX_SSL_REMEDIATION.md](file:///home/antigravity/prasoonkushwaha97/yuvakshar/docs/audit/APEX_SSL_REMEDIATION.md), and [CLEANUP_PROPOSAL.md](file:///home/antigravity/prasoonkushwaha97/yuvakshar/docs/audit/CLEANUP_PROPOSAL.md).
+2. Perform manual Supabase `pg_dump` + Storage backup.
+3. Approve running migrations `048` → `049` → `050` in production, deleting conflicting `AAAA` record at Orderbox DNS, enabling Supabase Auth Leaked Password Protection, pushing `fix/production-readiness`, deploying Vercel Preview (run live OAuth + live-data Lighthouse QA), then promoting to Production.

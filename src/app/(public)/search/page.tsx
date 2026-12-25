@@ -50,29 +50,38 @@ function SearchPageContent() {
     return () => clearTimeout(handler);
   }, [query]);
 
+  const activeTabRef = React.useRef(activeTab);
   useEffect(() => {
+    activeTabRef.current = activeTab;
+  }, [activeTab]);
+
+  useEffect(() => {
+    let cancelled = false;
     if (debouncedQuery.trim().length >= 2) {
       setIsSearching(true);
       globalSearch(debouncedQuery).then((res) => {
+        if (cancelled) return;
         setResults(res);
         setIsSearching(false);
-        // Ensure current tab has results, if not switch to all
+        const tab = activeTabRef.current;
         let hasResults = false;
-        if (activeTab === "all") hasResults = res.length > 0;
-        else if (activeTab === "chaupal") hasResults = res.some(r => r.type.startsWith("chaupal_"));
-        else if (activeTab === "taxonomies") hasResults = res.some(r => r.type === "category" || r.type === "tag");
-        else hasResults = res.some(r => r.type === activeTab);
+        if (tab === "all") hasResults = res.length > 0;
+        else if (tab === "chaupal") hasResults = res.some(r => r.type.startsWith("chaupal_"));
+        else if (tab === "taxonomies") hasResults = res.some(r => r.type === "category" || r.type === "tag");
+        else hasResults = res.some(r => r.type === tab);
 
         if (!hasResults && res.length > 0) {
           setActiveTab("all");
         }
       }).catch((err) => {
+        if (cancelled) return;
         console.error(err);
         setIsSearching(false);
       });
     } else {
       setResults([]);
     }
+    return () => { cancelled = true; };
   }, [debouncedQuery]);
 
   const filteredResults = activeTab === "all" ? results : results.filter(r => {

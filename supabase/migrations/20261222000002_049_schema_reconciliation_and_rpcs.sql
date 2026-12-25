@@ -34,6 +34,11 @@ CREATE TABLE IF NOT EXISTS public.banner_gallery (
 
 ALTER TABLE public.banner_gallery ENABLE ROW LEVEL SECURITY;
 
+REVOKE ALL ON public.banner_gallery FROM PUBLIC;
+GRANT SELECT ON public.banner_gallery TO anon, authenticated;
+GRANT INSERT, UPDATE, DELETE ON public.banner_gallery TO authenticated;
+GRANT ALL ON public.banner_gallery TO service_role;
+
 DROP POLICY IF EXISTS "Public can read active banners" ON public.banner_gallery;
 DROP POLICY IF EXISTS "Admins can manage banner_gallery" ON public.banner_gallery;
 
