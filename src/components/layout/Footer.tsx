@@ -10,7 +10,12 @@ export default function Footer() {
   const pathname = usePathname();
   const { settings } = useCms();
 
-  if (pathname && (pathname.startsWith("/admin") || pathname.startsWith("/workspace"))) {
+  if (
+    pathname &&
+    (pathname.startsWith("/admin") ||
+      pathname.startsWith("/workspace") ||
+      pathname.startsWith("/magazine/read/"))
+  ) {
     return null;
   }
 
