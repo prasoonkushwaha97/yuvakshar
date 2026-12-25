@@ -1,7 +1,8 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { Bookmark, Share2 } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { Bookmark, Repeat2, Share2 } from "lucide-react";
 import { useCms } from "@/store/CmsContext";
 import { toast } from "sonner";
 import { getArticleUrl, SITE_URL } from "@/utils/routes";
@@ -33,10 +34,21 @@ const XIcon = () => (
 );
 
 export default function ArticleActions({ articleId, slug, title }: ArticleActionsProps) {
+  const router = useRouter();
   const { currentUser, toggleBookmark, openAuthModal } = useCms();
   const [isBookmarked, setIsBookmarked] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
   const [isModalOpen, setIsModalOpen] = useState(false);
+
+  const repostHref = `/community/compose?source_type=article&source_id=${encodeURIComponent(articleId)}&source_slug=${encodeURIComponent(slug)}`;
+
+  const handleRepostToChaupal = () => {
+    if (!currentUser) {
+      router.push(`/login?redirect_to=${encodeURIComponent(repostHref)}`);
+      return;
+    }
+    router.push(repostHref);
+  };
 
   // Sync state with Context/DB
   useEffect(() => {
@@ -139,6 +151,21 @@ export default function ArticleActions({ articleId, slug, title }: ArticleAction
     <>
       <div className="flex items-center gap-2 sm:gap-3">
         
+        {/* Native Repost to Chaupal (EXT-02) */}
+        <div className="relative group flex justify-center">
+          <button
+            type="button"
+            onClick={handleRepostToChaupal}
+            aria-label="चौपाल में रीपोस्ट करें"
+            className="w-11 h-11 flex items-center justify-center bg-orange-50 dark:bg-orange-950/40 text-[#f97316] rounded-full hover:bg-orange-100 dark:hover:bg-orange-900/50 transition-all hover:-translate-y-0.5 hover:shadow-sm cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[#f97316]"
+          >
+            <Repeat2 className="w-5 h-5" />
+          </button>
+          <span className="absolute bottom-full mb-2.5 hidden md:group-hover:block md:group-focus-within:block bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 text-xs px-2.5 py-1 rounded shadow-md whitespace-nowrap pointer-events-none z-20 font-sans font-medium">
+            चौपाल में रीपोस्ट करें
+          </span>
+        </div>
+
         {/* Bookmark Tooltip Wrapper */}
         <div className="relative group flex justify-center">
           <button 

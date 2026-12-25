@@ -1,74 +1,35 @@
-"use client";
+import React from "react";
+import Link from "next/link";
+import { LayoutGrid, MessageSquare } from "lucide-react";
 
-import React, { useState, useEffect } from "react";
-import ChaupalPageHeader from "@/components/chaupal/layout/ChaupalPageHeader";
-import GroupDirectoryCard from "@/components/chaupal/groups/GroupDirectoryCard";
-import { Search } from "lucide-react";
-import { getGroups } from "@/lib/actions/chaupalGroupActions";
-
-export default function GroupsDirectoryPage() {
-  const [search, setSearch] = useState("");
-  const [groups, setGroups] = useState<any[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-
-  useEffect(() => {
-    let isMounted = true;
-    async function loadGroups() {
-      setIsLoading(true);
-      try {
-        const fetchedGroups = await getGroups();
-        if (isMounted) setGroups(fetchedGroups);
-      } catch (err) {
-        console.error("Failed to load groups:", err);
-      } finally {
-        if (isMounted) setIsLoading(false);
-      }
-    }
-    loadGroups();
-    return () => { isMounted = false; };
-  }, []);
-
-  const filteredGroups = groups.filter(g => 
-    g.name.toLowerCase().includes(search.toLowerCase()) || 
-    (g.description && g.description.toLowerCase().includes(search.toLowerCase()))
-  );
-
+/**
+ * D-08: Separate Groups module has been retired from active Chaupal workflows.
+ * Historical group records remain safely preserved in the database without exposure.
+ */
+export default function DeprecatedGroupsPage() {
   return (
-    <>
-      <div className="lg:hidden">
-        <ChaupalPageHeader title="समूह" />
+    <div className="bg-white dark:bg-[#0F172A] border border-slate-200 dark:border-slate-800 rounded-2xl p-8 text-center space-y-4">
+      <LayoutGrid className="w-10 h-10 mx-auto text-[#f97316]" />
+      <h2 className="font-serif font-bold text-2xl text-slate-900 dark:text-white">
+        समूह अब चर्चा कक्ष में एकीकृत हैं
+      </h2>
+      <p className="text-sm text-slate-600 dark:text-slate-400 max-w-md mx-auto leading-relaxed">
+        युवाक्षर चौपाल 2.0 में अलग समूह मॉड्यूल को हटाकर स्थायी सार्वजनिक <strong>चर्चा कक्ष</strong> और <strong>मुख्य चौपाल</strong> को अपनाया गया है। ऐतिहासिक डेटा सुरक्षित रखा गया है।
+      </p>
+      <div className="flex flex-wrap justify-center gap-3 pt-2">
+        <Link
+          href="/community/discussion"
+          className="px-5 py-2.5 rounded-full bg-[#f97316] hover:bg-[#ea580c] text-white text-sm font-bold"
+        >
+          चर्चा कक्ष देखें
+        </Link>
+        <Link
+          href="/community"
+          className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full border border-slate-200 dark:border-slate-700 text-sm font-bold text-slate-700 dark:text-slate-200"
+        >
+          <MessageSquare className="w-4 h-4" /> मुख्य चौपाल
+        </Link>
       </div>
-
-      <div className="p-4 sm:p-6 flex flex-col gap-6">
-        <div className="flex flex-col md:flex-row items-center justify-between gap-4">
-          <h2 className="hidden lg:block font-serif font-bold text-2xl text-slate-900 dark:text-white">
-            समूह खोजें
-          </h2>
-          
-          <div className="relative w-full md:w-72">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-            <input 
-              type="text" 
-              placeholder="समूह खोजें..." 
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="w-full bg-slate-100 dark:bg-slate-800/50 text-slate-900 dark:text-white pl-9 pr-4 py-2 rounded-xl text-sm outline-none focus:ring-1 focus:ring-[#F97316] transition-all"
-            />
-          </div>
-        </div>
-
-        <div className="grid grid-cols-1 gap-4">
-          {isLoading ? (
-            <div className="text-center py-12 text-slate-500">समूह लोड हो रहे हैं...</div>
-          ) : filteredGroups.length === 0 ? (
-            <div className="text-center py-12 text-slate-500">कोई समूह नहीं मिला।</div>
-          ) : (
-            filteredGroups.map(group => (
-              <GroupDirectoryCard key={group.id} group={group} />
-            ))
-          )}
-        </div>
-      </div>
-    </>
+    </div>
   );
 }

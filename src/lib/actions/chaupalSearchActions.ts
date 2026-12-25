@@ -1,12 +1,15 @@
 "use server";
 
 import { createClient } from "@/utils/supabase/server";
-import { isUuid } from "@/lib/security/safe";
 import { sanitizePostgrestSearch } from "@/lib/security/safe";
+import { decodeChaupalContent, stripHtmlToText } from "@/lib/chaupal/codec";
 
 export async function searchChaupal(query: string, tab: "discussions" | "users" | "groups" = "discussions") {
   const cleanQ = sanitizePostgrestSearch(query, 100);
   if (!cleanQ) return [];
+
+  // D-08: Groups module retired from active Chaupal search
+  if (tab === "groups") return [];
 
   const searchQuery = `%${cleanQ}%`;
   const supabase = await createClient();
@@ -26,7 +29,6 @@ export async function searchChaupal(query: string, tab: "discussions" | "users" 
         is_locked,
         group_id,
         author:profiles!chaupal_posts_author_id_fkey(id, name, username, avatar_url, verified, role),
-        likes:chaupal_post_likes(count),
         comments:chaupal_post_comments(count)
       `
       )
@@ -43,23 +45,21 @@ export async function searchChaupal(query: string, tab: "discussions" | "users" 
 
     return posts.map((post) => {
       const author = Array.isArray(post.author) ? post.author[0] : post.author;
+      const decoded = decodeChaupalContent(String(post.content || ""));
       return {
         id: post.id,
-        content: post.content,
+        title: decoded.envelope?.title || null,
+        content: stripHtmlToText(decoded.body, 260),
         mediaUrl: post.media_url,
         timestamp: post.created_at,
         author: author ? { ...author, is_verified: Boolean(author.verified) } : null,
-        likesCount: post.likes[0]?.count || 0,
-        commentsCount: post.comments[0]?.count || 0,
-        sharesCount: 0,
-        isLiked: false,
+        commentsCount: post.comments?.[0]?.count || 0,
         isSaved: false,
         pollQuestion: post.poll_question,
         pollOptions: post.poll_options,
         visibility: "public",
         isPinned: post.is_pinned,
         isLocked: post.is_locked,
-        groupId: post.group_id,
       };
     });
   }
@@ -78,22 +78,5 @@ export async function searchChaupal(query: string, tab: "discussions" | "users" 
     return users.map((u) => ({ ...u, is_verified: Boolean(u.verified) }));
   }
 
-  if (tab === "groups") {
-    const { data: groups, error } = await supabase
-      .from("chaupal_groups")
-      .select("id, name, description, avatar_url, is_private")
-      .eq("is_private", false)
-      .or(`name.ilike.${searchQuery},description.ilike.${searchQuery}`)
-      .limit(20);
-
-    if (error || !groups) {
-      return [];
-    }
-    return groups;
-  }
-
   return [];
 }
-
-// Keep unused export free — isUuid import check
-void isUuid;

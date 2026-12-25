@@ -49,26 +49,22 @@ export default function PostComposer({ currentUser, placeholder = "चौपा�
       content,
       mediaUrl,
       isDraft,
-      groupId: groupId || null
     });
     
     const formattedPost = {
       id: newPost.id,
-      content: newPost.content,
-      timestamp: newPost.created_at,
-      mediaUrl: newPost.media_url,
-      isPinned: newPost.is_pinned,
-      isLocked: newPost.is_locked,
+      content: newPost.body,
+      timestamp: newPost.createdAt,
+      mediaUrl: newPost.mediaUrl,
+      isPinned: newPost.isPinned,
+      isLocked: newPost.isLocked,
       author: {
         id: currentUser.id,
         name: currentUser.name,
         username: currentUser.name, 
         avatarUrl: currentUser.avatarUrl,
       },
-      likesCount: 0,
       commentsCount: 0,
-      sharesCount: 0,
-      isLiked: false,
       isSaved: false,
     };
 

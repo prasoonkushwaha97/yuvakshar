@@ -7,6 +7,7 @@ import { ContentRenderer } from "@/components/content/ContentRenderer";
 import MetaInfo from "@/components/homepage/shared/MetaInfo";
 import ArticleActions from "@/components/articles/ArticleActions";
 import CommentSection from "@/components/articles/CommentSection";
+import RelatedChaupalDiscussions from "@/components/chaupal/v2/RelatedChaupalDiscussions";
 import { Article } from "@/types/content";
 import { getArticleImage, handleImageError } from "@/utils/imageHelper";
 
@@ -86,6 +87,16 @@ export default function ArticleContent({ article, isPreview = false }: ArticleCo
 
           {!isPreview && <ArticleActions articleId={article.id} slug={article.slug} title={title} />}
         </div>
+
+        {/* Related Chaupal Discussions & Repost CTA (EXT-02) */}
+        {!isPreview && article.status === "Published" && (
+          <RelatedChaupalDiscussions
+            sourceType="article"
+            sourceId={article.id}
+            sourceSlug={article.slug}
+            title={title}
+          />
+        )}
 
         {/* Comment Section */}
         {!isPreview && (
