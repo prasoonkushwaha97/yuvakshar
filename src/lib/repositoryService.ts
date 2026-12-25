@@ -103,16 +103,18 @@ export const calculateAuthorReputation = (
 
 // ─── AUTHENTICATION LAYER ──────────────────────────────────────────────────
 
-export const signUpUser = async (email: string, role: string, metadata: Record<string, any> = {}): Promise<{ success: boolean; data?: any; error?: string }> => {
+export const signUpUser = async (email: string, _role: string, metadata: Record<string, any> = {}): Promise<{ success: boolean; data?: any; error?: string }> => {
+  if (!metadata.password || typeof metadata.password !== "string" || metadata.password.length < 8) {
+    return { success: false, error: "पासवर्ड कम से कम 8 वर्णों का होना चाहिए।" };
+  }
   if (isSupabaseConfigured()) {
     try {
       const { data, error } = await supabase.auth.signUp({
         email,
-        password: metadata.password || "tempPassword123!",
+        password: metadata.password,
         options: {
           data: {
             name: metadata.name || email.split("@")[0].toUpperCase(),
-            role: role,
             mobile: metadata.mobile || "",
           }
         }
@@ -122,26 +124,8 @@ export const signUpUser = async (email: string, role: string, metadata: Record<s
     } catch (err: any) {
       return { success: false, error: err.message || "Signup failed" };
     }
-  } else {
-    // fallback user list update
-    const fallbackId = `fallback-uid-${Math.floor(Math.random() * 10000)}`;
-    const newProfile: Profile = {
-      id: fallbackId,
-      name: metadata.name || email.split("@")[0].toUpperCase(),
-      email,
-      role: role as any,
-      status: "active",
-      mobile: metadata.mobile || "",
-      password: metadata.password || "password123",
-      joinDate: new Date().toLocaleDateString("hi-IN", { year: "numeric", month: "long" }),
-      slug: (metadata.name || email.split("@")[0]).toLowerCase().replace(/[^a-z0-9_]/g, ""),
-      username: (metadata.name || email.split("@")[0]).toLowerCase().replace(/[^a-z0-9_]/g, "")
-    };
-    const localUsers = JSON.parse(getLocalItem("yuvakshar_users", "[]"));
-    localUsers.push(newProfile);
-    setLocalItem("yuvakshar_users", JSON.stringify(localUsers));
-    return { success: true, data: newProfile };
   }
+  return { success: false, error: "Authentication service is not configured." };
 };
 
 export const signInUser = async (email: string, passwordInput: string): Promise<{ success: boolean; user?: Profile; error?: string }> => {
@@ -155,7 +139,7 @@ export const signInUser = async (email: string, passwordInput: string): Promise<
       
       const { data: profile, error: profileError } = await supabase
         .from("profiles")
-        .select("*")
+        .select("id, name, role, status, bio, avatar_url, social_links, badges, views_count, created_at, updated_at, verified, verification_type, badge_color, cover_url, website, location, slug, username")
         .eq("id", authData.user.id)
         .single();
         
@@ -164,16 +148,8 @@ export const signInUser = async (email: string, passwordInput: string): Promise<
     } catch (err: any) {
       return { success: false, error: err.message };
     }
-  } else {
-    const localUsers: Profile[] = JSON.parse(getLocalItem("yuvakshar_users", "[]"));
-    const matched = localUsers.find(u => u.email?.toLowerCase() === email.toLowerCase());
-    if (!matched) return { success: false, error: "यूज़र नहीं मिला!" };
-    if (matched.status === "suspended") return { success: false, error: "खाता निलंबित है!" };
-    if (matched.password && matched.password !== passwordInput) {
-      return { success: false, error: "गलत पासवर्ड!" };
-    }
-    return { success: true, user: matched };
   }
+  return { success: false, error: "Authentication service is not configured." };
 };
 
 export const resetUserPassword = async (email: string): Promise<{ success: boolean; error?: string }> => {
@@ -326,31 +302,28 @@ export const fetchProfilesFromDb = async (fallback: Profile[]): Promise<Profile[
 export const updateProfileInDb = async (profile: Profile, supabaseClient?: any): Promise<{ success: boolean; data?: Profile; error?: string }> => {
   if (FEATURES.USE_SUPABASE_PROFILES && isSupabaseConfigured()) {
     try {
+      if (!profile.id) return { success: false, error: "Profile ID is required." };
+      // Strictly exclude privileged columns: role, status, badges, views_count, verified, verification_type, badge_color
       const allowed = [
-        "id", "name", "role", "status", "bio", "avatar_url", "social_links", "badges",
-        "views_count", "cover_url", "location", "website", "slug", "username", "username_changed_at", "previous_username", "email"
+        "name", "bio", "avatar_url", "cover_url", "location", "website",
+        "slug", "username", "username_changed_at", "previous_username"
       ];
-      const filtered: any = {};
+      const filtered: Record<string, any> = {};
       allowed.forEach(key => {
         if ((profile as any)[key] !== undefined) {
           filtered[key] = (profile as any)[key];
         }
       });
 
-      // Synchronize name for DB updates
-      if (profile.name !== undefined) {
-        filtered.name = profile.name;
-      }
-
       const customFields = [
         "username", "username_changed_at", "previous_username", "slug", "cover_url",
-        "designation", "current_role", "verification_badge", "institution", "expertise_tags",
+        "designation", "institution", "expertise_tags",
         "orcid_id", "google_scholar_url", "academic_credentials", "education",
         "academic_background", "research_interests", "professional_experience",
-        "social_contributions", "publications_list", "reputation_score", "reputation_tier"
+        "social_contributions", "publications_list"
       ];
       
-      const currentSocialLinks = { ...(profile.social_links || {}) } as any;
+      const currentSocialLinks = { ...(profile.social_links || {}) } as Record<string, any>;
       let socialLinksUpdated = false;
       customFields.forEach(field => {
         if ((profile as any)[field] !== undefined) {
@@ -363,31 +336,24 @@ export const updateProfileInDb = async (profile: Profile, supabaseClient?: any):
         socialLinksUpdated = true;
       }
       
-      if (socialLinksUpdated) {
+      if (socialLinksUpdated || profile.social_links !== undefined) {
         filtered.social_links = currentSocialLinks;
       }
 
       const client = supabaseClient || supabase;
       const { data, error } = await client
         .from("profiles")
-        .upsert(filtered)
-        .select()
+        .update(filtered)
+        .eq("id", profile.id)
+        .select("id, name, role, status, bio, avatar_url, social_links, badges, views_count, created_at, updated_at, verified, verification_type, badge_color, cover_url, website, location, slug, username")
         .single();
       if (error) return { success: false, error: error.message };
       return { success: true, data: mapDbProfileToProfile(data) };
     } catch (err: any) {
       return { success: false, error: err.message };
     }
-  } else {
-    const users = JSON.parse(getLocalItem("yuvakshar_users", "[]"));
-    const index = users.findIndex((u: any) => u.id === profile.id);
-    if (index !== -1) {
-      users[index] = { ...users[index], ...profile };
-      setLocalItem("yuvakshar_users", JSON.stringify(users));
-      return { success: true, data: users[index] };
-    }
-    return { success: false, error: "User profile not found in local db" };
   }
+  return { success: false, error: "Supabase profiles are not enabled." };
 };
 
 export const updateProfile = updateProfileInDb;

@@ -15,15 +15,15 @@ export default async function NotificationsPage() {
   const user = await getCurrentUser();
   
   if (!user) {
-    redirect("/admin/login");
+    redirect("/login?redirect_to=/admin/notifications");
   }
 
   const roles = await getCurrentUserRoles();
-  const roleSlug = roles.length > 0 ? roles[0].slug : "editor";
+  const roleSlug = roles.length > 0 ? roles[0].slug : "";
 
-  // Allow founder, admin, editor
+  // Strictly allow active founder, admin, editor only (fail closed)
   if (!["founder", "admin", "editor"].includes(roleSlug)) {
-    redirect("/admin");
+    redirect("/unauthorized");
   }
 
   const { data: notifications, count } = await getAdminNotifications({

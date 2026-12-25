@@ -197,7 +197,7 @@ export default function ContactPage() {
         category: categoryLabel,
         name,
         email,
-        mobile: mobile || null,
+        mobile: mobile || undefined,
         subject: `संपर्क संदेश: ${categoryLabel}`,
         content: message,
       });

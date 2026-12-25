@@ -229,7 +229,7 @@ function SearchPageContent() {
                     {/* Icon/Thumbnail */}
                     <div className="shrink-0 w-12 h-12 md:w-16 md:h-16 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center overflow-hidden border border-slate-200 dark:border-slate-700">
                       {res.thumbnail ? (
-                        <img src={res.thumbnail} className="w-full h-full object-cover" />
+                        <img src={res.thumbnail} alt={res.title || ""} className="w-full h-full object-cover" />
                       ) : (
                         getIconForType(res.type)
                       )}
@@ -241,7 +241,7 @@ function SearchPageContent() {
                         <span className="text-[10px] uppercase font-bold tracking-wider text-slate-500 font-hindi border border-slate-200 dark:border-slate-700 px-2 py-0.5 rounded-full bg-slate-50 dark:bg-slate-800">
                           {getLabelForType(res.type)}
                         </span>
-                        {res.meta?.categorySlug && (
+                        {typeof res.meta?.categorySlug === "string" && res.meta.categorySlug && (
                           <span className="text-[10px] uppercase font-bold tracking-wider text-[#ea580c] bg-[#ea580c]/10 px-2 py-0.5 rounded-full font-hindi">
                             {res.meta.categorySlug}
                           </span>

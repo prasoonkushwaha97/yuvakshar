@@ -4,6 +4,7 @@ import React, { useState, useTransition } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
+import { ContentRenderer } from "@/components/content/ContentRenderer";
 import { 
   DndContext, 
   DragOverlay, 
@@ -514,7 +515,7 @@ export default function EditorialPicksManager({ initialPicks }: EditorialPicksMa
 
               <div className="text-sm text-slate-700 dark:text-slate-300 leading-relaxed font-serif pt-2 space-y-3">
                 {previewArticle.content ? (
-                  <div dangerouslySetInnerHTML={{ __html: previewArticle.content }} />
+                  <ContentRenderer content={previewArticle.content} />
                 ) : (
                   <p className="text-slate-400 italic">No content available.</p>
                 )}
@@ -524,7 +525,7 @@ export default function EditorialPicksManager({ initialPicks }: EditorialPicksMa
             {/* Modal Footer */}
             <div className="px-6 py-4 bg-slate-50 dark:bg-slate-800/50 border-t border-slate-100 dark:border-slate-800 flex justify-between items-center">
               <Link 
-                href={`/${previewArticle.slug}`} 
+                href={`/articles/${previewArticle.slug}`} 
                 target="_blank" 
                 className="text-xs font-semibold text-primary hover:underline flex items-center gap-1"
               >

@@ -88,7 +88,7 @@ export default function SearchModal({ open, onClose }: SearchModalProps) {
     if (debouncedQuery.trim().length >= 2) {
       setIsSearching(true);
       globalSearch(debouncedQuery).then((res) => {
-        let combined = [...res];
+        const combined = [...res];
 
         if (cmsUsers && cmsUsers.length > 0) {
           const rawQ = debouncedQuery.trim().toLowerCase().replace(/^@/, '');
@@ -235,7 +235,7 @@ export default function SearchModal({ open, onClose }: SearchModalProps) {
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                   onKeyDown={handleKeyboardNav}
-                  placeholder={isListening ? "बोलिए... सुन रहा हूँ..." : "लेख, न्यूज़, पत्रिका, चौपाल, वीडियो, लेखक खोजें..."}
+                  placeholder={isListening ? "बोलिए... सुन रहा हूँ..." : "लेख, न्यूज़, पत्रिका, चौपाल, लेखक खोजें..."}
                   className="w-full h-14 bg-transparent pl-12 pr-14 text-lg lg:text-xl font-hindi focus:outline-none text-slate-900 dark:text-slate-100 placeholder:text-slate-400"
                 />
                 {isSupported && (
@@ -340,7 +340,7 @@ export default function SearchModal({ open, onClose }: SearchModalProps) {
                                 >
                                   {post.type === 'chaupal_post' && (
                                     post.thumbnail ? (
-                                      <img src={post.thumbnail} className="w-8 h-8 rounded-full object-cover shrink-0" />
+                                      <img src={post.thumbnail} alt={post.author || ""} className="w-8 h-8 rounded-full object-cover shrink-0" />
                                     ) : (
                                       <div className="w-8 h-8 rounded-full bg-slate-200 dark:bg-slate-700 flex items-center justify-center shrink-0">
                                         <User className="w-4 h-4 text-slate-500" />
@@ -400,8 +400,8 @@ export default function SearchModal({ open, onClose }: SearchModalProps) {
                                         <h4 className="text-slate-900 dark:text-slate-100 font-semibold font-hindi text-sm line-clamp-1 group-hover:text-[#ea580c] transition-colors">
                                           <Highlight text={author.title} />
                                         </h4>
-                                        {author.meta?.is_verified && <BadgeCheck className="w-3.5 h-3.5 text-blue-500 shrink-0" />}
-                                        {author.meta?.role && (author.meta.role === 'founder' || author.meta.role === 'admin' || author.meta.role === 'editor') && (
+                                        {Boolean(author.meta?.is_verified) && <BadgeCheck className="w-3.5 h-3.5 text-blue-500 shrink-0" />}
+                                        {typeof author.meta?.role === "string" && (author.meta.role === 'founder' || author.meta.role === 'admin' || author.meta.role === 'editor') && (
                                           <span className="bg-primary/10 text-primary text-[10px] px-1.5 py-0.5 rounded font-bold uppercase tracking-wider shrink-0">
                                             {author.meta.role}
                                           </span>
@@ -444,7 +444,7 @@ export default function SearchModal({ open, onClose }: SearchModalProps) {
                                 >
                                   <div className="w-12 h-16 bg-slate-200 dark:bg-slate-700 rounded overflow-hidden shrink-0">
                                     {mag.thumbnail && (
-                                      <img src={mag.thumbnail} className="w-full h-full object-cover" />
+                                      <img src={mag.thumbnail} alt={mag.title || ""} className="w-full h-full object-cover" />
                                     )}
                                   </div>
                                   <div>

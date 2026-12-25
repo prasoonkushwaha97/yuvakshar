@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 
 export default async function MagazineBuilderPage({ params }: { params: Promise<{ id: string }> }) {
   const canAccess = await hasPermission("manage_system");
-  if (!canAccess) redirect("/admin/unauthorized");
+  if (!canAccess) redirect("/unauthorized");
 
   const { id } = await params;
   const issue = await getMagazineIssueById(id);

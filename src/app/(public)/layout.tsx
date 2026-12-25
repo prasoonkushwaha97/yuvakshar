@@ -1,16 +1,16 @@
-import React from 'react';
-import AppHeader from '@/components/layout/AppHeader';
-import Footer from '@/components/layout/Footer';
-import MobileBottomNav from '@/components/layout/MobileBottomNav';
-import GlobalCreateSheet from '@/components/layout/GlobalCreateSheet';
-import { getCategories } from '@/lib/actions/categoryActions';
+import React from "react";
+import AppHeader from "@/components/layout/AppHeader";
+import Footer from "@/components/layout/Footer";
+import MobileBottomNav from "@/components/layout/MobileBottomNav";
+import GlobalCreateSheet from "@/components/layout/GlobalCreateSheet";
+import { getCachedPublicCategories } from "@/lib/queries/publicContent";
 
 export default async function PublicLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  const categories = await getCategories();
+  const categories = await getCachedPublicCategories();
 
   return (
     <>

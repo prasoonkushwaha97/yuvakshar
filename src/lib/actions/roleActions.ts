@@ -1,263 +1,219 @@
 "use server";
 
-import { supabaseAdmin } from '@/lib/supabaseAdmin';
-import { getCurrentUser, getCurrentUserRoles, FOUNDER_EMAIL, Role, hasAnyRole } from '@/lib/rbacService';
-
-// Define the exact role hierarchy for management enforcement
-// Lower number means higher authority.
-const ROLE_HIERARCHY_RANK: Record<string, number> = {
-  'founder': 0,
-  'admin': 1,
-  'editor': 2,
-};
+import { revalidatePath } from "next/cache";
+import { supabaseAdmin } from "@/lib/supabaseAdmin";
+import { getCurrentUser, getCurrentUserRoles, hasAnyRole, type Role } from "@/lib/rbacService";
+import { canManageRole, getCanonicalRoleName, getRoleRank, isUuid, normalizeRoleSlug } from "@/lib/security/safe";
 
 type ActionResponse = {
   success: boolean;
   error?: string;
 };
 
-// Helper: Determine the highest rank (lowest number) of the current user
-async function getHighestRank(roles: Role[], email: string | undefined): Promise<number> {
-  if (email === FOUNDER_EMAIL) return 0;
-  if (roles.length === 0) return 999;
-  
-  return Math.min(...roles.map(r => ROLE_HIERARCHY_RANK[r.slug] ?? 999));
+async function getActorHighestRole(): Promise<{ id: string; slug: string; rank: number } | null> {
+  const actor = await getCurrentUser();
+  if (!actor) return null;
+  const roles = await getCurrentUserRoles();
+  if (roles.length === 0) return null;
+
+  let bestSlug: string | null = null;
+  let bestRank = Infinity;
+  for (const r of roles) {
+    const rank = getRoleRank(r.slug);
+    if (rank !== null && rank < bestRank) {
+      bestRank = rank;
+      bestSlug = normalizeRoleSlug(r.slug);
+    }
+  }
+  if (!bestSlug || !Number.isFinite(bestRank)) return null;
+  return { id: actor.id, slug: bestSlug, rank: bestRank };
 }
 
-// Helper: Check if user has management authority over a target role slug
-function canManageTargetRole(actorRank: number, targetRoleSlug: string): boolean {
-  const targetRank = ROLE_HIERARCHY_RANK[targetRoleSlug] ?? 999;
-  
-  // Rule: Founder (0) can manage everyone
-  if (actorRank === 0) return true;
-  
-  // Rule: Protected roles (Founder, Co-Founder, Super Admin)
-  // Non-founders cannot grant/remove founder.
-  if (targetRoleSlug === 'founder' && actorRank !== 0) return false;
-  
-  // Rule: Higher roles can manage lower roles (actorRank < targetRank). 
-  // Cannot manage equal or higher roles.
-  return actorRank < targetRank;
-}
+async function canManageTargetUserProfile(actorSlug: string, targetUserId: string): Promise<{ ok: boolean; currentRole: string | null; error?: string }> {
+  const { data: targetProfile, error } = await supabaseAdmin
+    .from("profiles")
+    .select("id, role")
+    .eq("id", targetUserId)
+    .single();
 
-// Helper: Check if the actor can manage the target user's existing roles
-async function canManageTargetUser(actorRank: number, targetUserId: string): Promise<boolean> {
-  if (actorRank === 0) return true;
-  
-  const { data } = await supabaseAdmin.from('user_roles').select('roles(slug)').eq('user_id', targetUserId);
-  const targetRoles = data?.map((d: any) => Array.isArray(d.roles) ? d.roles[0]?.slug : d.roles?.slug).filter(Boolean) || [];
-  
-  if (targetRoles.length === 0) return true; // Target has no roles
-  
-  const targetHighestRank = Math.min(...targetRoles.map((slug: any) => ROLE_HIERARCHY_RANK[slug] ?? 999));
-  
-  return actorRank < targetHighestRank;
+  if (error || !targetProfile) {
+    return { ok: false, currentRole: null, error: "Target user not found." };
+  }
+
+  const targetSlug = normalizeRoleSlug(targetProfile.role);
+  if (targetSlug === "founder") {
+    return { ok: false, currentRole: targetProfile.role, error: "Cannot modify a Founder account." };
+  }
+  if (!targetSlug) {
+    return { ok: false, currentRole: targetProfile.role, error: "Target user has an unrecognized role." };
+  }
+  if (!canManageRole(actorSlug, targetSlug)) {
+    return { ok: false, currentRole: targetProfile.role, error: "Hierarchy Violation: You do not have authority to modify this user." };
+  }
+  return { ok: true, currentRole: targetProfile.role };
 }
 
 /**
- * Get all available roles from the database.
+ * Get all available canonical roles from the database.
  */
 export async function getRolesList(): Promise<Role[]> {
-  console.log("[DIAGNOSTICS] getRolesList server action initiated");
-  
-  // Check authorization
-  const isAuthorized = await hasAnyRole(['founder', 'admin']);
+  const isAuthorized = await hasAnyRole(["founder", "admin"]);
   if (!isAuthorized) {
-    console.warn("[DIAGNOSTICS] getRolesList: Unauthorized access attempt");
     throw new Error("Unauthorized to access roles list");
   }
 
-  const { data, error } = await supabaseAdmin.from('roles').select('*');
-  if (error) {
-    console.error("[DIAGNOSTICS] getRolesList: Supabase query error:", error);
+  const { data, error } = await supabaseAdmin
+    .from("roles")
+    .select("id, name, slug, is_system_role");
+
+  if (error || !data) {
     return [];
   }
-  
-  console.log(`[DIAGNOSTICS] getRolesList: Successfully returning ${data?.length || 0} roles from database`);
-  return data || [];
+  return data;
+}
+
+async function resolveRoleSlugById(roleId: string): Promise<{ id: string; slug: string; name: string } | null> {
+  if (!roleId || typeof roleId !== "string") return null;
+  // Support canonical role slugs directly or UUID rows from legacy `roles` table
+  const directSlug = normalizeRoleSlug(roleId);
+  if (directSlug) {
+    const canonical = getCanonicalRoleName(directSlug);
+    if (!canonical) return null;
+    return { id: directSlug, slug: directSlug, name: canonical };
+  }
+
+  const { data } = await supabaseAdmin
+    .from("roles")
+    .select("id, slug, name")
+    .eq("id", roleId)
+    .maybeSingle();
+
+  if (!data?.slug) return null;
+  const slug = normalizeRoleSlug(data.slug);
+  const name = getCanonicalRoleName(data.slug);
+  if (!slug || !name) return null;
+  return { id: data.id, slug, name };
 }
 
 /**
- * Assign a role to a user.
+ * Assign a role to a user using the canonical `profiles.role` store (migration 040).
  */
 export async function assignRole(targetUserId: string, roleId: string, notes?: string): Promise<ActionResponse> {
-  const actor = await getCurrentUser();
-  if (!actor) return { success: false, error: 'Unauthenticated.' };
-  
-  // Self-modification protection
-  if (actor.id === targetUserId && actor.email !== FOUNDER_EMAIL) {
-    return { success: false, error: 'You cannot modify your own roles to prevent self-destruction.' };
-  }
-  
-  const actorRoles = await getCurrentUserRoles();
-  const actorRank = await getHighestRank(actorRoles, actor.email);
+  if (!isUuid(targetUserId)) return { success: false, error: "Invalid target user ID." };
 
-  // 1. Verify target role exists
-  const { data: roleData, error: roleError } = await supabaseAdmin.from('roles').select('*').eq('id', roleId).single();
-  if (roleError || !roleData) return { success: false, error: 'Target role does not exist.' };
-
-  // 2. Verify hierarchy rules
-  if (!canManageTargetRole(actorRank, roleData.slug)) {
-    return { success: false, error: 'Hierarchy Violation: You do not have authority to assign this role.' };
-  }
-  
-  if (!(await canManageTargetUser(actorRank, targetUserId))) {
-    return { success: false, error: 'Hierarchy Violation: You do not have authority to modify this user.' };
+  const actor = await getActorHighestRole();
+  if (!actor || !["founder", "admin"].includes(actor.slug)) {
+    return { success: false, error: "Unauthenticated or unauthorized." };
   }
 
-  // 3. Verify role not already assigned
-  const { data: existing } = await supabaseAdmin.from('user_roles')
-    .select('user_id')
-    .eq('user_id', targetUserId)
-    .eq('role_id', roleId)
-    .single();
-
-  if (existing) {
-    return { success: false, error: 'Role is already assigned to this user.' };
+  if (actor.id === targetUserId) {
+    return { success: false, error: "You cannot modify your own role." };
   }
 
-  // 4. Execute Assignment
-  const { error: insertError } = await supabaseAdmin.from('user_roles').insert({
-    user_id: targetUserId,
-    role_id: roleId,
-  });
+  const targetRole = await resolveRoleSlugById(roleId);
+  if (!targetRole) return { success: false, error: "Target role does not exist." };
 
-  if (insertError) {
-    // Check if it's a foreign key violation for the user_id (target user does not exist)
-    if (insertError.code === '23503') {
-       return { success: false, error: 'Target user does not exist.' };
-    }
-    return { success: false, error: 'Database error assigning role.' };
+  if (targetRole.slug === "founder" && actor.slug !== "founder") {
+    return { success: false, error: "Only Founders can assign the Founder role." };
+  }
+  if (!canManageRole(actor.slug, targetRole.slug)) {
+    return { success: false, error: "Hierarchy Violation: You do not have authority to grant this role." };
   }
 
-  // 5. Write Audit Log
-  await supabaseAdmin.from('role_assignment_logs').insert({
-    user_id: targetUserId,
-    role_id: roleId,
-    action: 'assign',
+  const targetCheck = await canManageTargetUserProfile(actor.slug, targetUserId);
+  if (!targetCheck.ok) {
+    return { success: false, error: targetCheck.error || "Forbidden." };
+  }
+
+  const { error: updateError } = await supabaseAdmin
+    .from("profiles")
+    .update({ role: targetRole.name, updated_at: new Date().toISOString() })
+    .eq("id", targetUserId);
+
+  if (updateError) {
+    return { success: false, error: "Database error assigning role." };
+  }
+
+  await supabaseAdmin.from("governance_audit_logs").insert({
+    action: "role_assign",
+    entity_type: "profile",
+    entity_id: targetUserId,
     performed_by: actor.id,
-    notes: notes || 'Assigned via Founder Workspace'
+    metadata: {
+      old_role: targetCheck.currentRole,
+      new_role: targetRole.name,
+      notes: (notes || "Assigned via Founder Workspace").slice(0, 500),
+    },
   });
 
+  revalidatePath("/admin/users");
   return { success: true };
 }
 
 /**
- * Remove a role from a user.
+ * Remove a staff role (demote to Member) using canonical `profiles.role`.
  */
 export async function removeRole(targetUserId: string, roleId: string, notes?: string): Promise<ActionResponse> {
-  const actor = await getCurrentUser();
-  if (!actor) return { success: false, error: 'Unauthenticated.' };
-  
-  // Self-modification protection
-  if (actor.id === targetUserId && actor.email !== FOUNDER_EMAIL) {
-    return { success: false, error: 'You cannot modify your own roles to prevent self-destruction.' };
-  }
-  
-  const actorRoles = await getCurrentUserRoles();
-  const actorRank = await getHighestRank(actorRoles, actor.email);
+  if (!isUuid(targetUserId)) return { success: false, error: "Invalid target user ID." };
 
-  // 1. Verify target role exists
-  const { data: roleData } = await supabaseAdmin.from('roles').select('*').eq('id', roleId).single();
-  if (!roleData) return { success: false, error: 'Target role does not exist.' };
-
-  // 2. Verify hierarchy rules
-  if (!canManageTargetRole(actorRank, roleData.slug)) {
-    return { success: false, error: 'Hierarchy Violation: You do not have authority to remove this role.' };
-  }
-  
-  if (!(await canManageTargetUser(actorRank, targetUserId))) {
-    return { success: false, error: 'Hierarchy Violation: You do not have authority to modify this user.' };
+  const actor = await getActorHighestRole();
+  if (!actor || !["founder", "admin"].includes(actor.slug)) {
+    return { success: false, error: "Unauthenticated or unauthorized." };
   }
 
-  // 3. Execution Protection for Founder
-  if (roleData.slug === 'founder') {
-    if (actor.id === targetUserId && actor.email !== FOUNDER_EMAIL) {
-      return { success: false, error: 'You cannot remove your own founder role.' };
-    }
-    
-    // Check if they are the last founder
-    const { count } = await supabaseAdmin.from('user_roles')
-      .select('*', { count: 'exact', head: true })
-      .eq('role_id', roleId);
-      
+  if (actor.id === targetUserId) {
+    return { success: false, error: "You cannot modify your own role." };
+  }
+
+  const targetRole = await resolveRoleSlugById(roleId);
+  if (!targetRole) return { success: false, error: "Target role does not exist." };
+
+  if (targetRole.slug === "founder") {
+    const { count } = await supabaseAdmin
+      .from("profiles")
+      .select("id", { count: "exact", head: true })
+      .ilike("role", "founder");
+
     if (count !== null && count <= 1) {
-      return { success: false, error: 'Cannot remove the last remaining founder.' };
+      return { success: false, error: "Cannot remove the last remaining founder." };
     }
+    return { success: false, error: "Founder accounts cannot be demoted through this action." };
   }
 
-  // 4. Execute Removal
-  const { error: deleteError } = await supabaseAdmin.from('user_roles')
-    .delete()
-    .eq('user_id', targetUserId)
-    .eq('role_id', roleId);
-
-  if (deleteError) {
-    return { success: false, error: 'Database error removing role.' };
+  const targetCheck = await canManageTargetUserProfile(actor.slug, targetUserId);
+  if (!targetCheck.ok) {
+    return { success: false, error: targetCheck.error || "Forbidden." };
   }
 
-  // 4. Write Audit Log
-  await supabaseAdmin.from('role_assignment_logs').insert({
-    user_id: targetUserId,
-    role_id: roleId,
-    action: 'remove',
+  const { error: updateError } = await supabaseAdmin
+    .from("profiles")
+    .update({ role: "Member", updated_at: new Date().toISOString() })
+    .eq("id", targetUserId);
+
+  if (updateError) {
+    return { success: false, error: "Database error removing role." };
+  }
+
+  await supabaseAdmin.from("governance_audit_logs").insert({
+    action: "role_remove",
+    entity_type: "profile",
+    entity_id: targetUserId,
     performed_by: actor.id,
-    notes: notes || 'Removed via Founder Workspace'
+    metadata: {
+      old_role: targetCheck.currentRole,
+      new_role: "Member",
+      notes: (notes || "Removed via Founder Workspace").slice(0, 500),
+    },
   });
 
+  revalidatePath("/admin/users");
   return { success: true };
 }
 
-/**
- * Promote Role (Assigns new role, removes current lowest rank)
- */
-export async function promoteRole(targetUserId: string, newRoleId: string, oldRoleId: string): Promise<ActionResponse> {
-  const actor = await getCurrentUser();
-  // We use assignRole to do the heavy lifting of security checks
-  const assignRes = await assignRole(targetUserId, newRoleId, 'Promotion assignment');
-  if (!assignRes.success) return assignRes;
-  
-  const removeRes = await removeRole(targetUserId, oldRoleId, 'Promotion removal');
-  if (!removeRes.success) {
-    // rollback assignment if removal fails
-    await supabaseAdmin.from('user_roles').delete().eq('user_id', targetUserId).eq('role_id', newRoleId);
-    return removeRes;
-  }
-  
-  await supabaseAdmin.from('role_assignment_logs').insert({
-    user_id: targetUserId,
-    role_id: newRoleId,
-    action: 'promote',
-    performed_by: actor?.id,
-    notes: 'Role promotion sequence completed'
-  });
-  
-  return { success: true };
+export async function promoteRole(targetUserId: string, newRoleId: string, _oldRoleId: string): Promise<ActionResponse> {
+  return assignRole(targetUserId, newRoleId, "Role promotion");
 }
 
-/**
- * Demote Role
- */
-export async function demoteRole(targetUserId: string, newRoleId: string, oldRoleId: string): Promise<ActionResponse> {
-  const actor = await getCurrentUser();
-  const assignRes = await assignRole(targetUserId, newRoleId, 'Demotion assignment');
-  if (!assignRes.success) return assignRes;
-  
-  const removeRes = await removeRole(targetUserId, oldRoleId, 'Demotion removal');
-  if (!removeRes.success) {
-    await supabaseAdmin.from('user_roles').delete().eq('user_id', targetUserId).eq('role_id', newRoleId);
-    return removeRes;
-  }
-  
-  await supabaseAdmin.from('role_assignment_logs').insert({
-    user_id: targetUserId,
-    role_id: newRoleId,
-    action: 'demote',
-    performed_by: actor?.id,
-    notes: 'Role demotion sequence completed'
-  });
-  
-  return { success: true };
+export async function demoteRole(targetUserId: string, newRoleId: string, _oldRoleId: string): Promise<ActionResponse> {
+  return assignRole(targetUserId, newRoleId, "Role demotion");
 }
-
-

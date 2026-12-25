@@ -1,85 +1,110 @@
 "use server";
 
-import { createClient } from "../supabaseServer";
-import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { revalidatePath } from "next/cache";
-import { mapDbProfileToProfile } from "../repositoryService";
-import { hasAnyRole } from "../rbacService";
+import { createClient } from "@/utils/supabase/server";
+import { hasAnyRole } from "@/lib/rbacService";
+import { isUuid, safeUrl } from "@/lib/security/safe";
 import { ArticleStatus } from "@/types/content";
 
-export async function submitGuestArticle(formData: FormData) {
-  const supabase = await createClient();
-  
-  const fullName = formData.get("fullName") as string;
-  const email = formData.get("email") as string;
-  const mobile = formData.get("mobile") as string || null;
-  const title = formData.get("title") as string;
-  const content = formData.get("content") as string;
-  const category = formData.get("category") as string || "Opinion";
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+const EDITABLE_CONTRIBUTOR_STATUSES = new Set<string>([
+  ArticleStatus.Draft,
+  ArticleStatus.RevisionRequested,
+]);
 
-  if (!fullName || !email || !title || !content) {
-    return { error: "Missing required fields" };
+export async function submitGuestArticle(formData: FormData) {
+  const fullName = String(formData.get("fullName") || "").trim();
+  const email = String(formData.get("email") || "").trim().toLowerCase();
+  const mobile = String(formData.get("mobile") || "").trim();
+  const title = String(formData.get("title") || "").trim();
+  const content = String(formData.get("content") || "").trim();
+  const category = String(formData.get("category") || "Opinion").trim().slice(0, 100);
+
+  if (!fullName || fullName.length > 150) {
+    return { error: "Please provide a valid full name." };
+  }
+  if (!email || email.length > 254 || !EMAIL_REGEX.test(email)) {
+    return { error: "Please provide a valid email address." };
+  }
+  if (!title || title.length > 300) {
+    return { error: "Please provide a valid article title." };
+  }
+  if (!content || content.length < 20 || content.length > 50000) {
+    return { error: "Article content must be between 20 and 50,000 characters." };
   }
 
-  const { data, error } = await supabaseAdmin
+  const supabase = await createClient();
+  const { error } = await supabase
     .from("guest_submissions")
     .insert([
       {
         full_name: fullName,
         email,
-        mobile,
+        mobile: mobile ? mobile.slice(0, 30) : null,
         title,
         content,
         category,
-        status: "Submitted"
-      }
-    ])
-    .select()
-    .single();
+        status: "Submitted",
+      },
+    ]);
 
   if (error) {
-    console.error("Guest submission error:", error);
-    return { error: error.message };
+    console.error("Guest submission error:", error.code || error.message);
+    return { error: "Failed to submit guest article. Please try again." };
   }
 
-  return { success: true, data };
+  return { success: true };
 }
 
 export async function submitUserArticle(formData: FormData, isDraft: boolean = false) {
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
 
   if (!user) {
     return { error: "You must be logged in to submit an article." };
   }
 
-  const title = formData.get("title") as string;
-  const content = formData.get("content") as string;
-  const category = formData.get("category") as string;
-  const articleId = formData.get("id") as string || null;
-  const metaTitle = formData.get("meta_title") as string;
-  const metaDescription = formData.get("meta_description") as string;
-  const customSlug = formData.get("slug") as string;
-  const coverImage = formData.get("cover_image") as string;
+  // Block suspended/deactivated accounts
+  const { data: profileRow } = await supabase
+    .from("profiles")
+    .select("status")
+    .eq("id", user.id)
+    .single();
+  if (profileRow?.status && profileRow.status.toLowerCase() !== "active") {
+    return { error: "Your account is not active and cannot submit articles." };
+  }
+
+  const title = String(formData.get("title") || "").trim().slice(0, 300);
+  const content = String(formData.get("content") || "").trim();
+  const category = String(formData.get("category") || "").trim();
+  const rawArticleId = String(formData.get("id") || "").trim();
+  const articleId = rawArticleId ? rawArticleId : null;
+  const metaTitle = String(formData.get("meta_title") || "").trim().slice(0, 255);
+  const metaDescription = String(formData.get("meta_description") || "").trim().slice(0, 500);
+  const rawCustomSlug = String(formData.get("slug") || "").trim();
+  const rawCoverImage = String(formData.get("cover_image") || "").trim();
+  const summaryHi = formData.get("summary_hi");
 
   if (!title || !content) {
     return { error: "Title and content are required." };
   }
+  if (articleId && !isUuid(articleId)) {
+    return { error: "Invalid article ID." };
+  }
 
-  const isAdmin = await hasAnyRole(["admin", "editor", "founder"]);
-  const mode = formData.get("mode") as string;
-  const isEditingAsAdmin = isAdmin && mode === "admin";
-  const publishAs = formData.get("publishAs") as string;
+  const isStaff = await hasAnyRole(["admin", "editor", "founder"]);
+  const mode = String(formData.get("mode") || "");
+  const isEditingAsAdmin = isStaff && mode === "admin";
 
-  // Find category ID (handles both UUID and Slug formats)
-  let categoryId = null;
-  const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-  
+  // Resolve category ID (UUID or slug)
+  let categoryId: string | null = null;
   if (category) {
-    if (uuidRegex.test(category)) {
+    if (isUuid(category)) {
       categoryId = category;
     } else {
-      const { data: categories } = await supabaseAdmin
+      const { data: categories } = await supabase
         .from("categories")
         .select("id")
         .eq("slug", category)
@@ -88,14 +113,12 @@ export async function submitUserArticle(formData: FormData, isDraft: boolean = f
     }
   }
 
-  // Normal community users MUST ONLY be allowed status Draft or Submitted
-  let status = isDraft ? ArticleStatus.Draft : ArticleStatus.Submitted;
-  if (!isAdmin && status !== ArticleStatus.Draft && status !== ArticleStatus.Submitted) {
-    status = ArticleStatus.Submitted;
-  }
+  // Normal community users MUST ONLY set Draft or Submitted
+  const status = isDraft ? ArticleStatus.Draft : ArticleStatus.Submitted;
 
-  const payload: any = {
-    title: title,
+  // Match live articles table schema (no nonexistent `author`, `editor_id`, or `editorial_metadata`)
+  const payload: Record<string, unknown> = {
+    title,
     title_hi: title,
     english_title: title,
     content,
@@ -103,56 +126,37 @@ export async function submitUserArticle(formData: FormData, isDraft: boolean = f
     category_id: categoryId,
     meta_title: metaTitle || null,
     meta_description: metaDescription || null,
+    updated_at: new Date().toISOString(),
   };
-  
-  const summary_hi = formData.get("summary_hi") as string;
-  if (summary_hi !== null && summary_hi !== undefined) {
-    payload.summary = summary_hi;
-    payload.summary_hi = summary_hi;
-  }
-  
-  if (coverImage) {
-    payload.cover_image = coverImage;
-  }
-  
-  if (customSlug) {
-    payload.slug = customSlug;
-  } else if (!articleId) {
-    payload.slug = `contrib-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
+
+  if (typeof summaryHi === "string") {
+    payload.summary = summaryHi.trim().slice(0, 1500);
+    payload.summary_hi = summaryHi.trim().slice(0, 1500);
   }
 
-  // Always enforce author_id = user.id for normal users
+  if (rawCoverImage) {
+    const cleanedCover = safeUrl(rawCoverImage, "");
+    if (!cleanedCover) {
+      return { error: "Invalid cover image URL." };
+    }
+    payload.cover_image = cleanedCover;
+  }
+
+  if (rawCustomSlug) {
+    payload.slug = rawCustomSlug.replace(/[^a-zA-Z0-9\u0900-\u097F-]/g, "-").replace(/-+/g, "-").slice(0, 200);
+  } else if (!articleId) {
+    payload.slug = `contrib-${Date.now()}-${crypto.randomUUID().slice(0, 6)}`;
+  }
+
   if (!isEditingAsAdmin) {
     payload.author_id = user.id;
-  } else if (!articleId && !payload.author_id) {
+  } else if (!articleId) {
     payload.author_id = user.id;
   }
 
-  // Handle Admin "Publish As" override
-  if (isEditingAsAdmin && publishAs) {
-    if (publishAs === "युवाक्षर संपादकीय" || publishAs === "संपादकीय मंडल" || publishAs === "Guest Author") {
-       payload.author = publishAs; 
-    }
-  }
-
-  if (isEditingAsAdmin) {
-    payload.editor_id = user.id;
-    payload.editorial_metadata = {
-      edited_by: user.id,
-      edited_at: new Date().toISOString()
-    };
-  }
-
-  if (categoryId) {
-    payload.category_id = categoryId;
-  }
-
-  console.log("[submitUserArticle]", { userId: user.id, articleId, isDraft, status, payload });
-
   if (articleId) {
-    // If editing existing article, ensure normal user can only update their own article
     if (!isEditingAsAdmin) {
-      const { data: existing } = await supabaseAdmin
+      const { data: existing } = await supabase
         .from("articles")
         .select("id, author_id, status")
         .eq("id", articleId)
@@ -161,37 +165,35 @@ export async function submitUserArticle(formData: FormData, isDraft: boolean = f
       if (!existing || existing.author_id !== user.id) {
         return { error: "Unauthorized: You can only edit your own articles." };
       }
-
-      // Normal users cannot edit published or archived articles
-      if (existing.status === ArticleStatus.Published || existing.status === ArticleStatus.Archived) {
-        return { error: "Published articles cannot be edited by contributor." };
+      if (!EDITABLE_CONTRIBUTOR_STATUSES.has(existing.status)) {
+        return { error: "This article is locked in editorial review or already published and cannot be edited." };
       }
     }
 
-    const { data, error } = await supabaseAdmin
+    const { data, error } = await supabase
       .from("articles")
       .update(payload)
       .eq("id", articleId)
-      .select()
+      .select("id, slug, status, updated_at")
       .single();
 
     if (error) {
-      console.error("Update contributor article error:", error);
-      return { error: error.message };
+      console.error("Update contributor article error:", error.code || error.message);
+      return { error: "Failed to update article." };
     }
 
     revalidatePath("/workspace/articles");
     return { success: true, data };
   } else {
-    const { data, error } = await supabaseAdmin
+    const { data, error } = await supabase
       .from("articles")
       .insert([payload])
-      .select()
+      .select("id, slug, status, created_at")
       .single();
 
     if (error) {
-      console.error("Insert contributor article error:", error);
-      return { error: error.message };
+      console.error("Insert contributor article error:", error.code || error.message);
+      return { error: "Failed to submit article." };
     }
 
     revalidatePath("/workspace/articles");
@@ -201,20 +203,22 @@ export async function submitUserArticle(formData: FormData, isDraft: boolean = f
 
 export async function getUserSubmissions() {
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
 
   if (!user) {
     return { error: "Not logged in", submissions: [] };
   }
 
-  const { data, error } = await supabaseAdmin
+  const { data, error } = await supabase
     .from("articles")
     .select("id, title, status, updated_at, created_at, cover_image, summary")
     .eq("author_id", user.id)
     .order("updated_at", { ascending: false });
 
   if (error) {
-    console.error("Fetch submissions error:", error);
+    console.error("Fetch submissions error:", error.code || error.message);
     return { error: error.message, submissions: [] };
   }
 
@@ -222,14 +226,20 @@ export async function getUserSubmissions() {
 }
 
 export async function getSubmissionDetails(id: string) {
+  if (!isUuid(id)) {
+    return { error: "Invalid submission ID", data: null };
+  }
+
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
 
   if (!user) {
     return { error: "Not logged in", data: null };
   }
 
-  const { data: article, error: articleError } = await supabaseAdmin
+  const { data: article, error: articleError } = await supabase
     .from("articles")
     .select("id, title, content, status, created_at, updated_at, cover_image, summary, category_id, slug")
     .eq("id", id)
@@ -240,22 +250,16 @@ export async function getSubmissionDetails(id: string) {
     return { error: articleError.message, data: null };
   }
 
-  // Fetch feedback notes if any
-  const { data: notes } = await supabaseAdmin
+  const { data: notes } = await supabase
     .from("review_notes")
-    .select("id, note, created_at, profiles(id, name, avatar_url, social_links)")
+    .select("id, note, created_at, profiles(id, name, avatar_url)")
     .eq("article_id", id)
     .order("created_at", { ascending: true });
-
-  const mappedNotes = (notes || []).map((msg: any) => ({
-    ...msg,
-    profiles: msg.profiles ? mapDbProfileToProfile(msg.profiles) : null
-  }));
 
   return {
     data: {
       ...article,
-      notes: mappedNotes
-    }
+      notes: notes || [],
+    },
   };
 }

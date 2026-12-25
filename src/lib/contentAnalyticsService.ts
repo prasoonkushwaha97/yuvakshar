@@ -1,4 +1,6 @@
+import "server-only";
 import { createClient } from "@/utils/supabase/server";
+import { hasAnyRole } from "@/lib/rbacService";
 import { analyticsService } from "./analyticsService";
 import { ArticleStatus } from "@/types/content";
 
@@ -10,29 +12,31 @@ export interface ArticleAnalytics {
   published: number;
   rejected: number;
   archived: number;
-  
+
   totalArticles: number;
   totalPublished: number;
   totalViews: number;
-  averageReadingTime: number; // calculated roughly based on content length or existing column if exists
+  averageReadingTime: number | null;
   recentlyUpdated: any[];
   mostViewed: any[];
 }
 
 export const contentAnalyticsService = {
-  
   async getArticleAnalytics(): Promise<ArticleAnalytics> {
+    const isStaff = await hasAnyRole(["founder", "admin", "editor"]);
+    if (!isStaff) {
+      throw new Error("Unauthorized");
+    }
+
     const supabase = await createClient();
-    
     const countStatus = async (status: string) => {
       const { count } = await supabase
-        .from('articles')
-        .select('*', { count: 'exact', head: true })
-        .eq('status', status);
+        .from("articles")
+        .select("id", { count: "exact", head: true })
+        .eq("status", status);
       return count || 0;
     };
-    
-    // Fetch counts in parallel
+
     const [
       totalArticles,
       totalViews,
@@ -41,7 +45,9 @@ export const contentAnalyticsService = {
       revisions,
       published,
       rejected,
-      archived
+      archived,
+      recentlyUpdatedRes,
+      mostViewedRes,
     ] = await Promise.all([
       analyticsService.getTableCounts("articles"),
       analyticsService.getSum("articles", "views"),
@@ -51,25 +57,17 @@ export const contentAnalyticsService = {
       countStatus(ArticleStatus.Published),
       countStatus(ArticleStatus.Rejected),
       countStatus(ArticleStatus.Archived),
+      supabase
+        .from("articles")
+        .select("id, title, updated_at, status")
+        .order("updated_at", { ascending: false })
+        .limit(5),
+      supabase
+        .from("articles")
+        .select("id, title, views, status")
+        .order("views", { ascending: false })
+        .limit(5),
     ]);
-    
-    // Average reading time
-    // Fallback to 5 mins if no data available
-    const averageReadingTime = 5;
-    
-    // Recently Updated
-    const { data: recentlyUpdated } = await supabase
-      .from("articles")
-      .select("id, title_hi, updated_at, status")
-      .order("updated_at", { ascending: false })
-      .limit(5);
-      
-    // Most Viewed
-    const { data: mostViewed } = await supabase
-      .from("articles")
-      .select("id, title_hi, views, status")
-      .order("views", { ascending: false })
-      .limit(5);
 
     return {
       total: totalArticles,
@@ -82,16 +80,22 @@ export const contentAnalyticsService = {
       totalArticles,
       totalPublished: published,
       totalViews,
-      averageReadingTime,
-      recentlyUpdated: recentlyUpdated || [],
-      mostViewed: mostViewed || []
+      averageReadingTime: null,
+      recentlyUpdated: (recentlyUpdatedRes.data || []).map((a) => ({ ...a, title_hi: a.title })),
+      mostViewed: (mostViewedRes.data || []).map((a) => ({ ...a, title_hi: a.title })),
     };
   },
-  
+
   async getCategoryUsage(): Promise<Record<string, number>> {
+    const isStaff = await hasAnyRole(["founder", "admin", "editor"]);
+    if (!isStaff) throw new Error("Unauthorized");
+
     const supabase = await createClient();
-    // Fetch category counts
-    // Due to lack of GROUP BY in standard supabase-js without RPC, we'll rely on the _count query later.
-    return {};
-  }
+    const { data } = await supabase.from("articles").select("category_id").eq("status", ArticleStatus.Published);
+    const usage: Record<string, number> = {};
+    for (const row of data || []) {
+      if (row.category_id) usage[row.category_id] = (usage[row.category_id] || 0) + 1;
+    }
+    return usage;
+  },
 };

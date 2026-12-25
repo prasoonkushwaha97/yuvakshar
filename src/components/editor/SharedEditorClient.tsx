@@ -47,7 +47,9 @@ export default function EditorClient({
   const [content, setContent] = useState(article?.content || "");
   const [status, setStatus] = useState(article?.status || ArticleStatus.Draft);
   const [isSaving, setIsSaving] = useState(false);
-  const [lastSaved, setLastSaved] = useState<Date | null>(new Date());
+  const [lastSaved, setLastSaved] = useState<Date | null>(
+    article?.updated_at ? new Date(article.updated_at) : null
+  );
   
   // Right Panel Metadata
   const [author, setAuthor] = useState(article?.author_id || article?.profiles?.id || "");
@@ -139,6 +141,11 @@ export default function EditorClient({
             content: content, 
             status: saveStatus as any, 
             cover_image: coverImage, 
+            slug: slug,
+            meta_title: seoTitle,
+            meta_description: seoDesc,
+            access_level: visibility,
+            tags: tags,
             author_id: author, 
             category_id: category,
             is_editor_pick: isEditorPick,
@@ -146,6 +153,7 @@ export default function EditorClient({
             editor_pick_at: isEditorPick ? (editorPickAt || new Date().toISOString()) : null,
             editor_pick_by: isEditorPick ? editorPickBy : null
           });
+          setLastSaved(new Date());
           toast.success("Draft created successfully. Redirecting...");
           router.push("/admin/articles");
         } else {
@@ -404,7 +412,7 @@ export default function EditorClient({
                           >
                               <option value="public">Public (Everyone)</option>
                               <option value="private">Private (Only Me)</option>
-                              <option value="members">Members Only</option>
+                              <option value="members">Logged-in Users</option>
                           </select>
                       </div>
 

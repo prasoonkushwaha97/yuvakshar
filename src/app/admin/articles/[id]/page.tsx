@@ -12,7 +12,7 @@ export default async function ArticleEditor({ params }: { params: Promise<{ id: 
   
   const canEdit = await hasPermission("manage_articles");
   if (!canEdit) {
-    redirect("/admin/unauthorized");
+    redirect("/unauthorized");
   }
 
   let article = null;

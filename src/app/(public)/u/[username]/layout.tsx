@@ -2,6 +2,7 @@ import { Metadata } from 'next';
 import React from 'react';
 import { getCanonicalProfileUrl } from '@/utils/username';
 import { SITE_URL } from '@/utils/routes';
+import { safeJsonLd } from '@/lib/security/safe';
 
 type Props = {
   params: Promise<{ username: string }>;
@@ -9,15 +10,14 @@ type Props = {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const resolvedParams = await params;
-  const username = resolvedParams.username;
-  // Handle @username case if passed
-  const cleanUsername = username.startsWith('%40') ? username.substring(3) : username;
+  const username = decodeURIComponent(resolvedParams.username || "");
+  const cleanUsername = username.replace(/^@/, "");
   const name = cleanUsername
     .split('-')
     .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
     .join(' ');
   const bio = `युवाक्षर पर ${name} की आधिकारिक प्रोफ़ाइल।`;
-  const url = `${SITE_URL}${getCanonicalProfileUrl({ username: cleanUsername }) ?? `/u/${cleanUsername}`}`;
+  const url = `${SITE_URL}${getCanonicalProfileUrl({ username: cleanUsername }) ?? `/u/${encodeURIComponent(cleanUsername)}`}`;
 
   return {
     title: `${name} - युवाक्षर (Yuvakshar)`,
@@ -45,12 +45,12 @@ export default async function ProfileLayout({
   params,
 }: {
   children: React.ReactNode;
-  params: any;
+  params: Promise<{ username: string }>;
 }) {
   const resolvedParams = await params;
-  const username = resolvedParams.username;
-  const cleanUsername = username.startsWith('%40') ? username.substring(3) : username;
-  const url = `${SITE_URL}${getCanonicalProfileUrl({ username: cleanUsername }) ?? `/u/${cleanUsername}`}`;
+  const username = decodeURIComponent(resolvedParams.username || "");
+  const cleanUsername = username.replace(/^@/, "");
+  const url = `${SITE_URL}${getCanonicalProfileUrl({ username: cleanUsername }) ?? `/u/${encodeURIComponent(cleanUsername)}`}`;
   const name = cleanUsername
     .split('-')
     .map((word: string) => word.charAt(0).toUpperCase() + word.slice(1))
@@ -71,7 +71,7 @@ export default async function ProfileLayout({
     <>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        dangerouslySetInnerHTML={{ __html: safeJsonLd(jsonLd) }}
       />
       {children}
     </>

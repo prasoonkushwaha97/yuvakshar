@@ -29,7 +29,7 @@ export default function GroupDetailsPage({ params }: { params: Promise<{ groupId
         ]);
         if (isMounted) {
           setGroup(groupData);
-          setMembershipStatus(memberRole);
+          setMembershipStatus(memberRole ? "member" : false);
         }
       } catch (err) {
         console.error("Failed to load group:", err);

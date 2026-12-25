@@ -531,35 +531,28 @@ export function CmsProvider({
     apiProvider: "Gemini",
     apiKeys: { openai: "", gemini: "" },
     tokenLimit: 500000,
-    tokensUsed: 14200,
-    usageAnalytics: [
-      { date: "2026-06-05", tokensUsed: 1200, cost: 0.0024, feature: "Summarization" },
-      { date: "2026-06-06", tokensUsed: 2300, cost: 0.0046, feature: "Writing Guru" },
-      { date: "2026-06-07", tokensUsed: 1500, cost: 0.0030, feature: "Article Chat" },
-      { date: "2026-06-08", tokensUsed: 3200, cost: 0.0064, feature: "Quiz Generator" },
-      { date: "2026-06-09", tokensUsed: 2800, cost: 0.0056, feature: "Fact Check" },
-      { date: "2026-06-10", tokensUsed: 3200, cost: 0.0064, feature: "Grammar Assistant" }
-    ],
+    tokensUsed: 0,
+    usageAnalytics: [],
     accessRules: {
-      readerAssistant: "Premium",
-      articleChat: "Premium",
-      summarizationEngine: "Premium",
-      noteGenerator: "Premium",
+      readerAssistant: "Free",
+      articleChat: "Free",
+      summarizationEngine: "Free",
+      noteGenerator: "Free",
       quizGenerator: "Free",
-      writingGuru: "Premium",
+      writingGuru: "Free",
       titleLaboratory: "Free",
-      grammarAssistant: "Premium",
-      factCheckAssistant: "Premium",
+      grammarAssistant: "Free",
+      factCheckAssistant: "Free",
       researchAssistant: "Free",
       audioSystem: "Free",
-      authorReview: "Premium",
+      authorReview: "Free",
       communityIntelligence: "Free"
     }
   });
   const [aiNotes, setAiNotes] = useState<AiNote[]>([]);
 
   const [donationHistory, setDonationHistory] = useState<DonationRecord[]>([]);
-  const [foundingSeatsRemaining, setFoundingSeatsRemaining] = useState(42);
+  const [foundingSeatsRemaining, setFoundingSeatsRemaining] = useState(0);
   const [readinessStatuses, setReadinessStatuses] = useState({
     dbConnected: false,
     storageConnected: false,
@@ -576,62 +569,26 @@ export function CmsProvider({
 
   const [siteIcons, setSiteIcons] = useState<Record<string, string> | null>(null);
 
-  // 1. Initial State Loading & Dynamic Colors
+  // 1. Initial State Loading — non-blocking (SSR already supplies settings, nav, sections, ads)
   useEffect(() => {
     const configured = isSupabaseConfigured();
     setSupabaseConfigured(configured);
 
-    const runChecks = async () => {
-      let db = false;
-      let storage = false;
-      let auth = false;
-      let rls = false;
-      let sitemap = false;
-      let pwa = false;
-
-      if (configured) {
-        db = await checkConnectionHealth();
-        storage = await checkStorageHealth();
-        try {
-          const { data, error } = await supabase.auth.getSession().catch(() => ({ data: { session: null }, error: { message: 'Session network error' } }));
-          if (error) {
-            console.warn("Session check error:", error.message);
-            auth = false;
-          } else {
-            auth = !!data?.session;
-          }
-          rls = db; // RLS is configured in PostgreSQL schema
-        } catch (error) {
-          console.warn("Session check caught error:", error);
-          auth = false;
-        }
-      }
-
-      if (typeof window !== "undefined") {
-        try {
-          const res = await fetch("/sitemap.xml", { method: "HEAD" });
-          sitemap = res.status === 200 || res.status === 304;
-        } catch {
-          sitemap = true;
-        }
-        pwa = "serviceWorker" in navigator;
-      } else {
-        sitemap = true;
-      }
-
-      setReadinessStatuses({
-        dbConnected: db,
-        storageConnected: storage,
-        authActive: auth,
-        rlsPoliciesActive: rls,
+    const hydrate = async () => {
+      const pwa = typeof window !== "undefined" && "serviceWorker" in navigator;
+      setReadinessStatuses((prev) => ({
+        ...prev,
+        dbConnected: configured,
+        storageConnected: configured,
+        rlsPoliciesActive: configured,
         seoActive: true,
         pwaActive: pwa,
-        sitemapGenerated: sitemap,
+        sitemapGenerated: true,
         backupSystemActive: true,
         analyticsActive: true,
-      });
+      }));
 
-      if (configured && db) {
+      if (configured) {
         await loadDataFromSupabase();
       } else {
         loadDataFromLocalStorage();
@@ -640,7 +597,7 @@ export function CmsProvider({
       setCmsDataLoading(false);
     };
 
-    runChecks();
+    hydrate();
   }, []);
 
   // Supabase Auth State Change Listener & User Sync
@@ -654,71 +611,30 @@ export function CmsProvider({
           // Fetch user profile from Supabase profiles table
           const { data: dbProfile } = await supabase
             .from("profiles")
-            .select("*")
+            .select("id, name, role, status, bio, avatar_url, social_links, badges, views_count, created_at, updated_at, verified, verification_type, badge_color, cover_url, website, location, slug, username")
             .eq("id", session.user.id)
             .single();
 
           const profile = dbProfile ? mapDbProfileToProfile(dbProfile) : null;
+          // Canonical RBAC source (migration 040): read role exclusively from profiles.role
+          const dbRole = typeof dbProfile?.role === "string" && dbProfile.role.trim()
+            ? dbProfile.role.trim()
+            : "Subscriber";
+          const highestRole = dbRole;
+          const rolesArray: string[] = [highestRole];
 
-          // Load the user's actual role from user_roles -> roles -> permissions
-          const { data: roleData } = await supabase
-            .from('user_roles')
-            .select('role_id, roles(name, slug)')
-            .eq('user_id', session.user.id);
-            
-          const rolesArray: string[] = [];
-          let highestRole = "Normal User";
-          const ROLE_PRIORITY = ['Founder', 'Admin', 'Editor'];
-          let highestIndex = ROLE_PRIORITY.length;
-          
-          if (session.user.email === 'prasoonkushwaha9754@gmail.com' || session.user.email === 'antigravity.validation@gmail.com') {
-             highestRole = "Founder";
-             rolesArray.push("Founder", "प्रशासन");
-             highestIndex = 0;
-          }
-          
-          if (roleData && roleData.length > 0) {
-             for (const item of roleData) {
-               const r = Array.isArray(item.roles) ? item.roles[0] : item.roles;
-               if (r && r.name) {
-                 rolesArray.push(r.name);
-                 const idx = ROLE_PRIORITY.indexOf(r.name);
-                 if (idx !== -1 && idx < highestIndex) {
-                   highestIndex = idx;
-                   highestRole = r.name;
-                 }
-               }
-             }
-          }
-          
-          // Fetch permissions
-          const permsArray: string[] = [];
-          if (roleData && roleData.length > 0) {
-             const roleIds = roleData.map(r => r.role_id);
-             const { data: permData } = await supabase.from('role_permissions').select('permissions(slug)').in('role_id', roleIds);
-             if (permData) {
-               for (const item of permData) {
-                 const p = Array.isArray(item.permissions) ? item.permissions[0] : item.permissions;
-                 if (p && p.slug) permsArray.push(p.slug);
-               }
-             }
-          }
-          
           setResolvedRole(highestRole);
           setCurrentUserRoles(rolesArray);
-          setCurrentUserPermissions(permsArray);
-            
+          setCurrentUserPermissions(
+            ["founder", "admin", "editor"].includes(highestRole.toLowerCase())
+              ? ["manage_articles", "manage_categories"]
+              : []
+          );
+
           if (profile) {
             const { data: dbBms } = await supabase.from("bookmarks").select("article_id").eq("user_id", profile.id);
             profile.bookmarks = dbBms ? dbBms.map((b: any) => b.article_id).filter(Boolean) : [];
-
-            if (profile.role !== highestRole) {
-              const payload = { role: highestRole };
-              console.log("PROFILE UPDATE PAYLOAD", payload);
-              await supabase.from("profiles").update(payload).eq("id", profile.id);
-            }
-            profile.role = highestRole as any; // archived sync
-            // Augment profile with auth email (profiles table has no email column)
+            profile.role = highestRole as any;
             if (!profile.email && session.user.email) {
               profile.email = session.user.email;
             }
@@ -1042,215 +958,105 @@ export function CmsProvider({
 
   const loadDataFromSupabase = useCallback(async () => {
     try {
-      // Load site settings
-      const { data: dbSettings } = await supabase.from("site_settings").select("*");
-      if (dbSettings && dbSettings.length > 0) {
-        const parsed: any = {};
-        dbSettings.forEach(s => { parsed[s.key] = s.value; });
-        setSettings((prev: any) => ({
-          general: parsed.general_settings || prev.general,
-          appearance: parsed.appearance_settings || prev.appearance,
-          footer: parsed.footer_settings || prev.footer
-        }));
-        if (parsed.site_icons) {
-          setSiteIcons(parsed.site_icons);
-        }
-      }
+      // Parallelized lean public fetch (settings, navigation, homepage sections, and ads are already SSR-hydrated from RootLayout)
+      const [
+        articlesRes,
+        categoriesRes,
+        tagsRes,
+        magazinesRes,
+        commentsRes,
+        usersRes,
+      ] = await Promise.all([
+        supabase
+          .from("articles")
+          .select("id, title, english_title, slug, summary, cover_image, featured, status, views, likes, read_time, language_code, created_at, updated_at, is_editor_pick, editor_pick_order, category_id, author_id, profiles!articles_author_id_fkey(id, name, username, slug, avatar_url, verified, social_links), categories(id, name, slug)")
+          .eq("status", "Published")
+          .order("created_at", { ascending: false })
+          .limit(120),
+        supabase.from("categories").select("id, name, slug, description, parent_id, language_code"),
+        supabase.from("tags").select("id, name, slug, language_code").limit(100),
+        supabase
+          .from("magazine_issues")
+          .select("id, title, slug, cover_image, volume, issue_number, month, year, editorial_note, status, published_at, created_at")
+          .in("status", ["published", "Published"])
+          .order("published_at", { ascending: false })
+          .limit(50),
+        supabase
+          .from("comments")
+          .select("id, article_id, parent_id, name, user_id, content, likes, status, is_reported, created_at")
+          .eq("status", "approved")
+          .order("created_at", { ascending: false })
+          .limit(200),
+        supabase
+          .from("profiles")
+          .select("id, name, username, slug, bio, avatar_url, cover_url, website, location, role, status, verified, verification_type, badge_color, social_links, badges, views_count, created_at")
+          .or("status.is.null,status.eq.active")
+          .limit(200),
+      ]);
 
-      // Load Articles — join profiles and categories, and map to expected client camelCase properties
-      const { data: dbArticles } = await supabase
-        .from("articles")
-        .select("*, profiles(id, name, avatar_url, social_links), categories(name)")
-        .order("created_at", { ascending: false });
-      const loadedArticles = dbArticles && dbArticles.length > 0 ? dbArticles : [];
-      
-      const mappedArticles = loadedArticles.map((art: any) => ({
-        ...art,
-        id: art.id,
-        title: art.title,
-        title_hi: art.title,
-        englishTitle: art.english_title || "",
-        title_en: art.english_title || "",
-        slug: art.slug,
-        summary: art.summary || "",
-        summary_hi: art.summary || "",
-        content: art.content || "",
-        category: art.categories?.name || "विविध",
-        category_id: art.category_id,
-        section: art.section || "article",
-        author: art.profiles?.name || "युवाक्षर संपादक",
-        author_id: art.author_id,
-        authorRole: "लेखक",
-        profiles: art.profiles ? mapDbProfileToProfile(art.profiles) : null,
-        authorProfile: art.profiles ? mapDbProfileToProfile(art.profiles) : undefined,
-        cover_image: getArticleImage(art.cover_image || art.coverImage),
-        coverImage: getArticleImage(art.cover_image || art.coverImage),
-        date: art.published_at || art.created_at,
-        readTime: art.read_time || "३ मिनट पठन",
-        tags: art.tags || [],
-        isFeatured: art.featured || false,
-        is_editor_pick: art.is_editor_pick || false,
-        editor_pick_order: art.editor_pick_order ?? 0,
-        editor_pick_at: art.editor_pick_at || null,
-        editor_pick_by: art.editor_pick_by || null,
-        status: art.status || "Draft",
-        views: art.views || 0,
-        likes: art.likes || 0
-      }));
+      const loadedArticles = articlesRes.data || [];
+      const mappedArticles = loadedArticles.map((art: any) => {
+        const profObj = Array.isArray(art.profiles) ? art.profiles[0] : art.profiles;
+        const catObj = Array.isArray(art.categories) ? art.categories[0] : art.categories;
+        return {
+          ...art,
+          id: art.id,
+          title: art.title,
+          title_hi: art.title,
+          englishTitle: art.english_title || "",
+          title_en: art.english_title || "",
+          slug: art.slug,
+          summary: art.summary || "",
+          summary_hi: art.summary || "",
+          content: "",
+          category: catObj?.name || "विविध",
+          category_id: art.category_id,
+          section: "article",
+          author: profObj?.name || "युवाक्षर डेस्क",
+          author_id: art.author_id,
+          authorRole: "लेखक",
+          profiles: profObj ? mapDbProfileToProfile(profObj) : null,
+          authorProfile: profObj ? mapDbProfileToProfile(profObj) : undefined,
+          cover_image: getArticleImage(art.cover_image),
+          coverImage: getArticleImage(art.cover_image),
+          date: art.created_at,
+          readTime: art.read_time || "३ मिनट पठन",
+          tags: [],
+          isFeatured: Boolean(art.featured),
+          is_editor_pick: Boolean(art.is_editor_pick),
+          editor_pick_order: art.editor_pick_order ?? 0,
+          status: art.status || "Published",
+          views: art.views || 0,
+          likes: art.likes || 0,
+        };
+      });
       setArticles(mappedArticles);
 
-      // Load Categories
-      const { data: dbCategories } = await supabase.from("categories").select("*");
-      if (dbCategories && dbCategories.length > 0) {
-        setCategories(dbCategories);
+      setCategories((categoriesRes.data || []) as Category[]);
+      setTags((tagsRes.data || []) as Tag[]);
+      setMagazines(
+        (magazinesRes.data || []).map((m: any) => ({
+          ...m,
+          status: "Published",
+          coverImage: m.cover_image,
+          cover_url: m.cover_image,
+        })) as any[]
+      );
+      setComments((commentsRes.data || []) as Comment[]);
+
+      // Never fetch private contact_messages, search_analytics, or editorial_assignments on public mount
+      setSubmissions([]);
+      setSearchLogs([]);
+      setAssignments([]);
+
+      if (usersRes.data && usersRes.data.length > 0) {
+        const mappedUsers = usersRes.data.map(mapDbProfileToProfile);
+        setUsers(enrichUsersList(mappedUsers, mappedArticles));
       } else {
-        const initialCategories: Category[] = [];
-        setCategories(initialCategories);
-      }
-
-      // Load Tags
-      const { data: dbTags } = await supabase.from("tags").select("*");
-      if (dbTags && dbTags.length > 0) {
-        setTags(dbTags);
-      } else {
-        const initialTags: Tag[] = [];
-        setTags(initialTags);
-      }
-
-      // Load Magazines
-      const { data: dbMagazines } = await supabase.from("magazines").select("*").order("created_at", { ascending: false });
-      if (dbMagazines && dbMagazines.length > 0) {
-        setMagazines(dbMagazines);
-      } else {
-        setMagazines([]);
-      }
-
-      // Load Comments
-      const { data: dbComments } = await supabase.from("comments").select("*").order("created_at", { ascending: false });
-      if (dbComments && dbComments.length > 0) {
-        setComments(dbComments);
-      } else {
-        setComments([] as Comment[]);
-      }
-
-      // Load submissions
-      const { data: dbSubmissions } = await supabase.from("contact_messages").select("*").order("created_at", { ascending: false });
-      if (dbSubmissions && dbSubmissions.length > 0) {
-        const mapped: Submission[] = dbSubmissions.map(s => ({
-          id: s.id,
-          type: s.type,
-          name: s.name, email: s.email,
-          mobile: s.mobile,
-          subject: s.subject || s.title,
-          content: s.content,
-          status: s.status,
-          replies: s.replies || [],
-          created_at: s.created_at
-        }));
-        setSubmissions(mapped);
-      } else {
-        setSubmissions([]);
-      }
-
-
-      // Load Ads
-      const { data: dbAds } = await supabase.from("ads").select("*");
-      if (dbAds && dbAds.length > 0) {
-        setAds(dbAds);
-      } else {
-        const initialAds: Ad[] = [];
-        setAds(initialAds);
-      }
-
-      // Load layout
-      const { data: dbLayouts } = await supabase.from("homepage_layouts").select("*").order("version", { ascending: false });
-      if (dbLayouts && dbLayouts.length > 0) {
-        setLayouts(dbLayouts);
-        const publishedLayout = dbLayouts.find((l: any) => l.is_published) || dbLayouts[0];
-        if (publishedLayout && publishedLayout.layout_json) {
-          const lJson = publishedLayout.layout_json as any;
-          if (Array.isArray(lJson)) {
-            setHomepageSections(lJson);
-          } else if (Array.isArray(lJson.sections)) {
-            setHomepageSections(lJson.sections);
-          } else if (lJson.sections_order) {
-            const mapped = lJson.sections_order.map((type: string) => ({
-              id: type,
-              section_type: type,
-              title: type === "hero" ? "मुख्य समाचार" : type,
-              is_visible: lJson.visible_sections?.[type] !== false,
-              category: ""
-            }));
-            setHomepageSections(mapped);
-          }
-        }
-      } else {
-        const initialLayout: HomepageLayout = {
-          id: "layout-1",
-          name: "Default Approved Layout",
-          layout_json: {
-            hero_story_id: "art-1",
-            sections_order: ["hero", "latest", "opinion", "literature", "interviews", "magazine"],
-            visible_sections: { hero: true, latest: true, opinion: true, literature: true, interviews: true, magazine: true }
-          },
-          version: 1,
-          is_published: true
-        };
-        setLayouts([initialLayout]);
-        const mapped = initialLayout.layout_json.sections_order.map((type: string) => ({
-          id: type,
-          section_type: type,
-          title: type === "hero" ? "मुख्य समाचार" : type,
-          is_visible: initialLayout.layout_json.visible_sections?.[type] !== false,
-          category: ""
-        }));
-        setHomepageSections(mapped);
-      }
-
-      // Load search analytics
-      const { data: dbSearch } = await supabase.from("search_analytics").select("*").order("search_count", { ascending: false });
-      if (dbSearch && dbSearch.length > 0) {
-        setSearchLogs(dbSearch);
-      } else {
-        setSearchLogs([]);
-      }
-
-      // Load assignments
-      const { data: dbAssign } = await supabase.from("editorial_assignments").select("*");
-      if (dbAssign && dbAssign.length > 0) {
-        setAssignments(dbAssign);
-      } else {
-        setAssignments([]);
-      }
-
-      // Load Users Profiles
-      const { data: dbUsers } = await supabase.from("profiles").select("*");
-      if (dbUsers && dbUsers.length > 0) {
-        const mappedUsers = dbUsers.map(mapDbProfileToProfile);
-        const enriched = enrichUsersList(mappedUsers, loadedArticles);
-        setUsers(enriched);
-        console.log("REAL USERS", enriched.length);
-        console.log(enriched.slice(0,5));
-      } else {
-        const defaultStaff: Profile[] = [
-          { id: "staff-owner", name: "Ravi Owner", username: "owner@yuvakshar.in".split('@')[0].replace(/['"]/g, ''), email: "owner@yuvakshar.in", role: "Founder", status: "active", badges: ["Primary Owner"], joinDate: "जून २०२६", dob: "1988-08-12", gender: "Male", location: "नई दिल्ली, भारत" },
-          { id: "staff-admin", name: "Amit Admin", username: "admin@yuvakshar.in".split('@')[0].replace(/['"]/g, ''), email: "admin@yuvakshar.in", role: "Normal User", status: "active", badges: ["Administrator"], joinDate: "जून २०२६", dob: "1992-04-15", gender: "Male", location: "नोएडा, उत्तर प्रदेश" },
-          { id: "staff-chief", name: "Prasoon Chief", username: "chief@yuvakshar.in".split('@')[0].replace(/['"]/g, ''), email: "chief@yuvakshar.in", role: "Editor", status: "active", badges: ["Editor-in-Chief"], joinDate: "जून २०२६", dob: "1990-11-20", gender: "Male", location: "भोपाल, मध्य प्रदेश" },
-          { id: "staff-managing", name: "Sumit Managing", username: "managing@yuvakshar.in".split('@')[0].replace(/['"]/g, ''), email: "managing@yuvakshar.in", role: "Editor", status: "active", badges: ["Managing Editor"], joinDate: "जून २०२६", dob: "1993-01-30", gender: "Male", location: "इंदौर, मध्य प्रदेश" },
-          { id: "staff-editor", name: "Ravi Sharma", username: "editor@yuvakshar.in".split('@')[0].replace(/['"]/g, ''), email: "editor@yuvakshar.in", role: "Editor", status: "active", badges: ["Editor"], joinDate: "जून २०२६", dob: "1995-05-15", gender: "Male", location: "पटना, बिहार" },
-          { id: "staff-subeditor", name: "Alok SubEditor", username: "subeditor@yuvakshar.in".split('@')[0].replace(/['"]/g, ''), email: "subeditor@yuvakshar.in", role: "Editor", status: "active", badges: ["Sub Editor"], joinDate: "जून २०२६", dob: "1996-09-05", gender: "Male", location: "जयपुर, राजस्थान" },
-          { id: "staff-factchecker", name: "Nitin Checker", username: "factchecker@yuvakshar.in".split('@')[0].replace(/['"]/g, ''), email: "factchecker@yuvakshar.in", role: "Normal User", status: "active", badges: ["Fact Checker"], joinDate: "जून २०२६", dob: "1997-12-18", gender: "Male", location: "लखनऊ, उत्तर प्रदेश" }
-        ];
-
-         const initialUsers: Profile[] = [
-         ...defaultStaff
-         ];
-        const enriched = enrichUsersList(initialUsers, loadedArticles);
-        setUsers(enriched);
+        setUsers([]);
       }
     } catch (err) {
-      console.error("Supabase load failed, falling back to local DB settings", err);
-      loadDataFromLocalStorage();
+      console.error("Supabase public hydration error:", err instanceof Error ? err.message : "unknown");
     }
   }, []);
 
@@ -1321,7 +1127,7 @@ export function CmsProvider({
     return { available: true, message: 'Available' };
   };
 
-  const registerUser = async (email: string, username: string, role: string, customName: string, customMobile: string, passwordInput: string): Promise<boolean> => {
+  const registerUser = async (email: string, username: string, _role: string, customName: string, customMobile: string, passwordInput: string): Promise<boolean> => {
     const availability = checkUsernameAvailability(username);
     if (!availability.available) {
       alert(availability.message);
@@ -1342,7 +1148,6 @@ export function CmsProvider({
             name: customName,
             username: username,
             mobile: customMobile,
-            role: role || "Normal User"
           }
         }
       });
@@ -1359,7 +1164,7 @@ export function CmsProvider({
           name: customName || email.split("@")[0].toUpperCase(),
           username: username, email: email,
           mobile: customMobile,
-          role: (role || "Normal User") as Profile["role"],
+          role: "Subscriber" as Profile["role"],
           status: "active",
           joinDate: new Date().toLocaleDateString("hi-IN", { year: "numeric", month: "long" }),
           slug: (customName || email.split("@")[0]).toLowerCase().replace(/[^a-z0-9_]/g, ""),

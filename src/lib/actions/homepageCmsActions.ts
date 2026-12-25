@@ -17,8 +17,8 @@ async function verifyEditorialPermission() {
 
   if (profileError || !profile) return { allowed: false, error: "Profile not found" };
 
-  const allowedRoles = ["Super Admin", "Editor-in-Chief", "Managing Editor", "Section Editor", "Founder"];
-  if (!allowedRoles.includes(profile.role)) {
+  const allowedRoles = ["founder", "admin", "editor"];
+  if (!allowedRoles.includes((profile.role || "").trim().toLowerCase())) {
     return { allowed: false, error: "Insufficient editorial permissions" };
   }
 

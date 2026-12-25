@@ -1,56 +1,71 @@
 import React from "react";
 import { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { getArticleBySlug, getArticleById } from "@/lib/actions/articleActions";
-import Image from "next/image";
-import { supabase } from "@/lib/supabaseClient";
+import { getArticleBySlug, getArticleById, getRelatedArticlesForInfiniteScroll } from "@/lib/actions/articleActions";
+import { getPublishedArticleBySlugCached } from "@/lib/queries/publicContent";
 import { stripMarkdown } from "@/lib/markdown";
-import SectionContainer from "@/components/homepage/layout/SectionContainer";
-import { ContentRenderer } from "@/components/content/ContentRenderer";
-import MetaInfo from "@/components/homepage/shared/MetaInfo";
-import ArticleActions from "@/components/articles/ArticleActions";
-import CommentSection from "@/components/articles/CommentSection";
 import ArticleContent from "@/components/articles/ArticleContent";
 import RelatedArticles from "@/components/articles/RelatedArticles";
-import { getRelatedArticlesForInfiniteScroll } from "@/lib/actions/articleActions";
 import { getArticleImage } from "@/utils/imageHelper";
+import { CANONICAL_SITE_URL, safeJsonLd } from "@/lib/security/safe";
+
+export const revalidate = 60;
+
 interface ArticlePageProps {
   params: Promise<{ slug: string }>;
 }
 
-// Dynamic SEO Metadata Generator
+async function resolveArticle(rawSlug: string) {
+  const cleanSlug = decodeURIComponent(rawSlug || "").normalize("NFC");
+  // Fast cookieless cached lookup for Published articles (deduplicated per request via React.cache)
+  let article = await getPublishedArticleBySlugCached(cleanSlug);
+  if (article) return article;
+
+  // Authenticated/RLS fallback so legitimate authors/editors can preview their own drafts
+  article = await getArticleBySlug(cleanSlug);
+  if (!article) {
+    article = await getArticleById(cleanSlug);
+  }
+  return article;
+}
+
 export async function generateMetadata({ params }: ArticlePageProps): Promise<Metadata> {
   try {
-    if (!params) {
-      return { title: "युवाक्षर | लेख उपलब्ध नहीं है" };
-    }
     const resolvedParams = await params;
-    const cleanSlug = decodeURIComponent(resolvedParams.slug || "");
-    let article = await getArticleBySlug(cleanSlug);
-    if (!article) {
-      article = await getArticleById(cleanSlug);
-    }
+    const article = await resolveArticle(resolvedParams?.slug || "");
 
     if (!article) {
       return {
-        title: "युवाक्षर | लेख उपलब्ध नहीं है",
+        title: "लेख उपलब्ध नहीं है",
         description: "यह लेख मौजूद नहीं है या हटा दिया गया है।",
+        robots: { index: false, follow: false },
       };
     }
 
-    const titleStr = stripMarkdown(article.title_hi || article.title_en || "युवाक्षर लेख");
-    const summaryStr = stripMarkdown(article.summary_hi || article.summary_en || "युवाक्षर का एक विचारणीय आलेख।");
+    const titleStr = stripMarkdown(article.meta_title || article.title_hi || article.title_en || "युवाक्षर लेख");
+    const summaryStr = stripMarkdown(article.meta_description || article.summary_hi || article.summary_en || "युवाक्षर का एक विचारणीय आलेख।");
     const ogImg = getArticleImage(article);
+    const canonicalUrl = `${CANONICAL_SITE_URL}/articles/${encodeURIComponent(article.slug || article.id)}`;
+    const isPublished = article.status === "Published";
 
     return {
-      title: `${titleStr} | युवाक्षर`,
+      title: titleStr,
       description: summaryStr.slice(0, 160),
+      keywords: article.meta_keywords || undefined,
+      alternates: {
+        canonical: canonicalUrl,
+      },
+      robots: isPublished ? { index: true, follow: true } : { index: false, follow: false },
       openGraph: {
         title: titleStr,
-        description: summaryStr,
+        description: summaryStr.slice(0, 200),
+        url: canonicalUrl,
+        siteName: "युवाक्षर",
+        locale: "hi_IN",
         images: [{ url: ogImg, width: 1200, height: 630, alt: titleStr }],
         type: "article",
         publishedTime: article.published_at || article.created_at,
+        modifiedTime: article.updated_at || article.published_at || article.created_at,
         authors: [article.profiles?.name || "युवाक्षर लेखक"],
       },
       twitter: {
@@ -58,45 +73,117 @@ export async function generateMetadata({ params }: ArticlePageProps): Promise<Me
         title: titleStr,
         description: summaryStr.slice(0, 200),
         images: [ogImg],
-      }
+      },
     };
   } catch (err) {
-    console.error("Metadata generation error:", err);
+    console.error("Metadata generation error:", err instanceof Error ? err.message : "unknown");
     return { title: "युवाक्षर" };
   }
 }
 
 export default async function ArticleDetailPage({ params }: ArticlePageProps) {
   const resolvedParams = await params;
-  const cleanSlug = decodeURIComponent(resolvedParams.slug || "");
-  
-  // Try fetching by slug, fallback to ID
-  let article = await getArticleBySlug(cleanSlug);
-  if (!article) {
-    article = await getArticleById(cleanSlug);
-  }
+  const article = await resolveArticle(resolvedParams?.slug || "");
 
   if (!article) {
     notFound();
   }
 
-  // Increment views in background
-  supabase
-    .rpc("increment_article_views", { article_id: article.id })
-    .then(({ error }) => {
-      if (error) console.warn("Failed to increment views:", error.message);
-    });
+  const title = stripMarkdown(article?.title_hi || article?.title_en || "");
+  const summary = stripMarkdown(article?.summary_hi || article?.summary_en || "");
+  const ogImg = getArticleImage(article);
+  const canonicalUrl = `${CANONICAL_SITE_URL}/articles/${encodeURIComponent(article.slug || article.id)}`;
+  const authorName = article.profiles?.name || "युवाक्षर डेस्क";
+  const authorHandle = article.profiles?.username || article.profiles?.slug;
 
-  const title = stripMarkdown(article?.title_hi || "");
+  const newsArticleJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "NewsArticle",
+    mainEntityOfPage: {
+      "@type": "WebPage",
+      "@id": canonicalUrl,
+    },
+    headline: title,
+    description: summary.slice(0, 200),
+    image: [ogImg],
+    datePublished: article.published_at || article.created_at,
+    dateModified: article.updated_at || article.published_at || article.created_at,
+    inLanguage: "hi-IN",
+    author: {
+      "@type": "Person",
+      name: authorName,
+      ...(authorHandle ? { url: `${CANONICAL_SITE_URL}/u/${encodeURIComponent(authorHandle)}` } : {}),
+    },
+    publisher: {
+      "@type": "NewsMediaOrganization",
+      name: "युवाक्षर",
+      logo: {
+        "@type": "ImageObject",
+        url: `${CANONICAL_SITE_URL}/favicon-512x512.png`,
+      },
+    },
+  };
 
+  const breadcrumbJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: [
+      {
+        "@type": "ListItem",
+        position: 1,
+        name: "मुख्य पृष्ठ",
+        item: CANONICAL_SITE_URL,
+      },
+      ...(article.categories?.slug
+        ? [
+            {
+              "@type": "ListItem",
+              position: 2,
+              name: article.categories.name_hi || "समाचार",
+              item: `${CANONICAL_SITE_URL}/category/${encodeURIComponent(article.categories.slug)}`,
+            },
+            {
+              "@type": "ListItem",
+              position: 3,
+              name: title,
+              item: canonicalUrl,
+            },
+          ]
+        : [
+            {
+              "@type": "ListItem",
+              position: 2,
+              name: title,
+              item: canonicalUrl,
+            },
+          ]),
+    ],
+  };
 
-  const relatedArticles = await getRelatedArticlesForInfiniteScroll([article.id], article.categories?.id, 8);
+  const relatedArticles = article.status === "Published"
+    ? await (await import("@/lib/queries/publicContent")).getCachedRelatedArticles(
+        article.id,
+        article.categories?.id,
+        8
+      )
+    : await getRelatedArticlesForInfiniteScroll(
+        [article.id],
+        article.categories?.id,
+        8
+      );
 
   return (
     <div className="w-full min-h-screen bg-[#FDFCF7] dark:bg-[#0B0F19] text-[#111111] dark:text-[#E2E8F0] font-sans transition-colors duration-300">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: safeJsonLd(newsArticleJsonLd) }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: safeJsonLd(breadcrumbJsonLd) }}
+      />
       <ArticleContent article={article as any} />
-      <RelatedArticles articles={relatedArticles} />
+      <RelatedArticles articles={relatedArticles as any} />
     </div>
   );
 }
-

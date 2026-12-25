@@ -1,67 +1,79 @@
 "use server";
 
-import { supabase } from "@/lib/supabaseClient";
-import { logGovernanceAction } from "./governanceAuditActions";
-import { hasPermission } from "@/lib/rbacService";
 import { revalidatePath } from "next/cache";
+import { createClient } from "@/utils/supabase/server";
+import { hasAnyRole } from "@/lib/rbacService";
+import { isUuid } from "@/lib/security/safe";
+import { ArticleStatus } from "@/types/content";
+import { logGovernanceAction } from "./governanceAuditActions";
+
+const VALID_STATUSES = new Set<string>(Object.values(ArticleStatus));
+
+const ALLOWED_TRANSITIONS: Record<string, string[]> = {
+  [ArticleStatus.Draft]: [ArticleStatus.Submitted, ArticleStatus.UnderReview],
+  [ArticleStatus.Submitted]: [ArticleStatus.UnderReview, ArticleStatus.Draft, ArticleStatus.Rejected],
+  [ArticleStatus.UnderReview]: [ArticleStatus.RevisionRequested, ArticleStatus.Approved, ArticleStatus.Draft, ArticleStatus.Rejected],
+  [ArticleStatus.RevisionRequested]: [ArticleStatus.Submitted, ArticleStatus.Draft],
+  [ArticleStatus.Approved]: [ArticleStatus.Scheduled, ArticleStatus.Published, ArticleStatus.Draft],
+  [ArticleStatus.Scheduled]: [ArticleStatus.Published, ArticleStatus.Draft],
+  [ArticleStatus.Published]: [ArticleStatus.Archived, ArticleStatus.Draft],
+  [ArticleStatus.Archived]: [ArticleStatus.Published, ArticleStatus.Draft],
+  [ArticleStatus.Rejected]: [ArticleStatus.Draft],
+};
 
 export async function moveArticleStatus(article_id: string, new_status: string) {
-  // 1. Validate auth and roles
-  const { data: authData, error: authError } = await supabase.auth.getUser().catch(() => ({ data: { user: null }, error: { message: 'Auth network error' } }));
+  if (!isUuid(article_id)) throw new Error("Invalid article ID");
+  if (!VALID_STATUSES.has(new_status)) throw new Error("Invalid target status");
+
+  const supabase = await createClient();
+  const { data: authData, error: authError } = await supabase.auth
+    .getUser()
+    .catch(() => ({ data: { user: null }, error: { message: "Auth network error" } }));
   if (authError || !authData?.user) throw new Error("Unauthorized");
 
-  const userId = authData.user.id;
-  const { ArticleStatus } = await import("@/types/content");
+  const isStaff = await hasAnyRole(["founder", "admin", "editor"]);
+  if (!isStaff) throw new Error("Forbidden: Cannot move article");
 
-  // 2. Determine required permission based on status
-  let requiredPermission = "manage_articles";
-  if (new_status === ArticleStatus.Published || new_status === ArticleStatus.Scheduled) {
-    requiredPermission = "manage_system"; // Example: Need higher privilege to publish directly, except if overridden.
-    // In a real system, we'd check if user is editor or admin.
-    const canPublish = await hasPermission("manage_system") || await hasPermission("manage_articles");
-    if (!canPublish) throw new Error("Forbidden: Cannot publish");
-  } else {
-    const canManage = await hasPermission("manage_articles");
-    if (!canManage) throw new Error("Forbidden: Cannot move article");
+  const isFounderOrAdmin = await hasAnyRole(["founder", "admin"]);
+  const isFounder = await hasAnyRole(["founder"]);
+
+  if (
+    (new_status === ArticleStatus.Published || new_status === ArticleStatus.Scheduled) &&
+    !isFounderOrAdmin
+  ) {
+    throw new Error("Forbidden: Only Admin or Founder can publish or schedule articles");
   }
 
-  // 3. Fetch old status
-  const { data: article } = await supabase.from('articles').select('status, title_hi').eq('id', article_id).single();
-  if (!article) throw new Error("Article not found");
-  
-  const old_status = article.status;
+  // Fetch old status using live column names (title, status)
+  const { data: article, error: fetchError } = await supabase
+    .from("articles")
+    .select("status, title")
+    .eq("id", article_id)
+    .single();
 
-  // 4. Update article
+  if (fetchError || !article) throw new Error("Article not found");
+
+  const old_status = article.status || ArticleStatus.Draft;
+  if (!isFounder) {
+    const allowed = ALLOWED_TRANSITIONS[old_status] || [];
+    if (!allowed.includes(new_status)) {
+      throw new Error(`Invalid transition from ${old_status} to ${new_status}`);
+    }
+  }
+
   const { error: updateError } = await supabase
-    .from('articles')
-    .update({ 
-      status: new_status,
-      updated_at: new Date().toISOString()
-    })
-    .eq('id', article_id);
+    .from("articles")
+    .update({ status: new_status, updated_at: new Date().toISOString() })
+    .eq("id", article_id);
 
   if (updateError) throw updateError;
 
-  // 5. Dual logging: Workflow History + Governance Audit
-  await supabase.from('workflow_history').insert({
-    article_id,
-    old_status,
-    new_status,
-    actor_id: userId,
+  await logGovernanceAction("WORKFLOW_TRANSITION", "articles", article_id, {
+    title: article.title,
+    transition: `${old_status} -> ${new_status}`,
   });
 
-  await logGovernanceAction(
-    "WORKFLOW_TRANSITION",
-    "articles",
-    article_id,
-    {
-      title: article.title_hi,
-      transition: `${old_status} -> ${new_status}`
-    }
-  );
-
-  revalidatePath('/admin/workflow');
-  revalidatePath('/admin/articles');
-  
+  revalidatePath("/admin/articles");
+  revalidatePath("/");
   return true;
 }

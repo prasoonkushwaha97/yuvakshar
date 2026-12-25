@@ -1,7 +1,7 @@
 import { getCanonicalProfileUrl } from "./username";
 import { Article, Profile } from "@/store/types";
 
-export const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://yuvakshar.tech";
+export const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://www.yuvakshar.tech";
 
 export const ROUTES = {
   HOME: "/",

@@ -12,7 +12,7 @@
  * ─────────────────────────────────────────────────────────────────
  */
 
-import { createSystemNotification } from "@/lib/actions/notificationActions";
+import { emitSystemNotification as createSystemNotification } from "@/lib/server/notificationEmitter";
 
 // ─── ARTICLES ──────────────────────────────────────────────────────────────────
 

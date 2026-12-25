@@ -1,14 +1,20 @@
 "use server";
 
-import { createClient } from "@/utils/supabase/server";
-import { supabaseAdmin } from "@/lib/supabaseAdmin";
-import { hasAnyRole } from "@/lib/rbacService";
 import { revalidatePath } from "next/cache";
+import { createClient } from "@/utils/supabase/server";
+import { hasAnyRole } from "@/lib/rbacService";
 import { logGovernanceAction } from "./governanceAuditActions";
 import { Article, ArticleStatus } from "@/types/content";
 import { mapDbProfileToProfile } from "@/lib/repositoryService";
 import { getArticleImage } from "@/utils/imageHelper";
 import { STORAGE_CONFIG } from "@/config/storage.config";
+import {
+  extractStorageObjectPath,
+  filterUuids,
+  isUuid,
+  safeUrl,
+  sanitizePostgrestSearch,
+} from "@/lib/security/safe";
 import {
   notifyArticlePublished,
   notifyArticleSubmitted,
@@ -21,52 +27,33 @@ import {
   notifyArticleUpdated,
 } from "@/lib/notificationService";
 
-export async function getArticles(
-  filters?: { status?: string, category_id?: string, author_id?: string, search?: string },
-  options?: { page?: number, limit?: number, sortBy?: string, sortOrder?: 'asc' | 'desc' }
-) {
-  const supabase = await createClient();
-  const page = options?.page || 1;
-  const limit = options?.limit || 20;
-  const from = (page - 1) * limit;
-  const to = from + limit - 1;
-  
-  let query = supabase
-    .from("articles")
-    .select("*, categories(name, slug), profiles!articles_author_id_fkey(id, name, avatar_url, social_links)", { count: 'exact' });
+const ALLOWED_SORT_COLUMNS = new Set([
+  "created_at",
+  "updated_at",
+  "title",
+  "views",
+  "likes",
+  "status",
+  "editor_pick_order",
+]);
 
-  if (filters?.status) {
-    query = query.ilike("status", filters.status);
-  }
-  if (filters?.category_id) {
-    query = query.eq("category_id", filters.category_id);
-  }
-  if (filters?.author_id) {
-    query = query.eq("author_id", filters.author_id);
-  }
-  if (filters?.search) {
-    query = query.or(`title.ilike.%${filters.search}%,english_title.ilike.%${filters.search}%`);
-  }
+const ALLOWED_STATUS_VALUES = new Set<string>(Object.values(ArticleStatus));
 
-  // Sorting
-  const sortBy = options?.sortBy || 'created_at';
-  const sortOrder = options?.sortOrder || 'desc';
-  query = query.order(sortBy, { ascending: sortOrder === 'asc' });
+const ARTICLE_LIST_SELECT =
+  "id, title, english_title, slug, summary, cover_image, featured, status, views, likes, read_time, scheduled_for, language_code, created_at, updated_at, meta_title, meta_description, meta_keywords, is_editor_pick, editor_pick_order, category_id, author_id, categories(id, name, slug), profiles!articles_author_id_fkey(id, name, username, slug, avatar_url, verified, social_links)";
 
-  // Pagination
-  query = query.range(from, to);
+const ARTICLE_DETAIL_SELECT =
+  "id, title, english_title, slug, summary, content, cover_image, featured, status, views, likes, read_time, scheduled_for, language_code, created_at, updated_at, meta_title, meta_description, meta_keywords, is_editor_pick, editor_pick_order, category_id, author_id, categories(id, name, slug), profiles!articles_author_id_fkey(id, name, username, slug, avatar_url, verified, bio, social_links)";
 
-  const { data, count, error } = await query;
+function mapDbArticleRow(art: Record<string, any>): Article {
+  const cat = Array.isArray(art.categories) ? art.categories[0] : art.categories;
+  const prof = Array.isArray(art.profiles) ? art.profiles[0] : art.profiles;
 
-  if (error) {
-    console.error("Error fetching articles:", error);
-    return { data: [], count: 0, error: error.message };
-  }
-
-  const mappedData = (data as any[]).map((art: any) => ({
+  return {
     ...art,
     cover_image: getArticleImage(art.cover_image || art.coverImage),
     coverImage: getArticleImage(art.cover_image || art.coverImage),
+    profiles: prof ? mapDbProfileToProfile(prof) : null,
     title_hi: art.title,
     title_en: art.english_title || "",
     summary_hi: art.summary || "",
@@ -76,188 +63,183 @@ export async function getArticles(
     editor_pick_order: art.editor_pick_order ?? 0,
     editor_pick_at: art.editor_pick_at || null,
     editor_pick_by: art.editor_pick_by || null,
-    status: art.status as ArticleStatus || ArticleStatus.Draft,
+    status: (art.status as ArticleStatus) || ArticleStatus.Draft,
     view_count: art.views || 0,
     like_count: art.likes || 0,
-    categories: art.categories ? {
-      id: art.categories.id,
-      name_hi: art.categories.name,
-      slug: art.categories.slug,
-      color: "#EA580C"
-    } : null
-  }));
-
-  return { data: mappedData as Article[], count: count || 0, error: null };
+    categories: cat
+      ? {
+          id: cat.id,
+          name_hi: cat.name,
+          slug: cat.slug,
+          color: "#EA580C",
+        }
+      : null,
+  } as unknown as Article;
 }
 
+export async function getArticles(
+  filters?: { status?: string; category_id?: string; author_id?: string; search?: string },
+  options?: { page?: number; limit?: number; sortBy?: string; sortOrder?: "asc" | "desc" }
+) {
+  const supabase = await createClient();
+  const isStaff = await hasAnyRole(["founder", "admin", "editor"]);
+
+  const page = Math.max(1, Math.floor(Number(options?.page) || 1));
+  const limit = Math.min(100, Math.max(1, Math.floor(Number(options?.limit) || 20)));
+  const from = (page - 1) * limit;
+  const to = from + limit - 1;
+
+  let query = supabase
+    .from("articles")
+    .select(ARTICLE_LIST_SELECT, { count: "exact" });
+
+  // Force Published filter for non-staff callers (defense-in-depth alongside RLS)
+  if (!isStaff) {
+    query = query.eq("status", ArticleStatus.Published);
+  } else if (filters?.status && filters.status.toLowerCase() !== "all") {
+    const matched = Array.from(ALLOWED_STATUS_VALUES).find(
+      (s) => s.toLowerCase() === filters.status!.trim().toLowerCase()
+    );
+    if (matched) {
+      query = query.eq("status", matched);
+    }
+  }
+
+  if (filters?.category_id && isUuid(filters.category_id)) {
+    query = query.eq("category_id", filters.category_id);
+  }
+  if (filters?.author_id && isUuid(filters.author_id)) {
+    query = query.eq("author_id", filters.author_id);
+  }
+
+  const cleanSearch = sanitizePostgrestSearch(filters?.search, 100);
+  if (cleanSearch) {
+    query = query.or(`title.ilike.%${cleanSearch}%,english_title.ilike.%${cleanSearch}%`);
+  }
+
+  const sortBy = options?.sortBy && ALLOWED_SORT_COLUMNS.has(options.sortBy) ? options.sortBy : "created_at";
+  const sortOrder = options?.sortOrder === "asc";
+  query = query.order(sortBy, { ascending: sortOrder }).range(from, to);
+
+  const { data, count, error } = await query;
+
+  if (error) {
+    console.error("Error fetching articles:", error.code || error.message);
+    return { data: [], count: 0, error: error.message };
+  }
+
+  return {
+    data: ((data || []) as Record<string, any>[]).map(mapDbArticleRow),
+    count: count || 0,
+    error: null,
+  };
+}
+
+/**
+ * Fetches an article by UUID respecting RLS strictly (no unauthenticated supabaseAdmin fallback).
+ * Non-staff callers can only view Published articles or their own drafts via RLS.
+ */
 export async function getArticleById(id: string) {
   try {
-    let data: any = null;
-    let error: any = null;
+    if (!isUuid(id)) return null;
+    const supabase = await createClient();
+    const { data, error } = await supabase
+      .from("articles")
+      .select(ARTICLE_DETAIL_SELECT)
+      .eq("id", id)
+      .maybeSingle();
 
-    try {
-      const supabase = await createClient();
-      const res = await supabase
-        .from("articles")
-        .select("*, categories(id, name, slug), profiles(id, name, avatar_url, social_links)")
-        .eq("id", id)
-        .maybeSingle();
-      data = res.data;
-      error = res.error;
-    } catch (e) {
-      console.warn("createClient error in getArticleById, using fallback:", e);
-    }
-
-    if (!data) {
-      // Fallback to supabaseAdmin
-      const resAdmin = await supabaseAdmin
-        .from("articles")
-        .select("*, categories(id, name, slug), profiles(id, name, avatar_url, social_links)")
-        .eq("id", id)
-        .maybeSingle();
-      data = resAdmin.data;
-      error = resAdmin.error;
-    }
-
-    if (error) {
-      console.error("Error fetching article by id in getArticleById action:", error);
-      return null;
-    }
-
-    if (!data) {
-      console.error(`[getArticleById] No article found for ID: ${id}`);
-      return null;
-    }
-
-    const art = data as any;
-    return {
-      ...art,
-      cover_image: getArticleImage(art.cover_image || art.coverImage),
-      coverImage: getArticleImage(art.cover_image || art.coverImage),
-      profiles: art.profiles ? mapDbProfileToProfile(art.profiles) : null,
-      title_hi: art.title,
-      title_en: art.english_title || "",
-      summary_hi: art.summary || "",
-      summary_en: art.summary || "",
-      is_featured: art.featured || false,
-      is_editor_pick: art.is_editor_pick || false,
-      editor_pick_order: art.editor_pick_order ?? 0,
-      editor_pick_at: art.editor_pick_at || null,
-      editor_pick_by: art.editor_pick_by || null,
-      status: art.status as ArticleStatus || ArticleStatus.Draft,
-      view_count: art.views || 0,
-      like_count: art.likes || 0,
-      categories: art.categories ? {
-        id: art.categories.id,
-        name_hi: art.categories.name,
-        slug: art.categories.slug,
-        color: "#EA580C"
-      } : null
-    } as Article;
+    if (error || !data) return null;
+    return mapDbArticleRow(data as Record<string, any>);
   } catch (err) {
-    console.error("Exception in getArticleById action:", err);
+    console.error("Exception in getArticleById:", err instanceof Error ? err.message : "unknown");
     return null;
   }
 }
 
+/**
+ * Fetches an article by exact slug respecting RLS strictly (no unauthenticated supabaseAdmin fallback).
+ */
 export async function getArticleBySlug(slug: string) {
   try {
-    let data: any = null;
-    let error: any = null;
+    const cleanSlug = typeof slug === "string" ? slug.trim().normalize("NFC") : "";
+    if (!cleanSlug || cleanSlug.length > 300) return null;
 
-    try {
-      const supabase = await createClient();
-      const res = await supabase
-        .from("articles")
-        .select("*, categories(id, name, slug), profiles(id, name, avatar_url, social_links)")
-        .eq("slug", slug)
-        .maybeSingle();
-      data = res.data;
-      error = res.error;
-    } catch (e) {
-      console.warn("createClient error in getArticleBySlug, using fallback:", e);
-    }
+    const supabase = await createClient();
+    const { data, error } = await supabase
+      .from("articles")
+      .select(ARTICLE_DETAIL_SELECT)
+      .eq("slug", cleanSlug)
+      .maybeSingle();
 
-    // Fallback 1: Query with supabaseAdmin by slug
-    if (!data) {
-      const resAdmin = await supabaseAdmin
-        .from("articles")
-        .select("*, categories(id, name, slug), profiles(id, name, avatar_url, social_links)")
-        .eq("slug", slug)
-        .maybeSingle();
-      data = resAdmin.data;
-      error = resAdmin.error;
-    }
-
-    // Fallback 2: Case insensitive slug match
-    if (!data) {
-      const resIlike = await supabaseAdmin
-        .from("articles")
-        .select("*, categories(id, name, slug), profiles(id, name, avatar_url, social_links)")
-        .ilike("slug", slug)
-        .maybeSingle();
-      data = resIlike.data;
-      error = resIlike.error;
-    }
-
-    if (error) {
-      console.error("Error fetching article by slug in getArticleBySlug action:", error);
-      return null;
-    }
-
-    if (!data) {
-      console.error(`[getArticleBySlug] No article found for slug: "${slug}"`);
-      return null;
-    }
-
-    const art = data as any;
-    return {
-      ...art,
-      cover_image: getArticleImage(art.cover_image || art.coverImage),
-      coverImage: getArticleImage(art.cover_image || art.coverImage),
-      profiles: art.profiles ? mapDbProfileToProfile(art.profiles) : null,
-      title_hi: art.title,
-      title_en: art.english_title || "",
-      summary_hi: art.summary || "",
-      summary_en: art.summary || "",
-      is_featured: art.featured || false,
-      is_editor_pick: art.is_editor_pick || false,
-      editor_pick_order: art.editor_pick_order ?? 0,
-      editor_pick_at: art.editor_pick_at || null,
-      editor_pick_by: art.editor_pick_by || null,
-      status: art.status as ArticleStatus || ArticleStatus.Draft,
-      view_count: art.views || 0,
-      like_count: art.likes || 0,
-      categories: art.categories ? {
-        id: art.categories.id,
-        name_hi: art.categories.name,
-        slug: art.categories.slug,
-        color: "#EA580C"
-      } : null
-    } as Article;
+    if (error || !data) return null;
+    return mapDbArticleRow(data as Record<string, any>);
   } catch (err) {
-    console.error("Exception in getArticleBySlug action:", err);
+    console.error("Exception in getArticleBySlug:", err instanceof Error ? err.message : "unknown");
     return null;
   }
+}
+
+function mapArticleToDb(data: Partial<Article>, isPrivileged: boolean): Record<string, any> {
+  const dbData: Record<string, any> = {};
+  if (typeof data.title_hi === "string") dbData.title = data.title_hi.trim().slice(0, 300);
+  if (typeof data.title_en === "string") dbData.english_title = data.title_en.trim().slice(0, 300);
+  if (typeof data.slug === "string") dbData.slug = data.slug.trim().slice(0, 250);
+  if (typeof data.summary_hi === "string") dbData.summary = data.summary_hi.trim().slice(0, 1500);
+  if (typeof data.content === "string") dbData.content = data.content;
+  if (typeof data.cover_image === "string") {
+    const cleaned = safeUrl(data.cover_image, "");
+    dbData.cover_image = cleaned || null;
+  }
+  if (data.category_id !== undefined && (data.category_id === null || isUuid(data.category_id))) {
+    dbData.category_id = data.category_id;
+  }
+  if (typeof data.read_time === "string") dbData.read_time = data.read_time.slice(0, 50);
+  if (data.scheduled_publish_at !== undefined) dbData.scheduled_for = data.scheduled_publish_at;
+  if (typeof data.language === "string") dbData.language_code = data.language.slice(0, 10);
+  if (typeof data.meta_title === "string") dbData.meta_title = data.meta_title.trim().slice(0, 255);
+  if (typeof data.meta_description === "string") dbData.meta_description = data.meta_description.trim().slice(0, 500);
+  if (typeof data.meta_keywords === "string") dbData.meta_keywords = data.meta_keywords.trim().slice(0, 500);
+
+  // Never accept view_count or like_count from client payloads!
+  // Only allow author_id / featured / editorial picks for authorized Admin/Founder/Editor roles.
+  if (isPrivileged) {
+    if (typeof data.author_id === "string" && isUuid(data.author_id)) {
+      dbData.author_id = data.author_id;
+    }
+    if (typeof data.is_featured === "boolean") dbData.featured = data.is_featured;
+    if (typeof data.is_editor_pick === "boolean") dbData.is_editor_pick = data.is_editor_pick;
+    if (typeof data.editor_pick_order === "number" && Number.isFinite(data.editor_pick_order)) {
+      dbData.editor_pick_order = Math.max(0, Math.floor(data.editor_pick_order));
+    }
+  }
+  return dbData;
 }
 
 export async function createArticle(data: Partial<Article>) {
-  const isAuthorized = await hasAnyRole(['founder', 'admin', 'editor']);
+  const isAuthorized = await hasAnyRole(["founder", "admin", "editor"]);
   if (!isAuthorized) throw new Error("Unauthorized action.");
 
+  const isAdminOrFounder = await hasAnyRole(["founder", "admin"]);
   const supabase = await createClient();
-  
-  // Enforce server-side logic
-  const insertData = mapArticleToDb(data);
-  if (!insertData.status) insertData.status = ArticleStatus.Draft;
+  const { data: authData } = await supabase.auth.getUser();
+  if (!authData?.user) throw new Error("Unauthorized.");
 
-  if (!insertData.author_id || insertData.author_id === "") {
-    const { data: authData } = await supabase.auth.getUser();
-    insertData.author_id = authData.user?.id;
+  const insertData = mapArticleToDb(data, isAdminOrFounder);
+  // Enforce safe initial status; only Admin/Founder can create directly as Published
+  if (
+    typeof data.status === "string" &&
+    ALLOWED_STATUS_VALUES.has(data.status) &&
+    (isAdminOrFounder || data.status !== ArticleStatus.Published)
+  ) {
+    insertData.status = data.status;
+  } else {
+    insertData.status = ArticleStatus.Draft;
   }
 
-  console.log("createArticle data prop", data);
-  console.log("createArticle insertData dbData", insertData);
+  if (!insertData.author_id) {
+    insertData.author_id = authData.user.id;
+  }
 
   const { data: result, error } = await supabase
     .from("articles")
@@ -267,27 +249,24 @@ export async function createArticle(data: Partial<Article>) {
 
   if (error) throw new Error(error.message);
 
-  await logGovernanceAction("create", "article", result.id, { title: data.title_hi, status: insertData.status });
+  await logGovernanceAction("create", "article", result.id, { status: insertData.status });
   revalidatePath("/admin/articles");
   revalidatePath("/admin");
+  revalidatePath("/");
   return { success: true, id: result.id };
 }
 
 export async function updateArticle(id: string, data: Partial<Article>) {
-  const isAuthorized = await hasAnyRole(['founder', 'admin', 'editor']);
+  if (!isUuid(id)) throw new Error("Invalid article ID.");
+  const isAuthorized = await hasAnyRole(["founder", "admin", "editor"]);
   if (!isAuthorized) throw new Error("Unauthorized action.");
 
+  const isAdminOrFounder = await hasAnyRole(["founder", "admin"]);
   const supabase = await createClient();
-  
-  const updateData = mapArticleToDb(data);
-  
-  if (updateData.author_id === "") {
-    delete updateData.author_id;
-  }
+  const updateData = mapArticleToDb(data, isAdminOrFounder);
+  updateData.updated_at = new Date().toISOString();
 
-  console.log("updateArticle data prop", data);
-  console.log("updateArticle updateData dbData", updateData);
-
+  // Status changes must go through updateArticleStatus() workflow state machine
   const { error } = await supabase
     .from("articles")
     .update(updateData)
@@ -295,34 +274,37 @@ export async function updateArticle(id: string, data: Partial<Article>) {
 
   if (error) throw new Error(error.message);
 
-  await logGovernanceAction("update", "article", id, { fields_updated: Object.keys(updateData), new_status: data.status });
+  await logGovernanceAction("update", "article", id, { fields_updated: Object.keys(updateData) });
 
-  // Notify: article updated
+  if (data.status) {
+    await updateArticleStatus(id, data.status);
+  }
+
   const titleForNotif = data.title_hi || data.title_en || id;
   notifyArticleUpdated(id, titleForNotif).catch(() => {});
 
   revalidatePath("/admin/articles");
   revalidatePath("/admin");
   revalidatePath(`/admin/articles/${id}`);
+  revalidatePath("/");
   return { success: true };
 }
 
 export async function toggleFeaturedArticle(id: string, is_featured: boolean) {
-  const isAuthorized = await hasAnyRole(['founder', 'admin', 'editor']);
+  if (!isUuid(id)) throw new Error("Invalid article ID.");
+  const isAuthorized = await hasAnyRole(["founder", "admin", "editor"]);
   if (!isAuthorized) throw new Error("Unauthorized action.");
 
   const supabase = await createClient();
-  
   const { error } = await supabase
     .from("articles")
-    .update({ featured: is_featured })
+    .update({ featured: Boolean(is_featured), updated_at: new Date().toISOString() })
     .eq("id", id);
 
   if (error) throw new Error(error.message);
 
-  await logGovernanceAction("update", "article", id, { fields_updated: ['featured'], new_featured_status: is_featured });
+  await logGovernanceAction("update", "article", id, { fields_updated: ["featured"], new_featured_status: Boolean(is_featured) });
 
-  // Notify: article featured/unfeatured
   if (is_featured) {
     const { data: art } = await supabase.from("articles").select("title").eq("id", id).single();
     notifyArticleFeatured(id, art?.title ?? id).catch(() => {});
@@ -334,132 +316,129 @@ export async function toggleFeaturedArticle(id: string, is_featured: boolean) {
   return { success: true };
 }
 
+async function cleanupCoverImages(supabase: Awaited<ReturnType<typeof createClient>>, urls: (string | null | undefined)[]) {
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const articleBucketPaths: string[] = [];
+  const mediaBucketPaths: string[] = [];
+
+  for (const url of urls) {
+    const aPath = extractStorageObjectPath(url, "articles", supabaseUrl);
+    if (aPath) {
+      articleBucketPaths.push(aPath);
+      continue;
+    }
+    const mPath = extractStorageObjectPath(url, STORAGE_CONFIG.BUCKET_NAME, supabaseUrl);
+    if (mPath && mPath.startsWith("articles/")) {
+      mediaBucketPaths.push(mPath);
+    }
+  }
+
+  if (articleBucketPaths.length > 0) {
+    await supabase.storage.from("articles").remove(articleBucketPaths);
+  }
+  if (mediaBucketPaths.length > 0) {
+    await supabase.storage.from(STORAGE_CONFIG.BUCKET_NAME).remove(mediaBucketPaths);
+  }
+}
+
 export async function deleteArticle(id: string) {
-  const isAuthorized = await hasAnyRole(['founder', 'admin']);
+  if (!isUuid(id)) throw new Error("Invalid article ID.");
+  const isAuthorized = await hasAnyRole(["founder", "admin"]);
   if (!isAuthorized) throw new Error("Unauthorized action.");
 
   const supabase = await createClient();
-  
   const { data: art } = await supabase.from("articles").select("cover_image").eq("id", id).single();
 
-  const { error } = await supabase
-    .from("articles")
-    .delete()
-    .eq("id", id);
-
+  const { error } = await supabase.from("articles").delete().eq("id", id);
   if (error) throw new Error(error.message);
 
   if (art?.cover_image) {
-     if (art.cover_image.includes('/articles/')) {
-       const urlParts = art.cover_image.split('/articles/');
-       if (urlParts.length >= 2) {
-         const filePath = urlParts.slice(1).join('/articles/');
-         await supabase.storage.from('articles').remove([filePath]);
-       }
-     } else if (art.cover_image.includes(`${STORAGE_CONFIG.BUCKET_NAME}/`)) {
-       const urlParts = art.cover_image.split(`${STORAGE_CONFIG.BUCKET_NAME}/`);
-       if (urlParts.length === 2) {
-         const filePath = urlParts[1];
-         if (filePath.startsWith('articles/')) {
-           await supabase.storage.from(STORAGE_CONFIG.BUCKET_NAME).remove([filePath]);
-         }
-       }
-     }
+    await cleanupCoverImages(supabase, [art.cover_image]);
   }
 
   await logGovernanceAction("delete", "article", id);
   revalidatePath("/admin/articles");
   revalidatePath("/admin");
+  revalidatePath("/");
+  revalidatePath("/sitemap.xml");
   return { success: true };
 }
 
 export async function bulkDeleteArticles(ids: string[]) {
-  const isAuthorized = await hasAnyRole(['founder', 'admin']);
+  const isAuthorized = await hasAnyRole(["founder", "admin"]);
   if (!isAuthorized) throw new Error("Unauthorized action.");
 
+  const safeIds = filterUuids(ids).slice(0, 100);
+  if (safeIds.length === 0) return { success: true };
+
   const supabase = await createClient();
-  
-  const { data: arts } = await supabase.from("articles").select("cover_image").in("id", ids);
+  const { data: arts } = await supabase.from("articles").select("cover_image").in("id", safeIds);
 
-  const { error } = await supabase
-    .from("articles")
-    .delete()
-    .in("id", ids);
-
+  const { error } = await supabase.from("articles").delete().in("id", safeIds);
   if (error) throw new Error(error.message);
 
   if (arts && arts.length > 0) {
-      const pathsToDeleteArticles: string[] = [];
-      const pathsToDeleteMedia: string[] = [];
-      arts.forEach(art => {
-         if (art.cover_image) {
-             if (art.cover_image.includes('/articles/')) {
-               const urlParts = art.cover_image.split('/articles/');
-               if (urlParts.length >= 2) {
-                 pathsToDeleteArticles.push(urlParts.slice(1).join('/articles/'));
-               }
-             } else if (art.cover_image.includes(`${STORAGE_CONFIG.BUCKET_NAME}/`)) {
-               const urlParts = art.cover_image.split(`${STORAGE_CONFIG.BUCKET_NAME}/`);
-               if (urlParts.length === 2) {
-                 const filePath = urlParts[1];
-                 if (filePath.startsWith('articles/')) {
-                   pathsToDeleteMedia.push(filePath);
-                 }
-               }
-             }
-         }
-      });
-      if (pathsToDeleteArticles.length > 0) {
-          await supabase.storage.from('articles').remove(pathsToDeleteArticles);
-      }
-      if (pathsToDeleteMedia.length > 0) {
-          await supabase.storage.from(STORAGE_CONFIG.BUCKET_NAME).remove(pathsToDeleteMedia);
-      }
+    await cleanupCoverImages(supabase, arts.map((a) => a.cover_image));
   }
 
-  await logGovernanceAction("bulk_delete", "article", null, { deleted_count: ids.length });
+  await logGovernanceAction("bulk_delete", "article", null, { deleted_count: safeIds.length });
   revalidatePath("/admin/articles");
   revalidatePath("/admin");
+  revalidatePath("/");
+  revalidatePath("/sitemap.xml");
   return { success: true };
 }
 
 export async function bulkUpdateArticleStatus(ids: string[], status: ArticleStatus | string) {
-  const isAuthorized = await hasAnyRole(['founder', 'admin', 'editor']);
+  const isAuthorized = await hasAnyRole(["founder", "admin", "editor"]);
   if (!isAuthorized) throw new Error("Unauthorized action.");
+  if (!ALLOWED_STATUS_VALUES.has(status)) throw new Error("Invalid status value.");
 
-  const supabase = await createClient();
-  
-  const { error } = await supabase
-    .from("articles")
-    .update({ status })
-    .in("id", ids);
+  const safeIds = filterUuids(ids).slice(0, 100);
+  if (safeIds.length === 0) return { success: true };
 
-  if (error) throw new Error(error.message);
+  for (const id of safeIds) {
+    await updateArticleStatus(id, status);
+  }
 
-  await logGovernanceAction("bulk_status_update", "article", null, { updated_count: ids.length, new_status: status });
+  await logGovernanceAction("bulk_status_update", "article", null, { updated_count: safeIds.length, new_status: status });
   revalidatePath("/admin/articles");
   revalidatePath("/admin");
+  revalidatePath("/");
+  revalidatePath("/sitemap.xml");
   return { success: true };
 }
 
 export async function duplicateArticle(id: string) {
-  const isAuthorized = await hasAnyRole(['founder', 'admin', 'editor']);
+  if (!isUuid(id)) throw new Error("Invalid article ID.");
+  const isAuthorized = await hasAnyRole(["founder", "admin", "editor"]);
   if (!isAuthorized) throw new Error("Unauthorized action.");
 
   const supabase = await createClient();
-  
+  const { data: authData } = await supabase.auth.getUser();
+  if (!authData?.user) throw new Error("Unauthorized.");
+
   const { data: original, error: fetchError } = await supabase
     .from("articles")
-    .select("*")
+    .select("title, english_title, slug, summary, content, category_id, cover_image, read_time, language_code, meta_title, meta_description, meta_keywords")
     .eq("id", id)
     .single();
 
   if (fetchError || !original) throw new Error("Article not found");
 
-  const { id: _oldId, created_at: _ca, updated_at: _ua, ...copyData } = original;
-  copyData.title = `${copyData.title} (Copy)`;
-  copyData.slug = `${copyData.slug}-copy-${Math.random().toString(36).substring(2, 7)}`;
-  copyData.status = ArticleStatus.Draft;
+  const copySuffix = crypto.randomUUID().slice(0, 8);
+  const copyData = {
+    ...original,
+    title: `${original.title} (Copy)`,
+    slug: `${original.slug}-copy-${copySuffix}`,
+    status: ArticleStatus.Draft,
+    author_id: authData.user.id,
+    featured: false,
+    is_editor_pick: false,
+    editor_pick_order: 0,
+    views: 0,
+    likes: 0,
+  };
 
   const { data: newArticle, error: insertError } = await supabase
     .from("articles")
@@ -469,23 +448,36 @@ export async function duplicateArticle(id: string) {
 
   if (insertError) throw new Error(insertError.message);
 
-  await logGovernanceAction("create", "article", newArticle.id, { notes: "Duplicated from " + id });
+  await logGovernanceAction("create", "article", newArticle.id, { notes: `Duplicated from ${id}` });
   revalidatePath("/admin/articles");
   revalidatePath("/admin");
   return { success: true, id: newArticle.id };
 }
 
 export async function updateArticleStatus(id: string, status: ArticleStatus | string) {
-  const isAuthorized = await hasAnyRole(['founder', 'admin', 'editor']);
+  if (!isUuid(id)) throw new Error("Invalid article ID.");
+  if (!ALLOWED_STATUS_VALUES.has(status)) throw new Error("Invalid status value.");
+
+  const isAuthorized = await hasAnyRole(["founder", "admin", "editor"]);
   if (!isAuthorized) throw new Error("Unauthorized action.");
 
   const supabase = await createClient();
-  
-  const { data: currentArticle } = await supabase.from("articles").select("status").eq("id", id).single();
-  const current_status = currentArticle?.status;
-  
-  const isFounder = await hasAnyRole(['founder']);
-  
+  const { data: currentArticle } = await supabase.from("articles").select("status, title, slug").eq("id", id).single();
+  if (!currentArticle) throw new Error("Article not found.");
+
+  const currentStatus = currentArticle.status || ArticleStatus.Draft;
+  if (currentStatus === status) return { success: true };
+
+  const isFounder = await hasAnyRole(["founder"]);
+  const isAdminOrFounder = await hasAnyRole(["founder", "admin"]);
+
+  if (
+    (status === ArticleStatus.Published || status === ArticleStatus.Archived) &&
+    !isAdminOrFounder
+  ) {
+    throw new Error("Only Admin or Founder can publish or archive articles.");
+  }
+
   if (!isFounder) {
     const allowedTransitions: Record<string, string[]> = {
       [ArticleStatus.Draft]: [ArticleStatus.Submitted, ArticleStatus.UnderReview],
@@ -494,48 +486,34 @@ export async function updateArticleStatus(id: string, status: ArticleStatus | st
       [ArticleStatus.RevisionRequested]: [ArticleStatus.Submitted, ArticleStatus.Draft],
       [ArticleStatus.Approved]: [ArticleStatus.Scheduled, ArticleStatus.Published, ArticleStatus.Draft],
       [ArticleStatus.Scheduled]: [ArticleStatus.Published, ArticleStatus.Draft],
-      [ArticleStatus.Published]: [ArticleStatus.Archived],
-      [ArticleStatus.Archived]: [ArticleStatus.Published],
-      [ArticleStatus.Rejected]: [ArticleStatus.Draft]
+      [ArticleStatus.Published]: [ArticleStatus.Archived, ArticleStatus.Draft],
+      [ArticleStatus.Archived]: [ArticleStatus.Published, ArticleStatus.Draft],
+      [ArticleStatus.Rejected]: [ArticleStatus.Draft],
     };
-    
-    const normalizedCurrent = current_status || ArticleStatus.Draft;
-    const normalizedAttempt = status as ArticleStatus;
-    
-    const allowed = allowedTransitions[normalizedCurrent as string] || [];
-    if (!allowed.includes(normalizedAttempt)) {
-      const { data: authData } = await supabase.auth.getUser().catch(() => ({ data: { user: null }, error: { message: 'Auth network error' } }));
-      await logGovernanceAction(
-        "workflow_violation",
-        "article",
-        id,
-        {
-          current_status,
-          attempted_status: status,
-          actor: authData.user?.email || authData.user?.id
-        }
-      );
-      throw new Error(`Invalid workflow transition from ${current_status} to ${status}`);
+
+    const allowed = allowedTransitions[currentStatus] || [];
+    if (!allowed.includes(status)) {
+      const { data: authData } = await supabase.auth.getUser().catch(() => ({ data: { user: null } }));
+      await logGovernanceAction("workflow_violation", "article", id, {
+        current_status: currentStatus,
+        attempted_status: status,
+        actor_id: authData.user?.id || null,
+      });
+      throw new Error(`Invalid workflow transition from ${currentStatus} to ${status}`);
     }
   }
-  
-  const updateData: any = { status };
 
   const { error } = await supabase
     .from("articles")
-    .update(updateData)
+    .update({ status, updated_at: new Date().toISOString() })
     .eq("id", id);
 
   if (error) throw new Error(error.message);
 
-  await logGovernanceAction("status_change", "article", id, { new_status: status });
+  await logGovernanceAction("status_change", "article", id, { old_status: currentStatus, new_status: status });
 
-  // Fetch article title for notification
-  const { data: artRow } = await supabase.from("articles").select("title").eq("id", id).single();
-  const articleTitle = artRow?.title ?? id;
-
-  // Emit notification based on new status
-  switch (status as string) {
+  const articleTitle = currentArticle.title ?? id;
+  switch (status) {
     case ArticleStatus.Published:
       notifyArticlePublished(id, articleTitle).catch(() => {});
       break;
@@ -555,7 +533,7 @@ export async function updateArticleStatus(id: string, status: ArticleStatus | st
       notifyArticleArchived(id, articleTitle).catch(() => {});
       break;
     case ArticleStatus.Draft:
-      if (current_status === ArticleStatus.Published) {
+      if (currentStatus === ArticleStatus.Published) {
         notifyArticleUnpublished(id, articleTitle).catch(() => {});
       }
       break;
@@ -566,32 +544,12 @@ export async function updateArticleStatus(id: string, status: ArticleStatus | st
   revalidatePath("/admin/articles");
   revalidatePath("/admin");
   revalidatePath(`/admin/articles/${id}`);
+  revalidatePath("/");
+  revalidatePath("/sitemap.xml");
+  if (currentArticle.slug) {
+    revalidatePath(`/articles/${currentArticle.slug}`);
+  }
   return { success: true };
-}
-
-function mapArticleToDb(data: Partial<Article>): any {
-  const dbData: any = {};
-  if (data.title_hi !== undefined) dbData.title = data.title_hi;
-  if (data.title_en !== undefined) dbData.english_title = data.title_en;
-  if (data.slug !== undefined) dbData.slug = data.slug;
-  if (data.summary_hi !== undefined) dbData.summary = data.summary_hi;
-  if (data.content !== undefined) dbData.content = data.content;
-  if (data.cover_image !== undefined) dbData.cover_image = data.cover_image;
-  if (data.category_id !== undefined) dbData.category_id = data.category_id;
-  if (data.author_id !== undefined) dbData.author_id = data.author_id;
-  if (data.status !== undefined) dbData.status = data.status;
-  if (data.is_featured !== undefined) dbData.featured = data.is_featured;
-  if (data.is_editor_pick !== undefined) dbData.is_editor_pick = data.is_editor_pick;
-  if (data.editor_pick_order !== undefined) dbData.editor_pick_order = data.editor_pick_order;
-  if (data.view_count !== undefined) dbData.views = data.view_count;
-  if (data.like_count !== undefined) dbData.likes = data.like_count;
-  if (data.read_time !== undefined) dbData.read_time = data.read_time;
-  if (data.scheduled_publish_at !== undefined) dbData.scheduled_for = data.scheduled_publish_at;
-  if (data.language !== undefined) dbData.language_code = data.language;
-  if (data.meta_title !== undefined) dbData.meta_title = data.meta_title;
-  if (data.meta_description !== undefined) dbData.meta_description = data.meta_description;
-  if (data.meta_keywords !== undefined) dbData.meta_keywords = data.meta_keywords;
-  return dbData;
 }
 
 export async function getRelatedArticlesForInfiniteScroll(
@@ -600,150 +558,127 @@ export async function getRelatedArticlesForInfiniteScroll(
   limit: number = 2
 ): Promise<Article[]> {
   try {
+    const safeExcludes = filterUuids(excludeIds).slice(0, 100);
+    const safeLimit = Math.min(24, Math.max(1, Math.floor(Number(limit) || 2)));
     const supabase = await createClient();
-    
-    // We do a single query to get the latest published articles not in excludeIds.
-    // If categoryId is provided, we can prioritize them, but for simplicity let's 
-    // fetch limit * 3 articles, sort them in JS if we need to prioritize category,
-    // or just rely on supabase to give us some matches.
+
+    if (categoryId && isUuid(categoryId)) {
+      let catQuery = supabase
+        .from("articles")
+        .select(ARTICLE_LIST_SELECT)
+        .eq("status", ArticleStatus.Published)
+        .eq("category_id", categoryId)
+        .order("created_at", { ascending: false })
+        .limit(safeLimit);
+
+      if (safeExcludes.length > 0) {
+        catQuery = catQuery.not("id", "in", `(${safeExcludes.join(",")})`);
+      }
+
+      const { data: catData, error: catError } = await catQuery;
+      if (!catError && catData && catData.length > 0) {
+        const results = [...catData];
+        if (results.length < safeLimit) {
+          const newExcludes = filterUuids([...safeExcludes, ...results.map((r) => r.id)]);
+          let fallbackQuery = supabase
+            .from("articles")
+            .select(ARTICLE_LIST_SELECT)
+            .eq("status", ArticleStatus.Published)
+            .order("created_at", { ascending: false })
+            .limit(safeLimit - results.length);
+          if (newExcludes.length > 0) {
+            fallbackQuery = fallbackQuery.not("id", "in", `(${newExcludes.join(",")})`);
+          }
+          const { data: fallbackData } = await fallbackQuery;
+          if (fallbackData) results.push(...fallbackData);
+        }
+        return (results as Record<string, any>[]).map(mapDbArticleRow);
+      }
+    }
+
     let query = supabase
       .from("articles")
-      .select("*, categories(id, name, slug), profiles(id, name, avatar_url, social_links)")
+      .select(ARTICLE_LIST_SELECT)
       .eq("status", ArticleStatus.Published)
-      .not("id", "in", `(${excludeIds.join(',')})`)
       .order("created_at", { ascending: false })
-      .limit(limit);
+      .limit(safeLimit);
 
-    if (categoryId) {
-       // Ideally we do an OR query or rank by category, but Supabase doesn't easily let us order by condition.
-       // Let's just fetch the exact category first.
-         const { data: catData, error: catError } = await supabase
-           .from("articles")
-           .select("*, categories(id, name, slug), profiles(id, name, avatar_url, social_links)")
-           .eq("status", ArticleStatus.Published)
-           .eq("category_id", categoryId)
-           .not("id", "in", `(${excludeIds.join(',')})`)
-           .order("created_at", { ascending: false })
-           .limit(limit);
-         
-       if (!catError && catData && catData.length > 0) {
-         let results = catData;
-         if (results.length < limit) {
-           const newExcludes = [...excludeIds, ...results.map(r => r.id)];
-             const { data: fallbackData } = await supabase
-               .from("articles")
-               .select("*, categories(id, name, slug), profiles(id, name, avatar_url, social_links)")
-               .eq("status", ArticleStatus.Published)
-               .not("id", "in", `(${newExcludes.join(',')})`)
-               .order("created_at", { ascending: false })
-               .limit(limit - results.length);
-           if (fallbackData) {
-             results = [...results, ...fallbackData];
-           }
-         }
-         return results.map((art: any) => ({
-            ...art,
-            profiles: art.profiles ? mapDbProfileToProfile(art.profiles) : null,
-            title_hi: art.title,
-            title_en: art.english_title || "",
-            summary_hi: art.summary || "",
-            summary_en: art.summary || "",
-            is_featured: art.featured || false,
-            view_count: art.views || 0,
-            like_count: art.likes || 0,
-            categories: art.categories ? {
-              id: art.categories.id,
-              name_hi: art.categories.name,
-              slug: art.categories.slug,
-              color: "#EA580C"
-            } : null
-         })) as Article[];
-       }
+    if (safeExcludes.length > 0) {
+      query = query.not("id", "in", `(${safeExcludes.join(",")})`);
     }
 
     const { data, error } = await query;
-    if (error) {
-      console.error("Error fetching related infinite scroll articles:", error);
-      return [];
-    }
-
-    return (data || []).map((art: any) => ({
-      ...art,
-      profiles: art.profiles ? mapDbProfileToProfile(art.profiles) : null,
-      title_hi: art.title,
-      title_en: art.english_title || "",
-      summary_hi: art.summary || "",
-      summary_en: art.summary || "",
-      is_featured: art.featured || false,
-      view_count: art.views || 0,
-      like_count: art.likes || 0,
-      categories: art.categories ? {
-        id: art.categories.id,
-        name_hi: art.categories.name,
-        slug: art.categories.slug,
-        color: "#EA580C"
-      } : null
-    })) as Article[];
-  } catch (err) {
-    console.error("Exception fetching infinite scroll:", err);
+    if (error || !data) return [];
+    return (data as Record<string, any>[]).map(mapDbArticleRow);
+  } catch {
     return [];
   }
 }
 
 export async function getAuthorsForSelect() {
   try {
-    const isAuthorized = await hasAnyRole(['founder', 'admin', 'editor']);
+    const isAuthorized = await hasAnyRole(["founder", "admin", "editor"]);
     if (!isAuthorized) return [];
 
     const supabase = await createClient();
+    // Fix live schema bug: profiles table has `name`, NOT `display_name`
     const { data, error } = await supabase
       .from("profiles")
-      .select("id, name, display_name, username")
-      .order("display_name", { ascending: true })
+      .select("id, name, username")
+      .order("name", { ascending: true })
       .limit(200);
 
     if (error) {
-      console.error("Error fetching authors for select:", error);
+      console.error("Error fetching authors for select:", error.code || error.message);
       return [];
     }
-    return data || [];
-  } catch (error) {
-    console.error("Exception in getAuthorsForSelect:", error);
+    return (data || []).map((row) => ({ ...row, display_name: row.name }));
+  } catch {
     return [];
   }
 }
 
 export async function toggleEditorialPick(id: string, is_editor_pick: boolean, order?: number) {
-  const isAuthorized = await hasAnyRole(['founder', 'admin', 'editor']);
-  if (!isAuthorized) {
-    console.error("[toggleEditorialPick] Authorization failed for article ID:", id);
-    throw new Error("Unauthorized action.");
-  }
+  if (!isUuid(id)) throw new Error("Invalid article ID.");
+  const isAuthorized = await hasAnyRole(["founder", "admin", "editor"]);
+  if (!isAuthorized) throw new Error("Unauthorized action.");
 
-  const updateData: any = {
-    is_editor_pick,
+  const supabase = await createClient();
+  const { data: authData } = await supabase.auth.getUser();
+
+  const updateData: Record<string, unknown> = {
+    is_editor_pick: Boolean(is_editor_pick),
+    updated_at: new Date().toISOString(),
   };
 
-  if (is_editor_pick && order !== undefined) {
-    updateData.editor_pick_order = order;
+  if (is_editor_pick && typeof order === "number" && Number.isFinite(order)) {
+    updateData.editor_pick_order = Math.max(0, Math.floor(order));
   }
 
-  console.log("[toggleEditorialPick] Article ID:", id);
-  console.log("[toggleEditorialPick] Payload:", JSON.stringify(updateData));
-
-  const { data, error } = await supabaseAdmin
+  let { data, error } = await supabase
     .from("articles")
-    .update(updateData)
+    .update({
+      ...updateData,
+      editor_pick_at: is_editor_pick ? new Date().toISOString() : null,
+      editor_pick_by: is_editor_pick ? authData.user?.id || null : null,
+    })
     .eq("id", id)
-    .select();
+    .select("id, is_editor_pick, editor_pick_order");
 
-  console.log("[toggleEditorialPick] Update Result:", data);
-
-  if (error) {
-    console.error("[toggleEditorialPick] Supabase Error:", error);
-    throw new Error(error.message);
+  // Graceful compatibility while migration 047 (editor_pick_at / editor_pick_by) awaits approval
+  if (error?.code === "42703") {
+    const retry = await supabase
+      .from("articles")
+      .update(updateData)
+      .eq("id", id)
+      .select("id, is_editor_pick, editor_pick_order");
+    data = retry.data;
+    error = retry.error;
   }
 
+  if (error) throw new Error(error.message);
+
+  await logGovernanceAction("editorial_pick_toggle", "article", id, { is_editor_pick: Boolean(is_editor_pick) });
   revalidatePath("/admin/articles");
   revalidatePath("/admin/articles/editorial-picks");
   revalidatePath("/admin");
@@ -752,34 +687,42 @@ export async function toggleEditorialPick(id: string, is_editor_pick: boolean, o
 }
 
 export async function bulkUpdateEditorialPicks(ids: string[], is_editor_pick: boolean) {
-  const isAuthorized = await hasAnyRole(['founder', 'admin', 'editor']);
-  if (!isAuthorized) {
-    console.error("[bulkUpdateEditorialPicks] Authorization failed for IDs:", ids);
-    throw new Error("Unauthorized action.");
-  }
+  const isAuthorized = await hasAnyRole(["founder", "admin", "editor"]);
+  if (!isAuthorized) throw new Error("Unauthorized action.");
 
-  if (!ids || ids.length === 0) return { success: true };
+  const safeIds = filterUuids(ids).slice(0, 100);
+  if (safeIds.length === 0) return { success: true };
 
-  const updateData: any = {
-    is_editor_pick,
+  const supabase = await createClient();
+  const { data: authData } = await supabase.auth.getUser();
+  const baseUpdate = {
+    is_editor_pick: Boolean(is_editor_pick),
+    updated_at: new Date().toISOString(),
   };
 
-  console.log("[bulkUpdateEditorialPicks] Article IDs:", ids);
-  console.log("[bulkUpdateEditorialPicks] Payload:", JSON.stringify(updateData));
-
-  const { data, error } = await supabaseAdmin
+  let { data, error } = await supabase
     .from("articles")
-    .update(updateData)
-    .in("id", ids)
-    .select();
+    .update({
+      ...baseUpdate,
+      editor_pick_at: is_editor_pick ? new Date().toISOString() : null,
+      editor_pick_by: is_editor_pick ? authData.user?.id || null : null,
+    })
+    .in("id", safeIds)
+    .select("id, is_editor_pick, editor_pick_order");
 
-  console.log("[bulkUpdateEditorialPicks] Update Result:", data);
-
-  if (error) {
-    console.error("[bulkUpdateEditorialPicks] Supabase Error:", error);
-    throw new Error(error.message);
+  if (error?.code === "42703") {
+    const retry = await supabase
+      .from("articles")
+      .update(baseUpdate)
+      .in("id", safeIds)
+      .select("id, is_editor_pick, editor_pick_order");
+    data = retry.data;
+    error = retry.error;
   }
 
+  if (error) throw new Error(error.message);
+
+  await logGovernanceAction("editorial_pick_bulk", "article", null, { count: safeIds.length, is_editor_pick: Boolean(is_editor_pick) });
   revalidatePath("/admin/articles");
   revalidatePath("/admin/articles/editorial-picks");
   revalidatePath("/admin");
@@ -788,33 +731,27 @@ export async function bulkUpdateEditorialPicks(ids: string[], is_editor_pick: bo
 }
 
 export async function updateEditorialPickOrders(items: { id: string; editor_pick_order: number }[]) {
-  const isAuthorized = await hasAnyRole(['founder', 'admin', 'editor']);
-  if (!isAuthorized) {
-    console.error("[updateEditorialPickOrders] Authorization failed");
-    throw new Error("Unauthorized action.");
+  const isAuthorized = await hasAnyRole(["founder", "admin", "editor"]);
+  if (!isAuthorized) throw new Error("Unauthorized action.");
+
+  if (!Array.isArray(items) || items.length === 0 || items.length > 100) {
+    return { success: true };
   }
 
-  if (!items || items.length === 0) return { success: true };
+  const supabase = await createClient();
+  const validItems = items.filter((item) => isUuid(item.id) && Number.isFinite(Number(item.editor_pick_order)));
 
-  console.log("[updateEditorialPickOrders] Items:", JSON.stringify(items));
+  await Promise.all(
+    validItems.map(async (item) => {
+      const { error } = await supabase
+        .from("articles")
+        .update({ editor_pick_order: Math.max(0, Math.floor(Number(item.editor_pick_order))) })
+        .eq("id", item.id);
+      if (error) throw new Error(error.message);
+    })
+  );
 
-  for (const item of items) {
-    const payload = { editor_pick_order: item.editor_pick_order };
-    console.log("[updateEditorialPickOrders] Article ID:", item.id, "Payload:", payload);
-    const { data, error } = await supabaseAdmin
-      .from("articles")
-      .update(payload)
-      .eq("id", item.id)
-      .select();
-
-    console.log("[updateEditorialPickOrders] Update Result:", data);
-
-    if (error) {
-      console.error("[updateEditorialPickOrders] Supabase Error for ID", item.id, ":", error);
-      throw new Error(error.message);
-    }
-  }
-
+  await logGovernanceAction("editorial_pick_reorder", "article", null, { count: validItems.length });
   revalidatePath("/admin/articles");
   revalidatePath("/admin/articles/editorial-picks");
   revalidatePath("/admin");
@@ -822,46 +759,25 @@ export async function updateEditorialPickOrders(items: { id: string; editor_pick
   return { success: true };
 }
 
+/**
+ * Fetches ONLY Published editorial picks using RLS-scoped server client (no draft leak).
+ */
 export async function getEditorialPicks(limit = 8) {
   try {
-    const { data, error } = await supabaseAdmin
+    const safeLimit = Math.min(24, Math.max(1, Math.floor(Number(limit) || 8)));
+    const supabase = await createClient();
+    const { data, error } = await supabase
       .from("articles")
-      .select("*, categories(id, name, slug), profiles!articles_author_id_fkey(id, name, avatar_url, username)")
+      .select(ARTICLE_LIST_SELECT)
       .eq("is_editor_pick", true)
+      .eq("status", ArticleStatus.Published)
       .order("editor_pick_order", { ascending: true })
       .order("created_at", { ascending: false })
-      .limit(limit);
+      .limit(safeLimit);
 
-    if (error) {
-      console.error("[getEditorialPicks] Supabase Error:", error);
-      return [];
-    }
-
-    return (data || []).map((art: any) => ({
-      ...art,
-      cover_image: getArticleImage(art.cover_image || art.coverImage),
-      coverImage: getArticleImage(art.cover_image || art.coverImage),
-      profiles: art.profiles ? mapDbProfileToProfile(art.profiles) : null,
-      title_hi: art.title,
-      title_en: art.english_title || "",
-      summary_hi: art.summary || "",
-      summary_en: art.summary || "",
-      is_featured: art.featured || false,
-      is_editor_pick: art.is_editor_pick || false,
-      editor_pick_order: art.editor_pick_order ?? 0,
-      status: art.status as ArticleStatus || ArticleStatus.Draft,
-      view_count: art.views || 0,
-      like_count: art.likes || 0,
-      categories: art.categories ? {
-        id: art.categories.id,
-        name_hi: art.categories.name,
-        slug: art.categories.slug,
-        color: "#EA580C"
-      } : null
-    })) as Article[];
-  } catch (err) {
-    console.error("[getEditorialPicks] Exception:", err);
+    if (error || !data) return [];
+    return (data as Record<string, any>[]).map(mapDbArticleRow);
+  } catch {
     return [];
   }
 }
-

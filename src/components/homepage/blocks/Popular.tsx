@@ -20,7 +20,7 @@ export default function Popular() {
 
   const published = articles
     ? [...articles].filter(
-        (art) => art.status === "Published" || art.status === "Approved" || !art.status
+        (art) => art.status === "Published"
       )
     : [];
 

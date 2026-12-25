@@ -249,16 +249,9 @@ export default function UsersManagementPage() {
         </button>
         
         {isFounder ? (
-          <>
-            <div className="h-px bg-slate-100 dark:bg-slate-800 my-1"></div>
-            <button
-              onClick={() => handleRemoveRole(user)}
-              className="w-full text-left px-4 py-2 text-sm text-amber-600 hover:bg-amber-50 dark:hover:bg-amber-900/20 flex items-center"
-            >
-              <UserMinus className="w-4 h-4 mr-2" />
-              Remove From Editorial Team
-            </button>
-          </>
+          <div className="px-4 py-2 text-xs text-slate-400 italic">
+            Protected Founder account
+          </div>
         ) : (
           <>
             <div className="h-px bg-slate-100 dark:bg-slate-800 my-1"></div>
@@ -320,7 +313,7 @@ export default function UsersManagementPage() {
               {user.status === 'suspended' ? <CheckCircle className="w-4 h-4 mr-2" /> : <Ban className="w-4 h-4 mr-2" />}
               {user.status === 'suspended' ? 'Activate User' : 'Suspend User'}
             </button>
-            {(currentUserIsFounder || userGroup === 'community') && (
+            {currentUserIsFounder && (
               <button
                 onClick={() => handleDelete(user)}
                 className="w-full text-left px-4 py-2 text-sm text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20 flex items-center"

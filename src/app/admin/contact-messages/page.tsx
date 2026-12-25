@@ -29,10 +29,10 @@ import { formatDisplayDate } from "@/utils/date";
 
 export default function AdminContactMessagesPage() {
   const { currentUser, submissions } = useCms();
-  const role = currentUser?.role || "Founder";
+  const role = currentUser?.role || "";
 
-  // Check RBAC permission
-  const isAuthorized = hasPermission(role, "manage_contact_messages");
+  // Check RBAC permission (fail closed when unauthenticated or loading)
+  const isAuthorized = Boolean(role) && hasPermission(role, "manage_contact_messages");
 
   const [messages, setMessages] = useState<ContactMessageRecord[]>([]);
   const [loading, setLoading] = useState(true);
@@ -42,25 +42,24 @@ export default function AdminContactMessagesPage() {
   const [actionLoading, setActionLoading] = useState(false);
 
   useEffect(() => {
+    if (!isAuthorized) {
+      setLoading(false);
+      return;
+    }
     fetchMessages();
-  }, [statusFilter]);
+  }, [statusFilter, isAuthorized]);
 
   const fetchMessages = async () => {
+    if (!isAuthorized) return;
     setLoading(true);
-    console.log("[AdminPage Audit] Executing getContactMessages with status:", statusFilter, "search:", searchQuery);
-    
     const res = await getContactMessages({
       status: statusFilter,
       search: searchQuery,
     });
 
-    console.log("[AdminPage Audit] getContactMessages Result:", res);
-
     if (res.success && res.data && res.data.length > 0) {
-      console.log("[AdminPage Audit] Returned Messages Array Before Rendering (Count:", res.data.length, "):", res.data);
       setMessages(res.data);
-    } else if (submissions && submissions.length > 0) {
-      console.log("[AdminPage Audit] Using CmsContext Submissions Fallback (Count:", submissions.length, ")");
+    } else if (res.success && submissions && submissions.length > 0) {
       const mapped: ContactMessageRecord[] = submissions.map(s => ({
         id: s.id,
         type: s.type || "contact",
@@ -75,7 +74,6 @@ export default function AdminContactMessagesPage() {
       }));
       setMessages(mapped);
     } else {
-      console.log("[AdminPage Audit] Returned Empty Array [] - Rendering 'No messages found'");
       setMessages([]);
     }
     setLoading(false);

@@ -30,31 +30,36 @@ export interface BlockItem {
   mergedCells?: { r1: number; c1: number; r2: number; c2: number }[];
 }
 
+import { escapeHtml, safeEmbedUrl, safeUrl } from "@/lib/security/safe";
+
 export function serializeBlocksToMarkdown(blocks: BlockItem[]): string {
   return blocks
     .map((block) => {
-      const alignAttr = block.align && block.align !== "left" ? ` style="text-align: ${block.align};"` : "";
+      const safeAlign = block.align && ["left", "center", "right", "justify"].includes(block.align) ? block.align : null;
+      const alignAttr = safeAlign && safeAlign !== "left" ? ` style="text-align: ${safeAlign};"` : "";
       
       switch (block.type) {
         case "heading": {
-          const hashes = "#".repeat(block.level || 2);
+          const level = Math.min(5, Math.max(1, Number(block.level) || 2));
+          const hashes = "#".repeat(level);
           if (alignAttr) {
-            return `<h${block.level || 2}${alignAttr}>${block.text || ""}</h${block.level || 2}>`;
+            return `<h${level}${alignAttr}>${escapeHtml(block.text || "")}</h${level}>`;
           }
           return `${hashes} ${block.text || ""}`;
         }
         
         case "paragraph": {
           if (alignAttr) {
-            return `<div${alignAttr}>${block.text || ""}</div>`;
+            return `<div${alignAttr}>${escapeHtml(block.text || "")}</div>`;
           }
           return block.text || "";
         }
         
         case "quote": {
-          const styleClass = block.style && block.style !== "normal" ? ` class="${block.style}-quote"` : "";
+          const safeStyle = block.style && ["pull", "editorial", "highlight"].includes(block.style) ? block.style : null;
+          const styleClass = safeStyle ? ` class="${safeStyle}-quote"` : "";
           if (styleClass) {
-            return `<blockquote${styleClass}>${block.text || ""}</blockquote>`;
+            return `<blockquote${styleClass}>${escapeHtml(block.text || "")}</blockquote>`;
           }
           return `> ${block.text || ""}`;
         }
@@ -64,7 +69,7 @@ export function serializeBlocksToMarkdown(blocks: BlockItem[]): string {
           if (!block.listItems || block.listItems.length === 0) return "";
           return block.listItems
             .map((item) => {
-              const indent = "  ".repeat(item.depth || 0);
+              const indent = "  ".repeat(Math.max(0, Math.min(6, item.depth || 0)));
               let prefix = block.listType === "ordered" ? "1." : "-";
               if (block.type === "checklist") {
                 prefix = item.checked ? "- [x]" : "- [ ]";
@@ -78,64 +83,60 @@ export function serializeBlocksToMarkdown(blocks: BlockItem[]): string {
           if (!block.images || block.images.length === 0) return "";
           if (block.images.length === 1) {
             const img = block.images[0];
-            const widthStyle = img.width ? ` width="${img.width}%"` : "";
-            const transformStyle = img.rotation ? ` style="transform: rotate(${img.rotation}deg);"` : "";
-            const creditAttr = img.credit ? ` data-credit="${img.credit}"` : "";
-            return `<img src="${img.url}" alt="${img.caption || ""}"${widthStyle}${transformStyle}${creditAttr} />`;
+            const validatedImgUrl = safeUrl(img.url, "");
+            if (!validatedImgUrl) return "";
+            const widthVal = Number.isFinite(img.width) ? Math.min(100, Math.max(10, Number(img.width))) : null;
+            const widthStyle = widthVal ? ` width="${widthVal}%"` : "";
+            const rotVal = Number.isFinite(img.rotation) ? Number(img.rotation) % 360 : 0;
+            const transformStyle = rotVal ? ` style="transform: rotate(${rotVal}deg);"` : "";
+            const creditAttr = img.credit ? ` data-credit="${escapeHtml(img.credit)}"` : "";
+            return `<img src="${escapeHtml(validatedImgUrl)}" alt="${escapeHtml(img.caption || "")}"${widthStyle}${transformStyle}${creditAttr} />`;
           } else {
-            // Gallery
-            const imagesJson = encodeURIComponent(JSON.stringify(block.images));
-            return `<div class="yuvakshar-gallery" data-images="${imagesJson}">\n` +
-              block.images.map(img => `  <img src="${img.url}" alt="${img.caption || ""}" data-credit="${img.credit || ""}" />`).join("\n") +
+            const safeImages = block.images
+              .map((img) => ({ ...img, url: safeUrl(img.url, "") }))
+              .filter((img) => Boolean(img.url));
+            const imagesJson = encodeURIComponent(JSON.stringify(safeImages));
+            return `<div class="yuvakshar-gallery" data-images="${escapeHtml(imagesJson)}">\n` +
+              safeImages.map(img => `  <img src="${escapeHtml(img.url)}" alt="${escapeHtml(img.caption || "")}" data-credit="${escapeHtml(img.credit || "")}" />`).join("\n") +
               "\n</div>";
           }
         }
         
         case "video": {
-          if (!block.videoUrl) return "";
-          return `<iframe src="${block.videoUrl}" data-video-type="${block.videoType || "embed"}" width="100%" height="400" frameborder="0" allowfullscreen></iframe>`;
+          const validatedEmbed = safeEmbedUrl(block.videoUrl);
+          if (!validatedEmbed) return "";
+          const safeVideoType = escapeHtml(block.videoType || "embed");
+          return `<iframe src="${escapeHtml(validatedEmbed)}" data-video-type="${safeVideoType}" width="100%" height="400" frameborder="0" allowfullscreen></iframe>`;
         }
         
         case "table": {
           if (!block.tableData || block.tableData.length === 0) return "";
-          // Check if it's a simple table without merged cells
           const hasMerges = block.mergedCells && block.mergedCells.length > 0;
           
           if (!hasMerges) {
-            // Write standard markdown table
             const headers = block.tableData[0];
             const separator = headers.map(() => "---");
             const rows = block.tableData.slice(1);
-            
-            const formatRow = (r: string[]) => `| ${r.join(" | ")} |`;
-            
-            return [
-              formatRow(headers),
-              formatRow(separator),
-              ...rows.map(formatRow)
-            ].join("\n");
+            const formatRow = (r: string[]) => `| ${r.map((c) => escapeHtml(c)).join(" | ")} |`;
+            return [formatRow(headers), formatRow(separator), ...rows.map(formatRow)].join("\n");
           } else {
-            // Write HTML table to support merges
             let html = `<table>\n`;
             block.tableData.forEach((row, rIdx) => {
               html += "  <tr>\n";
               row.forEach((cell, cIdx) => {
-                // Check if this cell is inside a merged cell range but is not the top-left cell
                 const merge = block.mergedCells?.find(
                   m => rIdx >= m.r1 && rIdx <= m.r2 && cIdx >= m.c1 && cIdx <= m.c2
                 );
-                
                 if (merge) {
                   if (rIdx === merge.r1 && cIdx === merge.c1) {
-                    const rowSpan = merge.r2 - merge.r1 + 1;
-                    const colSpan = merge.c2 - merge.c1 + 1;
+                    const rowSpan = Math.max(1, merge.r2 - merge.r1 + 1);
+                    const colSpan = Math.max(1, merge.c2 - merge.c1 + 1);
                     const rsAttr = rowSpan > 1 ? ` rowspan="${rowSpan}"` : "";
                     const csAttr = colSpan > 1 ? ` colspan="${colSpan}"` : "";
-                    html += `    <td${rsAttr}${csAttr}>${cell}</td>\n`;
+                    html += `    <td${rsAttr}${csAttr}>${escapeHtml(cell)}</td>\n`;
                   }
-                  // Otherwise, skip rendering this cell entirely
                 } else {
-                  html += `    <td>${cell}</td>\n`;
+                  html += `    <td>${escapeHtml(cell)}</td>\n`;
                 }
               });
               html += "  </tr>\n";
@@ -154,10 +155,11 @@ export function serializeBlocksToMarkdown(blocks: BlockItem[]): string {
             warning: "चेतावनी बॉक्स",
             reference: "संदर्भ बॉक्स"
           };
-          const title = hindiTitleMap[block.specialType || "fact"] || "महत्वपूर्ण तथ्य";
-          return `<div class="special-block ${block.specialType || "fact"}" data-type="${block.specialType || "fact"}">\n` +
+          const safeType = block.specialType && Object.prototype.hasOwnProperty.call(hindiTitleMap, block.specialType) ? block.specialType : "fact";
+          const title = hindiTitleMap[safeType];
+          return `<div class="special-block ${safeType}" data-type="${safeType}">\n` +
             `  <div class="special-block-title">${title}</div>\n` +
-            `  <div class="special-block-content">${block.text || ""}</div>\n` +
+            `  <div class="special-block-content">${escapeHtml(block.text || "")}</div>\n` +
             `</div>`;
         }
         

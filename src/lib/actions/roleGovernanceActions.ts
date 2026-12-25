@@ -2,51 +2,43 @@
 
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { hasAnyRole } from "@/lib/rbacService";
+import { getRoleRank, normalizeRoleSlug } from "@/lib/security/safe";
 
 export async function getRoleGovernanceData() {
-  console.log("[DIAGNOSTICS] getRoleGovernanceData server action initiated");
-  const isAuthorized = await hasAnyRole(['founder', 'admin']);
+  const isAuthorized = await hasAnyRole(["founder", "admin"]);
   if (!isAuthorized) {
-    console.warn("[DIAGNOSTICS] getRoleGovernanceData: Unauthorized access attempt");
     throw new Error("Unauthorized to access role governance");
   }
 
-  // Fetch all roles
-  const { data: roles, error: rolesError } = await supabaseAdmin
-    .from('roles')
-    .select('*');
+  const [{ data: roles, error: rolesError }, { data: profilesData, error: profilesError }] = await Promise.all([
+    supabaseAdmin.from("roles").select("id, name, slug, description"),
+    supabaseAdmin.from("profiles").select("role"),
+  ]);
 
   if (rolesError || !roles) {
-    console.error("[DIAGNOSTICS] getRoleGovernanceData: Error fetching roles:", rolesError);
+    console.error("getRoleGovernanceData: Error fetching roles:", rolesError?.code || rolesError?.message);
     return [];
   }
 
-  // Fetch member counts from user_roles
-  const { data: countsData, error: countsError } = await supabaseAdmin
-    .from('user_roles')
-    .select('role_id');
-
-  if (countsError) {
-    console.error("[DIAGNOSTICS] getRoleGovernanceData: Error fetching member counts:", countsError);
+  if (profilesError) {
+    console.error("getRoleGovernanceData: Error fetching profile counts:", profilesError.code || profilesError.message);
   }
 
-  const countsMap: Record<string, number> = {};
-  if (countsData) {
-    countsData.forEach((row: any) => {
-      countsMap[row.role_id] = (countsMap[row.role_id] || 0) + 1;
-    });
+  const slugCounts: Record<string, number> = {};
+  for (const row of profilesData || []) {
+    const slug = normalizeRoleSlug(row.role);
+    if (!slug) continue;
+    slugCounts[slug] = (slugCounts[slug] || 0) + 1;
   }
 
-  const ROLE_HIERARCHY_RANK: Record<string, number> = {
-    'founder': 0, 'admin': 1, 'editor': 2,
-  };
-
-  const result = roles.map((r: any) => ({
-    ...r,
-    rank: ROLE_HIERARCHY_RANK[r.slug] ?? 999,
-    member_count: countsMap[r.id] || 0
-  })).sort((a: any, b: any) => a.rank - b.rank);
-
-  console.log(`[DIAGNOSTICS] getRoleGovernanceData: Returning ${result.length} mapped roles`);
-  return result;
+  return roles
+    .map((r) => {
+      const slug = normalizeRoleSlug(r.slug || r.name);
+      return {
+        ...r,
+        rank: getRoleRank(slug) ?? 999,
+        member_count: slug ? (slugCounts[slug] || 0) : 0,
+      };
+    })
+    .sort((a, b) => a.rank - b.rank);
 }

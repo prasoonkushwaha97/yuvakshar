@@ -15,7 +15,7 @@ export default function BreakingTicker() {
 
   const breakingStories = articles
     ? [...articles]
-        .filter((art: any) => art.status === "Published" || art.status === "Approved" || !art.status)
+        .filter((art: any) => art.status === "Published")
         .filter((art: any) => art.trending || art.category === "समाचार" || art.breaking)
         .slice(0, 8)
     : [];

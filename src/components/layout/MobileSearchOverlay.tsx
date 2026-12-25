@@ -75,7 +75,7 @@ export default function MobileSearchOverlay({ open, onClose }: MobileSearchOverl
     if (debouncedQuery.trim().length >= 2) {
       setIsSearching(true);
       globalSearch(debouncedQuery).then((res) => {
-        let combined = [...res];
+        const combined = [...res];
 
         if (cmsUsers && cmsUsers.length > 0) {
           const rawQ = debouncedQuery.trim().toLowerCase().replace(/^@/, '');
@@ -317,7 +317,7 @@ export default function MobileSearchOverlay({ open, onClose }: MobileSearchOverl
                         >
                           {post.type === 'chaupal_post' && (
                             post.thumbnail ? (
-                              <img src={post.thumbnail} className="w-8 h-8 rounded-full object-cover shrink-0" />
+                              <img src={post.thumbnail} alt={post.author || ""} className="w-8 h-8 rounded-full object-cover shrink-0" />
                             ) : (
                               <div className="w-8 h-8 rounded-full bg-slate-200 dark:bg-slate-700 flex items-center justify-center shrink-0">
                                 <User className="w-4 h-4 text-slate-500" />
@@ -359,7 +359,7 @@ export default function MobileSearchOverlay({ open, onClose }: MobileSearchOverl
                               className="flex-grow text-left flex items-center gap-3 focus:outline-none"
                             >
                               {author.thumbnail ? (
-                                <img src={author.thumbnail} className="w-10 h-10 rounded-full object-cover shrink-0" />
+                                <img src={author.thumbnail} alt={author.title || ""} className="w-10 h-10 rounded-full object-cover shrink-0" />
                               ) : (
                                 <div className="w-10 h-10 rounded-full bg-amber-100 dark:bg-amber-900/30 flex items-center justify-center text-amber-600 font-bold shrink-0">
                                   {author.title.charAt(0)}
@@ -370,8 +370,8 @@ export default function MobileSearchOverlay({ open, onClose }: MobileSearchOverl
                                   <h4 className="text-slate-900 dark:text-slate-100 font-semibold font-hindi text-sm line-clamp-1">
                                     <Highlight text={author.title} />
                                   </h4>
-                                  {author.meta?.is_verified && <BadgeCheck className="w-3.5 h-3.5 text-blue-500 shrink-0" />}
-                                  {author.meta?.role && (author.meta.role === 'founder' || author.meta.role === 'admin' || author.meta.role === 'editor') && (
+                                  {Boolean(author.meta?.is_verified) && <BadgeCheck className="w-3.5 h-3.5 text-blue-500 shrink-0" />}
+                                  {typeof author.meta?.role === "string" && (author.meta.role === 'founder' || author.meta.role === 'admin' || author.meta.role === 'editor') && (
                                     <span className="bg-primary/10 text-primary text-[10px] px-1.5 py-0.5 rounded font-bold uppercase tracking-wider shrink-0">
                                       {author.meta.role}
                                     </span>
@@ -414,7 +414,7 @@ export default function MobileSearchOverlay({ open, onClose }: MobileSearchOverl
                           >
                             <div className="w-10 h-14 bg-slate-200 dark:bg-slate-700 rounded overflow-hidden shrink-0">
                               {mag.thumbnail && (
-                                <img src={mag.thumbnail} className="w-full h-full object-cover" />
+                                <img src={mag.thumbnail} alt={mag.title || ""} className="w-full h-full object-cover" />
                               )}
                             </div>
                             <div>

@@ -1,0 +1,53 @@
+name: Yuvakshar CI
+
+on:
+  pull_request:
+    branches: [main, development]
+  push:
+    branches: [main, development, "fix/**"]
+
+# Read-only permissions; CI never deploys to production or modifies the production database.
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality:
+    name: Typecheck, Lint, Unit Tests & Build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+      # Non-secret dummy values allow static verification without production credentials.
+      NEXT_PUBLIC_SUPABASE_URL: "https://ci-example.supabase.co"
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: "ci-dummy-anon-key"
+      SUPABASE_SERVICE_ROLE_KEY: "ci-dummy-service-role-key"
+      NEXT_PUBLIC_SITE_URL: "https://www.yuvakshar.tech"
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: TypeScript check
+        run: npx tsc --noEmit
+
+      - name: ESLint check
+        run: npx eslint src/ --max-warnings=750
+
+      - name: Security & RBAC unit tests
+        run: node --experimental-strip-types --test tests/security.test.mjs
+
+      - name: Production build check
+        run: npm run build

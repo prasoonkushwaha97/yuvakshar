@@ -1,43 +1,50 @@
 "use server";
 
-import { supabase } from "@/lib/supabaseClient";
+import { revalidatePath } from "next/cache";
+import { createClient } from "@/utils/supabase/server";
 import { hasAnyRole } from "@/lib/rbacService";
+import { emitUserNotification } from "@/lib/server/notificationEmitter";
 import { logGovernanceAction } from "./governanceAuditActions";
-import { createNotification } from "./notificationActions";
 import { ArticleStatus } from "@/types/content";
+import { isUuid } from "@/lib/security/safe";
 
-// Lifecyle: Draft -> Under Review -> Revision Requested -> Approved -> Scheduled -> Published -> Archived
-
+// Lifecycle: Draft -> Under Review -> Revision Requested -> Approved -> Scheduled -> Published -> Archived
 export async function transitionArticleState(articleId: string, newState: ArticleStatus, notes: string = "") {
-  // Authentication & Authorization check based on target state
-  const isReviewAuthorized = await hasAnyRole(['founder', 'admin', 'editor']);
-  const isEditorAuthorized = await hasAnyRole(['founder', 'admin', 'editor']);
-  const isAdminOrFounder = await hasAnyRole(['founder', 'admin']);
+  if (!isUuid(articleId)) throw new Error("Invalid article ID.");
+  const cleanNotes = typeof notes === "string" ? notes.trim().slice(0, 1000) : "";
 
+  const supabase = await createClient();
   const { data: authData } = await supabase.auth.getUser().catch(() => ({ data: { user: null } }));
   if (!authData?.user) throw new Error("Unauthenticated");
   const currentUserId = authData.user.id;
 
-  // Fetch current article
+  const [isEditorAuthorized, isAdminOrFounder] = await Promise.all([
+    hasAnyRole(["founder", "admin", "editor"]),
+    hasAnyRole(["founder", "admin"]),
+  ]);
+
+  // Fetch current article using live schema columns (title, english_title)
   const { data: article, error: fetchError } = await supabase
-    .from('articles')
-    .select('id, status, author_id, title_en, title_hi')
-    .eq('id', articleId)
+    .from("articles")
+    .select("id, status, author_id, title, english_title")
+    .eq("id", articleId)
     .single();
 
   if (fetchError || !article) throw new Error("Article not found.");
 
   const oldState = article.status as ArticleStatus;
-  
-  // State Machine Validation
   let canTransition = false;
 
   switch (newState) {
     case ArticleStatus.UnderReview:
-      canTransition = (oldState === ArticleStatus.Draft || oldState === ArticleStatus.RevisionRequested) && (isEditorAuthorized || article.author_id === currentUserId);
+      canTransition =
+        (oldState === ArticleStatus.Draft || oldState === ArticleStatus.RevisionRequested) &&
+        (isEditorAuthorized || article.author_id === currentUserId);
       break;
     case ArticleStatus.RevisionRequested:
-      canTransition = (oldState === ArticleStatus.UnderReview || oldState === ArticleStatus.Approved) && isReviewAuthorized;
+      canTransition =
+        (oldState === ArticleStatus.UnderReview || oldState === ArticleStatus.Approved) &&
+        isEditorAuthorized;
       break;
     case ArticleStatus.Approved:
       canTransition = oldState === ArticleStatus.UnderReview && isEditorAuthorized;
@@ -46,10 +53,12 @@ export async function transitionArticleState(articleId: string, newState: Articl
       canTransition = oldState === ArticleStatus.Approved && isEditorAuthorized;
       break;
     case ArticleStatus.Published:
-      canTransition = (oldState === ArticleStatus.Approved || oldState === ArticleStatus.Scheduled) && isAdminOrFounder;
+      canTransition =
+        (oldState === ArticleStatus.Approved || oldState === ArticleStatus.Scheduled) &&
+        isAdminOrFounder;
       break;
     case ArticleStatus.Archived:
-      canTransition = isAdminOrFounder; // Admin/Founder can archive from almost any state
+      canTransition = isAdminOrFounder;
       break;
     default:
       throw new Error(`Invalid state transition: ${newState}`);
@@ -59,32 +68,55 @@ export async function transitionArticleState(articleId: string, newState: Articl
     throw new Error(`Invalid state transition from ${oldState} to ${newState} or insufficient permissions.`);
   }
 
-  // Perform Update
   const { error: updateError } = await supabase
-    .from('articles')
-    .update({ status: newState })
-    .eq('id', articleId);
+    .from("articles")
+    .update({ status: newState, updated_at: new Date().toISOString() })
+    .eq("id", articleId);
 
   if (updateError) throw new Error("Database error during state transition.");
 
-  // Audit Log
   await logGovernanceAction(
-    `article_${newState.toLowerCase().replace(' ', '_')}`,
-    'editorial',
+    `article_${newState.toLowerCase().replace(/\s+/g, "_")}`,
+    "editorial",
     articleId,
-    { oldState, newState, notes }
+    { oldState, newState, notes: cleanNotes }
   );
 
-  // Notifications
-  const title = article.title_en || article.title_hi || "Your Article";
-  
-  if (newState === ArticleStatus.RevisionRequested) {
-    await createNotification(article.author_id, 'revision_requested', 'Revision Requested', `Revisions have been requested for "${title}". Note: ${notes}`);
-  } else if (newState === ArticleStatus.Approved) {
-    await createNotification(article.author_id, 'article_approved', 'Article Approved!', `Your article "${title}" has been approved for publication.`);
-  } else if (newState === ArticleStatus.Published) {
-    await createNotification(article.author_id, 'article_published', 'Article Published!', `Congratulations! Your article "${title}" is now live.`);
+  const title = article.title || article.english_title || "Your Article";
+  if (article.author_id) {
+    if (newState === ArticleStatus.RevisionRequested) {
+      await emitUserNotification(
+        article.author_id,
+        "warning",
+        "Revision Requested",
+        `Revisions have been requested for "${title}".${cleanNotes ? ` Note: ${cleanNotes}` : ""}`,
+        "medium",
+        "articles",
+        `/workspace/articles/submission/${articleId}`
+      );
+    } else if (newState === ArticleStatus.Approved) {
+      await emitUserNotification(
+        article.author_id,
+        "success",
+        "Article Approved!",
+        `Your article "${title}" has been approved for publication.`,
+        "medium",
+        "articles",
+        `/workspace/articles/submission/${articleId}`
+      );
+    } else if (newState === ArticleStatus.Published) {
+      await emitUserNotification(
+        article.author_id,
+        "success",
+        "Article Published!",
+        `Congratulations! Your article "${title}" is now live.`,
+        "high",
+        "articles"
+      );
+    }
   }
 
+  revalidatePath("/admin/articles");
+  revalidatePath("/");
   return true;
 }

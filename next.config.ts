@@ -1,12 +1,24 @@
 import type { NextConfig } from "next";
 import path from "path";
 
+const cspHeader = [
+  "default-src 'self'",
+  "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://va.vercel-scripts.com",
+  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+  "img-src 'self' data: blob: https:",
+  "font-src 'self' data: https://fonts.gstatic.com",
+  "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://vitals.vercel-insights.com",
+  "frame-src 'self' https://www.youtube.com https://youtube.com https://www.youtube-nocookie.com https://player.vimeo.com",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "frame-ancestors 'self'",
+].join("; ");
+
 const nextConfig: NextConfig = {
   outputFileTracingRoot: path.resolve(__dirname),
   images: {
-    // Supabase storage URLs resolve to IPv6-mapped private IPs in this environment,
-    // causing Next.js image optimization to reject them. Bypass the proxy so the
-    // browser fetches images directly from their original URLs.
+    // Keep unoptimized until Supabase Storage custom domain / optimizer IP resolution is verified in prod.
     unoptimized: true,
     remotePatterns: [
       { protocol: "https", hostname: "fbvffiotmlxypxmtlrsz.supabase.co" },
@@ -17,34 +29,46 @@ const nextConfig: NextConfig = {
       { protocol: "https", hostname: "lh3.googleusercontent.com" },
       { protocol: "https", hostname: "avatars.githubusercontent.com" },
       { protocol: "https", hostname: "img.youtube.com" },
-      { protocol: "https", hostname: "**" },
-      { protocol: "http", hostname: "**" }
     ],
+  },
+  async headers() {
+    return [
+      {
+        source: "/(.*)",
+        headers: [
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "X-Frame-Options", value: "SAMEORIGIN" },
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+          { key: "Permissions-Policy", value: "camera=(), microphone=(self), geolocation=()" },
+          { key: "Content-Security-Policy-Report-Only", value: cspHeader },
+        ],
+      },
+    ];
   },
   async redirects() {
     return [
       {
-        source: '/profile/:username',
-        destination: '/u/:username',
+        source: "/profile/:username",
+        destination: "/u/:username",
         permanent: true,
       },
       {
-        source: '/contribute',
-        destination: '/workspace',
+        source: "/contribute",
+        destination: "/workspace",
         permanent: true,
       },
       {
-        source: '/@:username',
-        destination: '/u/:username',
+        source: "/@:username",
+        destination: "/u/:username",
         permanent: true,
       },
       {
-        source: '/profile',
-        destination: '/login', // Will be handled by the middleware if logged in, otherwise prompts login
+        source: "/profile",
+        destination: "/login",
         permanent: false,
-      }
-    ]
-  }
+      },
+    ];
+  },
 };
 
 export default nextConfig;
