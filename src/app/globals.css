@@ -217,9 +217,11 @@ html, body {
   -webkit-overflow-scrolling: touch;
 }
 
-/* Touch targets: minimum 44×44px for all interactive elements */
-button, a, [role="button"] {
-  min-height: 44px;
+/* Respect explicit Tailwind min-h utilities and keep inline links aligned on their baseline */
+@layer base {
+  button, [role="button"] {
+    min-height: 36px;
+  }
 }
 
 /* Scrollbar-none utility */
