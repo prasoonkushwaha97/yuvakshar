@@ -27,6 +27,11 @@ import {
   notifyArticleFeatured,
   notifyArticleUpdated,
 } from "@/lib/notificationService";
+import {
+  checkNotificationRule,
+  enqueueNotificationJob,
+  processNotificationQueue,
+} from "@/lib/server/notificationQueue";
 
 const ALLOWED_SORT_COLUMNS = new Set([
   "created_at",
@@ -515,7 +520,35 @@ export async function updateArticleStatus(id: string, status: ArticleStatus | st
   const articleTitle = currentArticle.title ?? id;
   switch (status) {
     case ArticleStatus.Published:
-      notifyArticlePublished(id, articleTitle).catch(() => {});
+      if (currentStatus !== ArticleStatus.Published) {
+        notifyArticlePublished(id, articleTitle).catch(() => {});
+        // Non-blocking, rule-gated Web Push enqueue (never interrupts publishing)
+        (async () => {
+          try {
+            const rule = await checkNotificationRule("article_published");
+            if (!rule.enabled || !rule.pushEnabled) return;
+            await enqueueNotificationJob({
+              eventKey: "article.published",
+              dedupKey: `article_push_${id}`,
+              category: rule.category || "articles",
+              payload: {
+                title: "युवाक्षर | नया लेख",
+                body: articleTitle,
+                url: currentArticle.slug ? `/articles/${currentArticle.slug}` : "/",
+                priority: "normal",
+              },
+              targetFilter: {
+                audience: "all_eligible",
+                inApp: false,
+                push: true,
+              },
+            });
+            await processNotificationQueue(5);
+          } catch {
+            // Never interrupt article publishing
+          }
+        })();
+      }
       break;
     case ArticleStatus.Submitted:
       notifyArticleSubmitted(id, articleTitle).catch(() => {});
