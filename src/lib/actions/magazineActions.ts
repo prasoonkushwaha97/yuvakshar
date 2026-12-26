@@ -14,6 +14,11 @@ import {
 } from "@/lib/notificationService";
 import { emitNotificationEvent } from "@/lib/server/notificationEmitter";
 import {
+  checkNotificationRule,
+  enqueueNotificationJob,
+  processNotificationQueue,
+} from "@/lib/server/notificationQueue";
+import {
   ALLOWED_COVER_MIME_TYPES,
   MAGAZINE_PRIVATE_BUCKET,
   MAGAZINE_PUBLISHED_BUCKET,
@@ -950,6 +955,34 @@ export async function publishMagazineEditionInternal(
       })
       .eq("id", issue.id);
     notifyMagazinePublished(issue.id, issue.title).catch(() => {});
+    // Non-blocking, rule-gated Web Push enqueue (never interrupts publishing)
+    (async () => {
+      try {
+        const rule = await checkNotificationRule("magazine_published");
+        if (!rule.enabled || !rule.pushEnabled) return;
+        const label = formatEditionMonthYear(issue.month, issue.year, issue.title, issue.edition_label);
+        await enqueueNotificationJob({
+          eventKey: "magazine.issue_published",
+          dedupKey: `mag_push_${issue.id}`,
+          category: rule.category || "magazine",
+          payload: {
+            title: "युवाक्षर | नई पत्रिका",
+            body: `युवाक्षर का नया अंक (${label}) प्रकाशित हो गया है।`,
+            url: "/magazine",
+            image: coverImage && /^https:\/\//i.test(coverImage) ? coverImage : undefined,
+            priority: "normal",
+          },
+          targetFilter: {
+            audience: "all_eligible",
+            inApp: false,
+            push: true,
+          },
+        });
+        await processNotificationQueue(5);
+      } catch {
+        // Never interrupt magazine publishing
+      }
+    })();
   }
 
   await logOperationalEvent({
