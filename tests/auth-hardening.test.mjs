@@ -14,10 +14,13 @@ test("default logout uses current-device scope (local) and exposes global logout
   assert.match(dash, /signOut\(\{\s*scope:\s*"local"\s*\}\)/);
 });
 
-test("article submission requires verified email while private drafts stay allowed immediately", () => {
+test("active members can submit articles immediately without email verification block; suspended remain blocked", () => {
   const src = read("src/lib/actions/userSubmissionActions.ts");
-  assert.match(src, /if\s*\(!isDraft\s*&&\s*!user\.email_confirmed_at\)/);
-  assert.match(src, /ईमेल पता सत्यापित करें/);
+  const modal = read("src/components/yuvakshar/AuthModal.tsx");
+  assert.doesNotMatch(src, /!isDraft\s*&&\s*!user\.email_confirmed_at/);
+  assert.match(src, /profileRow\.status\.toLowerCase\(\)\s*!==\s*"active"/);
+  assert.match(modal, /PASSWORD_POLICY_LABEL_HI/);
+  assert.match(modal, /minLength=\{MIN_PASSWORD_LENGTH\}/);
 });
 
 test("settingsActions allows future_2fa_enabled and logs only allowlisted non-secret security events", () => {

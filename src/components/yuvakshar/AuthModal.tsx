@@ -18,6 +18,11 @@ import {
   ArrowLeft,
 } from "lucide-react";
 import { useCms } from "@/store/CmsContext";
+import {
+  MIN_PASSWORD_LENGTH,
+  PASSWORD_POLICY_LABEL_HI,
+  PASSWORD_POLICY_HINT_HI,
+} from "@/lib/security/passwordPolicy";
 import confetti from "canvas-confetti";
 
 type AuthMode = "login" | "register" | "forgot";
@@ -554,7 +559,7 @@ export default function AuthModal() {
                   <div className="space-y-1.5">
                     <label htmlFor="auth-reg-password" className="text-slate-700 dark:text-slate-300 font-medium text-sm flex items-center gap-1.5">
                       <Lock className="w-4 h-4 text-slate-400" />
-                      <span>पासवर्ड (8+ अक्षर)</span>
+                      <span>{PASSWORD_POLICY_LABEL_HI}</span>
                     </label>
                     <div className="relative">
                       <input
@@ -563,7 +568,7 @@ export default function AuthModal() {
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
                         disabled={isLoading}
-                        minLength={8}
+                        minLength={MIN_PASSWORD_LENGTH}
                         autoComplete="new-password"
                         className={`${inputClass} pr-11`}
                         required
@@ -590,7 +595,7 @@ export default function AuthModal() {
                         value={confirmPassword}
                         onChange={(e) => setConfirmPassword(e.target.value)}
                         disabled={isLoading}
-                        minLength={8}
+                        minLength={MIN_PASSWORD_LENGTH}
                         autoComplete="new-password"
                         className={`${inputClass} pr-11`}
                         required
@@ -606,6 +611,9 @@ export default function AuthModal() {
                     </div>
                   </div>
                 </div>
+                <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-snug -mt-1">
+                  {PASSWORD_POLICY_HINT_HI}
+                </p>
 
                 <button
                   type="submit"
