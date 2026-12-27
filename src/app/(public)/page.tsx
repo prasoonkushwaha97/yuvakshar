@@ -174,6 +174,8 @@ export default async function HomePage() {
         </section>
       )}
 
+      <PublicAdSlot ad={adBySlot.get("AD03")} className="max-w-[1400px] mx-auto px-4 md:px-8" />
+
       {/* 3. LATEST NEWS */}
       {latestNews.length > 0 && (
         <section className="w-full max-w-[1400px] mx-auto px-4 md:px-8 py-8 lg:py-12">

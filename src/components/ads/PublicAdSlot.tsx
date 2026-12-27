@@ -3,9 +3,25 @@
 import React, { useEffect, useRef } from "react";
 import type { PublicRenderableAd } from "@/lib/ads/adEngine";
 
-function sendAdEvent(campaignId: string, eventType: "impression" | "viewable" | "click") {
+function createNonce(): string {
   try {
-    const payload = JSON.stringify({ campaignId, eventType });
+    if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+      return crypto.randomUUID();
+    }
+  } catch {
+    // fallback
+  }
+  return `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+}
+
+function sendAdEvent(
+  campaignId: string,
+  slotId: string,
+  eventType: "impression" | "viewable" | "click",
+  nonce: string
+) {
+  try {
+    const payload = JSON.stringify({ campaignId, slotId, eventType, nonce });
     if (typeof navigator !== "undefined" && typeof navigator.sendBeacon === "function") {
       const blob = new Blob([payload], { type: "application/json" });
       navigator.sendBeacon("/api/ads/event", blob);
@@ -34,14 +50,18 @@ export default function PublicAdSlot({
   className?: string;
 }) {
   const containerRef = useRef<HTMLDivElement | null>(null);
+  const viewNonceRef = useRef<string>("");
   const impressionSent = useRef(false);
   const viewableSent = useRef(false);
 
   useEffect(() => {
     if (!ad) return;
+    if (!viewNonceRef.current) {
+      viewNonceRef.current = createNonce();
+    }
     if (!impressionSent.current) {
       impressionSent.current = true;
-      sendAdEvent(ad.campaignId, "impression");
+      sendAdEvent(ad.campaignId, ad.slotId, "impression", viewNonceRef.current);
     }
 
     const node = containerRef.current;
@@ -57,7 +77,7 @@ export default function PublicAdSlot({
             timer = setTimeout(() => {
               if (!viewableSent.current) {
                 viewableSent.current = true;
-                sendAdEvent(ad.campaignId, "viewable");
+                sendAdEvent(ad.campaignId, ad.slotId, "viewable", viewNonceRef.current);
               }
             }, 1000);
           }
@@ -91,7 +111,7 @@ export default function PublicAdSlot({
         href={ad.destinationUrl}
         target="_blank"
         rel="sponsored noopener noreferrer"
-        onClick={() => sendAdEvent(ad.campaignId, "click")}
+        onClick={() => sendAdEvent(ad.campaignId, ad.slotId, "click", viewNonceRef.current || createNonce())}
         className="block max-w-full overflow-hidden rounded-lg border border-zinc-200/80 dark:border-zinc-800 bg-white dark:bg-zinc-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#c2410c]"
       >
         <picture>

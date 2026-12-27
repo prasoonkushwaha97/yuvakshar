@@ -159,8 +159,88 @@ test("CSV export neutralizes spreadsheet formula injection", () => {
   assert.ok(csv.includes("\"\'+HYPERLINK("));
 });
 
+import fs from "node:fs";
+import path from "node:path";
+import {
+  splitArticleMarkdownForInlineAd,
+  validateAdCampaignSchedule,
+  verifyAdCreativeMagicBytes,
+} from "../src/lib/ads/adEngine.ts";
+
 test("normalizeAdCenterConfig fails closed on malformed data", () => {
   const cfg = normalizeAdCenterConfig(null);
   assert.equal(cfg.globalEnabled, false);
   assert.deepEqual(cfg.campaigns, []);
+});
+
+test("verifyAdCreativeMagicBytes checks actual file signatures and blocks spoofed files", () => {
+  const jpeg = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0, 0, 0, 0, 0, 0, 0, 0]);
+  const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0]);
+  const webp = new Uint8Array([0x52, 0x49, 0x46, 0x46, 0, 0, 0, 0, 0x57, 0x45, 0x42, 0x50]);
+  const fakeSvg = new Uint8Array(Buffer.from("<svg xmlns='http://www.w3.org/2000/svg'></svg>"));
+
+  assert.equal(verifyAdCreativeMagicBytes(jpeg), "image/jpeg");
+  assert.equal(verifyAdCreativeMagicBytes(png), "image/png");
+  assert.equal(verifyAdCreativeMagicBytes(webp), "image/webp");
+  assert.equal(verifyAdCreativeMagicBytes(fakeSvg), null);
+  assert.equal(verifyAdCreativeMagicBytes(new Uint8Array([1, 2, 3])), null);
+});
+
+test("validateAdCampaignSchedule enforces valid ISO bounds and startAt for scheduled campaigns", () => {
+  assert.equal(validateAdCampaignSchedule({ status: "scheduled" }).ok, false);
+  assert.equal(
+    validateAdCampaignSchedule({
+      status: "active",
+      startAt: "2027-02-01T00:00:00Z",
+      endAt: "2027-01-01T00:00:00Z",
+    }).ok,
+    false
+  );
+  assert.equal(
+    validateAdCampaignSchedule({ status: "active", startAt: "not-a-date" }).ok,
+    false
+  );
+  assert.equal(
+    validateAdCampaignSchedule({
+      status: "scheduled",
+      startAt: "2027-01-01T00:00:00+05:30",
+      endAt: "2027-01-31T23:59:59+05:30",
+    }).ok,
+    true
+  );
+});
+
+test("splitArticleMarkdownForInlineAd splits long articles safely and skips short articles", () => {
+  assert.equal(splitArticleMarkdownForInlineAd("para 1\n\npara 2"), null);
+  const longDoc = [
+    "Lead paragraph introducing the story.",
+    "Second paragraph with context.",
+    "## Subheading",
+    "Third paragraph with details.",
+    "Fourth paragraph concluding the piece.",
+    "Fifth closing paragraph.",
+  ].join("\n\n");
+  const split = splitArticleMarkdownForInlineAd(longDoc, 4);
+  assert.ok(split);
+  assert.ok(split[0].includes("Third paragraph"));
+  assert.ok(split[1].includes("Fourth paragraph"));
+});
+
+test("AD03 is wired on homepage; AD05/AD06 are strictly separated without substitution; analytics uses atomic RPC", () => {
+  const home = fs.readFileSync(path.resolve("src/app/(public)/page.tsx"), "utf8");
+  assert.match(home, /adBySlot\.get\("AD01"\)/);
+  assert.match(home, /adBySlot\.get\("AD02"\)/);
+  assert.match(home, /adBySlot\.get\("AD03"\)/);
+  assert.match(home, /adBySlot\.get\("AD04"\)/);
+
+  const articlePage = fs.readFileSync(path.resolve("src/app/(public)/articles/[slug]/page.tsx"), "utf8");
+  assert.match(articlePage, /const inlineAd = articleAds\.find\(\(a\) => a\.slotId === "AD05"\) \|\| null;/);
+  assert.match(articlePage, /const endAd = articleAds\.find\(\(a\) => a\.slotId === "AD06"\) \|\| null;/);
+  assert.doesNotMatch(articlePage, /articleAds\[0\]/);
+
+  const actions = fs.readFileSync(path.resolve("src/lib/actions/adCenterActions.ts"), "utf8");
+  const recordFn = actions.slice(actions.indexOf("export async function recordAdEventServer"));
+  assert.match(recordFn, /record_ad_event_atomic/);
+  assert.doesNotMatch(recordFn, /saveRawConfig/);
+  assert.doesNotMatch(recordFn, /revalidatePath/);
 });

@@ -520,6 +520,87 @@ export function findSafeInArticleParagraphIndex(paragraphs: string[], minParagra
   return -1;
 }
 
+export function verifyAdCreativeMagicBytes(bytes: Uint8Array): "image/webp" | "image/jpeg" | "image/png" | null {
+  if (!bytes || bytes.length < 12) return null;
+  // JPEG: FF D8 FF
+  if (bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) {
+    return "image/jpeg";
+  }
+  // PNG: 89 50 4E 47 0D 0A 1A 0A
+  if (
+    bytes[0] === 0x89 &&
+    bytes[1] === 0x50 &&
+    bytes[2] === 0x4e &&
+    bytes[3] === 0x47 &&
+    bytes[4] === 0x0d &&
+    bytes[5] === 0x0a &&
+    bytes[6] === 0x1a &&
+    bytes[7] === 0x0a
+  ) {
+    return "image/png";
+  }
+  // WebP: RIFF....WEBP
+  if (
+    bytes[0] === 0x52 &&
+    bytes[1] === 0x49 &&
+    bytes[2] === 0x46 &&
+    bytes[3] === 0x46 &&
+    bytes[8] === 0x57 &&
+    bytes[9] === 0x45 &&
+    bytes[10] === 0x42 &&
+    bytes[11] === 0x50
+  ) {
+    return "image/webp";
+  }
+  return null;
+}
+
+export function validateAdCampaignSchedule(input: {
+  status: AdCampaignStatus;
+  startAt?: string | null;
+  endAt?: string | null;
+}): { ok: boolean; error?: string } {
+  const startRaw = input.startAt ? input.startAt.trim() : "";
+  const endRaw = input.endAt ? input.endAt.trim() : "";
+  const startMs = startRaw ? Date.parse(startRaw) : NaN;
+  const endMs = endRaw ? Date.parse(endRaw) : NaN;
+
+  if (startRaw && Number.isNaN(startMs)) {
+    return { ok: false, error: "Invalid startAt ISO date/time." };
+  }
+  if (endRaw && Number.isNaN(endMs)) {
+    return { ok: false, error: "Invalid endAt ISO date/time." };
+  }
+  if (input.status === "scheduled" && !startRaw) {
+    return { ok: false, error: "Scheduled campaigns require a valid startAt date/time." };
+  }
+  if (startRaw && endRaw && endMs <= startMs) {
+    return { ok: false, error: "endAt must be strictly after startAt." };
+  }
+  return { ok: true };
+}
+
+/**
+ * Splits article markdown/text content into [before, after] around a safe paragraph
+ * boundary for AD05 insertion. Returns null for short articles or unsafe boundaries
+ * (never inserts immediately after the lead, or inside headings/lists/quotes/tables/code).
+ */
+export function splitArticleMarkdownForInlineAd(
+  content: string,
+  minParagraphs = 4
+): [string, string] | null {
+  if (!content || typeof content !== "string") return null;
+  const normalized = content.replace(/\r\n/g, "\n").trim();
+  if (!normalized) return null;
+  const blocks = normalized.split(/\n{2,}/);
+  const idx = findSafeInArticleParagraphIndex(blocks, minParagraphs);
+  if (idx < 0) return null;
+  const before = blocks.slice(0, idx + 1).join("\n\n");
+  const after = blocks.slice(idx + 1).join("\n\n");
+  if (!before.trim() || !after.trim()) return null;
+  return [before, after];
+}
+
 export function buildAdReportCsv(campaigns: AdCampaign[]): string {
   const header = [
     "Campaign ID",
