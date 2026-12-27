@@ -1,11 +1,53 @@
 import React from "react";
+import type { Metadata } from "next";
 import Link from "next/link";
 import { BookOpen } from "lucide-react";
 import { getPublicMagazineEdition } from "@/lib/actions/magazineActions";
 import { formatEditionMonthYear } from "@/lib/magazine/types";
+import { CANONICAL_SITE_URL } from "@/lib/security/safe";
 import MagazinePdfReader from "@/components/magazine/MagazinePdfReader";
 
 export const dynamic = "force-dynamic";
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ issue: string }>;
+}): Promise<Metadata> {
+  const { issue } = await params;
+  const edition = await getPublicMagazineEdition(issue);
+
+  if (!edition) {
+    return {
+      title: "पत्रिका अंक उपलब्ध नहीं | युवाक्षर",
+      robots: { index: false, follow: false },
+    };
+  }
+
+  const label = formatEditionMonthYear(
+    edition.month,
+    edition.year,
+    edition.title,
+    edition.edition_label
+  );
+  // Canonical points to the clean edition URL so ?page= or ?mode= params never create duplicate indexed pages
+  const canonicalUrl = `${CANONICAL_SITE_URL}/magazine/${encodeURIComponent(edition.slug || edition.id)}`;
+
+  return {
+    title: `${label} | युवाक्षर पत्रिका`,
+    description: edition.editorial_note?.trim().slice(0, 160) || `युवाक्षर डिजिटल पत्रिका — ${label} निःशुल्क ऑनलाइन पढ़ें।`,
+    alternates: {
+      canonical: canonicalUrl,
+    },
+    openGraph: {
+      title: `युवाक्षर पत्रिका · ${label}`,
+      description: `युवाक्षर का ${label} डिजिटल अंक निःशुल्क पढ़ें।`,
+      url: canonicalUrl,
+      images: edition.cover_image ? [{ url: edition.cover_image, alt: label }] : undefined,
+      type: "article",
+    },
+  };
+}
 
 export default async function MagazineReaderRoute({
   params,
@@ -81,6 +123,8 @@ export default async function MagazineReaderRoute({
       editionLabel={edition.edition_label}
       pdfUrl={edition.pdf_public_url}
       pdfRevision={edition.pdf_revision || "v1"}
+      coverImage={edition.cover_image}
+      editorialNote={edition.editorial_note}
       initialPageParam={parsedPage && Number.isFinite(parsedPage) ? parsedPage : null}
       initialQuoteParam={sp.q || null}
       backHref="/magazine"

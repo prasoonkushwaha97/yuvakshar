@@ -1,20 +1,22 @@
 "use client";
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
+import Link from "next/link";
 import {
   ArrowLeft,
   Bookmark,
   BookOpen,
+  Check,
   ChevronLeft,
   ChevronRight,
   Columns2,
   Grid,
-  Highlighter,
-  Loader2,
+  ListTree,
   Maximize2,
   Minimize2,
+  Monitor,
   Moon,
+  MoreHorizontal,
   Pause,
   Play,
   RotateCcw,
@@ -23,34 +25,57 @@ import {
   Share2,
   Square,
   Sun,
-  Trash2,
   Volume2,
   WifiOff,
   X,
   ZoomIn,
   ZoomOut,
 } from "lucide-react";
-import type { PDFDocumentProxy } from "pdfjs-dist";
+import type { PDFDocumentProxy, PDFDocumentLoadingTask } from "pdfjs-dist";
 import { loadPdfJs } from "@/lib/magazine/pdfHelpers";
 import {
+  BoundedPageRenderCache,
+  BoundedThumbnailCache,
+  getAdaptiveDpr,
+} from "@/lib/magazine/renderCache";
+import {
   addHighlight,
+  clearReadingPosition,
   detectDeviceCategory,
   getEphemeralSessionHash,
   loadHighlights,
   loadLocalBookmarks,
+  loadReaderPreferences,
   loadReadingPosition,
   removeHighlight,
+  saveReaderPreferences,
   saveReadingPosition,
   toggleLocalBookmark,
   type LocalHighlight,
 } from "@/lib/magazine/storage";
-import { clampPageNumber, formatEditionMonthYear } from "@/lib/magazine/types";
+import {
+  clampPageNumber,
+  formatEditionMonthYear,
+  type MagazineReaderTheme,
+  type MagazineReadingMode,
+  type MagazineSpreadPreference,
+} from "@/lib/magazine/types";
 import {
   getMagazineBookmarksForUser,
   syncLocalMagazineBookmarks,
   toggleMagazineBookmarkServer,
 } from "@/lib/actions/magazineActions";
 import QuoteCardModal from "./QuoteCardModal";
+import MagazineFlipbook from "./reader/MagazineFlipbook";
+import MagazineScrollView from "./reader/MagazineScrollView";
+import ReaderPanels, { type ReaderPanelTab } from "./reader/ReaderPanels";
+import {
+  buildBookSpreads,
+  clampZoom,
+  findSpreadIndexForPage,
+  formatSpreadLabel,
+  getEffectiveSpreadMode,
+} from "./reader/spreadUtils";
 import { useCms } from "@/store/CmsContext";
 import { toast } from "sonner";
 
@@ -67,193 +92,8 @@ export interface MagazinePdfReaderProps {
   initialQuoteParam?: string | null;
   isPreview?: boolean;
   backHref?: string;
-}
-
-type ReadingFlow = "horizontal" | "vertical";
-type PageViewMode = "single" | "double";
-
-interface PdfPageCanvasProps {
-  pdfDoc: PDFDocumentProxy;
-  pageNumber: number;
-  zoom: number;
-  fitMode: "width" | "page" | "custom";
-  containerWidth: number;
-  containerHeight: number;
-  searchQuery: string;
-  nightMode: boolean;
-  onTextLayerAvailability?: (hasText: boolean) => void;
-  onVisible?: (pageNumber: number) => void;
-  isDoubleSpread?: boolean;
-}
-
-function PdfPageView({
-  pdfDoc,
-  pageNumber,
-  zoom,
-  fitMode,
-  containerWidth,
-  containerHeight,
-  searchQuery,
-  nightMode,
-  onTextLayerAvailability,
-  onVisible,
-  isDoubleSpread = false,
-}: PdfPageCanvasProps) {
-  const wrapperRef = useRef<HTMLDivElement | null>(null);
-  const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const [renderedSize, setRenderedSize] = useState<{ w: number; h: number }>({ w: 0, h: 0 });
-  const [textSpans, setTextSpans] = useState<Array<{ str: string; left: number; top: number; height: number; width: number }>>([]);
-  const [isVisible, setIsVisible] = useState(true);
-
-  useEffect(() => {
-    const el = wrapperRef.current;
-    if (!el || typeof IntersectionObserver === "undefined") return;
-    const io = new IntersectionObserver(
-      (entries) => {
-        for (const e of entries) {
-          if (e.isIntersecting) {
-            setIsVisible(true);
-            onVisible?.(pageNumber);
-          }
-        }
-      },
-      { rootMargin: "400px 0px" }
-    );
-    io.observe(el);
-    return () => io.disconnect();
-  }, [pageNumber, onVisible]);
-
-  useEffect(() => {
-    if (!isVisible || !pdfDoc || !canvasRef.current) return;
-    let cancelled = false;
-    let renderTask: { cancel?: () => void; promise: Promise<void> } | null = null;
-
-    async function render() {
-      try {
-        const page = await pdfDoc.getPage(pageNumber);
-        if (cancelled) return;
-
-        const baseVp = page.getViewport({ scale: 1 });
-        const availW = Math.max(240, (isDoubleSpread ? containerWidth / 2 - 16 : containerWidth - 24));
-        const availH = Math.max(300, containerHeight - 130);
-
-        let baseScale = availW / Math.max(1, baseVp.width);
-        if (fitMode === "page") {
-          baseScale = Math.min(availW / Math.max(1, baseVp.width), availH / Math.max(1, baseVp.height));
-        } else if (fitMode === "custom") {
-          baseScale = Math.min(availW / Math.max(1, baseVp.width), 1.6);
-        }
-
-        const scale = Math.max(0.35, Math.min(3.5, baseScale * zoom));
-        const dpr = Math.min(window.devicePixelRatio || 1, 2);
-        const vp = page.getViewport({ scale });
-        const canvas = canvasRef.current;
-        if (!canvas || cancelled) return;
-
-        canvas.width = Math.floor(vp.width * dpr);
-        canvas.height = Math.floor(vp.height * dpr);
-        canvas.style.width = `${Math.floor(vp.width)}px`;
-        canvas.style.height = `${Math.floor(vp.height)}px`;
-        setRenderedSize({ w: Math.floor(vp.width), h: Math.floor(vp.height) });
-
-        const ctx = canvas.getContext("2d");
-        if (!ctx) return;
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        ctx.fillStyle = "#FFFFFF";
-        ctx.fillRect(0, 0, vp.width, vp.height);
-
-        renderTask = page.render({ canvasContext: ctx, viewport: vp, canvas });
-        await renderTask.promise;
-        if (cancelled) return;
-
-        // Lightweight positioned text layer for accessibility, search highlighting, and selection
-        const textContent = await page.getTextContent();
-        if (cancelled) return;
-        const items = (textContent.items || []) as Array<{
-          str?: string;
-          transform?: number[];
-          width?: number;
-          height?: number;
-        }>;
-        const hasUsefulText = items.some((i) => (i.str || "").trim().length > 0);
-        onTextLayerAvailability?.(hasUsefulText);
-
-        const spans: Array<{ str: string; left: number; top: number; height: number; width: number }> = [];
-        for (const item of items) {
-          if (!item.str || !item.transform) continue;
-          const tx = item.transform;
-          const fontHeight = Math.hypot(tx[2] || 0, tx[3] || 0) * scale;
-          const x = tx[4] * scale;
-          const y = vp.height - tx[5] * scale - fontHeight;
-          spans.push({
-            str: item.str,
-            left: x,
-            top: y,
-            height: Math.max(8, fontHeight),
-            width: Math.max(4, (item.width || 0) * scale),
-          });
-        }
-        setTextSpans(spans);
-      } catch {
-        // Ignore cancelled renders on rapid page switches
-      }
-    }
-
-    render();
-    return () => {
-      cancelled = true;
-      try {
-        renderTask?.cancel?.();
-      } catch {
-        // ignore
-      }
-    };
-  }, [pdfDoc, pageNumber, zoom, fitMode, containerWidth, containerHeight, isVisible, isDoubleSpread, onTextLayerAvailability]);
-
-  const normalizedQuery = searchQuery.trim().toLowerCase();
-
-  return (
-    <div
-      ref={wrapperRef}
-      data-page-number={pageNumber}
-      className="relative bg-white shadow-[0_8px_30px_rgba(28,25,23,0.12)] rounded-sm overflow-hidden shrink-0 select-text"
-      style={{
-        width: renderedSize.w > 0 ? renderedSize.w : undefined,
-        height: renderedSize.h > 0 ? renderedSize.h : undefined,
-        filter: nightMode ? "invert(0.88) hue-rotate(180deg) contrast(0.95)" : undefined,
-      }}
-      onContextMenu={(e) => e.preventDefault()}
-    >
-      <canvas ref={canvasRef} className="block" />
-      {/* Transparent selectable & searchable text layer */}
-      <div
-        className="absolute inset-0 overflow-hidden pointer-events-auto"
-        aria-label={`पृष्ठ ${pageNumber} पाठ`}
-      >
-        {textSpans.map((sp, i) => {
-          const matches = normalizedQuery.length > 0 && sp.str.toLowerCase().includes(normalizedQuery);
-          return (
-            <span
-              key={i}
-              style={{
-                position: "absolute",
-                left: `${sp.left}px`,
-                top: `${sp.top}px`,
-                fontSize: `${sp.height}px`,
-                lineHeight: 1,
-                whiteSpace: "pre",
-                color: "transparent",
-                backgroundColor: matches ? "rgba(250, 204, 21, 0.55)" : "transparent",
-                borderRadius: matches ? "2px" : undefined,
-              }}
-            >
-              {sp.str}
-            </span>
-          );
-        })}
-      </div>
-    </div>
-  );
+  coverImage?: string | null;
+  editorialNote?: string | null;
 }
 
 export default function MagazinePdfReader({
@@ -265,431 +105,595 @@ export default function MagazinePdfReader({
   editionLabel,
   pdfUrl,
   pdfRevision,
-  initialPageParam,
-  initialQuoteParam,
+  initialPageParam = null,
+  initialQuoteParam = null,
   isPreview = false,
   backHref = "/magazine",
+  coverImage = null,
 }: MagazinePdfReaderProps) {
-  const router = useRouter();
-  const { currentUser, openAuthModal } = useCms();
+  const { currentUser } = useCms();
+  const rootRef = useRef<HTMLDivElement | null>(null);
+  const stageRef = useRef<HTMLDivElement | null>(null);
+  const menuRef = useRef<HTMLDivElement | null>(null);
 
-  const containerRef = useRef<HTMLDivElement | null>(null);
-  const viewerRef = useRef<HTMLDivElement | null>(null);
-  const lastTapRef = useRef<number>(0);
-  const pinchStartDistRef = useRef<number | null>(null);
-  const pinchStartZoomRef = useRef<number>(1);
-  const sessionStartRef = useRef<number>(Date.now());
-  const viewSentRef = useRef<boolean>(false);
-
-  const [pdfDoc, setPdfDoc] = useState<PDFDocumentProxy | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState<string | null>(null);
-  const [totalPages, setTotalPages] = useState(0);
-  const [currentPage, setCurrentPage] = useState(1);
-  const [pageInput, setPageInput] = useState("1");
-
-  const [readingFlow, setReadingFlow] = useState<ReadingFlow>("horizontal");
-  const [viewMode, setViewMode] = useState<PageViewMode>("single");
-  const [fitMode, setFitMode] = useState<"width" | "page" | "custom">("page");
-  const [zoom, setZoom] = useState(1);
-  const [nightMode, setNightMode] = useState(false);
-  const [isFullscreen, setIsFullscreen] = useState(false);
-  const [immersiveFallback, setImmersiveFallback] = useState(false);
-  const [isOnline, setIsOnline] = useState(true);
-
-  const [containerDims, setContainerDims] = useState({ w: 1024, h: 720 });
-  const [hasTextLayer, setHasTextLayer] = useState<boolean | null>(null);
-
-  // Panels
-  const [activePanel, setActivePanel] = useState<"none" | "thumbnails" | "search" | "bookmarks" | "highlights" | "tts">("none");
-  const [shareOpen, setShareOpen] = useState(false);
-  const [selectedExcerpt, setSelectedExcerpt] = useState(initialQuoteParam || "");
-
-  // Search
-  const [searchQuery, setSearchQuery] = useState("");
-  const [searchResults, setSearchResults] = useState<number[]>([]);
-  const [searchIdx, setSearchIdx] = useState(0);
-  const [searching, setSearching] = useState(false);
-
-  // Bookmarks (guest local OR authenticated account)
-  const [savedPages, setSavedPages] = useState<number[]>([]);
-  const [editionBookmarked, setEditionBookmarked] = useState(false);
-
-  // Local Highlights (revision-scoped)
-  const [highlights, setHighlights] = useState<LocalHighlight[]>([]);
-
-  // Read Aloud (browser speechSynthesis)
-  const [voices, setVoices] = useState<SpeechSynthesisVoice[]>([]);
-  const [selectedVoiceUri, setSelectedVoiceUri] = useState("");
-  const [ttsRate, setTtsRate] = useState(1);
-  const [ttsState, setTtsState] = useState<"idle" | "playing" | "paused">("idle");
-  const [ttsError, setTtsError] = useState<string | null>(null);
-
-  const editionTitle = useMemo(
+  const label = useMemo(
     () => formatEditionMonthYear(month, year, title, editionLabel),
     [month, year, title, editionLabel]
   );
 
-  // Non-blocking analytics sender
-  const trackEvent = useCallback(
+  // Viewport tracking
+  const [containerSize, setContainerSize] = useState<{ w: number; h: number }>({
+    w: 1024,
+    h: 720,
+  });
+  const isMobile = containerSize.w < 768;
+  const dpr = useMemo(() => getAdaptiveDpr(isMobile), [isMobile]);
+
+  // Bounded LRU caches scoped to reader lifecycle
+  const pageCache = useMemo(
+    () => new BoundedPageRenderCache(isMobile ? 6 : 10, isMobile ? 24 * 1024 * 1024 : 52 * 1024 * 1024),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [issueId, pdfRevision]
+  );
+  const thumbCache = useMemo(
+    () => new BoundedThumbnailCache(28),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [issueId, pdfRevision]
+  );
+
+  useEffect(() => {
+    return () => {
+      pageCache.clear();
+      thumbCache.clear();
+    };
+  }, [pageCache, thumbCache]);
+
+  // Reader preferences (persisted locally)
+  const [readingMode, setReadingMode] = useState<MagazineReadingMode>("flipbook");
+  const [readerTheme, setReaderTheme] = useState<MagazineReaderTheme>("system");
+  const [systemDark, setSystemDark] = useState(false);
+  const [spreadPref, setSpreadPref] = useState<MagazineSpreadPreference>("auto");
+  const [fitMode, setFitMode] = useState<"width" | "page">("page");
+  const [zoom, setZoom] = useState(1);
+
+  useEffect(() => {
+    const prefs = loadReaderPreferences();
+    setReadingMode(prefs.readingMode);
+    setReaderTheme(prefs.readerTheme);
+    setSpreadPref(prefs.spreadMode);
+  }, []);
+
+  useEffect(() => {
+    if (typeof window === "undefined" || !window.matchMedia) return;
+    const mq = window.matchMedia("(prefers-color-scheme: dark)");
+    setSystemDark(mq.matches);
+    const handler = (e: MediaQueryListEvent) => setSystemDark(e.matches);
+    mq.addEventListener("change", handler);
+    return () => mq.removeEventListener("change", handler);
+  }, []);
+
+  const isDarkChrome = readerTheme === "dark" || (readerTheme === "system" && systemDark);
+
+  const updateMode = (mode: MagazineReadingMode) => {
+    setReadingMode(mode);
+    setZoom(1);
+    saveReaderPreferences({ readingMode: mode });
+    if (mode === "scroll") {
+      setScrollTargetPage(currentPage);
+      setScrollTargetToken((t) => t + 1);
+    }
+  };
+
+  const updateTheme = (theme: MagazineReaderTheme) => {
+    setReaderTheme(theme);
+    saveReaderPreferences({ readerTheme: theme });
+  };
+
+  const updateSpreadPref = (pref: MagazineSpreadPreference) => {
+    setSpreadPref(pref);
+    saveReaderPreferences({ spreadMode: pref });
+  };
+
+  // Document loading state
+  const [pdfDoc, setPdfDoc] = useState<PDFDocumentProxy | null>(null);
+  const [numPages, setNumPages] = useState(0);
+  const [basePageSize, setBasePageSize] = useState<{ w: number; h: number }>({ w: 595, h: 842 });
+  const [loading, setLoading] = useState(true);
+  const [loadProgress, setLoadProgress] = useState<{ loaded: number; total: number } | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [retryToken, setRetryToken] = useState(0);
+  const [isOffline, setIsOffline] = useState(false);
+
+  // Navigation & UI state
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageInput, setPageInput] = useState("1");
+  const [scrollTargetPage, setScrollTargetPage] = useState(1);
+  const [scrollTargetToken, setScrollTargetToken] = useState(0);
+  const [immersive, setImmersive] = useState(false);
+  const [chromeVisible, setChromeVisible] = useState(true);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [panelOpen, setPanelOpen] = useState(false);
+  const [panelTab, setPanelTab] = useState<ReaderPanelTab>("thumbnails");
+  const [searchQuery, setSearchQuery] = useState("");
+  const [hasTextLayer, setHasTextLayer] = useState(true);
+  const [quoteModalOpen, setQuoteModalOpen] = useState(false);
+  const [quoteExcerpt, setQuoteExcerpt] = useState(initialQuoteParam || "");
+  const [shareCopied, setShareCopied] = useState(false);
+
+  // Bookmarks & highlights
+  const [bookmarkPages, setBookmarkPages] = useState<Array<number | null>>([]);
+  const [highlights, setHighlights] = useState<LocalHighlight[]>([]);
+
+  // Optional Hindi TTS (tucked cleanly inside secondary menu)
+  const [ttsState, setTtsState] = useState<"idle" | "playing" | "paused">("idle");
+  const [ttsSupported, setTtsSupported] = useState(false);
+  const [hindiVoiceAvailable, setHindiVoiceAvailable] = useState(false);
+
+  // Network online/offline awareness
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    setIsOffline(!navigator.onLine);
+    const goOnline = () => setIsOffline(false);
+    const goOffline = () => setIsOffline(true);
+    window.addEventListener("online", goOnline);
+    window.addEventListener("offline", goOffline);
+    return () => {
+      window.removeEventListener("online", goOnline);
+      window.removeEventListener("offline", goOffline);
+    };
+  }, []);
+
+  // Measure reader stage cleanly via ResizeObserver
+  useEffect(() => {
+    const el = stageRef.current;
+    if (!el) return;
+    const measure = () => {
+      const rect = el.getBoundingClientRect();
+      if (rect.width > 0 && rect.height > 0) {
+        setContainerSize({ w: rect.width, h: rect.height });
+      }
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    window.addEventListener("orientationchange", measure);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener("orientationchange", measure);
+    };
+  }, [immersive, loading]);
+
+  // Close `⋯` menu on outside click or Escape
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onClick = (e: MouseEvent) => {
+      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
+        setMenuOpen(false);
+      }
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setMenuOpen(false);
+    };
+    document.addEventListener("mousedown", onClick);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onClick);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [menuOpen]);
+
+  // Sync page input field with currentPage
+  useEffect(() => {
+    setPageInput(String(currentPage));
+  }, [currentPage]);
+
+  // Load bookmarks & highlights
+  useEffect(() => {
+    setHighlights(loadHighlights(issueId, pdfRevision));
+  }, [issueId, pdfRevision]);
+
+  useEffect(() => {
+    let cancelled = false;
+    async function loadBookmarks() {
+      if (currentUser) {
+        try {
+          const localForIssue = loadLocalBookmarks().filter((b) => b.issueId === issueId);
+          if (localForIssue.length > 0) {
+            await syncLocalMagazineBookmarks(
+              localForIssue.map((b) => ({ issueId: b.issueId, pageNumber: b.pageNumber }))
+            ).catch(() => null);
+          }
+          const rows = await getMagazineBookmarksForUser(issueId);
+          if (!cancelled) setBookmarkPages(rows.map((r) => r.page_number));
+        } catch {
+          if (!cancelled) setBookmarkPages([]);
+        }
+      } else {
+        const local = loadLocalBookmarks().filter((b) => b.issueId === issueId);
+        if (!cancelled) setBookmarkPages(local.map((b) => b.pageNumber));
+      }
+    }
+    loadBookmarks();
+    return () => {
+      cancelled = true;
+    };
+  }, [currentUser, issueId]);
+
+  // Load PDF document via self-hosted PDF.js worker with real HTTP range streaming & real progress
+  useEffect(() => {
+    let cancelled = false;
+    let loadingTask: PDFDocumentLoadingTask | null = null;
+
+    async function initPdf() {
+      setLoading(true);
+      setLoadError(null);
+      setLoadProgress(null);
+
+      try {
+        const pdfjs = await loadPdfJs();
+        if (cancelled) return;
+
+        loadingTask = pdfjs.getDocument({
+          url: pdfUrl,
+          rangeChunkSize: 65536,
+          disableAutoFetch: true,
+          disableStream: false,
+          withCredentials: false,
+        });
+
+        loadingTask.onProgress = (progress: { loaded: number; total: number }) => {
+          if (cancelled) return;
+          if (progress && typeof progress.loaded === "number") {
+            setLoadProgress({
+              loaded: progress.loaded,
+              total: typeof progress.total === "number" ? progress.total : 0,
+            });
+          }
+        };
+
+        const doc = await loadingTask.promise;
+        if (cancelled) {
+          await loadingTask.destroy().catch(() => null);
+          return;
+        }
+
+        const firstPage = await doc.getPage(1);
+        const vp = firstPage.getViewport({ scale: 1 });
+        if (!cancelled) {
+          setBasePageSize({ w: Math.max(100, vp.width), h: Math.max(100, vp.height) });
+          setPdfDoc(doc);
+          setNumPages(doc.numPages);
+
+          const saved = loadReadingPosition(issueId);
+          const requested =
+            initialPageParam && Number.isFinite(initialPageParam) && initialPageParam >= 1
+              ? initialPageParam
+              : saved || 1;
+          const startPage = clampPageNumber(requested, doc.numPages);
+          setCurrentPage(startPage);
+          setScrollTargetPage(startPage);
+          setLoading(false);
+        }
+      } catch (err) {
+        if (cancelled) return;
+        const msg = err instanceof Error ? err.message : "";
+        setLoadError(
+          msg.includes("Missing PDF") || msg.includes("404")
+            ? "पत्रिका की PDF फ़ाइल अभी उपलब्ध नहीं है।"
+            : !navigator.onLine
+            ? "इंटरनेट कनेक्शन उपलब्ध नहीं है। कृपया पुनः जुड़कर कोशिश करें।"
+            : "पत्रिका लोड करने में समस्या आई। कृपया पुनः प्रयास करें।"
+        );
+        setLoading(false);
+      }
+    }
+
+    initPdf();
+    return () => {
+      cancelled = true;
+      try {
+        loadingTask?.destroy?.().catch(() => null);
+      } catch {
+        // ignore cleanup error
+      }
+    };
+  }, [pdfUrl, issueId, initialPageParam, retryToken]);
+
+  // Privacy-conscious analytics (deduplicated + visibility-aware engaged duration ONLY)
+  const sentViewRef = useRef(false);
+  const seenPagesRef = useRef<Set<number>>(new Set());
+  const sentCompletionRef = useRef(false);
+  const engagedMsRef = useRef(0);
+  const lastActiveTickRef = useRef<number | null>(null);
+
+  const emitAnalytics = useCallback(
     (eventType: string, extra?: { pageNumber?: number; durationSeconds?: number }) => {
       if (isPreview) return;
       try {
-        const ref = typeof document !== "undefined" ? document.referrer || "" : "";
-        let trafficSource = "direct";
-        if (ref.includes("/community")) trafficSource = "chaupal";
-        else if (ref.includes("/notifications")) trafficSource = "notification";
-        else if (/whatsapp|t\.me|facebook|twitter|x\.com/i.test(ref)) trafficSource = "social";
-        else if (ref && !ref.includes(window.location.host)) trafficSource = "referral";
-
-        const payload = {
+        const payload = JSON.stringify({
           issueId,
           eventType,
           pageNumber: extra?.pageNumber,
           durationSeconds: extra?.durationSeconds,
           sessionHash: getEphemeralSessionHash(),
-          trafficSource,
+          trafficSource: "direct",
           deviceCategory: detectDeviceCategory(),
-        };
+        });
         if (navigator.sendBeacon) {
           navigator.sendBeacon(
             "/api/magazine/analytics",
-            new Blob([JSON.stringify(payload)], { type: "application/json" })
+            new Blob([payload], { type: "application/json" })
           );
         } else {
           fetch("/api/magazine/analytics", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(payload),
+            body: payload,
             keepalive: true,
-          }).catch(() => {});
+          }).catch(() => null);
         }
       } catch {
-        // Never disrupt reading
+        // Analytics never disrupts reading
       }
     },
     [issueId, isPreview]
   );
 
-  // Track online/offline
+  // Track view once loaded
   useEffect(() => {
-    const sync = () => setIsOnline(navigator.onLine);
-    sync();
-    window.addEventListener("online", sync);
-    window.addEventListener("offline", sync);
-    return () => {
-      window.removeEventListener("online", sync);
-      window.removeEventListener("offline", sync);
-    };
-  }, []);
+    if (!pdfDoc || isPreview || sentViewRef.current) return;
+    sentViewRef.current = true;
+    emitAnalytics("view", { pageNumber: currentPage });
+  }, [pdfDoc, isPreview, emitAnalytics, currentPage]);
 
-  // Measure viewer container
+  // Track page_view deduplicated per page & completion once near end
   useEffect(() => {
-    const el = viewerRef.current;
-    if (!el) return;
-    const update = () => setContainerDims({ w: el.clientWidth, h: el.clientHeight });
-    update();
-    const ro = new ResizeObserver(update);
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, []);
-
-  // Load PDF document via self-hosted pdfjs worker with range streaming
-  useEffect(() => {
-    let cancelled = false;
-    let loadingTask: { promise: Promise<PDFDocumentProxy>; destroy: () => Promise<void> } | null = null;
-    setLoading(true);
-    setLoadError(null);
-
-    async function load() {
-      try {
-        const pdfjs = await loadPdfJs();
-        const task = pdfjs.getDocument({
-          url: pdfUrl,
-          rangeChunkSize: 65536 * 4,
-          disableAutoFetch: true,
-          disableStream: false,
-        });
-        loadingTask = task as unknown as { promise: Promise<PDFDocumentProxy>; destroy: () => Promise<void> };
-        const doc = await task.promise;
-        if (cancelled) {
-          await loadingTask.destroy();
-          return;
-        }
-        setPdfDoc(doc);
-        setTotalPages(doc.numPages);
-
-        // Explicit URL page overrides local saved position
-        if (initialPageParam && initialPageParam >= 1) {
-          const target = clampPageNumber(initialPageParam, doc.numPages);
-          setCurrentPage(target);
-          setPageInput(String(target));
-        } else {
-          const saved = loadReadingPosition(issueId);
-          if (saved) {
-            const target = clampPageNumber(saved, doc.numPages);
-            setCurrentPage(target);
-            setPageInput(String(target));
-          }
-        }
-        setLoading(false);
-
-        if (!viewSentRef.current) {
-          viewSentRef.current = true;
-          trackEvent("view");
-        }
-      } catch (err) {
-        if (!cancelled) {
-          setLoadError(
-            err instanceof Error
-              ? "पत्रिका PDF लोड नहीं हो सकी। कृपया इंटरनेट कनेक्शन जाँचकर पुनः प्रयास करें।"
-              : "PDF लोड करने में त्रुटि हुई।"
-          );
-          setLoading(false);
-        }
-      }
+    if (!pdfDoc || isPreview || numPages <= 0) return;
+    if (!seenPagesRef.current.has(currentPage)) {
+      seenPagesRef.current.add(currentPage);
+      emitAnalytics("page_view", { pageNumber: currentPage });
     }
-
-    load();
-    return () => {
-      cancelled = true;
-      loadingTask?.destroy().catch(() => {});
-    };
-  }, [pdfUrl, issueId, initialPageParam, trackEvent]);
-
-  // Persist reading position & send session duration on leave
-  useEffect(() => {
-    if (totalPages > 0) {
-      saveReadingPosition(issueId, currentPage);
-      setPageInput(String(currentPage));
-      trackEvent("page_view", { pageNumber: currentPage });
-      if (currentPage === totalPages && totalPages > 1) {
-        trackEvent("completion", { pageNumber: currentPage });
-      }
+    if (
+      !sentCompletionRef.current &&
+      numPages >= 1 &&
+      currentPage >= numPages
+    ) {
+      sentCompletionRef.current = true;
+      emitAnalytics("completion", { pageNumber: currentPage });
     }
-  }, [currentPage, totalPages, issueId, trackEvent]);
+  }, [pdfDoc, isPreview, numPages, currentPage, emitAnalytics]);
 
+  // Flush engaged reading seconds strictly while tab is visible
   useEffect(() => {
-    const startedAt = sessionStartRef.current;
-    return () => {
-      const secs = Math.round((Date.now() - startedAt) / 1000);
+    if (!pdfDoc || isPreview) return;
+    lastActiveTickRef.current = document.visibilityState === "visible" ? Date.now() : null;
+
+    const accumulate = () => {
+      if (lastActiveTickRef.current !== null) {
+        const delta = Math.max(0, Date.now() - lastActiveTickRef.current);
+        engagedMsRef.current += Math.min(delta, 60_000);
+        lastActiveTickRef.current = Date.now();
+      }
+    };
+
+    const flush = () => {
+      accumulate();
+      const secs = Math.floor(engagedMsRef.current / 1000);
       if (secs >= 5) {
-        trackEvent("session_duration", { pageNumber: currentPage, durationSeconds: secs });
+        engagedMsRef.current -= secs * 1000;
+        emitAnalytics("session_duration", {
+          pageNumber: currentPage,
+          durationSeconds: secs,
+        });
       }
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
 
-  // Load highlights scoped to (issueId, pdfRevision)
-  useEffect(() => {
-    setHighlights(loadHighlights(issueId, pdfRevision));
-  }, [issueId, pdfRevision]);
-
-  // Load bookmarks (guest local OR authenticated DB with auto-sync)
-  useEffect(() => {
-    let active = true;
-    async function loadBookmarks() {
-      if (currentUser) {
-        const local = loadLocalBookmarks();
-        if (local.length > 0) {
-          await syncLocalMagazineBookmarks(
-            local.map((b) => ({ issueId: b.issueId, pageNumber: b.pageNumber }))
-          ).catch(() => {});
-        }
-        const rows = await getMagazineBookmarksForUser(issueId).catch(() => []);
-        if (!active) return;
-        setEditionBookmarked(rows.some((r) => r.page_number === null));
-        setSavedPages(rows.filter((r) => r.page_number !== null).map((r) => r.page_number as number));
+    const onVisibility = () => {
+      if (document.visibilityState === "hidden") {
+        flush();
+        lastActiveTickRef.current = null;
       } else {
-        const local = loadLocalBookmarks().filter((b) => b.issueId === issueId);
-        if (!active) return;
-        setEditionBookmarked(local.some((b) => b.pageNumber === null));
-        setSavedPages(local.filter((b) => b.pageNumber !== null).map((b) => b.pageNumber as number));
+        lastActiveTickRef.current = Date.now();
+      }
+    };
+
+    const interval = window.setInterval(() => {
+      if (document.visibilityState === "visible") flush();
+    }, 30_000);
+
+    document.addEventListener("visibilitychange", onVisibility);
+    window.addEventListener("pagehide", flush);
+    return () => {
+      window.clearInterval(interval);
+      document.removeEventListener("visibilitychange", onVisibility);
+      window.removeEventListener("pagehide", flush);
+      flush();
+    };
+  }, [pdfDoc, isPreview, currentPage, emitAnalytics]);
+
+  // Persist reading position & keep URL ?page= deep link in sync without browser history spam
+  useEffect(() => {
+    if (!pdfDoc || numPages <= 0) return;
+    saveReadingPosition(issueId, currentPage, numPages);
+    if (!isPreview && typeof window !== "undefined") {
+      const url = new URL(window.location.href);
+      if (currentPage > 1) url.searchParams.set("page", String(currentPage));
+      else url.searchParams.delete("page");
+      window.history.replaceState(null, "", url.pathname + url.search);
+    }
+  }, [pdfDoc, issueId, currentPage, numPages, isPreview]);
+
+  // Effective spread geometry
+  const effectiveSpreadMode = useMemo(
+    () => getEffectiveSpreadMode(spreadPref, containerSize.w),
+    [spreadPref, containerSize.w]
+  );
+  const spreads = useMemo(
+    () => buildBookSpreads(Math.max(1, numPages), effectiveSpreadMode),
+    [numPages, effectiveSpreadMode]
+  );
+  const activeSpreadIdx = useMemo(
+    () => findSpreadIndexForPage(spreads, currentPage),
+    [spreads, currentPage]
+  );
+  const activeSpread = spreads[activeSpreadIdx] || [currentPage];
+
+  // Jump helper shared across both modes
+  const jumpToPage = useCallback(
+    (rawPage: number) => {
+      const target = clampPageNumber(rawPage, Math.max(1, numPages));
+      setCurrentPage(target);
+      if (readingMode === "scroll") {
+        setScrollTargetPage(target);
+        setScrollTargetToken((t) => t + 1);
+      }
+    },
+    [numPages, readingMode]
+  );
+
+  // Fullscreen & immersive mode (with viewport fallback + Escape handling)
+  const toggleImmersive = useCallback(async () => {
+    const el = rootRef.current;
+    if (!immersive) {
+      setImmersive(true);
+      setChromeVisible(false);
+      if (el && el.requestFullscreen) {
+        try {
+          await el.requestFullscreen();
+        } catch {
+          // Graceful viewport-only immersive fallback
+        }
+      }
+    } else {
+      setImmersive(false);
+      setChromeVisible(true);
+      if (document.fullscreenElement && document.exitFullscreen) {
+        try {
+          await document.exitFullscreen();
+        } catch {
+          // ignore
+        }
       }
     }
-    loadBookmarks();
-    return () => {
-      active = false;
-    };
-  }, [currentUser, issueId]);
+  }, [immersive]);
 
-  // Fullscreen sync
   useEffect(() => {
-    const onFs = () => setIsFullscreen(Boolean(document.fullscreenElement));
-    document.addEventListener("fullscreenchange", onFs);
-    return () => document.removeEventListener("fullscreenchange", onFs);
-  }, []);
-
-  // Keyboard navigation
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      const tag = (e.target as HTMLElement | null)?.tagName;
-      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
-      if (e.key === "ArrowRight") {
-        setCurrentPage((p) => {
-          const step = viewMode === "double" && p > 1 ? 2 : 1;
-          return Math.min(totalPages || 1, p + step);
-        });
-      } else if (e.key === "ArrowLeft") {
-        setCurrentPage((p) => {
-          const step = viewMode === "double" && p > 2 ? 2 : 1;
-          return Math.max(1, p - step);
-        });
-      } else if (e.key === "+" || e.key === "=") {
-        setFitMode("custom");
-        setZoom((z) => Math.min(2.6, Number((z + 0.2).toFixed(2))));
-      } else if (e.key === "-") {
-        setFitMode("custom");
-        setZoom((z) => Math.max(0.6, Number((z - 0.2).toFixed(2))));
-      } else if (e.key === "Escape") {
-        if (shareOpen) setShareOpen(false);
-        else if (activePanel !== "none") setActivePanel("none");
-        else if (immersiveFallback) setImmersiveFallback(false);
+    const onFsChange = () => {
+      if (!document.fullscreenElement && immersive) {
+        setImmersive(false);
+        setChromeVisible(true);
       }
     };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [totalPages, viewMode, shareOpen, activePanel, immersiveFallback]);
+    const onEsc = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && immersive && !panelOpen && !quoteModalOpen && !menuOpen) {
+        setImmersive(false);
+        setChromeVisible(true);
+      }
+    };
+    document.addEventListener("fullscreenchange", onFsChange);
+    document.addEventListener("keydown", onEsc);
+    return () => {
+      document.removeEventListener("fullscreenchange", onFsChange);
+      document.removeEventListener("keydown", onEsc);
+    };
+  }, [immersive, panelOpen, quoteModalOpen, menuOpen]);
 
-  // Load voices for Read Aloud
+  // Bookmark toggle
+  const isCurrentPageBookmarked = bookmarkPages.includes(currentPage);
+  const handleToggleBookmark = async (pageNum: number | null) => {
+    try {
+      if (currentUser) {
+        const res = await toggleMagazineBookmarkServer(issueId, pageNum);
+        setBookmarkPages((prev) =>
+          res.saved ? Array.from(new Set([pageNum, ...prev])) : prev.filter((p) => p !== pageNum)
+        );
+        emitAnalytics("bookmark", { pageNumber: pageNum || currentPage });
+        toast.success(res.saved ? "बुकमार्क सहेजा गया।" : "बुकमार्क हटाया गया।");
+      } else {
+        const res = toggleLocalBookmark(issueId, pageNum);
+        setBookmarkPages(res.items.filter((b) => b.issueId === issueId).map((b) => b.pageNumber));
+        toast.success(res.saved ? "इस डिवाइस पर बुकमार्क सहेजा गया।" : "बुकमार्क हटाया गया।");
+      }
+    } catch {
+      toast.error("बुकमार्क सहेजने में समस्या आई।");
+    }
+  };
+
+  // Highlight selected text
+  const handleSaveSelectionHighlight = () => {
+    const selected = typeof window !== "undefined" ? window.getSelection()?.toString() || "" : "";
+    if (!selected.trim()) {
+      toast.info("कृपया पहले पृष्ठ पर कोई अंश चुनें।");
+      return;
+    }
+    const added = addHighlight(issueId, pdfRevision, currentPage, selected);
+    if (added) {
+      setHighlights((prev) => [added, ...prev]);
+      toast.success("अंश सहेजा गया।");
+    } else {
+      toast.info("यह अंश पहले से सहेजा गया है।");
+    }
+  };
+
+  // Share page link directly or open Quote Card dialog
+  const handleSharePage = async () => {
+    const url = new URL(`${window.location.origin}/magazine/${encodeURIComponent(slug || issueId)}`);
+    if (currentPage > 1) url.searchParams.set("page", String(currentPage));
+    const shareUrl = url.toString();
+
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: `${label} · युवाक्षर पत्रिका`, url: shareUrl });
+        emitAnalytics("share", { pageNumber: currentPage });
+        return;
+      } catch {
+        // fallback to copy
+      }
+    }
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      setShareCopied(true);
+      emitAnalytics("share", { pageNumber: currentPage });
+      toast.success("पृष्ठ लिंक कॉपी किया गया।");
+      setTimeout(() => setShareCopied(false), 1800);
+    } catch {
+      toast.error("लिंक कॉपी नहीं हो सका।");
+    }
+  };
+
+  // Restart reading from page 1
+  const handleRestart = () => {
+    clearReadingPosition(issueId);
+    jumpToPage(1);
+    setZoom(1);
+    setMenuOpen(false);
+    toast.success("पृष्ठ 1 से पुनः शुरू।");
+  };
+
+  // Optional Hindi TTS setup (tucked quietly in secondary menu)
   useEffect(() => {
     if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
+    setTtsSupported(true);
     const loadVoices = () => {
       const list = window.speechSynthesis.getVoices();
-      setVoices(list);
-      if (!selectedVoiceUri && list.length > 0) {
-        const hi = list.find((v) => v.lang.toLowerCase().startsWith("hi"));
-        setSelectedVoiceUri((hi || list[0]).voiceURI);
-      }
+      setHindiVoiceAvailable(list.some((v) => v.lang.toLowerCase().startsWith("hi")));
     };
     loadVoices();
     window.speechSynthesis.onvoiceschanged = loadVoices;
     return () => {
       window.speechSynthesis.cancel();
     };
-  }, [selectedVoiceUri]);
+  }, []);
 
-  const toggleFullscreen = () => {
-    if (document.fullscreenElement) {
-      document.exitFullscreen().catch(() => {});
-      setImmersiveFallback(false);
-    } else if (containerRef.current?.requestFullscreen) {
-      containerRef.current.requestFullscreen().catch(() => setImmersiveFallback((v) => !v));
-    } else {
-      setImmersiveFallback((v) => !v);
+  const stopTts = useCallback(() => {
+    if (typeof window !== "undefined" && "speechSynthesis" in window) {
+      window.speechSynthesis.cancel();
     }
-  };
+    setTtsState("idle");
+  }, []);
 
-  const goPrev = () => {
-    setCurrentPage((p) => Math.max(1, p - (viewMode === "double" && p > 2 ? 2 : 1)));
-  };
-
-  const goNext = () => {
-    if (!totalPages) return;
-    setCurrentPage((p) => Math.min(totalPages, p + (viewMode === "double" && p > 1 ? 2 : 1)));
-  };
-
-  const handleJumpSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    const target = clampPageNumber(pageInput, totalPages);
-    setCurrentPage(target);
-    setPageInput(String(target));
-  };
-
-  const handleToggleBookmark = async (pageNum: number | null) => {
-    try {
-      if (currentUser) {
-        const { saved } = await toggleMagazineBookmarkServer(issueId, pageNum);
-        if (pageNum === null) setEditionBookmarked(saved);
-        else {
-          setSavedPages((prev) =>
-            saved ? Array.from(new Set([...prev, pageNum])).sort((a, b) => a - b) : prev.filter((p) => p !== pageNum)
-          );
-        }
-        toast.success(saved ? "बुकमार्क सहेजा गया।" : "बुकमार्क हटाया गया।");
-      } else {
-        const { saved } = toggleLocalBookmark(issueId, pageNum);
-        if (pageNum === null) setEditionBookmarked(saved);
-        else {
-          setSavedPages((prev) =>
-            saved ? Array.from(new Set([...prev, pageNum])).sort((a, b) => a - b) : prev.filter((p) => p !== pageNum)
-          );
-        }
-        toast.success(saved ? "इस डिवाइस पर बुकमार्क सहेजा गया।" : "बुकमार्क हटाया गया।");
-      }
-      trackEvent("bookmark", { pageNumber: pageNum || undefined });
-    } catch {
-      toast.error("बुकमार्क सहेजने में त्रुटि हुई।");
-    }
-  };
-
-  const handleCaptureSelection = (action: "highlight" | "share") => {
-    const sel = typeof window !== "undefined" ? window.getSelection()?.toString() || "" : "";
-    const cleaned = sel.replace(/\s+/g, " ").trim();
-    if (!cleaned) {
-      if (action === "share") {
-        setSelectedExcerpt("");
-        setShareOpen(true);
-      } else {
-        toast.message("कृपया पहले PDF पृष्ठ से पाठ चुनें।");
-      }
-      return;
-    }
-    if (action === "highlight") {
-      if (hasTextLayer === false) {
-        toast.error("इस स्कैन की गई PDF में चयन योग्य पाठ उपलब्ध नहीं है।");
-        return;
-      }
-      const added = addHighlight(issueId, pdfRevision, currentPage, cleaned);
-      if (added) {
-        setHighlights((prev) => [added, ...prev]);
-        toast.success("हाइलाइट इस डिवाइस पर सहेजा गया।");
-      }
-    } else {
-      setSelectedExcerpt(cleaned.slice(0, 420));
-      setShareOpen(true);
-    }
-  };
-
-  const handleSearch = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const q = searchQuery.trim().toLowerCase();
-    if (!pdfDoc || !q) {
-      setSearchResults([]);
-      return;
-    }
-    setSearching(true);
-    const hits: number[] = [];
-    let foundAnyText = false;
-    try {
-      for (let p = 1; p <= pdfDoc.numPages; p += 1) {
-        const page = await pdfDoc.getPage(p);
-        const content = await page.getTextContent();
-        const text = (content.items || [])
-          .map((it) => ("str" in it && typeof it.str === "string" ? it.str : ""))
-          .join(" ")
-          .toLowerCase();
-        if (text.trim().length > 0) foundAnyText = true;
-        if (text.includes(q)) hits.push(p);
-      }
-      setHasTextLayer(foundAnyText);
-      setSearchResults(hits);
-      setSearchIdx(0);
-      if (hits.length > 0) {
-        setCurrentPage(hits[0]);
-      } else if (!foundAnyText) {
-        toast.message("इस PDF में खोजने योग्य पाठ स्तर उपलब्ध नहीं है।");
-      }
-    } finally {
-      setSearching(false);
-    }
-  };
-
-  const handleReadAloud = async () => {
-    if (typeof window === "undefined" || !("speechSynthesis" in window)) {
-      setTtsError("आपके ब्राउज़र में Read Aloud समर्थित नहीं है।");
-      return;
-    }
+  const handleToggleTts = async () => {
+    if (!ttsSupported || !pdfDoc) return;
     if (ttsState === "playing") {
       window.speechSynthesis.pause();
       setTtsState("paused");
@@ -700,691 +704,687 @@ export default function MagazinePdfReader({
       setTtsState("playing");
       return;
     }
-    if (!pdfDoc) return;
-    setTtsError(null);
-    const page = await pdfDoc.getPage(currentPage);
-    const tc = await page.getTextContent();
-    const text = (tc.items || [])
-      .map((it) => ("str" in it && typeof it.str === "string" ? it.str : ""))
-      .join(" ")
-      .replace(/\s+/g, " ")
-      .trim();
-    if (!text) {
-      setTtsError("इस पृष्ठ पर पढ़ने योग्य पाठ उपलब्ध नहीं है (स्कैन की गई छवि हो सकती है)।");
-      return;
-    }
-    window.speechSynthesis.cancel();
-    const utter = new SpeechSynthesisUtterance(text.slice(0, 4000));
-    const chosen = voices.find((v) => v.voiceURI === selectedVoiceUri);
-    if (chosen) {
-      utter.voice = chosen;
-      utter.lang = chosen.lang;
-    } else {
-      utter.lang = /[\u0900-\u097F]/.test(text) ? "hi-IN" : "en-IN";
-    }
-    utter.rate = ttsRate;
-    utter.onend = () => setTtsState("idle");
-    utter.onerror = () => {
-      setTtsState("idle");
-      setTtsError("आवाज़ चलाने में समस्या आई।");
-    };
-    setTtsState("playing");
-    window.speechSynthesis.speak(utter);
-  };
 
-  const handleStopTts = () => {
-    if (typeof window !== "undefined" && "speechSynthesis" in window) {
-      window.speechSynthesis.cancel();
-    }
-    setTtsState("idle");
-  };
-
-  // Touch gestures: Double-tap zoom + Pinch-to-zoom
-  const handleTouchStart = (e: React.TouchEvent) => {
-    if (e.touches.length === 2) {
-      const dx = e.touches[0].clientX - e.touches[1].clientX;
-      const dy = e.touches[0].clientY - e.touches[1].clientY;
-      pinchStartDistRef.current = Math.hypot(dx, dy);
-      pinchStartZoomRef.current = zoom;
-    } else if (e.touches.length === 1) {
-      const now = Date.now();
-      if (now - lastTapRef.current < 280) {
-        setFitMode("custom");
-        setZoom((z) => (z > 1.2 ? 1 : 1.75));
+    try {
+      const page = await pdfDoc.getPage(currentPage);
+      const tc = await page.getTextContent();
+      const text = (tc.items || [])
+        .map((it) => ("str" in it && typeof it.str === "string" ? it.str : ""))
+        .join(" ")
+        .replace(/\s+/g, " ")
+        .trim();
+      if (!text) {
+        toast.info("इस पृष्ठ पर पढ़ने योग्य पाठ उपलब्ध नहीं है।");
+        return;
       }
-      lastTapRef.current = now;
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(text.slice(0, 3500));
+      utter.lang = "hi-IN";
+      const hiVoice = window.speechSynthesis
+        .getVoices()
+        .find((v) => v.lang.toLowerCase().startsWith("hi"));
+      if (hiVoice) utter.voice = hiVoice;
+      utter.onend = () => setTtsState("idle");
+      utter.onerror = () => setTtsState("idle");
+      window.speechSynthesis.speak(utter);
+      setTtsState("playing");
+      setMenuOpen(false);
+    } catch {
+      setTtsState("idle");
+      toast.error("ऑडियो पाठ प्रारंभ नहीं हो सका।");
     }
   };
 
-  const handleTouchMove = (e: React.TouchEvent) => {
-    if (e.touches.length === 2 && pinchStartDistRef.current) {
-      const dx = e.touches[0].clientX - e.touches[1].clientX;
-      const dy = e.touches[0].clientY - e.touches[1].clientY;
-      const dist = Math.hypot(dx, dy);
-      const next = Math.max(0.6, Math.min(2.6, pinchStartZoomRef.current * (dist / pinchStartDistRef.current)));
-      setFitMode("custom");
-      setZoom(Number(next.toFixed(2)));
+  useEffect(() => {
+    if (ttsState !== "idle") stopTts();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentPage]);
+
+  const progressPct =
+    loadProgress && loadProgress.total > 0
+      ? Math.min(100, Math.round((loadProgress.loaded / loadProgress.total) * 100))
+      : null;
+
+  const stageBgClass = isDarkChrome ? "bg-[#0F1115] text-stone-100" : "bg-[#EFEAE1] text-[#1C1917]";
+  const barSurfaceClass = isDarkChrome
+    ? "bg-[#161920]/95 border-stone-800/90 text-stone-100"
+    : "bg-[#FAF7F2]/95 border-[#E2DAC9] text-[#1C1917]";
+
+  const canPrev = readingMode === "flipbook" ? activeSpreadIdx > 0 : currentPage > 1;
+  const canNext =
+    readingMode === "flipbook"
+      ? activeSpreadIdx < spreads.length - 1
+      : currentPage < numPages;
+
+  const flipbookRef = useRef<{ next: () => void; prev: () => void } | null>(null);
+
+  const stepPrev = () => {
+    if (readingMode === "flipbook") {
+      if (flipbookRef.current) {
+        flipbookRef.current.prev();
+      } else {
+        const prev = spreads[activeSpreadIdx - 1];
+        if (prev) setCurrentPage(prev[0]);
+      }
+    } else {
+      jumpToPage(currentPage - 1);
     }
   };
 
-  const handleTouchEnd = () => {
-    pinchStartDistRef.current = null;
+  const stepNext = () => {
+    if (readingMode === "flipbook") {
+      if (flipbookRef.current) {
+        flipbookRef.current.next();
+      } else {
+        const next = spreads[activeSpreadIdx + 1];
+        if (next) setCurrentPage(next[0]);
+      }
+    } else {
+      jumpToPage(currentPage + 1);
+    }
   };
-
-  // Calculate visible spread pages for horizontal mode (cover page 1 is always solo)
-  const visibleHorizontalPages = useMemo(() => {
-    if (!totalPages) return [];
-    if (viewMode === "single" || currentPage === 1) return [currentPage];
-    const start = currentPage % 2 === 0 ? currentPage : currentPage - 1;
-    const pages = [start];
-    if (start + 1 <= totalPages) pages.push(start + 1);
-    return pages;
-  }, [currentPage, totalPages, viewMode]);
-
-  const currentPageSaved = savedPages.includes(currentPage);
-  const progressPct = totalPages > 0 ? Math.round((currentPage / totalPages) * 100) : 0;
 
   return (
     <div
-      ref={containerRef}
-      className={`flex flex-col bg-[#F3EFE6] dark:bg-[#0D1117] text-stone-900 dark:text-stone-100 select-none ${
-        immersiveFallback ? "fixed inset-0 z-50" : "h-screen"
+      ref={rootRef}
+      className={`fixed inset-0 z-50 flex flex-col overflow-hidden ${stageBgClass} ${
+        isDarkChrome ? "dark" : ""
       }`}
     >
-      {/* Top Distraction-Free Toolbar */}
-      <header className="h-14 shrink-0 px-3 sm:px-4 bg-[#FAF8F3]/95 dark:bg-[#11161F]/95 border-b border-stone-200 dark:border-stone-800 flex items-center justify-between gap-2 z-20">
-        <div className="flex items-center gap-2 min-w-0">
-          <button
-            type="button"
-            onClick={() => router.push(backHref)}
-            aria-label="पत्रिका पुस्तकालय पर लौटें"
-            className="p-2 rounded-full hover:bg-stone-200/70 dark:hover:bg-stone-800 cursor-pointer shrink-0"
-          >
-            <ArrowLeft className="w-4 h-4" />
-          </button>
-          <div className="min-w-0">
-            <h1 className="font-serif font-bold text-sm sm:text-base truncate leading-tight">
-              {editionTitle}
-            </h1>
-            {isPreview && (
-              <span className="text-[10px] font-semibold uppercase tracking-wider text-[#C2410C]">
-                ड्राफ्ट पूर्वावलोकन (केवल संपादकीय)
-              </span>
-            )}
-          </div>
-        </div>
-
-        <div className="flex items-center gap-0.5 sm:gap-1 shrink-0">
-          {!isOnline && (
-            <span className="inline-flex items-center gap-1 px-2 py-1 rounded-full bg-amber-100 text-amber-800 text-[10px] font-semibold mr-1">
-              <WifiOff className="w-3 h-3" /> ऑफ़लाइन
-            </span>
-          )}
-          <button
-            type="button"
-            onClick={() => setActivePanel(activePanel === "search" ? "none" : "search")}
-            aria-label="PDF में खोजें"
-            className={`p-2 rounded-full cursor-pointer ${activePanel === "search" ? "bg-[#C2410C]/15 text-[#C2410C]" : "hover:bg-stone-200/70 dark:hover:bg-stone-800"}`}
-          >
-            <Search className="w-4 h-4" />
-          </button>
-          <button
-            type="button"
-            onClick={() => setActivePanel(activePanel === "highlights" ? "none" : "highlights")}
-            aria-label="हाइलाइट्स"
-            className={`p-2 rounded-full cursor-pointer hidden sm:inline-flex ${activePanel === "highlights" ? "bg-[#C2410C]/15 text-[#C2410C]" : "hover:bg-stone-200/70 dark:hover:bg-stone-800"}`}
-          >
-            <Highlighter className="w-4 h-4" />
-          </button>
-          <button
-            type="button"
-            onClick={() => setActivePanel(activePanel === "tts" ? "none" : "tts")}
-            aria-label="सुनकर पढ़ें"
-            className={`p-2 rounded-full cursor-pointer hidden sm:inline-flex ${activePanel === "tts" ? "bg-[#C2410C]/15 text-[#C2410C]" : "hover:bg-stone-200/70 dark:hover:bg-stone-800"}`}
-          >
-            <Volume2 className="w-4 h-4" />
-          </button>
-          <button
-            type="button"
-            onClick={() => setActivePanel(activePanel === "bookmarks" ? "none" : "bookmarks")}
-            aria-label="बुकमार्क सूची"
-            className={`p-2 rounded-full cursor-pointer ${currentPageSaved || editionBookmarked ? "text-[#C2410C]" : "hover:bg-stone-200/70 dark:hover:bg-stone-800"}`}
-          >
-            <Bookmark className={`w-4 h-4 ${currentPageSaved ? "fill-current" : ""}`} />
-          </button>
-          <button
-            type="button"
-            onClick={() => handleCaptureSelection("share")}
-            aria-label="साझा करें"
-            className="p-2 rounded-full hover:bg-stone-200/70 dark:hover:bg-stone-800 cursor-pointer"
-          >
-            <Share2 className="w-4 h-4" />
-          </button>
-          <button
-            type="button"
-            onClick={() => setNightMode((n) => !n)}
-            aria-label={nightMode ? "सामान्य पठन मोड" : "रात्रि पठन मोड"}
-            className="p-2 rounded-full hover:bg-stone-200/70 dark:hover:bg-stone-800 cursor-pointer"
-          >
-            {nightMode ? <Sun className="w-4 h-4 text-amber-500" /> : <Moon className="w-4 h-4" />}
-          </button>
-          <button
-            type="button"
-            onClick={toggleFullscreen}
-            aria-label="फ़ुलस्क्रीन"
-            className="p-2 rounded-full hover:bg-stone-200/70 dark:hover:bg-stone-800 cursor-pointer hidden md:inline-flex"
-          >
-            {isFullscreen || immersiveFallback ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
-          </button>
-        </div>
-      </header>
-
-      {/* Progress Bar */}
-      <div
-        role="progressbar"
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-valuenow={progressPct}
-        aria-label="पठन प्रगति"
-        className="h-0.5 bg-stone-200 dark:bg-stone-800 shrink-0"
-      >
-        <div
-          className="h-full bg-[#C2410C] transition-all duration-200"
-          style={{ width: `${progressPct}%` }}
-        />
-      </div>
-
-      {/* Main Content Area + Slide-Over Utility Drawer */}
-      <div className="flex-1 flex overflow-hidden relative">
-        <div
-          ref={viewerRef}
-          onTouchStart={handleTouchStart}
-          onTouchMove={handleTouchMove}
-          onTouchEnd={handleTouchEnd}
-          className="flex-1 overflow-auto flex flex-col items-center p-3 sm:p-5"
+      {/* Top Distraction-Free Header */}
+      {(!immersive || chromeVisible) && (
+        <header
+          className={`shrink-0 min-h-14 py-2 px-3 sm:px-5 border-b backdrop-blur-md flex items-center justify-between gap-2 z-30 ${barSurfaceClass}`}
         >
-          {loading ? (
-            <div className="flex-1 flex flex-col items-center justify-center gap-3 text-stone-500">
-              <Loader2 className="w-7 h-7 animate-spin text-[#C2410C]" />
-              <p className="text-sm font-medium">पत्रिका लोड हो रही है...</p>
+          {/* Left: Back + Title */}
+          <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+            <Link
+              href={backHref}
+              aria-label="पत्रिका पुस्तकालय पर लौटें"
+              className="inline-flex items-center justify-center w-8 h-8 rounded-full hover:bg-black/5 dark:hover:bg-white/10 transition-colors shrink-0"
+            >
+              <ArrowLeft className="w-4 h-4" />
+            </Link>
+            <div className="min-w-0">
+              <p className="font-serif font-semibold text-sm leading-snug truncate">
+                {label}
+              </p>
+              {isPreview && (
+                <p className="text-[11px] font-medium text-[#C2410C] leading-snug">
+                  निजी पूर्वावलोकन (अप्रकाशित)
+                </p>
+              )}
             </div>
-          ) : loadError ? (
-            <div className="flex-1 flex flex-col items-center justify-center gap-4 text-center max-w-md px-4">
-              <BookOpen className="w-10 h-10 text-stone-400" />
-              <p className="text-sm text-stone-700 dark:text-stone-300">{loadError}</p>
+          </div>
+
+          {/* Right: Compact Mode Switch + Secondary `⋯` Menu */}
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            {!loading && pdfDoc && (
+              <div
+                role="tablist"
+                aria-label="पठन मोड"
+                className="flex items-center rounded-full border border-[#DDD4C4] dark:border-stone-700 p-0.5 bg-black/[0.02] dark:bg-white/[0.04]"
+              >
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={readingMode === "flipbook"}
+                  onClick={() => updateMode("flipbook")}
+                  className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-medium transition-colors cursor-pointer ${
+                    readingMode === "flipbook"
+                      ? "bg-[#1C1917] dark:bg-stone-100 text-[#FAF7F2] dark:text-[#0B0F17]"
+                      : "text-[#57534E] dark:text-stone-400 hover:text-[#1C1917] dark:hover:text-stone-100"
+                  }`}
+                >
+                  <BookOpen className="w-3 h-3" />
+                  <span className="hidden sm:inline">फ़्लिपबुक</span>
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={readingMode === "scroll"}
+                  onClick={() => updateMode("scroll")}
+                  className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-medium transition-colors cursor-pointer ${
+                    readingMode === "scroll"
+                      ? "bg-[#1C1917] dark:bg-stone-100 text-[#FAF7F2] dark:text-[#0B0F17]"
+                      : "text-[#57534E] dark:text-stone-400 hover:text-[#1C1917] dark:hover:text-stone-100"
+                  }`}
+                >
+                  <ScrollText className="w-3 h-3" />
+                  <span className="hidden sm:inline">स्क्रॉल</span>
+                </button>
+              </div>
+            )}
+
+            {/* Quick TTS indicator only when actively speaking */}
+            {ttsState !== "idle" && (
               <button
                 type="button"
-                onClick={() => window.location.reload()}
-                className="px-5 py-2 rounded-full bg-[#C2410C] text-white text-xs font-semibold cursor-pointer"
+                onClick={stopTts}
+                aria-label="ऑडियो रोकें"
+                className="inline-flex items-center gap-1 px-2 py-1 rounded-full bg-[#C2410C] text-white text-[11px] font-medium cursor-pointer"
+              >
+                <Square className="w-2.5 h-2.5 fill-current" />
+                रोकें
+              </button>
+            )}
+
+            {/* Secondary Options Menu (Progressive Disclosure — ZERO PDF download button!) */}
+            <div className="relative" ref={menuRef}>
+              <button
+                type="button"
+                onClick={() => setMenuOpen((v) => !v)}
+                aria-haspopup="menu"
+                aria-expanded={menuOpen}
+                aria-label="अतिरिक्त विकल्प"
+                className="inline-flex items-center justify-center w-8 h-8 rounded-full hover:bg-black/5 dark:hover:bg-white/10 transition-colors cursor-pointer"
+              >
+                <MoreHorizontal className="w-4 h-4" />
+              </button>
+
+              {menuOpen && (
+                <div
+                  role="menu"
+                  className={`absolute right-0 mt-2 w-64 rounded-xl border shadow-xl p-2 z-50 text-xs ${barSurfaceClass}`}
+                >
+                  {/* Navigation Panels */}
+                  <div className="pb-1.5 mb-1.5 border-b border-[#E5DEC9] dark:border-stone-800 space-y-0.5">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setPanelTab("thumbnails");
+                        setPanelOpen(true);
+                        setMenuOpen(false);
+                      }}
+                      className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg hover:bg-black/5 dark:hover:bg-white/10 cursor-pointer"
+                    >
+                      <Grid className="w-3.5 h-3.5 opacity-75" /> पृष्ठ थंबनेल
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setPanelTab("outline");
+                        setPanelOpen(true);
+                        setMenuOpen(false);
+                      }}
+                      className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg hover:bg-black/5 dark:hover:bg-white/10 cursor-pointer"
+                    >
+                      <ListTree className="w-3.5 h-3.5 opacity-75" /> विषय-सूची
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setPanelTab("search");
+                        setPanelOpen(true);
+                        setMenuOpen(false);
+                      }}
+                      className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg hover:bg-black/5 dark:hover:bg-white/10 cursor-pointer"
+                    >
+                      <Search className="w-3.5 h-3.5 opacity-75" /> अंक में खोजें
+                    </button>
+                  </div>
+
+                  {/* Page Fit & Desktop Spread */}
+                  <div className="pb-1.5 mb-1.5 border-b border-[#E5DEC9] dark:border-stone-800 space-y-1.5 px-2.5 py-1">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[11px] opacity-70">फ़िट</span>
+                      <div className="flex gap-1">
+                        {(["page", "width"] as const).map((fm) => (
+                          <button
+                            key={fm}
+                            type="button"
+                            onClick={() => {
+                              setFitMode(fm);
+                              setZoom(1);
+                            }}
+                            className={`px-2 py-0.5 rounded text-[11px] cursor-pointer ${
+                              fitMode === fm
+                                ? "bg-[#C2410C] text-white"
+                                : "bg-black/5 dark:bg-white/10"
+                            }`}
+                          >
+                            {fm === "page" ? "पूरा पृष्ठ" : "चौड़ाई"}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    {readingMode === "flipbook" && !isMobile && (
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[11px] opacity-70 inline-flex items-center gap-1">
+                          <Columns2 className="w-3 h-3" /> स्प्रेड
+                        </span>
+                        <div className="flex gap-1">
+                          {(
+                            [
+                              { id: "auto", label: "स्वतः" },
+                              { id: "single", label: "एकल" },
+                              { id: "double", label: "द्वैध" },
+                            ] as const
+                          ).map((opt) => (
+                            <button
+                              key={opt.id}
+                              type="button"
+                              onClick={() => updateSpreadPref(opt.id)}
+                              className={`px-2 py-0.5 rounded text-[11px] cursor-pointer ${
+                                spreadPref === opt.id
+                                  ? "bg-[#C2410C] text-white"
+                                  : "bg-black/5 dark:bg-white/10"
+                              }`}
+                            >
+                              {opt.label}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Theme Selector — styles chrome ONLY, never inverts PDF pages! */}
+                    <div className="flex items-center justify-between gap-2 pt-0.5">
+                      <span className="text-[11px] opacity-70">थीम</span>
+                      <div className="flex gap-1">
+                        {(
+                          [
+                            { id: "light", icon: Sun, aria: "हल्की थीम" },
+                            { id: "dark", icon: Moon, aria: "गहरी थीम" },
+                            { id: "system", icon: Monitor, aria: "सिस्टम थीम" },
+                          ] as const
+                        ).map((t) => {
+                          const Icon = t.icon;
+                          return (
+                            <button
+                              key={t.id}
+                              type="button"
+                              aria-label={t.aria}
+                              onClick={() => updateTheme(t.id)}
+                              className={`p-1.5 rounded cursor-pointer ${
+                                readerTheme === t.id
+                                  ? "bg-[#C2410C] text-white"
+                                  : "bg-black/5 dark:bg-white/10"
+                              }`}
+                            >
+                              <Icon className="w-3 h-3" />
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Reader Actions */}
+                  <div className="space-y-0.5">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        handleToggleBookmark(currentPage);
+                        setMenuOpen(false);
+                      }}
+                      className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg hover:bg-black/5 dark:hover:bg-white/10 cursor-pointer"
+                    >
+                      <Bookmark
+                        className="w-3.5 h-3.5 opacity-75"
+                        fill={isCurrentPageBookmarked ? "currentColor" : "none"}
+                      />
+                      {isCurrentPageBookmarked
+                        ? `पृष्ठ ${currentPage} बुकमार्क हटाएं`
+                        : `पृष्ठ ${currentPage} बुकमार्क करें`}
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setPanelTab("saved");
+                        setPanelOpen(true);
+                        setMenuOpen(false);
+                      }}
+                      className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg hover:bg-black/5 dark:hover:bg-white/10 cursor-pointer"
+                    >
+                      <Bookmark className="w-3.5 h-3.5 opacity-75" /> सहेजे गए बुकमार्क व अंश
+                    </button>
+
+                    {!isPreview && (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            handleSharePage();
+                            setMenuOpen(false);
+                          }}
+                          className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg hover:bg-black/5 dark:hover:bg-white/10 cursor-pointer"
+                        >
+                          {shareCopied ? (
+                            <Check className="w-3.5 h-3.5 text-emerald-600" />
+                          ) : (
+                            <Share2 className="w-3.5 h-3.5 opacity-75" />
+                          )}
+                          पृष्ठ लिंक साझा करें
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const sel =
+                              typeof window !== "undefined"
+                                ? window.getSelection()?.toString() || ""
+                                : "";
+                            setQuoteExcerpt(sel.trim() || initialQuoteParam || "");
+                            setQuoteModalOpen(true);
+                            setMenuOpen(false);
+                          }}
+                          className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg hover:bg-black/5 dark:hover:bg-white/10 cursor-pointer"
+                        >
+                          <Share2 className="w-3.5 h-3.5 opacity-75" /> उद्धरण कार्ड / चौपाल साझा
+                        </button>
+                      </>
+                    )}
+
+                    {ttsSupported && hasTextLayer && (
+                      <button
+                        type="button"
+                        onClick={handleToggleTts}
+                        className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg hover:bg-black/5 dark:hover:bg-white/10 cursor-pointer"
+                        title={
+                          hindiVoiceAvailable
+                            ? "हिंदी ऑडियो पाठ"
+                            : "ब्राउज़र की उपलब्ध आवाज़ से पढ़ें"
+                        }
+                      >
+                        {ttsState === "playing" ? (
+                          <Pause className="w-3.5 h-3.5 opacity-75" />
+                        ) : ttsState === "paused" ? (
+                          <Play className="w-3.5 h-3.5 opacity-75" />
+                        ) : (
+                          <Volume2 className="w-3.5 h-3.5 opacity-75" />
+                        )}
+                        {ttsState === "playing" ? "ऑडियो विराम दें" : "यह पृष्ठ सुनें"}
+                      </button>
+                    )}
+
+                    <button
+                      type="button"
+                      onClick={handleRestart}
+                      className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg hover:bg-black/5 dark:hover:bg-white/10 cursor-pointer"
+                    >
+                      <RotateCcw className="w-3.5 h-3.5 opacity-75" /> शुरू से पढ़ें (पृष्ठ 1)
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        </header>
+      )}
+
+      {/* Offline subtle banner */}
+      {isOffline && (
+        <div
+          role="status"
+          className="shrink-0 px-4 py-1.5 bg-amber-600 text-white text-xs flex items-center justify-center gap-2 z-20"
+        >
+          <WifiOff className="w-3.5 h-3.5" />
+          <span>इंटरनेट कनेक्शन बाधित है — पहले से लोड किए गए पृष्ठ पढ़ने योग्य हैं।</span>
+        </div>
+      )}
+
+      {/* Main Reading Stage */}
+      <main ref={stageRef} className="relative flex-1 overflow-hidden">
+        {loading ? (
+          <div className="w-full h-full flex flex-col items-center justify-center px-6 text-center gap-5">
+            {coverImage ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={coverImage}
+                alt={`युवाक्षर पत्रिका ${label}`}
+                className="w-36 sm:w-44 aspect-[3/4] object-cover rounded-[3px] shadow-[0_14px_38px_-14px_rgba(28,25,23,0.35)] border border-[#E2DAC9] dark:border-stone-700"
+              />
+            ) : (
+              <div className="w-32 aspect-[3/4] rounded-[3px] bg-white/70 dark:bg-stone-900 border border-[#E2DAC9] dark:border-stone-800 flex items-center justify-center">
+                <BookOpen className="w-8 h-8 text-[#C2410C]" strokeWidth={1.5} />
+              </div>
+            )}
+            <div className="space-y-2 max-w-xs w-full">
+              <p className="font-serif font-semibold text-base">{label}</p>
+              <div className="h-1 w-full rounded-full bg-black/10 dark:bg-white/10 overflow-hidden">
+                {progressPct !== null ? (
+                  <div
+                    className="h-full bg-[#C2410C] rounded-full transition-all duration-200"
+                    style={{ width: `${progressPct}%` }}
+                  />
+                ) : (
+                  <div className="h-full w-1/3 bg-[#C2410C] rounded-full animate-pulse" />
+                )}
+              </div>
+              <p className="text-[11px] opacity-70 tabular-nums">
+                {progressPct !== null ? `लोड हो रही है… ${progressPct}%` : "पत्रिका खुल रही है…"}
+              </p>
+            </div>
+          </div>
+        ) : loadError || !pdfDoc ? (
+          <div className="w-full h-full flex flex-col items-center justify-center px-6 text-center gap-4">
+            <BookOpen className="w-9 h-9 opacity-45" strokeWidth={1.5} />
+            <p className="font-serif text-base max-w-md">{loadError || "पत्रिका उपलब्ध नहीं है।"}</p>
+            <div className="flex items-center gap-3">
+              <button
+                type="button"
+                onClick={() => setRetryToken((n) => n + 1)}
+                className="px-5 py-2 rounded-full bg-[#C2410C] text-white text-xs font-medium hover:bg-[#9A3412] cursor-pointer"
               >
                 पुनः प्रयास करें
               </button>
-            </div>
-          ) : pdfDoc && readingFlow === "horizontal" ? (
-            <div className="my-auto flex items-center justify-center gap-3">
-              {visibleHorizontalPages.map((pNum) => (
-                <PdfPageView
-                  key={`${pNum}-${viewMode}`}
-                  pdfDoc={pdfDoc}
-                  pageNumber={pNum}
-                  zoom={zoom}
-                  fitMode={fitMode}
-                  containerWidth={containerDims.w}
-                  containerHeight={containerDims.h}
-                  searchQuery={searchQuery}
-                  nightMode={nightMode}
-                  isDoubleSpread={visibleHorizontalPages.length === 2}
-                  onTextLayerAvailability={(has) => setHasTextLayer((prev) => (prev === true ? true : has))}
-                />
-              ))}
-            </div>
-          ) : pdfDoc ? (
-            <div className="flex flex-col items-center gap-5 pb-8">
-              {Array.from({ length: totalPages }, (_, idx) => idx + 1).map((pNum) => (
-                <PdfPageView
-                  key={pNum}
-                  pdfDoc={pdfDoc}
-                  pageNumber={pNum}
-                  zoom={zoom}
-                  fitMode={fitMode}
-                  containerWidth={containerDims.w}
-                  containerHeight={containerDims.h}
-                  searchQuery={searchQuery}
-                  nightMode={nightMode}
-                  onVisible={(visiblePage) => setCurrentPage(visiblePage)}
-                  onTextLayerAvailability={(has) => setHasTextLayer((prev) => (prev === true ? true : has))}
-                />
-              ))}
-            </div>
-          ) : null}
-        </div>
-
-        {/* Utility Drawer */}
-        {activePanel !== "none" && (
-          <aside className="w-80 max-w-[90vw] bg-[#FAF8F3] dark:bg-[#11161F] border-l border-stone-200 dark:border-stone-800 flex flex-col shrink-0 z-30 absolute right-0 top-0 bottom-0 md:static shadow-xl md:shadow-none">
-            <div className="flex items-center justify-between px-4 py-3 border-b border-stone-200 dark:border-stone-800">
-              <span className="font-serif font-bold text-sm">
-                {activePanel === "search" && "पाठ खोजें"}
-                {activePanel === "thumbnails" && "पृष्ठ सूची"}
-                {activePanel === "bookmarks" && "बुकमार्क"}
-                {activePanel === "highlights" && "हाइलाइट्स"}
-                {activePanel === "tts" && "सुनकर पढ़ें"}
-              </span>
-              <button
-                type="button"
-                onClick={() => setActivePanel("none")}
-                aria-label="पैनल बंद करें"
-                className="p-1 rounded-full hover:bg-stone-200/70 dark:hover:bg-stone-800 cursor-pointer"
+              <Link
+                href={backHref}
+                className="px-5 py-2 rounded-full border border-[#DDD4C4] dark:border-stone-700 text-xs font-medium"
               >
-                <X className="w-4 h-4" />
-              </button>
+                पुस्तकालय लौटें
+              </Link>
             </div>
-
-            <div className="flex-1 overflow-y-auto p-4 space-y-4 text-sm">
-              {activePanel === "search" && (
-                <>
-                  <form onSubmit={handleSearch} className="flex gap-2">
-                    <input
-                      type="search"
-                      value={searchQuery}
-                      onChange={(e) => setSearchQuery(e.target.value)}
-                      placeholder="हिंदी या अंग्रेज़ी शब्द खोजें..."
-                      className="flex-1 rounded-lg border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-900 px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-[#C2410C]"
-                    />
-                    <button
-                      type="submit"
-                      disabled={searching}
-                      className="px-3 py-2 rounded-lg bg-[#C2410C] text-white text-xs font-semibold cursor-pointer"
-                    >
-                      {searching ? "..." : "खोजें"}
-                    </button>
-                  </form>
-                  {hasTextLayer === false && (
-                    <p className="text-xs text-amber-700 dark:text-amber-400">
-                      यह स्कैन की गई या छवि-आधारित PDF है; इसमें खोजने योग्य पाठ स्तर उपलब्ध नहीं है।
-                    </p>
-                  )}
-                  {searchResults.length > 0 ? (
-                    <div className="space-y-2">
-                      <div className="flex items-center justify-between text-xs text-stone-600 dark:text-stone-400">
-                        <span>{searchResults.length} पृष्ठों में परिणाम</span>
-                        <div className="flex gap-1">
-                          <button
-                            type="button"
-                            onClick={() => {
-                              const next = (searchIdx - 1 + searchResults.length) % searchResults.length;
-                              setSearchIdx(next);
-                              setCurrentPage(searchResults[next]);
-                            }}
-                            className="p-1 rounded border border-stone-300 dark:border-stone-700 cursor-pointer"
-                            aria-label="पिछला परिणाम"
-                          >
-                            <ChevronLeft className="w-3.5 h-3.5" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              const next = (searchIdx + 1) % searchResults.length;
-                              setSearchIdx(next);
-                              setCurrentPage(searchResults[next]);
-                            }}
-                            className="p-1 rounded border border-stone-300 dark:border-stone-700 cursor-pointer"
-                            aria-label="अगला परिणाम"
-                          >
-                            <ChevronRight className="w-3.5 h-3.5" />
-                          </button>
-                        </div>
-                      </div>
-                      <div className="flex flex-wrap gap-1.5">
-                        {searchResults.map((p, i) => (
-                          <button
-                            key={p}
-                            type="button"
-                            onClick={() => {
-                              setSearchIdx(i);
-                              setCurrentPage(p);
-                            }}
-                            className={`px-2.5 py-1 rounded-md text-xs font-medium cursor-pointer ${
-                              i === searchIdx
-                                ? "bg-[#C2410C] text-white"
-                                : "bg-stone-200/70 dark:bg-stone-800"
-                            }`}
-                          >
-                            पृष्ठ {p}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                  ) : searchQuery.trim() && !searching ? (
-                    <p className="text-xs text-stone-500">कोई मेल खाने वाला पाठ नहीं मिला।</p>
-                  ) : null}
-                </>
-              )}
-
-              {activePanel === "thumbnails" && (
-                <div className="grid grid-cols-3 gap-2">
-                  {Array.from({ length: totalPages }, (_, i) => i + 1).map((p) => (
-                    <button
-                      key={p}
-                      type="button"
-                      onClick={() => {
-                        setCurrentPage(p);
-                        setActivePanel("none");
-                      }}
-                      className={`py-4 rounded-lg border text-xs font-semibold cursor-pointer transition-colors ${
-                        p === currentPage
-                          ? "border-[#C2410C] bg-[#C2410C]/10 text-[#C2410C]"
-                          : "border-stone-200 dark:border-stone-800 hover:bg-stone-100 dark:hover:bg-stone-800"
-                      }`}
-                    >
-                      {p}
-                    </button>
-                  ))}
-                </div>
-              )}
-
-              {activePanel === "bookmarks" && (
-                <div className="space-y-3">
-                  <button
-                    type="button"
-                    onClick={() => handleToggleBookmark(null)}
-                    className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl border text-xs font-semibold cursor-pointer ${
-                      editionBookmarked
-                        ? "border-[#C2410C] bg-[#C2410C]/10 text-[#C2410C]"
-                        : "border-stone-200 dark:border-stone-700"
-                    }`}
-                  >
-                    <span>पूरा अंक सहेजें</span>
-                    <Bookmark className={`w-4 h-4 ${editionBookmarked ? "fill-current" : ""}`} />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleToggleBookmark(currentPage)}
-                    className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl border text-xs font-semibold cursor-pointer ${
-                      currentPageSaved
-                        ? "border-[#C2410C] bg-[#C2410C]/10 text-[#C2410C]"
-                        : "border-stone-200 dark:border-stone-700"
-                    }`}
-                  >
-                    <span>पृष्ठ {currentPage} सहेजें</span>
-                    <Bookmark className={`w-4 h-4 ${currentPageSaved ? "fill-current" : ""}`} />
-                  </button>
-                  {!currentUser && (
-                    <button
-                      type="button"
-                      onClick={() => openAuthModal(undefined, "खाते में बुकमार्क सिंक करने के लिए लॉगिन करें।")}
-                      className="text-[11px] text-[#C2410C] hover:underline cursor-pointer"
-                    >
-                      खाते से बुकमार्क सिंक करने हेतु लॉगिन करें
-                    </button>
-                  )}
-                  <div className="pt-2 border-t border-stone-200 dark:border-stone-800 space-y-1.5">
-                    <p className="text-[11px] font-semibold text-stone-500">सहेजे गए पृष्ठ</p>
-                    {savedPages.length === 0 ? (
-                      <p className="text-xs text-stone-400">अभी कोई पृष्ठ सहेजा नहीं गया है।</p>
-                    ) : (
-                      savedPages.map((p) => (
-                        <div key={p} className="flex items-center justify-between py-1.5 border-b border-stone-100 dark:border-stone-800/60">
-                          <button
-                            type="button"
-                            onClick={() => setCurrentPage(p)}
-                            className="text-xs font-medium hover:text-[#C2410C] cursor-pointer"
-                          >
-                            पृष्ठ {p}
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => handleToggleBookmark(p)}
-                            aria-label={`पृष्ठ ${p} हटाएं`}
-                            className="text-stone-400 hover:text-red-500 cursor-pointer"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
-                        </div>
-                      ))
-                    )}
-                  </div>
-                </div>
-              )}
-
-              {activePanel === "highlights" && (
-                <div className="space-y-3">
-                  <button
-                    type="button"
-                    onClick={() => handleCaptureSelection("highlight")}
-                    className="w-full py-2 rounded-xl bg-[#C2410C] text-white text-xs font-semibold cursor-pointer"
-                  >
-                    चयनित पाठ हाइलाइट करें
-                  </button>
-                  <p className="text-[11px] text-stone-500">
-                    हाइलाइट्स केवल इसी डिवाइस पर सहेजे जाते हैं।
-                  </p>
-                  {hasTextLayer === false && (
-                    <p className="text-xs text-amber-700 dark:text-amber-400">
-                      इस PDF में पाठ स्तर उपलब्ध न होने के कारण हाइलाइटिंग उपलब्ध नहीं है।
-                    </p>
-                  )}
-                  <div className="space-y-2">
-                    {highlights.length === 0 ? (
-                      <p className="text-xs text-stone-400">अभी कोई हाइलाइट सहेजा नहीं गया है।</p>
-                    ) : (
-                      highlights.map((h) => (
-                        <div
-                          key={h.id}
-                          className="p-2.5 rounded-lg bg-amber-50 dark:bg-amber-950/30 border border-amber-200/70 dark:border-amber-900/50 text-xs space-y-1"
-                        >
-                          <p className="leading-relaxed">“{h.text}”</p>
-                          <div className="flex items-center justify-between text-[11px] text-stone-500">
-                            <button
-                              type="button"
-                              onClick={() => setCurrentPage(h.pageNumber)}
-                              className="hover:text-[#C2410C] cursor-pointer"
-                            >
-                              पृष्ठ {h.pageNumber}
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => setHighlights(removeHighlight(issueId, pdfRevision, h.id))}
-                              aria-label="हाइलाइट हटाएं"
-                              className="hover:text-red-500 cursor-pointer"
-                            >
-                              <Trash2 className="w-3.5 h-3.5" />
-                            </button>
-                          </div>
-                        </div>
-                      ))
-                    )}
-                  </div>
-                </div>
-              )}
-
-              {activePanel === "tts" && (
-                <div className="space-y-3">
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={handleReadAloud}
-                      className="flex-1 inline-flex items-center justify-center gap-1.5 py-2 rounded-xl bg-[#C2410C] text-white text-xs font-semibold cursor-pointer"
-                    >
-                      {ttsState === "playing" ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
-                      {ttsState === "playing" ? "रोकें" : ttsState === "paused" ? "जारी रखें" : "सुनकर पढ़ें"}
-                    </button>
-                    {ttsState !== "idle" && (
-                      <button
-                        type="button"
-                        onClick={handleStopTts}
-                        aria-label="बंद करें"
-                        className="p-2 rounded-xl border border-stone-300 dark:border-stone-700 cursor-pointer"
-                      >
-                        <Square className="w-3.5 h-3.5" />
-                      </button>
-                    )}
-                  </div>
-                  {voices.length > 0 && (
-                    <div className="space-y-1">
-                      <label className="text-[11px] text-stone-500">आवाज़</label>
-                      <select
-                        value={selectedVoiceUri}
-                        onChange={(e) => setSelectedVoiceUri(e.target.value)}
-                        className="w-full rounded-lg border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-900 px-2.5 py-1.5 text-xs"
-                      >
-                        {voices.map((v) => (
-                          <option key={v.voiceURI} value={v.voiceURI}>
-                            {v.name} ({v.lang})
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                  )}
-                  <div className="space-y-1">
-                    <label className="text-[11px] text-stone-500">गति: {ttsRate}x</label>
-                    <input
-                      type="range"
-                      min="0.75"
-                      max="1.5"
-                      step="0.25"
-                      value={ttsRate}
-                      onChange={(e) => setTtsRate(Number(e.target.value))}
-                      className="w-full accent-[#C2410C]"
-                    />
-                  </div>
-                  {ttsError && <p className="text-xs text-amber-700 dark:text-amber-400">{ttsError}</p>}
-                  <p className="text-[11px] text-stone-500">
-                    आवाज़ की उपलब्धता आपके डिवाइस और ब्राउज़र पर निर्भर करती है।
-                  </p>
-                </div>
-              )}
-            </div>
-          </aside>
+          </div>
+        ) : readingMode === "flipbook" ? (
+          <MagazineFlipbook
+            pdfDoc={pdfDoc}
+            spreads={spreads}
+            currentPage={currentPage}
+            basePageWidth={basePageSize.w}
+            basePageHeight={basePageSize.h}
+            containerWidth={containerSize.w}
+            containerHeight={containerSize.h}
+            fitMode={fitMode}
+            zoom={zoom}
+            onZoomChange={setZoom}
+            dpr={dpr}
+            isMobile={isMobile}
+            cache={pageCache}
+            searchQuery={searchQuery}
+            onSelectPage={(p) => setCurrentPage(clampPageNumber(p, numPages))}
+            onTextLayerAvailability={(has) => setHasTextLayer(has)}
+            onStageTap={() => {
+              if (immersive) setChromeVisible((v) => !v);
+            }}
+            turnControllerRef={flipbookRef}
+          />
+        ) : (
+          <MagazineScrollView
+            pdfDoc={pdfDoc}
+            numPages={numPages}
+            currentPage={currentPage}
+            scrollTargetToken={scrollTargetToken}
+            scrollTargetPage={scrollTargetPage}
+            basePageWidth={basePageSize.w}
+            basePageHeight={basePageSize.h}
+            containerWidth={containerSize.w}
+            containerHeight={containerSize.h}
+            fitMode={fitMode}
+            zoom={zoom}
+            dpr={dpr}
+            cache={pageCache}
+            searchQuery={searchQuery}
+            onActivePageChange={(p) => setCurrentPage(clampPageNumber(p, numPages))}
+            onTextLayerAvailability={(has) => setHasTextLayer(has)}
+            onContainerTap={() => {
+              if (immersive) setChromeVisible((v) => !v);
+            }}
+          />
         )}
-      </div>
 
-      {/* Bottom Compact Reader Controls */}
-      <footer className="h-14 shrink-0 px-2 sm:px-4 bg-[#FAF8F3]/95 dark:bg-[#11161F]/95 border-t border-stone-200 dark:border-stone-800 flex items-center justify-between gap-2 z-20">
-        {/* Flow & View toggles */}
-        <div className="flex items-center gap-1">
+        {/* Quiet Immersive Restore Control */}
+        {immersive && !chromeVisible && (
           <button
             type="button"
-            onClick={() => setReadingFlow((f) => (f === "horizontal" ? "vertical" : "horizontal"))}
-            aria-label={readingFlow === "horizontal" ? "लंबवत स्क्रॉल मोड" : "पृष्ठ-पलटने वाला मोड"}
-            title={readingFlow === "horizontal" ? "स्क्रॉल मोड" : "पेज मोड"}
-            className="p-2 rounded-lg hover:bg-stone-200/70 dark:hover:bg-stone-800 cursor-pointer"
+            onClick={() => setChromeVisible(true)}
+            aria-label="नियंत्रण दिखाएं"
+            className="fixed top-3 right-3 z-40 px-3 py-1.5 rounded-full bg-black/55 text-white text-[11px] font-medium backdrop-blur-sm hover:bg-black/75 cursor-pointer"
           >
-            {readingFlow === "horizontal" ? <ScrollText className="w-4 h-4" /> : <BookOpen className="w-4 h-4" />}
+            नियंत्रण दिखाएं
           </button>
-          <button
-            type="button"
-            onClick={() => setViewMode((m) => (m === "single" ? "double" : "single"))}
-            aria-label={viewMode === "single" ? "डबल पेज व्यू" : "सिंगल पेज व्यू"}
-            title={viewMode === "single" ? "डबल पेज" : "सिंगल पेज"}
-            className={`p-2 rounded-lg cursor-pointer ${viewMode === "double" ? "bg-[#C2410C]/15 text-[#C2410C]" : "hover:bg-stone-200/70 dark:hover:bg-stone-800"}`}
-          >
-            <Columns2 className="w-4 h-4" />
-          </button>
-          <button
-            type="button"
-            onClick={() => setActivePanel(activePanel === "thumbnails" ? "none" : "thumbnails")}
-            aria-label="पृष्ठ सूची"
-            className="p-2 rounded-lg hover:bg-stone-200/70 dark:hover:bg-stone-800 cursor-pointer"
-          >
-            <Grid className="w-4 h-4" />
-          </button>
-        </div>
+        )}
+      </main>
 
-        {/* Page Navigation */}
-        <div className="flex items-center gap-1.5">
-          <button
-            type="button"
-            onClick={goPrev}
-            disabled={currentPage <= 1}
-            aria-label="पिछला पृष्ठ"
-            className="p-2 rounded-lg hover:bg-stone-200/70 dark:hover:bg-stone-800 disabled:opacity-30 cursor-pointer"
-          >
-            <ChevronLeft className="w-4 h-4" />
-          </button>
-          <form onSubmit={handleJumpSubmit} className="flex items-center gap-1 text-xs font-medium">
-            <input
-              type="text"
-              inputMode="numeric"
-              value={pageInput}
-              onChange={(e) => setPageInput(e.target.value.replace(/[^0-9]/g, ""))}
-              aria-label="पृष्ठ संख्या"
-              className="w-10 text-center rounded border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-900 py-1 text-xs"
-            />
-            <span className="text-stone-500">/ {totalPages || "—"}</span>
-          </form>
-          <button
-            type="button"
-            onClick={goNext}
-            disabled={!totalPages || currentPage >= totalPages}
-            aria-label="अगला पृष्ठ"
-            className="p-2 rounded-lg hover:bg-stone-200/70 dark:hover:bg-stone-800 disabled:opacity-30 cursor-pointer"
-          >
-            <ChevronRight className="w-4 h-4" />
-          </button>
-        </div>
+      {/* Slim Bottom Floating Reader Bar */}
+      {!loading && pdfDoc && (!immersive || chromeVisible) && (
+        <footer
+          className={`shrink-0 h-12 px-3 sm:px-5 border-t backdrop-blur-md flex items-center justify-between gap-2 z-30 ${barSurfaceClass}`}
+        >
+          {/* Left: Prev / Page Jump / Next */}
+          <div className="flex items-center gap-1.5 sm:gap-2">
+            <button
+              type="button"
+              onClick={stepPrev}
+              disabled={!canPrev}
+              aria-label="पिछला पृष्ठ"
+              className="w-8 h-8 inline-flex items-center justify-center rounded-full hover:bg-black/5 dark:hover:bg-white/10 disabled:opacity-30 cursor-pointer disabled:pointer-events-none"
+            >
+              <ChevronLeft className="w-4 h-4" />
+            </button>
 
-        {/* Zoom Controls */}
-        <div className="flex items-center gap-0.5 sm:gap-1">
-          <button
-            type="button"
-            onClick={() => {
-              setFitMode("custom");
-              setZoom((z) => Math.max(0.6, Number((z - 0.2).toFixed(2))));
-            }}
-            aria-label="ज़ूम आउट"
-            className="p-2 rounded-lg hover:bg-stone-200/70 dark:hover:bg-stone-800 cursor-pointer"
-          >
-            <ZoomOut className="w-4 h-4" />
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setFitMode((m) => (m === "width" ? "page" : "width"));
-              setZoom(1);
-            }}
-            className="text-[11px] font-semibold px-1.5 py-1 rounded hover:bg-stone-200/70 dark:hover:bg-stone-800 hidden sm:inline cursor-pointer"
-          >
-            {fitMode === "width" ? "चौड़ाई" : fitMode === "page" ? "फ़िट" : `${Math.round(zoom * 100)}%`}
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setFitMode("custom");
-              setZoom((z) => Math.min(2.6, Number((z + 0.2).toFixed(2))));
-            }}
-            aria-label="ज़ूम इन"
-            className="p-2 rounded-lg hover:bg-stone-200/70 dark:hover:bg-stone-800 cursor-pointer"
-          >
-            <ZoomIn className="w-4 h-4" />
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setFitMode("page");
-              setZoom(1);
-            }}
-            aria-label="ज़ूम रीसेट करें"
-            className="p-2 rounded-lg hover:bg-stone-200/70 dark:hover:bg-stone-800 hidden md:inline-flex cursor-pointer"
-          >
-            <RotateCcw className="w-3.5 h-3.5" />
-          </button>
-        </div>
-      </footer>
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                const parsed = parseInt(pageInput, 10);
+                if (Number.isFinite(parsed)) jumpToPage(parsed);
+                else setPageInput(String(currentPage));
+              }}
+              className="flex items-center gap-1 text-xs tabular-nums"
+            >
+              <input
+                type="number"
+                inputMode="numeric"
+                min={1}
+                max={numPages}
+                value={pageInput}
+                onChange={(e) => setPageInput(e.target.value)}
+                onBlur={() => {
+                  const parsed = parseInt(pageInput, 10);
+                  if (Number.isFinite(parsed)) jumpToPage(parsed);
+                  else setPageInput(String(currentPage));
+                }}
+                aria-label="पृष्ठ संख्या"
+                className="w-11 h-7 text-center rounded-md border border-[#DDD4C4] dark:border-stone-700 bg-transparent text-xs focus:outline-none focus:ring-2 focus:ring-[#C2410C]/40"
+              />
+              <span className="opacity-65">
+                {readingMode === "flipbook" && activeSpread.length === 2
+                  ? `(${formatSpreadLabel(activeSpread)}) / ${numPages}`
+                  : `/ ${numPages}`}
+              </span>
+            </form>
 
-      <QuoteCardModal
-        open={shareOpen}
-        onClose={() => setShareOpen(false)}
-        issueId={issueId}
-        slug={slug}
-        month={month}
-        year={year}
-        title={title}
-        editionLabel={editionLabel}
-        pageNumber={currentPage}
-        initialExcerpt={selectedExcerpt}
-        onShared={() => trackEvent("share", { pageNumber: currentPage })}
+            <button
+              type="button"
+              onClick={stepNext}
+              disabled={!canNext}
+              aria-label="अगला पृष्ठ"
+              className="w-8 h-8 inline-flex items-center justify-center rounded-full hover:bg-black/5 dark:hover:bg-white/10 disabled:opacity-30 cursor-pointer disabled:pointer-events-none"
+            >
+              <ChevronRight className="w-4 h-4" />
+            </button>
+          </div>
+
+          {/* Right: Zoom Controls + Fullscreen/Immersive */}
+          <div className="flex items-center gap-1">
+            <button
+              type="button"
+              onClick={() => setZoom((z) => clampZoom(z - 0.25))}
+              disabled={zoom <= 0.75}
+              aria-label="ज़ूम घटाएं"
+              className="w-8 h-8 inline-flex items-center justify-center rounded-full hover:bg-black/5 dark:hover:bg-white/10 disabled:opacity-30 cursor-pointer"
+            >
+              <ZoomOut className="w-4 h-4" />
+            </button>
+            <button
+              type="button"
+              onClick={() => setZoom(1)}
+              aria-label="ज़ूम रीसेट करें"
+              className="min-w-[44px] h-7 px-1.5 rounded-md text-[11px] font-medium tabular-nums hover:bg-black/5 dark:hover:bg-white/10 cursor-pointer"
+              title="100% रीसेट"
+            >
+              {Math.round(zoom * 100)}%
+            </button>
+            <button
+              type="button"
+              onClick={() => setZoom((z) => clampZoom(z + 0.25))}
+              disabled={zoom >= 3}
+              aria-label="ज़ूम बढ़ाएं"
+              className="w-8 h-8 inline-flex items-center justify-center rounded-full hover:bg-black/5 dark:hover:bg-white/10 disabled:opacity-30 cursor-pointer"
+            >
+              <ZoomIn className="w-4 h-4" />
+            </button>
+
+            <span aria-hidden="true" className="mx-1 h-4 w-[1px] bg-black/15 dark:bg-white/15" />
+
+            <button
+              type="button"
+              onClick={toggleImmersive}
+              aria-label={immersive ? "पूर्ण स्क्रीन से बाहर निकलें" : "पूर्ण स्क्रीन पढ़ें"}
+              className="w-8 h-8 inline-flex items-center justify-center rounded-full hover:bg-black/5 dark:hover:bg-white/10 cursor-pointer"
+            >
+              {immersive ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
+            </button>
+          </div>
+        </footer>
+      )}
+
+      {/* Subtle Slide-Over Drawer for Thumbnails, PDF Outline, Search & Saved Items */}
+      <ReaderPanels
+        open={panelOpen}
+        activeTab={panelTab}
+        onTabChange={setPanelTab}
+        onClose={() => setPanelOpen(false)}
+        pdfDoc={pdfDoc}
+        numPages={numPages}
+        currentPage={currentPage}
+        thumbCache={thumbCache}
+        searchQuery={searchQuery}
+        onSearchQueryChange={setSearchQuery}
+        onJumpToPage={jumpToPage}
+        bookmarks={bookmarkPages.map((p, idx) => ({
+          key: `${p ?? "issue"}-${idx}`,
+          pageNumber: p,
+        }))}
+        onRemoveBookmark={(p) => handleToggleBookmark(p)}
+        highlights={highlights}
+        onRemoveHighlight={(id) => setHighlights(removeHighlight(issueId, pdfRevision, id))}
+        onSaveSelectionHighlight={handleSaveSelectionHighlight}
       />
+
+      {/* Quote Card / Social & Chaupal Sharing Modal */}
+      {!isPreview && (
+        <QuoteCardModal
+          open={quoteModalOpen}
+          onClose={() => setQuoteModalOpen(false)}
+          issueId={issueId}
+          slug={slug}
+          month={month}
+          year={year}
+          title={title}
+          editionLabel={editionLabel}
+          pageNumber={currentPage}
+          initialExcerpt={quoteExcerpt}
+          onShared={() => emitAnalytics("share", { pageNumber: currentPage })}
+        />
+      )}
+
+      {/* Live region for screen-reader page announcements */}
+      <div className="sr-only" aria-live="polite" aria-atomic="true">
+        {pdfDoc ? `पृष्ठ ${currentPage} / ${numPages}` : ""}
+      </div>
     </div>
   );
 }

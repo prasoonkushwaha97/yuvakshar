@@ -324,4 +324,66 @@ html, body {
     font-size: 16px !important;
   }
 }
-/* test */
+
+/* Digital Magazine 2.0 — PDF.js TextLayer & 3D Flipbook */
+.pdf-text-layer {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  line-height: 1;
+  text-size-adjust: none;
+  forced-color-adjust: none;
+  transform-origin: 0 0;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.pdf-text-layer span,
+.pdf-text-layer br {
+  color: transparent;
+  position: absolute;
+  white-space: pre;
+  cursor: text;
+  transform-origin: 0% 0%;
+}
+
+.pdf-text-layer span::selection {
+  background: rgba(194, 65, 12, 0.28);
+  color: transparent;
+}
+
+.pdf-text-layer .mag-search-hit {
+  background: rgba(250, 204, 21, 0.42);
+  border-radius: 2px;
+  color: transparent;
+}
+
+.mag-flipbook-stage {
+  perspective: 2200px;
+  -webkit-perspective: 2200px;
+}
+
+.mag-flip-leaf {
+  transform-style: preserve-3d;
+  -webkit-transform-style: preserve-3d;
+  will-change: transform;
+}
+
+.mag-flip-face {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  background-color: #ffffff;
+  overflow: hidden;
+}
+
+.mag-flip-face-back {
+  transform: rotateY(180deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mag-flip-leaf {
+    transition: none !important;
+  }
+}
