@@ -1,32 +1,122 @@
-import { Profile } from "@/store/types";
+import type { Profile } from "@/store/types";
 
-export const RESERVED_USERNAMES = [
-  "admin", "administrator", "root", "support", "help", "api", "login", "logout",
-  "signup", "register", "settings", "account", "profile", "profiles", "user",
-  "users", "home", "about", "contact", "privacy", "terms", "search", "news",
-  "article", "articles", "magazine", "chaupal", "community", "dashboard", "cms",
-  "editor", "staff", "team", "official", "yuvakshar"
-];
+/**
+ * Immutable account ID of the official Yuvakshar editorial account (editor.yuvakshar@gmail.com).
+ * Only this account ID may own or retain the reserved `yuvakshar` username.
+ */
+export const OFFICIAL_YUVAKSHAR_USER_ID = "7a94ff5a-998a-4edf-a1b0-3cf84c0144ff";
 
-export function validateUsername(username: string): { valid: boolean; error?: string } {
-  if (!username) return { valid: false, error: "Username is required." };
-  
-  const lower = username.toLowerCase();
-  
+export const RESERVED_USERNAME_CATEGORIES = {
+  brand: ["yuvakshar", "official"],
+  administrative: [
+    "admin",
+    "administrator",
+    "founder",
+    "editor",
+    "editorial",
+    "newsroom",
+    "moderator",
+    "staff",
+    "team",
+    "security",
+  ],
+  system: [
+    "root",
+    "system",
+    "support",
+    "help",
+    "api",
+    "dashboard",
+    "cms",
+    "user",
+    "users",
+    "profile",
+    "profiles",
+    "account",
+  ],
+  publicRoutes: [
+    "login",
+    "logout",
+    "signup",
+    "register",
+    "settings",
+    "notifications",
+    "home",
+    "about",
+    "contact",
+    "privacy",
+    "terms",
+    "search",
+    "news",
+    "article",
+    "articles",
+    "magazine",
+    "chaupal",
+    "community",
+  ],
+} as const;
+
+export const RESERVED_USERNAMES: readonly string[] = Array.from(
+  new Set([
+    ...RESERVED_USERNAME_CATEGORIES.brand,
+    ...RESERVED_USERNAME_CATEGORIES.administrative,
+    ...RESERVED_USERNAME_CATEGORIES.system,
+    ...RESERVED_USERNAME_CATEGORIES.publicRoutes,
+  ])
+);
+
+export function normalizeUsernameInput(raw: string | null | undefined): string {
+  return (raw || "").trim().toLowerCase();
+}
+
+export function isUsernameReservedForUser(
+  rawUsername: string | null | undefined,
+  actorUserId?: string | null
+): boolean {
+  const lower = normalizeUsernameInput(rawUsername);
+  if (!lower) return false;
+  if (lower === "yuvakshar" && actorUserId && actorUserId === OFFICIAL_YUVAKSHAR_USER_ID) {
+    return false;
+  }
+  return RESERVED_USERNAMES.includes(lower);
+}
+
+export function validateUsername(
+  username: string,
+  actorUserId?: string | null
+): { valid: boolean; error?: string } {
+  const trimmed = (username || "").trim();
+  if (!trimmed) return { valid: false, error: "उपयोगकर्ता नाम आवश्यक है (Username is required)." };
+
+  if (/\s/.test(trimmed)) {
+    return {
+      valid: false,
+      error: "उपयोगकर्ता नाम में रिक्त स्थान नहीं हो सकता (Spaces are not allowed).",
+    };
+  }
+
+  const lower = trimmed.toLowerCase();
+
   if (lower.length < 3 || lower.length > 30) {
-    return { valid: false, error: "Username must be between 3 and 30 characters." };
+    return {
+      valid: false,
+      error: "उपयोगकर्ता नाम 3 से 30 वर्णों के बीच होना चाहिए (Must be 3–30 characters).",
+    };
   }
 
-  if (RESERVED_USERNAMES.includes(lower)) {
-    return { valid: false, error: "Reserved username." };
+  if (!/^[a-z0-9_.-]+$/.test(lower)) {
+    return {
+      valid: false,
+      error:
+        "केवल अंग्रेज़ी अक्षर, अंक, अंडरस्कोर (_), बिंदु (.) और हाइफ़न (-) अनुमत हैं।",
+    };
   }
 
-  if (/\s/.test(username)) {
-    return { valid: false, error: "Username cannot contain spaces." };
-  }
-
-  if (!/^[a-zA-Z0-9_.-]+$/.test(username)) {
-    return { valid: false, error: "Only letters, numbers, _, -, and . are allowed." };
+  if (isUsernameReservedForUser(lower, actorUserId)) {
+    return {
+      valid: false,
+      error: "यह उपयोगकर्ता नाम आरक्षित है (This username is reserved).",
+    };
   }
 
   return { valid: true };

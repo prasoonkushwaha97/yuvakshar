@@ -1,26 +1,25 @@
 import React from "react";
 import type { Metadata } from "next";
 import { getPublicMagazineLibrary } from "@/lib/actions/magazineActions";
-import { CANONICAL_SITE_URL } from "@/lib/security/safe";
+import { buildSocialMetadata } from "@/lib/seo/socialMetadata";
 import MagazineLibraryClient from "@/components/magazine/MagazineLibraryClient";
 
 export const revalidate = 60;
 
-export const metadata: Metadata = {
-  title: "पत्रिका | युवाक्षर डिजिटल मासिक पत्रिका",
-  description:
-    "युवाक्षर की मासिक डिजिटल साहित्यिक पत्रिका। नवीनतम और पिछले सभी अंक निःशुल्क ऑनलाइन पढ़ें।",
-  alternates: {
-    canonical: `${CANONICAL_SITE_URL}/magazine`,
-  },
-  openGraph: {
-    title: "युवाक्षर पत्रिका — डिजिटल मासिक संस्करण",
-    description: "युवाक्षर की मासिक डिजिटल पत्रिका के सभी प्रकाशित अंक।",
-    url: `${CANONICAL_SITE_URL}/magazine`,
-    siteName: "युवाक्षर",
+export async function generateMetadata(): Promise<Metadata> {
+  const { prominent } = await getPublicMagazineLibrary();
+  return buildSocialMetadata({
+    title: "पत्रिका — डिजिटल मासिक संस्करण",
+    description:
+      "युवाक्षर की मासिक डिजिटल साहित्यिक पत्रिका। नवीनतम और पिछले सभी अंक निःशुल्क ऑनलाइन पढ़ें।",
+    canonicalPath: "/magazine",
+    imageUrl: prominent?.cover_image || undefined,
+    imageAlt: "युवाक्षर डिजिटल पत्रिका",
+    imageWidth: prominent?.cover_image ? 900 : 1200,
+    imageHeight: prominent?.cover_image ? 1200 : 630,
     type: "website",
-  },
-};
+  });
+}
 
 export default async function MagazineLibraryPage() {
   const { prominent, prominentKind, previous } = await getPublicMagazineLibrary();

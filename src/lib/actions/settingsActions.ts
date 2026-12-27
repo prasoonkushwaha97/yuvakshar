@@ -3,7 +3,7 @@
 import { createClient } from "@/utils/supabase/server";
 import { revalidatePath } from "next/cache";
 import { Profile } from "@/store/types";
-import { RESERVED_USERNAMES } from "@/utils/username";
+import { isUsernameReservedForUser, normalizeUsernameInput, validateUsername } from "@/utils/username";
 import { safeUrl } from "@/lib/security/safe";
 
 const ALLOWED_SETTINGS_CATEGORIES = new Set(["appearance", "notifications", "privacy", "language", "future_2fa_enabled"]);
@@ -227,19 +227,13 @@ export async function updateUserAccount(data: Partial<Profile>) {
 
   // Handle username change with case-insensitive uniqueness and validation
   if (typeof data.username === "string") {
-    const rawUsername = data.username.trim().toLowerCase();
-    if (!rawUsername) {
-      throw new Error("उपयोगकर्ता नाम आवश्यक है।");
+    const rawUsername = normalizeUsernameInput(data.username);
+    const validation = validateUsername(rawUsername, user.id);
+    if (!validation.valid) {
+      throw new Error(validation.error || "अमान्य उपयोगकर्ता नाम।");
     }
 
-    const usernameRegex = /^[a-z0-9_.-]{3,30}$/;
-    if (!usernameRegex.test(rawUsername)) {
-      throw new Error(
-        "उपयोगकर्ता नाम अमान्य है। यह 3-30 वर्णों का होना चाहिए और केवल अक्षरों, अंकों, अंडरस्कोर (_), अवधियों (.) और हाइफ़न (-) का उपयोग कर सकता है।"
-      );
-    }
-
-    if (RESERVED_USERNAMES.includes(rawUsername)) {
+    if (isUsernameReservedForUser(rawUsername, user.id)) {
       throw new Error("यह उपयोगकर्ता नाम आरक्षित है।");
     }
 

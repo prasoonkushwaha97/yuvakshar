@@ -100,10 +100,10 @@ export async function generateMetadata(): Promise<Metadata> {
       type: "website",
       images: [
         {
-          url: `${CANONICAL_SITE_URL}/favicon-512x512.png`,
-          width: 512,
-          height: 512,
-          alt: "युवाक्षर",
+          url: `${CANONICAL_SITE_URL}/og-default.png`,
+          width: 1200,
+          height: 630,
+          alt: "युवाक्षर — स्वतंत्र हिंदी पत्रकारिता एवं डिजिटल पत्रिका",
         },
       ],
     },
@@ -112,7 +112,7 @@ export async function generateMetadata(): Promise<Metadata> {
       title: "युवाक्षर | लेख, समाचार, विश्लेषण, संस्कृति और समाज",
       description:
         "युवाक्षर पर पढ़ें लेख, समाचार, विश्लेषण, संस्कृति, समाज और समसामयिक विषयों पर प्रामाणिक एवं विश्वसनीय हिंदी सामग्री।",
-      images: [`${CANONICAL_SITE_URL}/favicon-512x512.png`],
+      images: [`${CANONICAL_SITE_URL}/og-default.png`],
     },
   };
 }

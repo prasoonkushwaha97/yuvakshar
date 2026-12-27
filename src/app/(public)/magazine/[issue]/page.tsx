@@ -8,6 +8,8 @@ import { CANONICAL_SITE_URL } from "@/lib/security/safe";
 
 export const dynamic = "force-dynamic";
 
+import { buildSocialMetadata } from "@/lib/seo/socialMetadata";
+
 export async function generateMetadata({
   params,
   searchParams,
@@ -20,10 +22,12 @@ export async function generateMetadata({
   const edition = await getPublicMagazineEdition(issue);
 
   if (!edition) {
-    return {
-      title: "पत्रिका अंक उपलब्ध नहीं | युवाक्षर",
-      robots: { index: false, follow: false },
-    };
+    return buildSocialMetadata({
+      title: "पत्रिका अंक उपलब्ध नहीं",
+      description: "यह पत्रिका अंक उपलब्ध नहीं है।",
+      canonicalPath: `/magazine/${encodeURIComponent(issue)}`,
+      noIndex: true,
+    });
   }
 
   const label = formatEditionMonthYear(
@@ -34,7 +38,7 @@ export async function generateMetadata({
   );
   const page = sp.page ? parseInt(sp.page, 10) : 1;
   const quote = (sp.q || "").trim().slice(0, 260);
-  const canonicalUrl = `${CANONICAL_SITE_URL}/magazine/${encodeURIComponent(edition.slug || edition.id)}`;
+  const hasPage = Number.isFinite(page) && page > 1;
 
   const ogUrl = new URL(`${CANONICAL_SITE_URL}/api/magazine/og`);
   if (quote) {
@@ -47,25 +51,24 @@ export async function generateMetadata({
     ogUrl.searchParams.set("label", label);
   }
 
-  const ogImages =
-    quote || !edition.cover_image
-      ? [{ url: ogUrl.toString(), width: 1200, height: 630, alt: label }]
-      : [{ url: edition.cover_image, alt: label }];
+  // Always prefer the actual published magazine cover unless sharing a quote card
+  const selectedImage = quote || !edition.cover_image ? ogUrl.toString() : edition.cover_image;
+  const desc = quote
+    ? `“${quote}” — युवाक्षर पत्रिका (${label}${hasPage ? `, पृष्ठ ${page}` : ""})`
+    : edition.editorial_note?.trim() ||
+      `युवाक्षर डिजिटल पत्रिका — ${label}${hasPage ? ` (पृष्ठ ${page})` : ""} निःशुल्क ऑनलाइन पढ़ें।`;
 
-  return {
-    title: `${label} | युवाक्षर पत्रिका`,
-    description: quote ? `“${quote}” — युवाक्षर पत्रिका (${label})` : `युवाक्षर डिजिटल पत्रिका — ${label}।`,
-    alternates: {
-      canonical: canonicalUrl,
-    },
-    openGraph: {
-      title: `युवाक्षर पत्रिका · ${label}`,
-      description: quote ? `“${quote}”` : `युवाक्षर का ${label} डिजिटल अंक पढ़ें।`,
-      url: canonicalUrl,
-      images: ogImages,
-      type: "article",
-    },
-  };
+  return buildSocialMetadata({
+    title: hasPage ? `${label} · पृष्ठ ${page} — युवाक्षर पत्रिका` : `${label} — युवाक्षर पत्रिका`,
+    description: desc,
+    canonicalPath: `/magazine/${encodeURIComponent(edition.slug || edition.id)}`,
+    imageUrl: selectedImage,
+    imageAlt: `युवाक्षर पत्रिका ${label}`,
+    imageWidth: quote || !edition.cover_image ? 1200 : 900,
+    imageHeight: quote || !edition.cover_image ? 630 : 1200,
+    type: "article",
+    publishedTime: edition.published_at || undefined,
+  });
 }
 
 export default async function MagazineEditionRedirectPage({

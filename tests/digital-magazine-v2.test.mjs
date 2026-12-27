@@ -113,15 +113,15 @@ test("Digital Magazine 2.0 enforces visibility-aware analytics, bounded LRU cach
 test("Magazine routes preserve canonical SEO, ISR library caching, and admin preview noindex", () => {
   const libPage = readRel("src/app/(public)/magazine/page.tsx");
   assert.ok(libPage.includes("revalidate = 60"), "Library page must keep ISR revalidate=60");
-  assert.ok(libPage.includes("canonical:"), "Library page must declare canonical URL");
+  assert.ok(libPage.includes("canonicalPath:") || libPage.includes("canonical:"), "Library page must declare canonical URL");
 
   const readPage = readRel("src/app/(public)/magazine/read/[issue]/page.tsx");
-  assert.ok(readPage.includes("canonical:"), "Reader route must declare canonical URL");
+  assert.ok(readPage.includes("canonicalPath:") || readPage.includes("canonical:"), "Reader route must declare canonical URL");
   assert.ok(readPage.includes("coverImage={edition.cover_image}"), "Reader route must pass coverImage");
 
   const issuePage = readRel("src/app/(public)/magazine/[issue]/page.tsx");
-  assert.ok(issuePage.includes("canonical:"), "Issue route must declare canonical URL");
-  assert.ok(issuePage.includes("index: false"), "Missing issue must return noindex");
+  assert.ok(issuePage.includes("canonicalPath:") || issuePage.includes("canonical:"), "Issue route must declare canonical URL");
+  assert.ok(issuePage.includes("noIndex: true") || issuePage.includes("index: false"), "Missing issue must return noindex");
 
   const adminPreview = readRel("src/app/admin/magazine/preview/[id]/page.tsx");
   assert.ok(adminPreview.includes("index: false"), "Admin preview must return noindex");

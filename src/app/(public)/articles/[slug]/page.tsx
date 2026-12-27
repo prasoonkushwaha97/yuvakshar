@@ -29,55 +29,48 @@ const resolveArticle = cache(async (rawSlug: string) => {
   return article;
 });
 
+import { buildSocialMetadata } from "@/lib/seo/socialMetadata";
+
 export async function generateMetadata({ params }: ArticlePageProps): Promise<Metadata> {
   try {
     const resolvedParams = await params;
     const article = await resolveArticle(resolvedParams?.slug || "");
 
     if (!article) {
-      return {
+      return buildSocialMetadata({
         title: "लेख उपलब्ध नहीं है",
         description: "यह लेख मौजूद नहीं है या हटा दिया गया है।",
-        robots: { index: false, follow: false },
-      };
+        canonicalPath: `/articles/${encodeURIComponent(resolvedParams?.slug || "")}`,
+        type: "article",
+        noIndex: true,
+      });
     }
 
     const titleStr = stripMarkdown(article.meta_title || article.title_hi || article.title_en || "युवाक्षर लेख");
     const summaryStr = stripMarkdown(article.meta_description || article.summary_hi || article.summary_en || "युवाक्षर का एक विचारणीय आलेख।");
     const ogImg = getArticleImage(article);
-    const canonicalUrl = `${CANONICAL_SITE_URL}/articles/${encodeURIComponent(article.slug || article.id)}`;
     const isPublished = article.status === "Published";
 
-    return {
+    return buildSocialMetadata({
       title: titleStr,
-      description: summaryStr.slice(0, 160),
+      description: summaryStr,
+      canonicalPath: `/articles/${encodeURIComponent(article.slug || article.id)}`,
+      imageUrl: ogImg,
+      imageAlt: titleStr,
+      type: "article",
+      publishedTime: article.published_at || article.created_at,
+      modifiedTime: article.updated_at || article.published_at || article.created_at,
+      authors: [article.profiles?.name || "युवाक्षर लेखक"],
       keywords: article.meta_keywords || undefined,
-      alternates: {
-        canonical: canonicalUrl,
-      },
-      robots: isPublished ? { index: true, follow: true } : { index: false, follow: false },
-      openGraph: {
-        title: titleStr,
-        description: summaryStr.slice(0, 200),
-        url: canonicalUrl,
-        siteName: "युवाक्षर",
-        locale: "hi_IN",
-        images: [{ url: ogImg, width: 1200, height: 630, alt: titleStr }],
-        type: "article",
-        publishedTime: article.published_at || article.created_at,
-        modifiedTime: article.updated_at || article.published_at || article.created_at,
-        authors: [article.profiles?.name || "युवाक्षर लेखक"],
-      },
-      twitter: {
-        card: "summary_large_image",
-        title: titleStr,
-        description: summaryStr.slice(0, 200),
-        images: [ogImg],
-      },
-    };
+      noIndex: !isPublished,
+    });
   } catch (err) {
     console.error("Metadata generation error:", err instanceof Error ? err.message : "unknown");
-    return { title: "युवाक्षर" };
+    return buildSocialMetadata({
+      title: "युवाक्षर",
+      description: "युवाक्षर पर पढ़ें प्रामाणिक एवं विश्वसनीय हिंदी सामग्री।",
+      canonicalPath: "/",
+    });
   }
 }
 
