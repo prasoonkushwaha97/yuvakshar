@@ -13,8 +13,7 @@ export const BANNER_CATEGORIES = [
   "Abstract",
 ] as const;
 
-export const DEFAULT_FALLBACK_BANNER =
-  "https://images.unsplash.com/photo-1507842229565-8942957584de?auto=format&fit=crop&w=1500&q=80";
+export const DEFAULT_FALLBACK_BANNER = "/default-profile-cover.webp";
 
 export const INITIAL_PRESET_BANNERS: BannerGalleryItem[] = [
   {
