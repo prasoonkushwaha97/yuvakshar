@@ -41,8 +41,8 @@ export default function DashboardLayout({ children, role: workspace }: Dashboard
 
   const handleLogout = async () => {
     try {
-      await supabase.auth.signOut();
-      toast.success("सफलतापूर्वक लॉग आउट हो गए");
+      await supabase.auth.signOut({ scope: "local" });
+      toast.success("इस डिवाइस से सफलतापूर्वक लॉग आउट हो गए");
       router.push("/");
       router.refresh();
     } catch (error) {

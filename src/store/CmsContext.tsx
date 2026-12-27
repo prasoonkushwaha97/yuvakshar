@@ -288,6 +288,7 @@ interface CmsContextType {
   resendVerificationEmail: (email: string) => Promise<boolean>;
   checkUsernameAvailability: (username: string) => { available: boolean; message: string };
   logoutUser: () => void;
+  logoutAllDevices: () => void;
   toggleBookmark: (articleId: string) => Promise<void>;
   updateUserRole: (userId: string, role: Profile["role"]) => Promise<void>;
   createUser: (user: Omit<Profile, "id">) => Promise<void>;
@@ -1421,7 +1422,7 @@ export function CmsProvider({
 
   const logoutUser = async () => {
     if (isSupabaseConfigured()) {
-      await supabase.auth.signOut();
+      await supabase.auth.signOut({ scope: "local" });
     }
     setCurrentUser(null);
     if (typeof window !== "undefined") {
@@ -1429,7 +1430,20 @@ export function CmsProvider({
       localStorage.removeItem("yuvakshar_remember_me");
       sessionStorage.removeItem("yuvakshar_session_active");
     }
-    logActivity("Logged out of session");
+    logActivity("Logged out of current device");
+  };
+
+  const logoutAllDevices = async () => {
+    if (isSupabaseConfigured()) {
+      await supabase.auth.signOut({ scope: "global" });
+    }
+    setCurrentUser(null);
+    if (typeof window !== "undefined") {
+      localStorage.removeItem("yuvakshar_session_user");
+      localStorage.removeItem("yuvakshar_remember_me");
+      sessionStorage.removeItem("yuvakshar_session_active");
+    }
+    logActivity("Logged out of all devices");
   };
 
   const createUser = async (user: Omit<Profile, "id">) => {
@@ -3138,6 +3152,7 @@ Body: बधाई हो ${u.name}! आपका संगठन खाता �
         registerUser,
         checkUsernameAvailability,
         logoutUser,
+        logoutAllDevices,
         toggleBookmark,
         updateUserRole,
         createUser,
