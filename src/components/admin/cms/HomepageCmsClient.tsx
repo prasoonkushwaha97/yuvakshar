@@ -65,13 +65,18 @@ export default function HomepageCmsClient({
         sort_order: editing.sort_order ?? sections.length + 1,
         is_active: Boolean(editing.is_active),
       });
-      if (!res.success) {
+      if (!res.success || !res.section) {
         toast.error(res.error || "Save failed");
         return;
       }
       toast.success(t("common.saved"));
       setModalOpen(false);
-      window.location.reload();
+      const saved = res.section;
+      setSections((prev) =>
+        editing.id
+          ? prev.map((x) => (x.id === editing.id ? saved : x))
+          : [...prev, saved]
+      );
     } finally {
       setBusy(false);
     }

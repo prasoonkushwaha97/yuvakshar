@@ -1,6 +1,10 @@
 -- Migration 059: Yuvakshar Newsroom CMS 2.0 — Realtime Publication, RLS Fixes & Performance Indexes
--- Strictly NON-DESTRUCTIVE. Does NOT drop tables, truncate data, or alter user accounts.
+-- Strictly NON-DESTRUCTIVE and IDEMPOTENT. Does NOT drop tables, truncate data, or alter user accounts.
 -- Apply to staging (cfddnlpvhxvjdkpquzzm) for verification FIRST; requires explicit owner approval for production.
+-- Pre-checks verified on production (fbvffiotmlxypxmtlrsz):
+--   - public.auth_has_any_role(role_slugs text[]) exists
+--   - public.site_settings has 8 rows, ALL is_public = true, and retains "Public Site Settings are viewable by everyone" (is_public = true)
+--   - idx_governance_audit_created already exists on governance_audit_logs (omitted here to avoid duplicate index)
 
 BEGIN;
 
@@ -56,7 +60,7 @@ BEGIN
   END IF;
 END $$;
 
--- 5. Performance indexes for CMS 2.0 Editorial Desk, Audit Viewer, Contact Inbox & Moderation Queue
+-- 5. Targeted non-duplicate indexes for CMS 2.0 Editorial Desk, Contact Inbox, Moderation Queue & Workflow History
 CREATE INDEX IF NOT EXISTS idx_articles_status_updated_at
   ON public.articles (status, updated_at DESC);
 
@@ -69,9 +73,6 @@ CREATE INDEX IF NOT EXISTS idx_contact_messages_status_created
 
 CREATE INDEX IF NOT EXISTS idx_moderation_reports_status_created
   ON public.moderation_reports (status, created_at DESC);
-
-CREATE INDEX IF NOT EXISTS idx_governance_audit_logs_created
-  ON public.governance_audit_logs (created_at DESC);
 
 CREATE INDEX IF NOT EXISTS idx_workflow_history_article_created
   ON public.workflow_history (article_id, created_at DESC);

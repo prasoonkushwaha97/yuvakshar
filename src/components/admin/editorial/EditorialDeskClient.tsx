@@ -77,9 +77,9 @@ const PRIMARY_COLUMNS: ArticleStatus[] = [
 const CLOSED_COLUMNS: ArticleStatus[] = [ArticleStatus.Rejected, ArticleStatus.Archived];
 
 const ALLOWED_MOVES: Record<string, ArticleStatus[]> = {
-  [ArticleStatus.Draft]: [ArticleStatus.Submitted, ArticleStatus.UnderReview],
-  [ArticleStatus.Submitted]: [ArticleStatus.UnderReview, ArticleStatus.Draft, ArticleStatus.Rejected],
-  [ArticleStatus.UnderReview]: [ArticleStatus.RevisionRequested, ArticleStatus.Approved, ArticleStatus.Draft, ArticleStatus.Rejected],
+  [ArticleStatus.Draft]: [ArticleStatus.Submitted, ArticleStatus.UnderReview, ArticleStatus.Published],
+  [ArticleStatus.Submitted]: [ArticleStatus.UnderReview, ArticleStatus.RevisionRequested, ArticleStatus.Approved, ArticleStatus.Published, ArticleStatus.Draft, ArticleStatus.Rejected],
+  [ArticleStatus.UnderReview]: [ArticleStatus.RevisionRequested, ArticleStatus.Approved, ArticleStatus.Published, ArticleStatus.Draft, ArticleStatus.Rejected],
   [ArticleStatus.RevisionRequested]: [ArticleStatus.Submitted, ArticleStatus.Draft],
   [ArticleStatus.Approved]: [ArticleStatus.Scheduled, ArticleStatus.Published, ArticleStatus.Draft],
   [ArticleStatus.Scheduled]: [ArticleStatus.Published, ArticleStatus.Draft],
@@ -92,12 +92,14 @@ function KanbanCard({
   article,
   canPublishDirect,
   isFounder,
+  currentUserId,
   onMove,
   onOpenSchedule,
 }: {
   article: EditorialDeskArticle;
   canPublishDirect: boolean;
   isFounder: boolean;
+  currentUserId: string;
   onMove: (article: EditorialDeskArticle, target: ArticleStatus) => void;
   onOpenSchedule: (article: EditorialDeskArticle) => void;
 }) {
@@ -116,7 +118,21 @@ function KanbanCard({
   const options = isFounder
     ? [...PRIMARY_COLUMNS, ...CLOSED_COLUMNS].filter((s) => s !== article.status)
     : (ALLOWED_MOVES[article.status] || []).filter((s) => {
-        if (!canPublishDirect && (s === ArticleStatus.Published || s === ArticleStatus.Scheduled || s === ArticleStatus.Archived)) {
+        if (!canPublishDirect) {
+          if (
+            s === ArticleStatus.Archived ||
+            article.status === ArticleStatus.Published ||
+            article.status === ArticleStatus.Archived
+          ) {
+            return false;
+          }
+        }
+        if (
+          s === ArticleStatus.Published &&
+          article.status === ArticleStatus.Draft &&
+          article.author_id &&
+          article.author_id !== currentUserId
+        ) {
           return false;
         }
         return true;
@@ -189,6 +205,7 @@ function KanbanColumn({
   articles,
   canPublishDirect,
   isFounder,
+  currentUserId,
   onMove,
   onOpenSchedule,
 }: {
@@ -196,6 +213,7 @@ function KanbanColumn({
   articles: EditorialDeskArticle[];
   canPublishDirect: boolean;
   isFounder: boolean;
+  currentUserId: string;
   onMove: (article: EditorialDeskArticle, target: ArticleStatus) => void;
   onOpenSchedule: (article: EditorialDeskArticle) => void;
 }) {
@@ -230,6 +248,7 @@ function KanbanColumn({
                 article={a}
                 canPublishDirect={canPublishDirect}
                 isFounder={isFounder}
+                currentUserId={currentUserId}
                 onMove={onMove}
                 onOpenSchedule={onOpenSchedule}
               />
@@ -556,6 +575,7 @@ export default function EditorialDeskClient({
                 articles={filteredArticles.filter((a) => a.status === colStatus)}
                 canPublishDirect={canPublishDirect}
                 isFounder={isFounder}
+                currentUserId={user.id}
                 onMove={handleMove}
                 onOpenSchedule={openScheduleModal}
               />

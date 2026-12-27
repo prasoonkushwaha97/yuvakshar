@@ -93,7 +93,7 @@ test("AdminChaupalDashboard eliminates window.prompt and wires real reversible m
   assert.match(uiSrc, /getChaupalModerationOverview/);
 });
 
-test("migration 059 and rollback are strictly non-destructive", () => {
+test("migration 059 and rollback are strictly non-destructive and restore prior policies", () => {
   const sql = fs.readFileSync(
     path.resolve("supabase/migrations/20261227130000_059_cms_v2_realtime_and_rls_hardening.sql"),
     "utf8"
@@ -105,7 +105,36 @@ test("migration 059 and rollback are strictly non-destructive", () => {
   );
   assert.doesNotMatch(sqlNoComments, /\bDROP\s+TABLE\b/i);
   assert.doesNotMatch(sqlNoComments, /\bTRUNCATE\b/i);
+  assert.doesNotMatch(sqlNoComments, /idx_governance_audit_logs_created/, "Avoid duplicate index on prod");
   assert.match(sql, /auth_has_any_role\(ARRAY\['founder', 'admin'\]\)/);
   assert.match(sql, /supabase_realtime/);
-  assert.match(rollback, /DROP INDEX IF EXISTS/);
+
+  // Rollback must restore ALL 6 replaced/dropped production RLS policies
+  assert.match(rollback, /Allow admin all access to audit_logs/);
+  assert.match(rollback, /Allow admin all access to security_events/);
+  assert.match(rollback, /Allow admin all access to analytics_events/);
+  assert.match(rollback, /Contact messages manageable by staff/);
+  assert.match(rollback, /Public can read site settings/);
+  assert.match(rollback, /Site settings are viewable by everyone/);
+  assert.match(rollback, /DROP INDEX IF EXISTS public\.idx_articles_status_updated_at/);
+  assert.match(rollback, /ALTER PUBLICATION supabase_realtime DROP TABLE/);
+});
+
+test("workflowActions matches articleActions Editor publishing boundaries without expanding authority", () => {
+  const wfSrc = fs.readFileSync(path.resolve("src/lib/actions/workflowActions.ts"), "utf8");
+  assert.match(wfSrc, /article\.author_id !== authData\.user\.id/);
+  assert.match(wfSrc, /old_status === ArticleStatus\.Published \|\|\s*old_status === ArticleStatus\.Archived/);
+  assert.match(wfSrc, /new_status === ArticleStatus\.Archived/);
+});
+
+test("scheduled article publisher is wired into active daily Vercel Cron with fail-closed timingSafeEqual auth", () => {
+  const magCron = fs.readFileSync(path.resolve("src/app/api/magazine/publish-scheduled/route.ts"), "utf8");
+  const artCron = fs.readFileSync(path.resolve("src/app/api/articles/publish-scheduled/route.ts"), "utf8");
+  const vercelJson = fs.readFileSync(path.resolve("vercel.json"), "utf8");
+
+  assert.match(vercelJson, /\/api\/magazine\/publish-scheduled/);
+  assert.match(magCron, /publishDueScheduledArticles/);
+  assert.match(magCron, /timingSafeEqual/);
+  assert.match(artCron, /publishDueScheduledArticles/);
+  assert.match(artCron, /timingSafeEqual/);
 });

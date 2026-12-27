@@ -381,7 +381,7 @@ const EN_DICT: Record<AdminTranslationKey, string> = {
   "editorial.weekView": "Week",
   "editorial.today": "Today",
   "editorial.conflictError": "This article was updated by someone else. Please refresh to continue.",
-  "editorial.scheduleNote": "Timestamps are stored in UTC and displayed in IST. Automated publishing requires server cron.",
+  "editorial.scheduleNote": "Timestamps are stored in UTC and displayed in IST. Automated publishing runs daily at 08:30 IST (03:00 UTC) via Vercel Cron.",
   "editorial.noScheduled": "No scheduled or published articles in this range.",
 
   // Media Library

@@ -29,7 +29,7 @@ Derived from `public.profiles.role`, `public.profiles.status = 'active'`, migrat
 | Session Management (`/admin/sessions`) | Own session/history | Own session/history | Own session/history | Denied |
 | System Settings & Flags (`/admin/cms/settings`) | Full | Full | Denied (server layout) | Denied |
 
-\* *Note*: `src/lib/actions/workflowActions.ts` preserves the existing server rule restricting direct Kanban transitions into `Published`, `Scheduled`, or `Archived` to `Founder`/`Admin`, whereas `src/domains/users/permissions.ts` allows `Editor` `publish_article: true` in the article editor. This boundary was intentionally preserved pending explicit owner confirmation.
+\* *Resolved*: `src/lib/actions/workflowActions.ts`, `src/lib/actions/articleActions.ts`, `src/lib/actions/articleWorkflowActions.ts`, `src/domains/users/permissions.ts`, and `src/components/admin/editorial/EditorialDeskClient.tsx` now enforce the exact same boundary without expanding permissions: `Editor` may publish reviewed submissions (`Submitted`, `Under Review`, `Approved`, `Scheduled`) and their **own** `Draft`, may **not** publish another author's unsubmitted private `Draft`, and may **not** `Archive` or unpublish (`Founder`/`Admin` only).
 
 ## Key Engineering Fixes
 
@@ -38,22 +38,23 @@ Derived from `public.profiles.role`, `public.profiles.status = 'active'`, migrat
 3. **Chaupal Moderation Hardened**: Replaced `window.prompt()` with accessible decision/reply modals, added live previews of reported posts/comments, reversible hide/restore/pin/lock controls, groups/rooms overview, and immutable `moderation_actions` history.
 4. **Server-Side Route Guards**: Added fail-closed Server Component `layout.tsx` guards for `/admin/users`, `/admin/contact-messages`, `/admin/community`, `/admin/cms/*`, `/admin/audit-logs`, and `/admin/media/banners`.
 5. **Bilingual & Theme System**: Complete `hi`/`en` dictionary parity (`ADMIN_TRANSLATIONS`) with IST (`Asia/Kolkata`) display / UTC storage, persistent `Light | Dark | System` theme mode, collapsible sidebar, mobile drawer, live permission-scoped `⌘K` command search, and zero duplicate hrefs.
-6. **Analytics & Session Honesty**: All metrics are read from real database tables with zero fabricated historical data. Supabase Auth client API limitation around listing other device refresh tokens is explicitly documented in `/admin/sessions`.
+6. **Reliable Scheduled Publishing**: Shared idempotent worker `src/lib/server/scheduledArticlePublisher.ts` is wired directly into the active daily Vercel Cron route `/api/magazine/publish-scheduled` (`0 3 * * *` / `08:30 IST`) with fail-closed `timingSafeEqual` `CRON_SECRET` verification. Also exposed at `/api/articles/publish-scheduled` for optional higher-frequency external schedulers.
+7. **Analytics & Session Honesty**: All metrics are read from real database tables with zero fabricated historical data. Supabase Auth client API limitation around listing other device refresh tokens is explicitly documented in `/admin/sessions`.
 
 ## Database Migration `059` (Prepared & Staging-Verified)
 
 - File: `supabase/migrations/20261227130000_059_cms_v2_realtime_and_rls_hardening.sql`
-- Rollback: `supabase/rollbacks/20261227130000_059_rollback.sql`
+- Rollback: `supabase/rollbacks/20261227130000_059_rollback.sql` (restores all 6 replaced/dropped pre-059 RLS policies verbatim, drops only the 5 new indexes, and removes the 4 Realtime publication entries; dry-run verified on staging)
 - Validated on staging: `cfddnlpvhxvjdkpquzzm`
 - **NOT applied to production (`fbvffiotmlxypxmtlrsz`)** — awaiting explicit owner approval.
 - Contents (strictly non-destructive, idempotent):
   - Includes `Founder` in `audit_logs`, `security_events`, and `analytics_events` SELECT RLS policies.
   - Updates `contact_messages` staff RLS policy from legacy role names to canonical `['founder', 'admin']`.
-  - Removes overly permissive public `site_settings` SELECT policies so only `is_public = true` rows are publicly readable.
+  - Removes overly permissive public `site_settings` SELECT policies so only `is_public = true` rows are publicly readable (all 8 production `site_settings` rows are `is_public = true` and retained by `"Public Site Settings are viewable by everyone"`).
   - Adds `articles`, `notifications`, `moderation_reports`, and `contact_messages` to `supabase_realtime`.
-  - Adds 6 targeted indexes for Editorial Desk, Contact Inbox, Moderation Queue, Audit Viewer, and Workflow History.
+  - Adds 5 non-duplicate targeted indexes (`idx_articles_status_updated_at`, `idx_articles_scheduled_for`, `idx_contact_messages_status_created`, `idx_moderation_reports_status_created`, `idx_workflow_history_article_created`). Existing `idx_governance_audit_created` on production was omitted to avoid duplication.
 
 ## Operational Notes
 
-- `/api/articles/publish-scheduled` is implemented with fail-closed `timingSafeEqual` `CRON_SECRET` auth. `vercel.json` was NOT given a 3rd cron entry to stay compatible with Vercel Hobby's 2-cron limit.
-- Live apex-domain TLS mismatch on `https://yuvakshar.tech` (reported during the prior read-only audit) remains a separate DNS/Vercel certificate task outside this PR.
+- **Apex TLS Diagnosis (Read-Only)**: DNS `A` for `yuvakshar.tech` resolves to Vercel (`76.76.21.21`), while `AAAA` points to `2400:6180:0:d0::e08:a001` (verify ownership in DNS). Port `443` serves a Let's Encrypt cert valid `Dec 15 2026 – Mar 15 2027` with SAN `DNS:www.yuvakshar.tech` only — missing `yuvakshar.tech`. Add/fix `yuvakshar.tech` in Vercel → Project Settings → Domains (308 redirect to `www.yuvakshar.tech`) to trigger cert issuance covering the apex domain.
+- **No `pg_cron`/`pg_net`**: Both extensions are currently uninstalled (`installed_version: null`) on production. Vercel Hobby runs `/api/magazine/publish-scheduled` once daily (`08:30 IST`).

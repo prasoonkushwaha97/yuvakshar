@@ -45,25 +45,15 @@ export default function SeoCmsClient({ initialItems }: { initialItems: SeoSettin
         canonical_url: editing.canonical_url || "",
         robots: editing.robots || "index, follow",
       });
-      if (!res.success) {
+      if (!res.success || !res.item) {
         toast.error(res.error || "Save failed");
         return;
       }
       toast.success(t("common.saved"));
       setModalOpen(false);
-      // Reload clean server snapshot
+      const row = res.item;
       setItems((prev) => {
-        const exists = prev.some((x) => x.route_path === editing.route_path);
-        const row: SeoSettingRecord = {
-          id: editing.id || `tmp-${Date.now()}`,
-          route_path: editing.route_path || "/",
-          meta_title: editing.meta_title || "",
-          meta_description: editing.meta_description || "",
-          open_graph_image: editing.open_graph_image || "",
-          canonical_url: editing.canonical_url || "",
-          robots: editing.robots || "index, follow",
-          updated_at: new Date().toISOString(),
-        };
+        const exists = prev.some((x) => x.route_path === row.route_path);
         return exists ? prev.map((x) => (x.route_path === row.route_path ? row : x)) : [...prev, row];
       });
     } finally {

@@ -12,9 +12,9 @@ import { logGovernanceAction } from "./governanceAuditActions";
 const VALID_STATUSES = new Set<string>(Object.values(ArticleStatus));
 
 const ALLOWED_TRANSITIONS: Record<string, string[]> = {
-  [ArticleStatus.Draft]: [ArticleStatus.Submitted, ArticleStatus.UnderReview],
-  [ArticleStatus.Submitted]: [ArticleStatus.UnderReview, ArticleStatus.Draft, ArticleStatus.Rejected],
-  [ArticleStatus.UnderReview]: [ArticleStatus.RevisionRequested, ArticleStatus.Approved, ArticleStatus.Draft, ArticleStatus.Rejected],
+  [ArticleStatus.Draft]: [ArticleStatus.Submitted, ArticleStatus.UnderReview, ArticleStatus.Published],
+  [ArticleStatus.Submitted]: [ArticleStatus.UnderReview, ArticleStatus.RevisionRequested, ArticleStatus.Approved, ArticleStatus.Published, ArticleStatus.Draft, ArticleStatus.Rejected],
+  [ArticleStatus.UnderReview]: [ArticleStatus.RevisionRequested, ArticleStatus.Approved, ArticleStatus.Published, ArticleStatus.Draft, ArticleStatus.Rejected],
   [ArticleStatus.RevisionRequested]: [ArticleStatus.Submitted, ArticleStatus.Draft],
   [ArticleStatus.Approved]: [ArticleStatus.Scheduled, ArticleStatus.Published, ArticleStatus.Draft],
   [ArticleStatus.Scheduled]: [ArticleStatus.Published, ArticleStatus.Draft],
@@ -171,21 +171,9 @@ export async function moveArticleStatus(
   const isFounderOrAdmin = await hasAnyRole(["founder", "admin"]);
   const isFounder = await hasAnyRole(["founder"]);
 
-  if (
-    (new_status === ArticleStatus.Published ||
-      new_status === ArticleStatus.Scheduled ||
-      new_status === ArticleStatus.Archived) &&
-    !isFounderOrAdmin
-  ) {
-    return {
-      success: false,
-      error: "Forbidden: Only Admin or Founder can publish, schedule, or archive articles",
-    };
-  }
-
   const { data: article, error: fetchError } = await supabase
     .from("articles")
-    .select("status, title, updated_at, slug")
+    .select("status, title, updated_at, slug, author_id")
     .eq("id", article_id)
     .single();
 
@@ -204,6 +192,34 @@ export async function moveArticleStatus(
   }
 
   const old_status = article.status || ArticleStatus.Draft;
+
+  // Exact parity with articleActions.ts & articleWorkflowActions.ts:
+  // - Only Founder/Admin may Archive or move articles out of Published/Archived
+  if (
+    (new_status === ArticleStatus.Archived ||
+      old_status === ArticleStatus.Published ||
+      old_status === ArticleStatus.Archived) &&
+    !isFounderOrAdmin
+  ) {
+    return {
+      success: false,
+      error: "Forbidden: Only Admin or Founder can archive or unpublish articles",
+    };
+  }
+
+  // - Never allow publishing another member's unsubmitted private Draft
+  if (
+    new_status === ArticleStatus.Published &&
+    old_status === ArticleStatus.Draft &&
+    article.author_id &&
+    article.author_id !== authData.user.id
+  ) {
+    return {
+      success: false,
+      error: "Forbidden: Cannot publish another member's unsubmitted private draft",
+    };
+  }
+
   if (!isFounder) {
     const allowed = ALLOWED_TRANSITIONS[old_status] || [];
     if (!allowed.includes(new_status)) {

@@ -1,16 +1,26 @@
+import { timingSafeEqual } from "crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { publishMagazineEditionInternal } from "@/lib/actions/magazineActions";
 import { processNotificationQueue } from "@/lib/server/notificationQueue";
+import { publishDueScheduledArticles } from "@/lib/server/scheduledArticlePublisher";
 import { canPublishMagazineIssueForUser } from "@/lib/rbacService";
 
 export const dynamic = "force-dynamic";
 
-export async function GET(req: NextRequest) {
+function isAuthorizedCron(req: NextRequest): boolean {
   const cronSecret = process.env.CRON_SECRET;
-  const authHeader = req.headers.get("authorization");
+  const authHeader = req.headers.get("authorization") || "";
+  if (!cronSecret || cronSecret.length < 16) return false;
+  const expected = `Bearer ${cronSecret}`;
+  const a = Buffer.from(authHeader, "utf8");
+  const b = Buffer.from(expected, "utf8");
+  if (a.length !== b.length) return false;
+  return timingSafeEqual(a, b);
+}
 
-  if (cronSecret && authHeader !== `Bearer ${cronSecret}`) {
+export async function GET(req: NextRequest) {
+  if (!isAuthorizedCron(req)) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
@@ -68,7 +78,14 @@ export async function GET(req: NextRequest) {
     }
   }
 
-  const notificationQueue = await processNotificationQueue(15).catch(() => null);
+  const [notificationQueue, scheduledArticles] = await Promise.all([
+    processNotificationQueue(15).catch(() => null),
+    publishDueScheduledArticles(20).catch((err) => ({
+      checked: 0,
+      published: [],
+      failed: [{ id: "worker", error: err instanceof Error ? err.message : "error" }],
+    })),
+  ]);
 
   return NextResponse.json({
     ok: true,
@@ -76,6 +93,7 @@ export async function GET(req: NextRequest) {
     published,
     held,
     failed,
+    scheduledArticles,
     notificationQueue,
   });
 }

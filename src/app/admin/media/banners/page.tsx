@@ -25,6 +25,7 @@ import {
 } from "@/lib/bannerGalleryService";
 import { supabase } from "@/lib/supabaseClient";
 import { STORAGE_CONFIG } from "@/config/storage.config";
+import { toast } from "sonner";
 
 export default function AdminBannerGallery() {
   const [banners, setBanners] = useState<BannerGalleryItem[]>([]);
@@ -97,7 +98,7 @@ export default function AdminBannerGallery() {
   const handleSaveModal = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editingBanner?.title || !editingBanner?.image_url) {
-      alert("कृपया शीर्षक और छवि URL प्रदान करें।");
+      toast.error("कृपया शीर्षक और छवि URL प्रदान करें।");
       return;
     }
 
@@ -105,11 +106,20 @@ export default function AdminBannerGallery() {
     setBanners(updated);
     setIsEditModalOpen(false);
     setEditingBanner(null);
+    toast.success("बैनर सुरक्षित किया गया।");
   };
 
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    if (!["image/jpeg", "image/png", "image/webp", "image/gif"].includes(file.type)) {
+      toast.error("केवल JPG, PNG, WebP या GIF छवियाँ मान्य हैं।");
+      return;
+    }
+    if (file.size > 10 * 1024 * 1024) {
+      toast.error("छवि का आकार 10 MB से अधिक नहीं होना चाहिए।");
+      return;
+    }
 
     setIsUploading(true);
     try {
@@ -130,8 +140,9 @@ export default function AdminBannerGallery() {
         ...prev,
         image_url: publicUrlData.publicUrl,
       }));
+      toast.success("छवि अपलोड हुई।");
     } catch (err: any) {
-      alert("अपलोड विफल: " + (err.message || "त्रुटि"));
+      toast.error("अपलोड विफल: " + (err.message || "त्रुटि"));
     } finally {
       setIsUploading(false);
     }

@@ -91,7 +91,7 @@ export async function saveHomepageSection(input: {
   subtitle?: string;
   sort_order: number;
   is_active: boolean;
-}): Promise<{ success: boolean; error?: string }> {
+}): Promise<{ success: boolean; section?: HomepageSectionRecord; error?: string }> {
   const isAuthorized = await hasAnyRole(["founder", "admin"]);
   if (!isAuthorized) return { success: false, error: "Unauthorized" };
 
@@ -103,8 +103,9 @@ export async function saveHomepageSection(input: {
   }
 
   const nowIso = new Date().toISOString();
+  let savedRow: Record<string, unknown> | null = null;
   if (input.id && isUuid(input.id)) {
-    const { error } = await supabaseAdmin
+    const { data, error } = await supabaseAdmin
       .from("homepage_sections")
       .update({
         section_type: cleanType,
@@ -114,8 +115,11 @@ export async function saveHomepageSection(input: {
         is_active: Boolean(input.is_active),
         updated_at: nowIso,
       })
-      .eq("id", input.id);
+      .eq("id", input.id)
+      .select("id, section_type, title, subtitle, sort_order, is_active, updated_at")
+      .single();
     if (error) return { success: false, error: error.message };
+    savedRow = data as Record<string, unknown>;
     await logGovernanceAction("HOMEPAGE_SECTION_UPDATED", "homepage_sections", input.id, {
       title: cleanTitle,
       is_active: Boolean(input.is_active),
@@ -132,17 +136,31 @@ export async function saveHomepageSection(input: {
         is_active: Boolean(input.is_active),
         updated_at: nowIso,
       })
-      .select("id")
+      .select("id, section_type, title, subtitle, sort_order, is_active, updated_at")
       .single();
     if (error) return { success: false, error: error.message };
-    await logGovernanceAction("HOMEPAGE_SECTION_CREATED", "homepage_sections", data?.id || null, {
+    savedRow = data as Record<string, unknown>;
+    await logGovernanceAction("HOMEPAGE_SECTION_CREATED", "homepage_sections", String(data.id), {
       title: cleanTitle,
     });
   }
 
   invalidatePublicContent(["homepage"], ["/"]);
   revalidatePath("/admin/cms/homepage");
-  return { success: true };
+  return {
+    success: true,
+    section: savedRow
+      ? {
+          id: String(savedRow.id),
+          section_type: String(savedRow.section_type || cleanType),
+          title: String(savedRow.title || cleanTitle),
+          subtitle: String(savedRow.subtitle || ""),
+          sort_order: Number(savedRow.sort_order || 0),
+          is_active: Boolean(savedRow.is_active),
+          updated_at: String(savedRow.updated_at || nowIso),
+        }
+      : undefined,
+  };
 }
 
 export async function toggleHomepageSectionActive(
@@ -219,7 +237,7 @@ export async function saveSeoSetting(input: {
   open_graph_image?: string;
   canonical_url?: string;
   robots?: string;
-}): Promise<{ success: boolean; error?: string }> {
+}): Promise<{ success: boolean; item?: SeoSettingRecord; error?: string }> {
   const isAuthorized = await hasAnyRole(["founder", "admin"]);
   if (!isAuthorized) return { success: false, error: "Unauthorized" };
 
@@ -239,20 +257,46 @@ export async function saveSeoSetting(input: {
     updated_at: new Date().toISOString(),
   };
 
+  let saved: Record<string, unknown> | null = null;
   if (input.id && isUuid(input.id)) {
-    const { error } = await supabaseAdmin.from("seo_settings").update(payload).eq("id", input.id);
+    const { data, error } = await supabaseAdmin
+      .from("seo_settings")
+      .update(payload)
+      .eq("id", input.id)
+      .select("id, route_path, meta_title, meta_description, open_graph_image, canonical_url, robots, updated_at")
+      .single();
     if (error) return { success: false, error: error.message };
+    saved = data as Record<string, unknown>;
   } else {
-    const { error } = await supabaseAdmin.from("seo_settings").upsert(payload, { onConflict: "route_path" });
+    const { data, error } = await supabaseAdmin
+      .from("seo_settings")
+      .upsert(payload, { onConflict: "route_path" })
+      .select("id, route_path, meta_title, meta_description, open_graph_image, canonical_url, robots, updated_at")
+      .single();
     if (error) return { success: false, error: error.message };
+    saved = data as Record<string, unknown>;
   }
 
-  await logGovernanceAction("SEO_SETTING_SAVED", "seo_settings", input.id || null, {
+  await logGovernanceAction("SEO_SETTING_SAVED", "seo_settings", saved?.id ? String(saved.id) : null, {
     route_path: routePath,
   });
   invalidatePublicContent(["site-settings"], [routePath, "/sitemap.xml"]);
   revalidatePath("/admin/cms/seo");
-  return { success: true };
+  return {
+    success: true,
+    item: saved
+      ? {
+          id: String(saved.id),
+          route_path: String(saved.route_path || routePath),
+          meta_title: String(saved.meta_title || ""),
+          meta_description: String(saved.meta_description || ""),
+          open_graph_image: String(saved.open_graph_image || ""),
+          canonical_url: String(saved.canonical_url || ""),
+          robots: String(saved.robots || "index, follow"),
+          updated_at: String(saved.updated_at || payload.updated_at),
+        }
+      : undefined,
+  };
 }
 
 export async function getFeatureFlagsList(): Promise<FeatureFlagRecord[]> {
