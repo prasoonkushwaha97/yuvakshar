@@ -1,10 +1,11 @@
 "use client";
 import React, { useEffect, useState, useMemo, useCallback } from "react";
 import { 
-  deleteUser, getAdminUsersList, AdminUserRecord, checkIfCurrentUserIsFounder, 
+  deleteUser, getAdminUsersList, checkIfCurrentUserIsFounder, 
   getCommunityUsersList, suspendUser, activateUser, promoteUserToEditor, 
   promoteUserToAdmin, changeEditorialRole, removeEditorialRole 
 } from "@/lib/actions/userManagementActions";
+import type { AdminUserRecord } from "@/types/userManagement";
 import { RoleBadge } from "@/components/ui/RoleBadge";
 import { Search, Eye, MoreVertical, Ban, RefreshCw, ChevronLeft, ChevronRight, Users, Trash2, CheckCircle, ArrowRightLeft, UserMinus, Shield } from "lucide-react";
 import { UserDetailDrawer } from "@/components/founder/UserDetailDrawer";

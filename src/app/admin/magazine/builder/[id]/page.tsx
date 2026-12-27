@@ -1,9 +1,10 @@
-import React from "react";
 import { getMagazineIssueById } from "@/lib/actions/magazineActions";
+import { getIssueBlocks, getComposerRevisions, getComposerComments, getComposerActivity } from "@/lib/actions/magazineComposerActions";
+import { getArticles, getAuthorsForSelect } from "@/lib/actions/articleActions";
+import { getCategories } from "@/lib/actions/categoryActions";
 import { hasPermission } from "@/lib/rbacService";
 import { redirect } from "next/navigation";
-import Link from "next/link";
-import IssueBuilder from "@/components/founder/magazine/IssueBuilder";
+import DigitalMagazineComposer from "@/components/founder/magazine/composer/DigitalMagazineComposer";
 
 export const dynamic = "force-dynamic";
 
@@ -15,25 +16,29 @@ export default async function MagazineBuilderPage({ params }: { params: Promise<
   const issue = await getMagazineIssueById(id);
   if (!issue) redirect("/admin/magazine");
 
-  return (
-    <div className="p-6">
-      <div className="mb-6 flex justify-between items-start">
-        <div>
-          <Link href="/admin/magazine" className="text-sm text-blue-500 hover:underline mb-2 inline-block">&larr; Back to Issues</Link>
-          <h1 className="text-2xl font-bold text-slate-900 dark:text-white">Issue Builder: {issue.title}</h1>
-          <p className="text-slate-500 text-sm mt-1">Organize sections, add articles, and prepare the Table of Contents.</p>
-        </div>
-        <div className="flex space-x-2">
-          <span className={`px-3 py-1 rounded-full text-sm font-semibold border ${
-            issue.status === 'published' ? 'bg-green-100 text-green-800 border-green-200' :
-            'bg-gray-100 text-gray-800 border-gray-200'
-          }`}>
-            Status: {issue.status.replace('_', ' ').toUpperCase()}
-          </span>
-        </div>
-      </div>
+  // Fetch relational data for Digital Magazine Composer
+  const [initialBlocks, categories, authors, articleRes, initialRevisions, initialComments, initialActivity] = await Promise.all([
+    getIssueBlocks(id),
+    getCategories().catch(() => []),
+    getAuthorsForSelect().catch(() => []),
+    getArticles({}, { page: 1, limit: 100, sortBy: "created_at", sortOrder: "desc" }).catch(() => ({ data: [] })),
+    getComposerRevisions(id).catch(() => []),
+    getComposerComments(id).catch(() => []),
+    getComposerActivity(id).catch(() => []),
+  ]);
 
-      <IssueBuilder initialIssue={issue} />
-    </div>
+  const availableArticles = (articleRes as any)?.data || (Array.isArray(articleRes) ? articleRes : []);
+
+  return (
+    <DigitalMagazineComposer
+      initialIssue={issue}
+      initialBlocks={initialBlocks}
+      categories={categories}
+      authors={authors}
+      availableArticles={availableArticles}
+      initialRevisions={initialRevisions}
+      initialComments={initialComments}
+      initialActivity={initialActivity}
+    />
   );
 }

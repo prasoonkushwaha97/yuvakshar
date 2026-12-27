@@ -695,11 +695,10 @@ export async function getAuthorsForSelect() {
     const isAuthorized = await hasAnyRole(['founder', 'admin', 'editor']);
     if (!isAuthorized) return [];
 
-    const supabase = await createClient();
-    const { data, error } = await supabase
+    const { data, error } = await supabaseAdmin
       .from("profiles")
       .select("id, name, display_name, username")
-      .order("display_name", { ascending: true })
+      .order("name", { ascending: true })
       .limit(200);
 
     if (error) {

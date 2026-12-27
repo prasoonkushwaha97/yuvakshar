@@ -252,7 +252,7 @@ export async function getHomepageAuditLogs(limit = 20) {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("activity_logs")
-    .select("*, profiles(name, email)")
+    .select("*, profiles(name)")
     .in("action", ["Layout Created", "Version Published", "Articles Pinned"])
     .order("created_at", { ascending: false })
     .limit(limit);
@@ -268,8 +268,7 @@ export async function getHomepageAuditLogs(limit = 20) {
     details: log.details?.message || log.action,
     created_at: log.created_at,
     profiles: {
-      name: log.profiles?.name || "संपादक",
-      email: log.profiles?.email || ""
+      name: log.profiles?.name || "संपादक"
     }
   }));
 }

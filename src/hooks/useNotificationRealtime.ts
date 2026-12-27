@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useCallback, useRef } from "react";
 import { supabase } from "@/lib/supabaseClient";
-import type { NotificationRecord } from "@/lib/actions/notificationActions";
+import type { NotificationRecord } from "@/types/notification";
 
 interface UseNotificationRealtimeOptions {
   initialNotifications?: NotificationRecord[];

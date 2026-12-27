@@ -123,24 +123,50 @@ export interface Article {
   } | null;
 }
 
-export type MagazineStatus = 'draft' | 'in_production' | 'ready_for_publish' | 'scheduled' | 'published' | 'archived';
+export type MagazineStatus = 'draft' | 'ready' | 'published' | 'archived' | 'in_production' | 'ready_for_publish' | 'scheduled';
 
 export interface MagazineIssue {
   id: string;
   title: string;
   slug: string;
   cover_image?: string;
+  cover_image_url?: string;
   volume?: number;
   issue_number?: number;
   month?: number;
   year?: number;
+  publication_date?: string;
+  pdf_url?: string;
+  pdf_source_url?: string;
+  pdf_size?: string;
+  page_count?: number;
   editorial_note?: string;
   status: MagazineStatus;
+  meta_title?: string;
+  meta_description?: string;
+  meta_keywords?: string;
   published_at?: string;
   created_by?: string;
   updated_by?: string;
   created_at: string;
   updated_at: string;
+}
+
+export interface MagazineIssueInput {
+  title: string;
+  slug: string;
+  volume?: number;
+  issue_number?: number;
+  publication_date?: string | null;
+  cover_image_url?: string | null;
+  pdf_url?: string | null;
+  pdf_size?: string | null;
+  page_count?: number | null;
+  editorial_note?: string | null;
+  status?: 'draft' | 'ready' | 'published' | 'archived' | string;
+  meta_title?: string | null;
+  meta_description?: string | null;
+  meta_keywords?: string | null;
 }
 
 export interface MagazineSection {

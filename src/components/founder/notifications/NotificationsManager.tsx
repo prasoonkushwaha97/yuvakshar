@@ -7,8 +7,8 @@ import {
   Settings, Wifi, WifiOff, ArrowRight, ChevronDown, X, RefreshCw,
   Mail, Sparkles, ShieldAlert
 } from "lucide-react";
+import type { NotificationRecord } from "@/types/notification";
 import {
-  NotificationRecord,
   markNotificationAsRead,
   markAllNotificationsAsRead,
   deleteNotification,

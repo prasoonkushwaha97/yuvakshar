@@ -10,7 +10,7 @@ VALUES
   (
     'general_settings',
     '{
-      "site_name": "युवाक्षर",
+      "site_name": "युवाक्षर",git
       "tagline": "लेखन, चिंतन और परिवर्तन",
       "primary_email": "yuvakshar.editor@gmail.com",
       "editorial_email": "yuvakshar.editor@gmail.com",

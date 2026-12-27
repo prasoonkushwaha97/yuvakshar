@@ -3,7 +3,8 @@
 import React, { useState, useEffect } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { X, Loader2, UserPlus, Search, Shield } from "lucide-react";
-import { getCommunityUsersList, promoteUserToEditor, promoteUserToAdmin, AdminUserRecord } from "@/lib/actions/userManagementActions";
+import { getCommunityUsersList, promoteUserToEditor, promoteUserToAdmin } from "@/lib/actions/userManagementActions";
+import type { AdminUserRecord } from "@/types/userManagement";
 import { toast } from "sonner";
 import Avatar from "@/components/shared/Avatar";
 

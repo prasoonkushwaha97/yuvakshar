@@ -6,9 +6,9 @@ import { hasPermission } from "@/domains/users/permissions";
 import { 
   getContactMessages, 
   updateContactMessageStatus, 
-  deleteContactMessage,
-  ContactMessageRecord 
+  deleteContactMessage
 } from "@/lib/actions/contactActions";
+import type { ContactMessageRecord } from "@/types/contact";
 import { 
   Search, 
   Mail, 

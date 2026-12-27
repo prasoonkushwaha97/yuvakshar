@@ -6,7 +6,7 @@ import React, { useEffect, useState } from "react";
 import { Drawer } from "@/components/ui/Drawer";
 import { RoleBadge } from "@/components/ui/RoleBadge";
 import { Calendar, Mail, Shield, User } from "lucide-react";
-import { AdminUserRecord } from "@/lib/actions/userManagementActions";
+import type { AdminUserRecord } from "@/types/userManagement";
 import { getAuditLogsForUser } from "@/lib/actions/auditActions";
 import Avatar from "@/components/shared/Avatar";
 
@@ -81,7 +81,7 @@ export function UserDetailDrawer({ open, onOpenChange, user }: Props) {
           </h4>
           <div className="flex flex-wrap gap-2">
             {user.roles.length > 0 ? (
-              user.roles?.map(r => (
+              user.roles?.map((r: any) => (
                 <RoleBadge key={r.id} role={r as any} />
               ))
             ) : (

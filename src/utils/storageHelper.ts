@@ -94,3 +94,60 @@ export async function uploadImage(file: File, folder: StorageFolder = STORAGE_CO
     throw error instanceof Error ? error : new Error("एक अज्ञात त्रुटि हुई। (An unknown error occurred)");
   }
 }
+
+/**
+ * Uploads a PDF document to Supabase Storage in the centralized bucket.
+ * Returns the public URL of the uploaded PDF file.
+ */
+export async function uploadPdf(
+  file: File,
+  folder: StorageFolder = STORAGE_CONFIG.FOLDERS.MAGAZINE
+): Promise<string> {
+  if (!file) {
+    throw new Error("कोई फ़ाइल नहीं चुनी गई। (No file selected.)");
+  }
+
+  if (file.size > STORAGE_CONFIG.MAX_PDF_SIZE_BYTES) {
+    throw new Error(`PDF फ़ाइल का आकार ${STORAGE_CONFIG.MAX_PDF_SIZE_MB}MB से अधिक नहीं होना चाहिए। (File size exceeds limit)`);
+  }
+
+  const isPdf = file.name.toLowerCase().endsWith(".pdf") || file.type === "application/pdf";
+  if (!isPdf) {
+    throw new Error("केवल PDF (.pdf) फ़ाइलें ही स्वीकार्य हैं। (Only PDF files are allowed)");
+  }
+
+  const uniqueId = `${Date.now()}-${Math.random().toString(36).substring(2, 9)}`;
+  const sanitizedName = file.name.replace(/[^a-zA-Z0-9.\-_]/g, "_");
+  const fileName = `${uniqueId}_${sanitizedName}`;
+  const filePath = `${folder}/${fileName}`;
+
+  try {
+    const { data: { user }, error: authError } = await supabase.auth.getUser();
+    if (authError || !user) {
+      throw new Error("सत्र समाप्त हो गया है। कृपया फिर से लॉगिन करें। (Session expired or unauthorized)");
+    }
+
+    const { error: uploadError } = await supabase.storage
+      .from(STORAGE_CONFIG.BUCKET_NAME)
+      .upload(filePath, file, {
+        cacheControl: "3600",
+        upsert: true,
+        contentType: "application/pdf",
+      });
+
+    if (uploadError) {
+      console.error("[PDF Upload Error]", uploadError);
+      throw new Error(`PDF अपलोड करने में विफल: ${uploadError.message}`);
+    }
+
+    const { data } = supabase.storage.from(STORAGE_CONFIG.BUCKET_NAME).getPublicUrl(filePath);
+    if (!data || !data.publicUrl) {
+      throw new Error("PDF के लिए सार्वजनिक लिंक प्राप्त करने में विफल। (Failed to get public URL)");
+    }
+
+    return data.publicUrl;
+  } catch (error: any) {
+    console.error("[PDF Storage Exception]", error);
+    throw error instanceof Error ? error : new Error("PDF अपलोड करने में विफल। (Failed to upload PDF)");
+  }
+}
