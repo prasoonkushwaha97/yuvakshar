@@ -21,7 +21,6 @@ export interface PdfPageCanvasProps {
   enableTextLayer?: boolean;
   onTextLayerAvailability?: (hasText: boolean) => void;
   className?: string;
-  spineSide?: "left" | "right" | "none";
   elevated?: boolean;
 }
 
@@ -130,7 +129,6 @@ export default function PdfPageCanvas({
   enableTextLayer = true,
   onTextLayerAvailability,
   className = "",
-  spineSide = "none",
   elevated = true,
 }: PdfPageCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -285,20 +283,6 @@ export default function PdfPageCanvas({
           ref={textLayerRef}
           className="pdf-text-layer pointer-events-auto"
           aria-hidden="false"
-        />
-      )}
-
-      {/* Subtle realistic center spine crease on double-page spreads */}
-      {spineSide === "left" && (
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-y-0 right-0 w-7 bg-gradient-to-l from-black/[0.11] via-black/[0.03] to-transparent"
-        />
-      )}
-      {spineSide === "right" && (
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-y-0 left-0 w-7 bg-gradient-to-r from-black/[0.12] via-black/[0.03] to-transparent"
         />
       )}
 

@@ -235,6 +235,15 @@ export function getRoleRank(role: string | null | undefined): number | null {
 }
 
 /**
+ * Returns true strictly for canonical Newsroom CMS staff roles: Founder, Admin, or Editor.
+ * Ordinary Members, legacy Subscribers, unknown roles, and unauthenticated users return false.
+ */
+export function canAccessNewsroomCms(role: string | null | undefined): boolean {
+  const slug = normalizeRoleSlug(role);
+  return slug === "founder" || slug === "admin" || slug === "editor";
+}
+
+/**
  * Returns true strictly when `actorRole` outranks `targetRole`.
  * Founders can manage lower ranks (and only another Founder via explicit DB safeguard).
  * Unknown roles always return false.

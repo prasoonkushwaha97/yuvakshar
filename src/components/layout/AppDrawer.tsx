@@ -3,12 +3,20 @@
 import React, { useEffect, useRef } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { X } from "lucide-react";
+import { usePathname } from "next/navigation";
+import { ChevronDown, X } from "lucide-react";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { useLanguage } from "@/store/LanguageContext";
 import { useCms } from "@/store/CmsContext";
 import { primaryLinks, profileActions } from "@/config/navigation.config";
 import { getCanonicalProfileUrl } from "@/utils/username";
-import { designTokens } from "@/config/designTokens";
+import {
+  canAccessNewsroomCms,
+  getCanonicalRoleName,
+  getRoleLabelHi,
+} from "@/lib/security/safe";
+import Avatar from "@/components/shared/Avatar";
+import { useGlobalNotifications } from "@/hooks/useGlobalNotifications";
 
 interface AppDrawerProps {
   isOpen: boolean;
@@ -18,45 +26,69 @@ interface AppDrawerProps {
   categories?: any[];
 }
 
-import { ChevronDown } from "lucide-react";
-import { AnimatePresence, motion } from "framer-motion";
-
-export default function AppDrawer({ isOpen, onClose, mode, onLogout, categories = [] }: AppDrawerProps) {
+export default function AppDrawer({
+  isOpen,
+  onClose,
+  mode,
+  onLogout,
+  categories = [],
+}: AppDrawerProps) {
   const { locale } = useLanguage();
   const { currentUser } = useCms();
+  const { unreadCount } = useGlobalNotifications();
+  const pathname = usePathname();
+  const prefersReducedMotion = useReducedMotion();
+
   const drawerRef = useRef<HTMLDivElement>(null);
-  
-  // Track which accordion item is expanded
+  const closeBtnRef = useRef<HTMLButtonElement>(null);
+  const prevFocusRef = useRef<HTMLElement | null>(null);
+
+  // Track expanded accordion item in navigation mode
   const [expandedItem, setExpandedItem] = React.useState<string | null>(null);
 
-  // Focus trap & Escape close listeners
+  const canOpenCms = Boolean(currentUser && canAccessNewsroomCms(currentUser.role));
+  const roleLabel = currentUser
+    ? locale === "hi"
+      ? getRoleLabelHi(currentUser.role)
+      : getCanonicalRoleName(currentUser.role) || "Member"
+    : "";
+
+  // Body scroll lock, Escape dismiss, focus trap & focus restoration
   useEffect(() => {
     if (!isOpen) return;
 
-    // Body scroll lock
+    prevFocusRef.current = document.activeElement as HTMLElement | null;
+    const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
+
+    // Move focus gently into drawer for keyboard & screen-reader users
+    const focusTimer = window.setTimeout(() => {
+      closeBtnRef.current?.focus();
+    }, 30);
 
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
+        e.preventDefault();
         onClose();
+        return;
       }
 
       if (e.key === "Tab" && drawerRef.current) {
-        const focusables = drawerRef.current.querySelectorAll(
-          'a[href], button, [tabindex]:not([tabindex="-1"])'
+        const focusables = drawerRef.current.querySelectorAll<HTMLElement>(
+          'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])'
         );
         if (focusables.length === 0) return;
 
-        const first = focusables[0] as HTMLElement;
-        const last = focusables[focusables.length - 1] as HTMLElement;
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
 
         if (e.shiftKey) {
-          if (document.activeElement === first) {
+          if (document.activeElement === first || !drawerRef.current.contains(document.activeElement)) {
             last.focus();
             e.preventDefault();
           }
         } else {
-          if (document.activeElement === last) {
+          if (document.activeElement === last || !drawerRef.current.contains(document.activeElement)) {
             first.focus();
             e.preventDefault();
           }
@@ -66,205 +98,338 @@ export default function AppDrawer({ isOpen, onClose, mode, onLogout, categories 
 
     document.addEventListener("keydown", handleKeyDown);
     return () => {
-      document.body.style.overflow = "";
+      window.clearTimeout(focusTimer);
+      document.body.style.overflow = prevOverflow;
       document.removeEventListener("keydown", handleKeyDown);
+      if (prevFocusRef.current && typeof prevFocusRef.current.focus === "function") {
+        prevFocusRef.current.focus();
+      }
     };
   }, [isOpen, onClose]);
 
-  if (!isOpen) return null;
+  const panelTransition = prefersReducedMotion
+    ? { duration: 0 }
+    : { duration: 0.24, ease: [0.22, 1, 0.36, 1] as const };
+
+  const backdropTransition = prefersReducedMotion
+    ? { duration: 0 }
+    : { duration: 0.2, ease: "easeOut" as const };
+
+  const isProfileMode = mode === "profile";
+  const primaryAccountItems = profileActions.filter((a) => {
+    if (a.href === "#logout") return false;
+    if (a.staffOnly && !canOpenCms) return false;
+    return true;
+  });
+  const logoutAction = profileActions.find((a) => a.href === "#logout");
 
   return (
-    <div 
-      className="fixed inset-0 z-50 flex justify-end"
-      role="dialog"
-      aria-modal="true"
-    >
-      {/* Backdrop overlay */}
-      <div 
-        className="absolute inset-0 bg-black/40 backdrop-blur-sm transition-opacity duration-300"
-        onClick={onClose}
-      />
+    <AnimatePresence>
+      {isOpen && (
+        <div
+          className="fixed inset-0 z-50 flex justify-end overflow-hidden"
+          role="dialog"
+          aria-modal="true"
+          aria-label={
+            isProfileMode
+              ? locale === "hi"
+                ? "खाता मेनू"
+                : "Account menu"
+              : locale === "hi"
+              ? "नेविगेशन मेनू"
+              : "Navigation menu"
+          }
+        >
+          {/* Subtle backdrop fade */}
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={backdropTransition}
+            onClick={onClose}
+            className="absolute inset-0 bg-black/35 backdrop-blur-[2px]"
+            aria-hidden="true"
+          />
 
-      {/* Drawer content frame */}
-      <div 
-        ref={drawerRef}
-        className="relative w-full max-w-[320px] h-full bg-[#FDFCF7] dark:bg-[#0B0F19] border-l border-gray-150 dark:border-gray-850 p-6 flex flex-col justify-between shadow-2xl transition-transform duration-300"
-        style={{ transition: designTokens.animations.transitionDefault }}
-      >
-        {/* Scrollable Main Area */}
-        <div className="flex-1 overflow-y-auto pr-1 -mr-2 scrollbar-none">
-          {/* Header row */}
-          <div className="flex items-center justify-between pb-4 border-b border-gray-150 dark:border-gray-850 mb-6">
-            {mode === "navigation" ? (
-              <Link href="/" onClick={onClose} className="flex items-center shrink-0 hover:opacity-90 transition-opacity duration-200 cursor-pointer">
-                <Image
-                  src="/yuvakshar_logo_header.webp"
-                  alt="युवाक्षर"
-                  width={72}
-                  height={32}
-                  loading="lazy"
-                  className="h-[32px] w-auto object-contain"
-                  style={{ width: 'auto' }}
-                />
-              </Link>
-            ) : (
-              <h3 className="font-serif font-black text-sm uppercase tracking-wider text-gray-500">
-                {locale === "hi" ? "यूज़र अकाउंट" : "User Account"}
-              </h3>
-            )}
-            <button 
-              onClick={onClose}
-              className="p-2 -mr-2 rounded-full hover:bg-gray-100 dark:hover:bg-gray-900 cursor-pointer min-h-[44px] min-w-[44px] flex items-center justify-center text-gray-400 hover:text-gray-650"
-              aria-label="Close menu"
-            >
-              <X className="w-5 h-5" />
-            </button>
-          </div>
+          {/* Compact Slide Drawer Panel */}
+          <motion.div
+            ref={drawerRef}
+            initial={{ x: "100%" }}
+            animate={{ x: 0 }}
+            exit={{ x: "100%" }}
+            transition={panelTransition}
+            className="relative z-10 w-[min(320px,calc(100vw-2rem))] sm:w-[320px] h-full bg-[#FDFCF7] dark:bg-[#0D111A] border-l border-stone-200/80 dark:border-stone-800/80 shadow-xl flex flex-col overflow-x-hidden"
+            style={{
+              paddingTop: "env(safe-area-inset-top)",
+              paddingBottom: "env(safe-area-inset-bottom)",
+            }}
+          >
+            {/* Top Bar */}
+            <div className="flex items-center justify-between px-5 pt-4 pb-3 shrink-0">
+              {mode === "navigation" ? (
+                <Link
+                  href="/"
+                  onClick={onClose}
+                  className="flex items-center shrink-0 hover:opacity-90 transition-opacity cursor-pointer"
+                >
+                  <Image
+                    src="/yuvakshar_logo_header.webp"
+                    alt="युवाक्षर"
+                    width={72}
+                    height={32}
+                    loading="lazy"
+                    className="h-[30px] w-auto object-contain"
+                    style={{ width: "auto" }}
+                  />
+                </Link>
+              ) : (
+                <span className="text-[11px] font-medium tracking-[0.14em] uppercase text-stone-400 dark:text-stone-500">
+                  {locale === "hi" ? "खाता" : "Account"}
+                </span>
+              )}
 
-          {/* User Account info inside Profile Drawer */}
-          {mode === "profile" && currentUser && (
-            <div className="bg-white dark:bg-gray-900 border border-gray-150 dark:border-gray-800 p-4 rounded-xl mb-6">
-              <h4 className="text-sm font-bold text-gray-900 dark:text-gray-150">{currentUser.name || currentUser.email}</h4>
-              <p className="text-[11px] text-gray-400 mt-0.5 truncate">{currentUser.email}</p>
+              <button
+                ref={closeBtnRef}
+                type="button"
+                onClick={onClose}
+                className="w-9 h-9 -mr-1.5 rounded-full flex items-center justify-center text-stone-500 dark:text-stone-400 hover:bg-stone-200/60 dark:hover:bg-stone-800/70 hover:text-stone-900 dark:hover:text-stone-100 transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#C2410C]/60"
+                aria-label={locale === "hi" ? "मेनू बंद करें" : "Close menu"}
+              >
+                <X className="w-[18px] h-[18px]" strokeWidth={1.75} />
+              </button>
             </div>
-          )}
 
-          {/* Links feed */}
-          <nav className="space-y-5">
-            {mode === "navigation" ? (
-              (() => {
-                const navLinks = [...primaryLinks];
-                const newsLinkIndex = navLinks.findIndex(l => l.href === "/current-affairs");
-                
-                if (newsLinkIndex !== -1 && categories.length > 0) {
-                  const newsLink = { ...navLinks[newsLinkIndex] };
-                  newsLink.subLinks = [
-                    ...(newsLink.subLinks || []),
-                    ...categories.filter(c => c.is_active && !c.parent_id).map(c => ({
-                      labelHi: c.name_hi,
-                      labelEn: c.name_en,
-                      href: `/category/${c.slug}`
-                    }))
-                  ];
-                  navLinks[newsLinkIndex] = newsLink;
-                }
-
-                return navLinks.map((link) => {
-                  const Icon = link.icon;
-                  const isExpanded = expandedItem === link.href;
-                  const hasSubLinks = link.subLinks && link.subLinks.length > 0;
-
-                  return (
-                    <div key={link.href} className="flex flex-col">
-                      <div 
-                        className="flex items-center justify-between px-4 py-3 rounded-lg hover:bg-[#f97316]/10 text-gray-700 hover:text-[#f97316] dark:text-gray-300 dark:hover:text-[#f97316] transition-all duration-200 min-h-[44px] cursor-pointer"
-                        onClick={() => {
-                          if (hasSubLinks) {
-                            setExpandedItem(isExpanded ? null : link.href);
-                          } else {
-                            onClose();
-                            // Using standard Link navigation if it doesn't have sublinks would usually wrap this. 
-                            // Since we have onClick, we'll manually push or let a Link wrap it.
-                            // But actually, we want the whole row to be clickable. Let's make it a button or Link depending on hasSubLinks.
-                          }
-                        }}
+            {/* Compact Identity Header (Profile Mode Only — zero oversized card!) */}
+            {isProfileMode && currentUser && (
+              <div className="px-5 pb-4 mb-2 border-b border-stone-200/75 dark:border-stone-800/80 flex items-center gap-3 shrink-0">
+                <Avatar
+                  url={currentUser.avatar_url}
+                  name={currentUser.name || currentUser.email}
+                  alt={currentUser.name || "Profile"}
+                  className="w-10 h-10 shrink-0 rounded-full ring-1 ring-stone-200/80 dark:ring-stone-700/80"
+                />
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <p className="font-serif font-semibold text-[15px] leading-snug text-stone-900 dark:text-stone-100 truncate">
+                      {currentUser.name || currentUser.email?.split("@")[0] || "User"}
+                    </p>
+                    {roleLabel && (
+                      <span
+                        className={`shrink-0 text-[10px] font-medium px-1.5 py-0.5 rounded-md leading-none ${
+                          canOpenCms
+                            ? "bg-[#C2410C]/10 text-[#C2410C] dark:bg-[#FB923C]/15 dark:text-[#FB923C]"
+                            : "bg-stone-100 text-stone-500 dark:bg-stone-800 dark:text-stone-400"
+                        }`}
                       >
-                        {hasSubLinks ? (
-                          <button className="flex-1 flex items-center space-x-3.5 text-sm font-bold font-sans text-left">
-                            <Icon className="w-4.5 h-4.5 shrink-0" strokeWidth={2.2} />
-                            <span>{locale === "hi" ? link.labelHi : link.labelEn}</span>
-                          </button>
-                        ) : (
-                          <Link href={link.href} onClick={onClose} className="flex-1 flex items-center space-x-3.5 text-sm font-bold font-sans">
-                            <Icon className="w-4.5 h-4.5 shrink-0" strokeWidth={2.2} />
-                            <span>{locale === "hi" ? link.labelHi : link.labelEn}</span>
-                          </Link>
-                        )}
+                        {roleLabel}
+                      </span>
+                    )}
+                  </div>
+                  {currentUser.email && (
+                    <p className="text-[12px] text-stone-500 dark:text-stone-400 truncate mt-0.5">
+                      {currentUser.email}
+                    </p>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {/* Scrollable Body */}
+            <nav
+              className={`flex-1 overflow-y-auto scrollbar-none ${
+                isProfileMode ? "px-3 py-2" : "px-4 py-3 space-y-2 border-t border-stone-200/75 dark:border-stone-800/80"
+              }`}
+            >
+              {mode === "navigation" ? (
+                (() => {
+                  const navLinks = [...primaryLinks];
+                  const newsLinkIndex = navLinks.findIndex((l) => l.href === "/current-affairs");
+
+                  if (newsLinkIndex !== -1 && categories.length > 0) {
+                    const newsLink = { ...navLinks[newsLinkIndex] };
+                    newsLink.subLinks = [
+                      ...(newsLink.subLinks || []),
+                      ...categories
+                        .filter((c) => c.is_active && !c.parent_id)
+                        .map((c) => ({
+                          labelHi: c.name_hi,
+                          labelEn: c.name_en,
+                          href: `/category/${c.slug}`,
+                        })),
+                    ];
+                    navLinks[newsLinkIndex] = newsLink;
+                  }
+
+                  return navLinks.map((link) => {
+                    const Icon = link.icon;
+                    const isExpanded = expandedItem === link.href;
+                    const hasSubLinks = link.subLinks && link.subLinks.length > 0;
+
+                    return (
+                      <div key={link.href} className="flex flex-col">
+                        <div
+                          className="flex items-center justify-between px-3 py-2.5 rounded-lg hover:bg-stone-100 dark:hover:bg-stone-800/70 text-stone-700 hover:text-[#C2410C] dark:text-stone-300 dark:hover:text-[#FB923C] transition-colors min-h-[42px] cursor-pointer"
+                          onClick={() => {
+                            if (hasSubLinks) {
+                              setExpandedItem(isExpanded ? null : link.href);
+                            } else {
+                              onClose();
+                            }
+                          }}
+                        >
+                          {hasSubLinks ? (
+                            <button
+                              type="button"
+                              className="flex-1 flex items-center gap-3 text-sm font-medium text-left cursor-pointer"
+                            >
+                              <Icon className="w-[18px] h-[18px] shrink-0 opacity-80" strokeWidth={1.7} />
+                              <span>{locale === "hi" ? link.labelHi : link.labelEn}</span>
+                            </button>
+                          ) : (
+                            <Link
+                              href={link.href}
+                              onClick={onClose}
+                              className="flex-1 flex items-center gap-3 text-sm font-medium"
+                            >
+                              <Icon className="w-[18px] h-[18px] shrink-0 opacity-80" strokeWidth={1.7} />
+                              <span>{locale === "hi" ? link.labelHi : link.labelEn}</span>
+                            </Link>
+                          )}
+
+                          {hasSubLinks && (
+                            <ChevronDown
+                              className={`w-4 h-4 opacity-60 transition-transform duration-200 ${
+                                isExpanded ? "rotate-180 text-[#C2410C]" : ""
+                              }`}
+                            />
+                          )}
+                        </div>
 
                         {hasSubLinks && (
-                          <ChevronDown 
-                            className={`w-4 h-4 transition-transform duration-300 ${isExpanded ? "rotate-180 text-[#f97316]" : ""}`} 
-                          />
+                          <AnimatePresence>
+                            {isExpanded && (
+                              <motion.div
+                                initial={{ height: 0, opacity: 0 }}
+                                animate={{ height: "auto", opacity: 1 }}
+                                exit={{ height: 0, opacity: 0 }}
+                                transition={{ duration: prefersReducedMotion ? 0 : 0.18 }}
+                                className="overflow-hidden ml-8 border-l border-stone-200 dark:border-stone-800"
+                              >
+                                <div className="flex flex-col py-1 space-y-0.5">
+                                  {link.subLinks!.map((sub) => (
+                                    <Link
+                                      key={sub.href}
+                                      href={sub.href}
+                                      onClick={onClose}
+                                      className="block px-3.5 py-2 text-[13px] font-medium text-stone-600 dark:text-stone-400 hover:text-[#C2410C] dark:hover:text-[#FB923C] transition-colors"
+                                    >
+                                      {locale === "hi" ? sub.labelHi : sub.labelEn}
+                                    </Link>
+                                  ))}
+                                </div>
+                              </motion.div>
+                            )}
+                          </AnimatePresence>
                         )}
                       </div>
+                    );
+                  });
+                })()
+              ) : (
+                <div className="space-y-0.5">
+                  {primaryAccountItems.map((action, idx) => {
+                    const Icon = action.icon;
+                    let finalHref = action.href;
+                    if (action.href === "/u") {
+                      finalHref = currentUser
+                        ? getCanonicalProfileUrl(currentUser) ?? `/u/${currentUser.id}`
+                        : "/u";
+                    }
 
-                      {hasSubLinks && (
-                        <AnimatePresence>
-                          {isExpanded && (
-                            <motion.div
-                              initial={{ height: 0, opacity: 0 }}
-                              animate={{ height: "auto", opacity: 1 }}
-                              exit={{ height: 0, opacity: 0 }}
-                              transition={{ duration: 0.2, ease: "easeInOut" }}
-                              className="overflow-hidden ml-11 border-l-2 border-gray-100 dark:border-gray-800"
-                            >
-                              <div className="flex flex-col py-2 space-y-1">
-                                {link.subLinks!.map((sub) => (
-                                  <Link
-                                    key={sub.href}
-                                    href={sub.href}
-                                    onClick={onClose}
-                                    className="block px-4 py-2 text-sm font-medium text-gray-600 dark:text-gray-400 hover:text-[#f97316] dark:hover:text-[#f97316] transition-colors"
-                                  >
-                                    {locale === "hi" ? sub.labelHi : sub.labelEn}
-                                  </Link>
-                                ))}
-                              </div>
-                            </motion.div>
+                    const isActive =
+                      action.href === "/admin"
+                        ? pathname?.startsWith("/admin")
+                        : action.href === "/u"
+                        ? pathname?.startsWith("/u/")
+                        : pathname === action.href || pathname?.startsWith(`${action.href}/`);
+
+                    const isCmsEntry = action.href === "/admin";
+                    const showUnreadBadge = action.href === "/notifications" && unreadCount > 0;
+
+                    return (
+                      <React.Fragment key={action.href}>
+                        <Link
+                          href={finalHref}
+                          onClick={onClose}
+                          className={`group flex items-center justify-between gap-3 px-3 py-2.5 rounded-lg text-[14px] leading-snug transition-colors min-h-[42px] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#C2410C]/50 ${
+                            isActive
+                              ? "bg-[#C2410C]/10 text-[#C2410C] dark:bg-[#FB923C]/12 dark:text-[#FB923C] font-semibold"
+                              : isCmsEntry
+                              ? "text-stone-900 dark:text-stone-100 hover:bg-[#C2410C]/8 hover:text-[#C2410C] dark:hover:bg-[#FB923C]/10 dark:hover:text-[#FB923C] font-semibold"
+                              : "text-stone-700 dark:text-stone-300 hover:bg-stone-100/90 dark:hover:bg-stone-800/70 hover:text-stone-950 dark:hover:text-stone-50 font-medium"
+                          }`}
+                        >
+                          <span className="flex items-center gap-3 min-w-0">
+                            <Icon
+                              className={`w-[18px] h-[18px] shrink-0 transition-colors ${
+                                isActive || isCmsEntry
+                                  ? "text-[#C2410C] dark:text-[#FB923C]"
+                                  : "text-stone-400 dark:text-stone-500 group-hover:text-stone-700 dark:group-hover:text-stone-200"
+                              }`}
+                              strokeWidth={1.65}
+                            />
+                            <span className="truncate">
+                              {locale === "hi" ? action.labelHi : action.labelEn}
+                            </span>
+                          </span>
+
+                          {showUnreadBadge && (
+                            <span className="shrink-0 min-w-[20px] h-5 px-1.5 rounded-full bg-[#C2410C] text-white text-[10px] font-semibold flex items-center justify-center tabular-nums">
+                              {unreadCount > 99 ? "99+" : unreadCount}
+                            </span>
                           )}
-                        </AnimatePresence>
-                      )}
-                    </div>
-                  );
-                });
-              })()
-            ) : (
-              profileActions.map((action) => {
-                const Icon = action.icon;
-                if (action.href === "#logout") {
-                  return (
-                    <button
-                      key={action.href}
-                      onClick={() => { onClose(); onLogout?.(); }}
-                      className="w-full flex items-center space-x-3.5 px-4 py-3 rounded-lg hover:bg-red-50 hover:text-red-500 dark:hover:bg-red-950/20 text-gray-700 dark:text-gray-300 text-sm font-bold font-sans transition-all duration-200 min-h-[44px] text-left cursor-pointer"
-                    >
-                      <Icon className="w-4.5 h-4.5 shrink-0" strokeWidth={2.2} />
-                      <span>{locale === "hi" ? action.labelHi : action.labelEn}</span>
-                    </button>
-                  );
-                }
-                let finalHref = action.href;
-                if (action.href === "/u") {
-                  if (currentUser) {
-                    finalHref = getCanonicalProfileUrl(currentUser) ?? `/u/${currentUser.id}`;
-                  } else {
-                    finalHref = "/u";
-                  }
-                }
-                
-                return (
-                  <Link 
-                    key={action.href}
-                    href={finalHref}
-                    onClick={onClose}
-                    className="flex items-center space-x-3.5 px-4 py-3 rounded-lg hover:bg-[#f97316]/10 text-gray-700 hover:text-[#f97316] dark:text-gray-300 dark:hover:text-[#f97316] text-sm font-bold font-sans transition-all duration-200 min-h-[44px]"
-                  >
-                    <Icon className="w-4.5 h-4.5 shrink-0" strokeWidth={2.2} />
-                    <span>{locale === "hi" ? action.labelHi : action.labelEn}</span>
-                  </Link>
-                );
-              })
-            )}
-          </nav>
-        </div>
+                        </Link>
 
-        {/* Footer info branding block - fixed at bottom */}
-        <div className="pt-4 border-t border-gray-150 dark:border-gray-850 mt-4 text-center shrink-0">
-          <p className="text-[10px] text-gray-400 font-sans tracking-widest uppercase">
-            © 2026 युवाक्षर
-          </p>
+                        {/* Subtle visual separator after Newsroom CMS entry */}
+                        {isCmsEntry && idx < primaryAccountItems.length - 1 && (
+                          <div className="my-2 mx-3 border-t border-stone-200/70 dark:border-stone-800/70" />
+                        )}
+                      </React.Fragment>
+                    );
+                  })}
+
+                  {/* Logout (Current Device) */}
+                  {logoutAction && (
+                    <div className="pt-2 mt-2 border-t border-stone-200/75 dark:border-stone-800/80">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          onClose();
+                          onLogout?.();
+                        }}
+                        className="group w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-[14px] font-medium leading-snug text-stone-600 dark:text-stone-400 hover:bg-red-50/80 hover:text-red-600 dark:hover:bg-red-950/25 dark:hover:text-red-400 transition-colors min-h-[42px] text-left cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-red-500/40"
+                      >
+                        <logoutAction.icon
+                          className="w-[18px] h-[18px] shrink-0 text-stone-400 dark:text-stone-500 group-hover:text-red-600 dark:group-hover:text-red-400 transition-colors"
+                          strokeWidth={1.65}
+                        />
+                        <span>{locale === "hi" ? logoutAction.labelHi : logoutAction.labelEn}</span>
+                      </button>
+                    </div>
+                  )}
+                </div>
+              )}
+            </nav>
+
+            {/* Quiet Footer */}
+            <div className="px-5 py-3 border-t border-stone-200/70 dark:border-stone-800/70 shrink-0">
+              <p className="text-[10px] text-stone-400 dark:text-stone-500 tracking-[0.16em] uppercase text-center">
+                © 2026 युवाक्षर
+              </p>
+            </div>
+          </motion.div>
         </div>
-      </div>
-    </div>
+      )}
+    </AnimatePresence>
   );
 }

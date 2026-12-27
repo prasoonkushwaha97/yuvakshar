@@ -127,3 +127,47 @@ test("Magazine routes preserve canonical SEO, ISR library caching, and admin pre
   assert.ok(adminPreview.includes("index: false"), "Admin preview must return noindex");
   assert.ok(adminPreview.includes("isPreview"), "Admin preview must pass isPreview");
 });
+
+test("Flipbook double-page spread renders seamlessly with 0px gap and zero static spine shadow", () => {
+  const pageCanvas = readRel("src/components/magazine/reader/PdfPageCanvas.tsx");
+  assert.ok(!pageCanvas.includes("spineSide"), "Static spineSide gradients must be removed");
+  assert.ok(!pageCanvas.includes("bg-gradient-to-l from-black"), "No static left spine gradient allowed");
+  assert.ok(!pageCanvas.includes("bg-gradient-to-r from-black"), "No static right spine gradient allowed");
+
+  const flipbook = readRel("src/components/magazine/reader/MagazineFlipbook.tsx");
+  assert.ok(!flipbook.includes("center spine seam"), "Static 1px spine seam overlay must be removed");
+  assert.ok(!flipbook.includes("w-[1px] bg-black/15"), "No static 1px dark divider allowed between pages");
+  assert.ok(flipbook.includes('gap: "0px"'), "Spread container must enforce exact 0px gap");
+  assert.ok(flipbook.includes("rounded-none border-0 m-0 p-0"), "Inner page junction must have zero rounding/border/margin");
+  assert.ok(flipbook.includes("{flip && ("), "Transition shadows must remain strictly gated behind active flip state");
+});
+
+test("Account Drawer gates Newsroom CMS strictly to Founder, Admin, and Editor roles", async () => {
+  const { canAccessNewsroomCms } = await import("../src/lib/security/safe.ts");
+  assert.equal(canAccessNewsroomCms("Founder"), true);
+  assert.equal(canAccessNewsroomCms("founder"), true);
+  assert.equal(canAccessNewsroomCms("Admin"), true);
+  assert.equal(canAccessNewsroomCms("editor"), true);
+  assert.equal(canAccessNewsroomCms("Member"), false);
+  assert.equal(canAccessNewsroomCms("Subscriber"), false);
+  assert.equal(canAccessNewsroomCms("superadmin"), false);
+  assert.equal(canAccessNewsroomCms(null), false);
+  assert.equal(canAccessNewsroomCms(undefined), false);
+
+  const navConfig = readRel("src/config/navigation.config.ts");
+  assert.ok(navConfig.includes('labelHi: "न्यूज़रूम प्रबंधन"'), "Hindi Newsroom CMS label required");
+  assert.ok(navConfig.includes('labelEn: "Newsroom CMS"'), "English Newsroom CMS label required");
+  assert.ok(navConfig.includes('href: "/admin", icon: LayoutDashboard, staffOnly: true'), "Newsroom CMS link must be staffOnly");
+
+  const drawer = readRel("src/components/layout/AppDrawer.tsx");
+  assert.ok(drawer.includes("canAccessNewsroomCms"), "AppDrawer must enforce canonical CMS visibility check");
+  assert.ok(drawer.includes("useReducedMotion"), "AppDrawer must respect prefers-reduced-motion");
+  assert.ok(drawer.includes("useGlobalNotifications"), "AppDrawer must show real unread notification count");
+  assert.ok(drawer.includes('aria-modal="true"'), "AppDrawer must be accessible modal dialog");
+  assert.ok(drawer.includes("Escape"), "AppDrawer must close on Escape");
+  assert.ok(drawer.includes("safe-area-inset"), "AppDrawer must support mobile safe-area insets");
+  assert.ok(drawer.includes("prevFocusRef"), "AppDrawer must restore focus on close");
+
+  const adminShell = readRel("src/components/admin/shell/AdminShell.tsx");
+  assert.ok(adminShell.includes('shell.viewSite'), "AdminShell must retain View Website option");
+});
