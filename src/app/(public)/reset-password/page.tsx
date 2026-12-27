@@ -6,6 +6,7 @@ import Image from "next/image";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Lock, Eye, EyeOff, CheckCircle2, AlertCircle, RotateCw, ArrowLeft } from "lucide-react";
 import { supabase } from "@/lib/supabaseClient";
+import { validateStrongPassword } from "@/lib/security/passwordPolicy";
 
 function ResetPasswordContent() {
   const router = useRouter();
@@ -78,8 +79,9 @@ function ResetPasswordContent() {
     e.preventDefault();
     setError("");
 
-    if (newPassword.length < 8) {
-      setError("पासवर्ड कम से कम 8 अक्षरों का होना चाहिए।");
+    const pwdCheck = validateStrongPassword(newPassword);
+    if (!pwdCheck.valid) {
+      setError(pwdCheck.errorsHi[0] || "कृपया एक मजबूत पासवर्ड चुनें।");
       return;
     }
     if (newPassword !== confirmPassword) {
