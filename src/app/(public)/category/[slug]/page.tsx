@@ -61,30 +61,21 @@ async function resolveCategoryData(rawSlug: string) {
   };
 }
 
+import { buildSocialMetadata } from "@/lib/seo/socialMetadata";
+
 export async function generateMetadata({ params }: CategoryPageProps): Promise<Metadata> {
   const { slug } = await params;
   const resolved = await resolveCategoryData(slug);
-  const canonicalUrl = `${CANONICAL_SITE_URL}/category/${encodeURIComponent(resolved.slug)}`;
   const description =
     resolved.categoryDescription ||
     `युवाक्षर पर ${resolved.categoryName} से जुड़े नवीनतम प्रकाशित लेख, विश्लेषण और विचार पढ़ें।`;
 
-  return {
-    title: `${resolved.categoryName} | युवाक्षर`,
-    description: description.slice(0, 160),
-    alternates: {
-      canonical: canonicalUrl,
-    },
-    robots: resolved.isKnown ? { index: true, follow: true } : { index: false, follow: true },
-    openGraph: {
-      title: `${resolved.categoryName} | युवाक्षर`,
-      description: description.slice(0, 200),
-      url: canonicalUrl,
-      siteName: "युवाक्षर",
-      locale: "hi_IN",
-      type: "website",
-    },
-  };
+  return buildSocialMetadata({
+    title: resolved.categoryName,
+    description,
+    canonicalPath: `/category/${encodeURIComponent(resolved.slug)}`,
+    noIndex: !resolved.isKnown,
+  });
 }
 
 export default async function CategoryDetailPage({ params }: CategoryPageProps) {

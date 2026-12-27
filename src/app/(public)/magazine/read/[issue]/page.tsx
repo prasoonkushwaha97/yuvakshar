@@ -9,19 +9,26 @@ import MagazinePdfReader from "@/components/magazine/MagazinePdfReader";
 
 export const dynamic = "force-dynamic";
 
+import { buildSocialMetadata } from "@/lib/seo/socialMetadata";
+
 export async function generateMetadata({
   params,
+  searchParams,
 }: {
   params: Promise<{ issue: string }>;
+  searchParams: Promise<{ page?: string; q?: string }>;
 }): Promise<Metadata> {
   const { issue } = await params;
+  const sp = await searchParams;
   const edition = await getPublicMagazineEdition(issue);
 
   if (!edition) {
-    return {
-      title: "पत्रिका अंक उपलब्ध नहीं | युवाक्षर",
-      robots: { index: false, follow: false },
-    };
+    return buildSocialMetadata({
+      title: "पत्रिका अंक उपलब्ध नहीं",
+      description: "यह पत्रिका अंक उपलब्ध नहीं है।",
+      canonicalPath: `/magazine/${encodeURIComponent(issue)}`,
+      noIndex: true,
+    });
   }
 
   const label = formatEditionMonthYear(
@@ -30,23 +37,27 @@ export async function generateMetadata({
     edition.title,
     edition.edition_label
   );
-  // Canonical points to the clean edition URL so ?page= or ?mode= params never create duplicate indexed pages
-  const canonicalUrl = `${CANONICAL_SITE_URL}/magazine/${encodeURIComponent(edition.slug || edition.id)}`;
+  const parsedPage = sp.page ? parseInt(sp.page, 10) : 1;
+  const hasPage = Number.isFinite(parsedPage) && parsedPage > 1;
+  const title = hasPage
+    ? `${label} · पृष्ठ ${parsedPage} — युवाक्षर पत्रिका`
+    : `${label} — युवाक्षर पत्रिका`;
+  const description =
+    edition.editorial_note?.trim() ||
+    `युवाक्षर डिजिटल पत्रिका — ${label}${hasPage ? ` (पृष्ठ ${parsedPage})` : ""} निःशुल्क ऑनलाइन पढ़ें।`;
 
-  return {
-    title: `${label} | युवाक्षर पत्रिका`,
-    description: edition.editorial_note?.trim().slice(0, 160) || `युवाक्षर डिजिटल पत्रिका — ${label} निःशुल्क ऑनलाइन पढ़ें।`,
-    alternates: {
-      canonical: canonicalUrl,
-    },
-    openGraph: {
-      title: `युवाक्षर पत्रिका · ${label}`,
-      description: `युवाक्षर का ${label} डिजिटल अंक निःशुल्क पढ़ें।`,
-      url: canonicalUrl,
-      images: edition.cover_image ? [{ url: edition.cover_image, alt: label }] : undefined,
-      type: "article",
-    },
-  };
+  // Canonical points to the clean edition URL so ?page= or ?mode= params never create duplicate indexed pages
+  return buildSocialMetadata({
+    title,
+    description,
+    canonicalPath: `/magazine/${encodeURIComponent(edition.slug || edition.id)}`,
+    imageUrl: edition.cover_image || `${CANONICAL_SITE_URL}/api/magazine/og?type=edition&label=${encodeURIComponent(label)}`,
+    imageAlt: `युवाक्षर पत्रिका ${label}`,
+    imageWidth: edition.cover_image ? 900 : 1200,
+    imageHeight: edition.cover_image ? 1200 : 630,
+    type: "article",
+    publishedTime: edition.published_at || undefined,
+  });
 }
 
 export default async function MagazineReaderRoute({
