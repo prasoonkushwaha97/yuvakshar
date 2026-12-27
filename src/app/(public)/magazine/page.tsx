@@ -3,6 +3,8 @@ import type { Metadata } from "next";
 import { getPublicMagazineLibrary } from "@/lib/actions/magazineActions";
 import { buildSocialMetadata } from "@/lib/seo/socialMetadata";
 import MagazineLibraryClient from "@/components/magazine/MagazineLibraryClient";
+import PublicAdSlot from "@/components/ads/PublicAdSlot";
+import { getPublicEligibleAds } from "@/lib/actions/adCenterActions";
 
 export const revalidate = 60;
 
@@ -22,13 +24,21 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function MagazineLibraryPage() {
-  const { prominent, prominentKind, previous } = await getPublicMagazineLibrary();
+  const [{ prominent, prominentKind, previous }, magAds] = await Promise.all([
+    getPublicMagazineLibrary(),
+    getPublicEligibleAds("magazine_listing"),
+  ]);
+  const adBySlot = new Map(magAds.map((a) => [a.slotId, a]));
 
   return (
-    <MagazineLibraryClient
-      prominent={prominent}
-      prominentKind={prominentKind}
-      previous={previous}
-    />
+    <>
+      <PublicAdSlot ad={adBySlot.get("AD07")} className="max-w-[1200px] mx-auto px-4 md:px-8" />
+      <MagazineLibraryClient
+        prominent={prominent}
+        prominentKind={prominentKind}
+        previous={previous}
+      />
+      <PublicAdSlot ad={adBySlot.get("AD08")} className="max-w-[1200px] mx-auto px-4 md:px-8" />
+    </>
   );
 }

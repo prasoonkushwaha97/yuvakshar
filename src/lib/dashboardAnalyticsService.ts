@@ -59,6 +59,8 @@ export interface DashboardStats {
     scheduled_for: string;
     status: string;
   }>;
+  missingImageArticles: number;
+  publicationDates: string[];
 }
 
 export const dashboardAnalyticsService = {
@@ -106,6 +108,8 @@ export const dashboardAnalyticsService = {
       recentAuditRes,
       recentNotifRes,
       upcomingRes,
+      missingImageRes,
+      pubDatesRes,
     ] = await Promise.all([
       countStatus(ArticleStatus.Published),
       countStatus(ArticleStatus.Draft),
@@ -189,6 +193,17 @@ export const dashboardAnalyticsService = {
         .in("status", [ArticleStatus.Scheduled, ArticleStatus.Approved])
         .order("scheduled_for", { ascending: true })
         .limit(5),
+      supabaseAdmin
+        .from("articles")
+        .select("id", { count: "exact", head: true })
+        .eq("status", ArticleStatus.Published)
+        .or("featured_image.is.null,featured_image.eq."),
+      supabaseAdmin
+        .from("articles")
+        .select("published_at, created_at")
+        .eq("status", ArticleStatus.Published)
+        .order("published_at", { ascending: false })
+        .limit(300),
     ]);
 
     let delegatedEditorName: string | null = null;
@@ -256,6 +271,10 @@ export const dashboardAnalyticsService = {
         scheduled_for: String(s.scheduled_for || ""),
         status: String(s.status || "Scheduled"),
       })),
+      missingImageArticles: missingImageRes.count ?? 0,
+      publicationDates: (pubDatesRes.data || [])
+        .map((r) => String(r.published_at || r.created_at || ""))
+        .filter(Boolean),
     };
   },
 };
