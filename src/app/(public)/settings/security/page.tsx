@@ -1,13 +1,29 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
-import { getUserSettings, updateUserSettings, getUserLoginHistory } from "@/lib/actions/settingsActions";
+import React, { useState, useEffect, useCallback } from "react";
+import { useRouter } from "next/navigation";
+import {
+  getUserSettings,
+  getUserLoginHistory,
+  logSecurityEvent,
+} from "@/lib/actions/settingsActions";
 import { supabase } from "@/lib/supabaseClient";
-import { Lock, Monitor, Clock, ShieldAlert, AlertCircle, CheckCircle2, RotateCw, Eye, EyeOff } from "lucide-react";
-
-interface SecuritySettingsState {
-  future_2fa_enabled: boolean;
-}
+import { useCms } from "@/store/CmsContext";
+import { getRoleLabelHi, normalizeRoleSlug } from "@/lib/security/safe";
+import {
+  Lock,
+  Monitor,
+  Clock,
+  ShieldCheck,
+  ShieldAlert,
+  AlertCircle,
+  CheckCircle2,
+  RotateCw,
+  Eye,
+  EyeOff,
+  LogOut,
+  Trash2,
+} from "lucide-react";
 
 interface LoginHistoryItem {
   id: string;
@@ -18,11 +34,27 @@ interface LoginHistoryItem {
   success?: boolean | null;
 }
 
+interface MfaFactorItem {
+  id: string;
+  friendly_name?: string;
+  status: string;
+  factor_type: string;
+}
+
 export default function SecuritySettingsPage() {
-  const [securitySettings, setSecuritySettings] = useState<SecuritySettingsState>({
-    future_2fa_enabled: false
-  });
+  const router = useRouter();
+  const { currentUser, logoutUser, logoutAllDevices } = useCms();
+
   const [loginHistory, setLoginHistory] = useState<LoginHistoryItem[]>([]);
+  const [mfaFactors, setMfaFactors] = useState<MfaFactorItem[]>([]);
+  const [mfaEnrollment, setMfaEnrollment] = useState<{
+    factorId: string;
+    qrCode: string;
+    secret: string;
+  } | null>(null);
+  const [mfaCode, setMfaCode] = useState("");
+  const [mfaBusy, setMfaBusy] = useState(false);
+  const [mfaMessage, setMfaMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
 
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -36,23 +68,37 @@ export default function SecuritySettingsPage() {
   const [isRevokingSessions, setIsRevokingSessions] = useState(false);
   const [sessionMessage, setSessionMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
 
+  const roleSlug = normalizeRoleSlug(currentUser?.role) || "member";
+  const roleLabelHi = getRoleLabelHi(currentUser?.role);
+  const isPrivilegedRole = roleSlug === "founder" || roleSlug === "admin" || roleSlug === "editor";
+
+  const loadMfaFactors = useCallback(async () => {
+    try {
+      const { data, error } = await supabase.auth.mfa.listFactors();
+      if (!error && data?.totp) {
+        setMfaFactors(data.totp as MfaFactorItem[]);
+      }
+    } catch {
+      // MFA may not be available in unauthenticated or offline state
+    }
+  }, []);
+
   useEffect(() => {
     async function load() {
       try {
-        const settings = await getUserSettings();
-        if (settings) {
-          setSecuritySettings({ future_2fa_enabled: settings.future_2fa_enabled || false });
-        }
-        const history = await getUserLoginHistory();
-        setLoginHistory(history || []);
-      } catch (err) {
-        console.error(err);
+        await Promise.all([
+          getUserSettings().catch(() => null),
+          getUserLoginHistory()
+            .then((history) => setLoginHistory(history || []))
+            .catch(() => setLoginHistory([])),
+          loadMfaFactors(),
+        ]);
       } finally {
         setIsLoading(false);
       }
     }
     load();
-  }, []);
+  }, [loadMfaFactors]);
 
   const handlePasswordUpdate = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -70,11 +116,12 @@ export default function SecuritySettingsPage() {
     try {
       const { error } = await supabase.auth.updateUser({ password: newPassword });
       if (error) throw error;
-      
+
+      await logSecurityEvent("PASSWORD_CHANGED", { method: "settings" });
       setPasswordSuccess(true);
       setNewPassword("");
       setConfirmPassword("");
-      setTimeout(() => setPasswordSuccess(false), 3000);
+      setTimeout(() => setPasswordSuccess(false), 3500);
     } catch (error: unknown) {
       const msg = (error instanceof Error ? error.message : "").toLowerCase();
       if (msg.includes("same password") || msg.includes("different from the old")) {
@@ -89,13 +136,97 @@ export default function SecuritySettingsPage() {
     }
   };
 
-  const toggle2FA = async (enabled: boolean) => {
-    // Just updates the boolean flag to demonstrate the future-ready feature
+  const handleStartMfaEnroll = async () => {
+    setMfaBusy(true);
+    setMfaMessage(null);
     try {
-      setSecuritySettings({ ...securitySettings, future_2fa_enabled: enabled });
-      await updateUserSettings("future_2fa_enabled", enabled);
-    } catch (e) {
-      console.error(e);
+      const { data, error } = await supabase.auth.mfa.enroll({
+        factorType: "totp",
+        friendlyName: "Yuvakshar Authenticator",
+      });
+      if (error || !data?.totp) {
+        throw error || new Error("MFA enroll failed");
+      }
+      setMfaEnrollment({
+        factorId: data.id,
+        qrCode: data.totp.qr_code,
+        secret: data.totp.secret,
+      });
+    } catch {
+      setMfaMessage({
+        type: "error",
+        text: "टू-फैक्टर ऑथेंटिकेशन सेटअप अभी उपलब्ध नहीं है। कृपया थोड़ी देर बाद प्रयास करें या प्रशासक से संपर्क करें।",
+      });
+    } finally {
+      setMfaBusy(false);
+    }
+  };
+
+  const handleVerifyMfa = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!mfaEnrollment || mfaCode.trim().length < 6) return;
+    setMfaBusy(true);
+    setMfaMessage(null);
+    try {
+      const { error } = await supabase.auth.mfa.challengeAndVerify({
+        factorId: mfaEnrollment.factorId,
+        code: mfaCode.trim(),
+      });
+      if (error) throw error;
+      await logSecurityEvent("MFA_ENROLLED", { method: "totp" });
+      setMfaEnrollment(null);
+      setMfaCode("");
+      await loadMfaFactors();
+      setMfaMessage({
+        type: "success",
+        text: "टू-फैक्टर ऑथेंटिकेशन (TOTP) सफलतापूर्वक सक्रिय हो गया है।",
+      });
+    } catch {
+      setMfaMessage({
+        type: "error",
+        text: "सत्यापन कोड अमान्य है। कृपया ऑथेंटिकेटर ऐप से नया 6-अंकीय कोड दर्ज करें।",
+      });
+    } finally {
+      setMfaBusy(false);
+    }
+  };
+
+  const handleRemoveMfa = async (factorId: string) => {
+    setMfaBusy(true);
+    setMfaMessage(null);
+    try {
+      const { error } = await supabase.auth.mfa.unenroll({ factorId });
+      if (error) throw error;
+      await logSecurityEvent("MFA_UNENROLLED", { method: "totp" });
+      await loadMfaFactors();
+      setMfaMessage({
+        type: "success",
+        text: "चयनित ऑथेंटिकेटर हटा दिया गया है।",
+      });
+    } catch {
+      setMfaMessage({
+        type: "error",
+        text: "ऑथेंटिकेटर हटाया नहीं जा सका। कृपया पुनः प्रयास करें।",
+      });
+    } finally {
+      setMfaBusy(false);
+    }
+  };
+
+  const handleLogoutCurrentDevice = async () => {
+    setIsRevokingSessions(true);
+    setSessionMessage(null);
+    try {
+      await logSecurityEvent("LOGOUT_CURRENT_DEVICE", { method: "settings" });
+      await logoutUser();
+      router.push("/");
+      router.refresh();
+    } catch {
+      setSessionMessage({
+        type: "error",
+        text: "इस डिवाइस से लॉग आउट करने में त्रुटि हुई।",
+      });
+      setIsRevokingSessions(false);
     }
   };
 
@@ -105,6 +236,7 @@ export default function SecuritySettingsPage() {
     try {
       const { error } = await supabase.auth.signOut({ scope: "others" });
       if (error) throw error;
+      await logSecurityEvent("LOGOUT_OTHER_DEVICES", { method: "settings" });
       setSessionMessage({
         type: "success",
         text: "अन्य सभी डिवाइस के सक्रिय सत्र समाप्त कर दिए गए हैं।",
@@ -119,28 +251,68 @@ export default function SecuritySettingsPage() {
     }
   };
 
+  const handleLogoutAllDevices = async () => {
+    setIsRevokingSessions(true);
+    setSessionMessage(null);
+    try {
+      await logSecurityEvent("LOGOUT_ALL_DEVICES", { method: "settings" });
+      await logoutAllDevices();
+      router.push("/");
+      router.refresh();
+    } catch {
+      setSessionMessage({
+        type: "error",
+        text: "सभी डिवाइस से लॉग आउट करने में त्रुटि हुई। कृपया पुनः प्रयास करें।",
+      });
+      setIsRevokingSessions(false);
+    }
+  };
+
+  const verifiedFactors = mfaFactors.filter((f) => f.status === "verified");
+
   if (isLoading) {
-    return <div className="animate-pulse flex gap-4"><div className="w-8 h-8 bg-slate-200 rounded-full"></div><div className="flex-1 bg-slate-200 h-8 rounded-xl"></div></div>;
+    return (
+      <div className="animate-pulse flex gap-4">
+        <div className="w-8 h-8 bg-slate-200 rounded-full" />
+        <div className="flex-1 bg-slate-200 h-8 rounded-xl" />
+      </div>
+    );
   }
 
   return (
     <div className="max-w-3xl">
-      <div className="mb-6">
-        <h2 className="text-xl font-serif font-bold text-slate-900 dark:text-white flex items-center gap-2">
-          <Lock className="w-5 h-5 text-primary" />
-          सुरक्षा (Security)
-        </h2>
-        <p className="text-sm text-slate-500 mt-1">अपने खाते को सुरक्षित रखें और लॉगिन गतिविधि प्रबंधित करें।</p>
+      <div className="mb-6 flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h2 className="text-xl font-serif font-bold text-slate-900 dark:text-white flex items-center gap-2">
+            <Lock className="w-5 h-5 text-primary" />
+            खाता सुरक्षा (Account Security)
+          </h2>
+          <p className="text-sm text-slate-500 mt-1">
+            अपने पासवर्ड, टू-फैक्टर ऑथेंटिकेशन (MFA), और सक्रिय डिवाइस सत्रों को प्रबंधित करें।
+          </p>
+        </div>
+        <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-orange-50 text-[#C2410C] border border-orange-200 dark:bg-orange-950/40 dark:border-orange-900/60">
+          भूमिका: {roleLabelHi}
+        </span>
       </div>
 
-      <div className="space-y-8">
-        
+      <div className="space-y-6">
         {/* Password Update Form */}
-        <form onSubmit={handlePasswordUpdate} className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6">
-          <h3 className="text-lg font-bold text-slate-900 dark:text-white mb-4">पासवर्ड बदलें (Change Password)</h3>
+        <form
+          onSubmit={handlePasswordUpdate}
+          className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6"
+        >
+          <h3 className="text-lg font-bold text-slate-900 dark:text-white mb-4">
+            पासवर्ड बदलें
+          </h3>
           <div className="space-y-4">
             <div>
-              <label htmlFor="security-new-password" className="text-sm font-bold text-slate-700 dark:text-slate-300">नया पासवर्ड</label>
+              <label
+                htmlFor="security-new-password"
+                className="text-sm font-bold text-slate-700 dark:text-slate-300"
+              >
+                नया पासवर्ड
+              </label>
               <div className="relative mt-1">
                 <input
                   id="security-new-password"
@@ -163,7 +335,12 @@ export default function SecuritySettingsPage() {
               </div>
             </div>
             <div>
-              <label htmlFor="security-confirm-password" className="text-sm font-bold text-slate-700 dark:text-slate-300">नया पासवर्ड (पुष्टि करें)</label>
+              <label
+                htmlFor="security-confirm-password"
+                className="text-sm font-bold text-slate-700 dark:text-slate-300"
+              >
+                नया पासवर्ड (पुष्टि करें)
+              </label>
               <div className="relative mt-1">
                 <input
                   id="security-confirm-password"
@@ -185,21 +362,23 @@ export default function SecuritySettingsPage() {
                 </button>
               </div>
             </div>
-            
+
             {passwordError && (
               <div className="p-3 bg-red-50 text-red-600 rounded-xl text-sm flex items-center gap-2 border border-red-200">
                 <AlertCircle className="w-4 h-4 shrink-0" />
                 <p>{passwordError}</p>
               </div>
             )}
-            
-            <div className="pt-2 flex items-center justify-between">
+
+            <div className="pt-2 flex items-center justify-between gap-3">
               {passwordSuccess ? (
-                <div className="flex items-center gap-2 text-green-600 font-bold text-sm bg-green-50 px-4 py-2 rounded-xl">
+                <div className="flex items-center gap-2 text-green-700 font-bold text-sm bg-green-50 px-4 py-2 rounded-xl border border-green-200">
                   <CheckCircle2 className="w-5 h-5" />
                   <span>पासवर्ड अपडेट कर दिया गया</span>
                 </div>
-              ) : <div />}
+              ) : (
+                <div />
+              )}
               <button
                 type="submit"
                 disabled={isSavingPassword || !newPassword}
@@ -211,104 +390,219 @@ export default function SecuritySettingsPage() {
           </div>
         </form>
 
-        {/* Two-Factor Authentication (Future Ready Placeholder) */}
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6">
-          <div className="flex items-center justify-between">
-            <div className="flex gap-3 pr-4">
-              <ShieldAlert className="w-6 h-6 text-primary mt-1" />
+        {/* Real Supabase TOTP MFA */}
+        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 space-y-4">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="flex gap-3">
+              {verifiedFactors.length > 0 ? (
+                <ShieldCheck className="w-6 h-6 text-green-600 mt-0.5 shrink-0" />
+              ) : (
+                <ShieldAlert className="w-6 h-6 text-primary mt-0.5 shrink-0" />
+              )}
               <div>
-                <h3 className="font-bold text-slate-900 dark:text-white">टू-फैक्टर ऑथेंटिकेशन (2FA)</h3>
-                <p className="text-sm text-slate-500 mt-0.5 leading-relaxed">अपने खाते की सुरक्षा बढ़ाने के लिए प्रमाणीकरण की एक अतिरिक्त परत जोड़ें। (यह सुविधा जल्द ही पूरी तरह से सक्षम हो जाएगी)।</p>
+                <h3 className="font-bold text-slate-900 dark:text-white">
+                  टू-फैक्टर ऑथेंटिकेशन (MFA / TOTP)
+                </h3>
+                <p className="text-sm text-slate-500 mt-0.5 leading-relaxed">
+                  {isPrivilegedRole && verifiedFactors.length === 0
+                    ? "संस्थापक, प्रशासक और संपादक खातों के लिए MFA सक्रिय करना अत्यधिक अनुशंसित है।"
+                    : "Google Authenticator या किसी भी TOTP ऐप से अपने खाते में अतिरिक्त सुरक्षा परत जोड़ें।"}
+                </p>
               </div>
             </div>
-            <label className="relative inline-flex items-center cursor-pointer shrink-0">
-              <input 
-                type="checkbox" 
-                className="sr-only peer"
-                checked={securitySettings.future_2fa_enabled}
-                onChange={(e) => toggle2FA(e.target.checked)}
-              />
-              <div className="w-11 h-6 bg-slate-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-primary/20 dark:peer-focus:ring-primary/10 rounded-full peer dark:bg-slate-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-slate-600 peer-checked:bg-primary"></div>
-            </label>
+            {verifiedFactors.length === 0 && !mfaEnrollment && (
+              <button
+                type="button"
+                onClick={handleStartMfaEnroll}
+                disabled={mfaBusy}
+                className="px-4 py-2 rounded-xl text-sm font-bold bg-[#C2410C] text-white hover:bg-[#9A3412] transition-colors disabled:opacity-50"
+              >
+                {mfaBusy ? "लोड हो रहा है..." : "MFA सक्रिय करें"}
+              </button>
+            )}
           </div>
-        </div>
 
-        {/* Active Sessions */}
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6">
-          <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
-            <div>
-              <h3 className="text-lg font-bold text-slate-900 dark:text-white">सक्रिय सत्र (Active Sessions)</h3>
-              <p className="text-sm text-slate-500">वे डिवाइस जहां आप वर्तमान में लॉग इन हैं।</p>
-            </div>
-            <button 
-              type="button"
-              onClick={handleLogoutOtherDevices}
-              disabled={isRevokingSessions}
-              className="text-sm font-bold text-red-600 bg-red-50 hover:bg-red-100 px-4 py-2 rounded-lg transition-colors border border-red-100 disabled:opacity-50 flex items-center gap-2"
+          {mfaMessage && (
+            <div
+              className={`p-3 rounded-xl text-sm border flex items-center gap-2 ${
+                mfaMessage.type === "success"
+                  ? "bg-green-50 text-green-700 border-green-200"
+                  : "bg-red-50 text-red-700 border-red-200"
+              }`}
             >
-              {isRevokingSessions ? <RotateCw className="w-4 h-4 animate-spin" /> : null}
-              अन्य सभी डिवाइस से लॉग आउट करें
-            </button>
-          </div>
-          {sessionMessage && (
-            <div className={`mb-4 p-3 rounded-xl text-sm flex items-center gap-2 border ${
-              sessionMessage.type === "success"
-                ? "bg-green-50 text-green-700 border-green-200"
-                : "bg-red-50 text-red-600 border-red-200"
-            }`}>
-              {sessionMessage.type === "success" ? <CheckCircle2 className="w-4 h-4 shrink-0" /> : <AlertCircle className="w-4 h-4 shrink-0" />}
-              <p>{sessionMessage.text}</p>
+              {mfaMessage.type === "success" ? (
+                <CheckCircle2 className="w-4 h-4 shrink-0" />
+              ) : (
+                <AlertCircle className="w-4 h-4 shrink-0" />
+              )}
+              <span>{mfaMessage.text}</span>
             </div>
           )}
-          
-          <div className="space-y-4">
-            {/* Current Session fallbackup */}
-            <div className="flex items-center justify-between p-4 border border-primary/20 bg-primary/5 rounded-xl">
-              <div className="flex items-center gap-4">
-                <Monitor className="w-6 h-6 text-primary" />
-                <div>
-                  <h4 className="font-bold text-slate-900 dark:text-white text-sm">वर्तमान ब्राउज़र सत्र</h4>
-                  <p className="text-xs text-slate-500 mt-0.5">वर्तमान सक्रिय सत्र (Current Session)</p>
-                </div>
-              </div>
-              <div className="text-xs font-bold text-primary px-2 py-1 bg-primary/10 rounded">Active</div>
-            </div>
-          </div>
-        </div>
 
-        {/* Login History */}
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6">
-          <h3 className="text-lg font-bold text-slate-900 dark:text-white mb-2">लॉगिन इतिहास (Login History)</h3>
-          <p className="text-sm text-slate-500 mb-4">हाल ही में आपके खाते में लॉगिन करने का प्रयास।</p>
-          
-          {loginHistory.length === 0 ? (
-            <div className="text-center p-6 bg-slate-50 dark:bg-slate-800/50 rounded-xl text-slate-500 text-sm border border-dashed border-slate-200 dark:border-slate-700">
-              कोई लॉगिन इतिहास उपलब्ध नहीं है।
-            </div>
-          ) : (
+          {mfaEnrollment && (
+            <form onSubmit={handleVerifyMfa} className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-3">
+              <p className="text-sm text-slate-700 dark:text-slate-200 font-medium">
+                1. अपने ऑथेंटिकेटर ऐप में यह QR कोड स्कैन करें:
+              </p>
+              {mfaEnrollment.qrCode && (
+                <div className="bg-white p-3 rounded-xl inline-block border border-slate-200">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={mfaEnrollment.qrCode}
+                    alt="MFA QR Code"
+                    className="w-40 h-40"
+                  />
+                </div>
+              )}
+              <p className="text-xs text-slate-500 break-all">
+                मैन्युअल कुंजी: <code className="font-mono font-semibold">{mfaEnrollment.secret}</code>
+              </p>
+              <div className="flex flex-wrap gap-2 items-center pt-1">
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  maxLength={6}
+                  placeholder="6-अंकीय कोड"
+                  value={mfaCode}
+                  onChange={(e) => setMfaCode(e.target.value.replace(/\D/g, ""))}
+                  className="w-44 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-sm font-mono"
+                  required
+                />
+                <button
+                  type="submit"
+                  disabled={mfaBusy || mfaCode.length < 6}
+                  className="px-4 py-2 rounded-lg text-sm font-bold bg-slate-900 dark:bg-white text-white dark:text-slate-900 disabled:opacity-50"
+                >
+                  सत्यापित करें
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMfaEnrollment(null);
+                    setMfaCode("");
+                  }}
+                  className="px-3 py-2 rounded-lg text-sm text-slate-600 hover:bg-slate-200 dark:text-slate-300"
+                >
+                  रद्द करें
+                </button>
+              </div>
+            </form>
+          )}
+
+          {verifiedFactors.length > 0 && (
             <div className="space-y-2">
-              {loginHistory?.map((log: LoginHistoryItem) => (
-                <div key={log.id} className="flex items-center justify-between p-3 hover:bg-slate-50 dark:hover:bg-slate-800/50 rounded-lg border border-transparent hover:border-slate-200 dark:hover:border-slate-700 transition-colors">
-                  <div className="flex gap-3 items-center">
-                    <Clock className="w-4 h-4 text-slate-400" />
-                    <div>
-                      <div className="text-sm font-bold text-slate-700 dark:text-slate-300">
-                        {log.ip_address || "Unknown IP"} • {log.location || "Unknown Location"}
-                      </div>
-                      <div className="text-xs text-slate-500">{new Date(log.login_time).toLocaleString()}</div>
-                    </div>
-                  </div>
-                  {log.success ? (
-                    <span className="text-xs font-bold text-green-600 bg-green-50 px-2 py-1 rounded">सफल (Success)</span>
-                  ) : (
-                    <span className="text-xs font-bold text-red-600 bg-red-50 px-2 py-1 rounded">विफल (Failed)</span>
-                  )}
+              {verifiedFactors.map((factor) => (
+                <div
+                  key={factor.id}
+                  className="flex items-center justify-between gap-3 p-3 rounded-xl bg-green-50/70 dark:bg-green-950/30 border border-green-200 dark:border-green-900/50 text-sm"
+                >
+                  <span className="font-medium text-green-800 dark:text-green-200">
+                    {factor.friendly_name || "TOTP Authenticator"} — सक्रिय
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => handleRemoveMfa(factor.id)}
+                    disabled={mfaBusy}
+                    className="inline-flex items-center gap-1 text-xs font-bold text-red-600 hover:underline disabled:opacity-50"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                    हटाएँ
+                  </button>
                 </div>
               ))}
             </div>
           )}
         </div>
 
+        {/* Active Sessions */}
+        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 space-y-4">
+          <div>
+            <h3 className="text-lg font-bold text-slate-900 dark:text-white">
+              सक्रिय सत्र प्रबंधन (Active Sessions)
+            </h3>
+            <p className="text-sm text-slate-500">
+              सामान्य लॉग आउट केवल इसी डिवाइस को प्रभावित करता है। संदिग्ध गतिविधि होने पर अन्य या सभी डिवाइस से लॉग आउट करें।
+            </p>
+          </div>
+
+          <div className="flex flex-wrap gap-2.5">
+            <button
+              type="button"
+              onClick={handleLogoutCurrentDevice}
+              disabled={isRevokingSessions}
+              className="inline-flex items-center gap-2 text-sm font-bold text-slate-800 dark:text-slate-100 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 px-4 py-2 rounded-lg transition-colors border border-slate-200 dark:border-slate-700 disabled:opacity-50"
+            >
+              <LogOut className="w-4 h-4" />
+              इस डिवाइस से लॉग आउट करें
+            </button>
+            <button
+              type="button"
+              onClick={handleLogoutOtherDevices}
+              disabled={isRevokingSessions}
+              className="inline-flex items-center gap-2 text-sm font-bold text-amber-700 bg-amber-50 hover:bg-amber-100 px-4 py-2 rounded-lg transition-colors border border-amber-200 disabled:opacity-50"
+            >
+              {isRevokingSessions ? <RotateCw className="w-4 h-4 animate-spin" /> : null}
+              अन्य सभी डिवाइस से लॉग आउट करें
+            </button>
+            <button
+              type="button"
+              onClick={handleLogoutAllDevices}
+              disabled={isRevokingSessions}
+              className="inline-flex items-center gap-2 text-sm font-bold text-red-700 bg-red-50 hover:bg-red-100 px-4 py-2 rounded-lg transition-colors border border-red-200 disabled:opacity-50"
+            >
+              सभी डिवाइस से लॉग आउट करें
+            </button>
+          </div>
+
+          {sessionMessage && (
+            <div
+              className={`p-3 rounded-xl text-sm border flex items-center gap-2 ${
+                sessionMessage.type === "success"
+                  ? "bg-green-50 text-green-700 border-green-200"
+                  : "bg-red-50 text-red-700 border-red-200"
+              }`}
+            >
+              {sessionMessage.type === "success" ? (
+                <CheckCircle2 className="w-4 h-4 shrink-0" />
+              ) : (
+                <AlertCircle className="w-4 h-4 shrink-0" />
+              )}
+              <span>{sessionMessage.text}</span>
+            </div>
+          )}
+
+          {/* Login History */}
+          <div className="pt-4 border-t border-slate-100 dark:border-slate-800">
+            <h4 className="text-sm font-bold text-slate-700 dark:text-slate-300 mb-3 flex items-center gap-1.5">
+              <Clock className="w-4 h-4 text-slate-400" />
+              हाल की लॉगिन गतिविधि
+            </h4>
+            {loginHistory.length === 0 ? (
+              <p className="text-sm text-slate-500">कोई हालिया लॉगिन रिकॉर्ड उपलब्ध नहीं है।</p>
+            ) : (
+              <div className="divide-y divide-slate-100 dark:divide-slate-800">
+                {loginHistory.map((item) => (
+                  <div key={item.id} className="py-2.5 flex items-center justify-between gap-3 text-sm">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <Monitor className="w-4 h-4 text-slate-400 shrink-0" />
+                      <div className="min-w-0">
+                        <p className="font-medium text-slate-900 dark:text-white truncate">
+                          {item.device_info || "वेब ब्राउज़र"}
+                        </p>
+                        <p className="text-xs text-slate-500 truncate">
+                          {item.location || "अज्ञात स्थान"} · {item.ip_address || "IP गोपनीय"}
+                        </p>
+                      </div>
+                    </div>
+                    <span className="text-xs text-slate-500 shrink-0">
+                      {new Date(item.login_time).toLocaleString("hi-IN")}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
       </div>
     </div>
   );

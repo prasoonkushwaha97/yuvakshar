@@ -6,7 +6,7 @@ import { Profile } from "@/store/types";
 import { RESERVED_USERNAMES } from "@/utils/username";
 import { safeUrl } from "@/lib/security/safe";
 
-const ALLOWED_SETTINGS_CATEGORIES = new Set(["appearance", "notifications", "privacy", "language"]);
+const ALLOWED_SETTINGS_CATEGORIES = new Set(["appearance", "notifications", "privacy", "language", "future_2fa_enabled"]);
 
 const ALLOWED_SOCIAL_KEYS = new Set([
   "twitter",
@@ -408,3 +408,46 @@ export async function getUserLoginHistory() {
 
   return data;
 }
+
+const ALLOWED_SECURITY_EVENTS = new Set([
+  "PASSWORD_CHANGED",
+  "MFA_ENROLLED",
+  "MFA_UNENROLLED",
+  "LOGOUT_OTHER_DEVICES",
+  "LOGOUT_ALL_DEVICES",
+  "LOGOUT_CURRENT_DEVICE",
+]);
+
+/**
+ * Logs allowlisted account security events without storing secrets or passwords.
+ */
+export async function logSecurityEvent(
+  eventType: string,
+  details?: { method?: string }
+): Promise<{ ok: boolean }> {
+  if (!ALLOWED_SECURITY_EVENTS.has(eventType)) {
+    return { ok: false };
+  }
+  try {
+    const supabase = await createClient();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser().catch(() => ({ data: { user: null } }));
+    if (!user) return { ok: false };
+
+    await supabase.from("governance_audit_logs").insert({
+      action: `SECURITY_${eventType}`,
+      entity_type: "auth_account",
+      entity_id: user.id,
+      performed_by: user.id,
+      metadata: {
+        method: typeof details?.method === "string" ? details.method.slice(0, 40) : "web",
+        at: new Date().toISOString(),
+      },
+    });
+    return { ok: true };
+  } catch {
+    return { ok: false };
+  }
+}
+
