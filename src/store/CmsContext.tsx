@@ -1290,8 +1290,15 @@ export function CmsProvider({
           friendly = "बहुत अधिक प्रयास किए गए हैं। कृपया कुछ मिनट बाद पुनः प्रयास करें।";
         } else if (msg.includes("database error saving new user")) {
           friendly = "पंजीकरण अभी तकनीकी कारणों से पूरा नहीं हो पा रहा है। कृपया थोड़ी देर बाद पुनः प्रयास करें।";
-        } else if (msg.includes("weak") || msg.includes("pwned") || msg.includes("leaked")) {
-          friendly = "यह पासवर्ड कमजोर या असुरक्षित है। कृपया अक्षर, अंक और चिह्नों के साथ एक मजबूत पासवर्ड चुनें।";
+        } else if (
+          msg.includes("password should contain") ||
+          msg.includes("character of each") ||
+          msg.includes("weak") ||
+          msg.includes("pwned") ||
+          msg.includes("leaked")
+        ) {
+          friendly =
+            "पासवर्ड में कम से कम 10 अक्षर, एक बड़ा अक्षर (A–Z), एक छोटा अक्षर (a–z), एक अंक (0–9) और एक विशेष चिह्न (!@#$%^&*) होना चाहिए।";
         } else if (msg.includes("invalid") && msg.includes("email")) {
           friendly = "कृपया एक मान्य ईमेल पता दर्ज करें।";
         }
