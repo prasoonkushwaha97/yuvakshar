@@ -8,17 +8,24 @@ import MetaInfo from "@/components/homepage/shared/MetaInfo";
 import ArticleActions from "@/components/articles/ArticleActions";
 import CommentSection from "@/components/articles/CommentSection";
 import RelatedChaupalDiscussions from "@/components/chaupal/v2/RelatedChaupalDiscussions";
+import PublicAdSlot from "@/components/ads/PublicAdSlot";
+import { splitArticleMarkdownForInlineAd, type PublicRenderableAd } from "@/lib/ads/adEngine";
 import { Article } from "@/types/content";
 import { getArticleImage, handleImageError } from "@/utils/imageHelper";
 
 interface ArticleContentProps {
   article: Article;
   isPreview?: boolean;
+  inlineAd?: PublicRenderableAd | null;
 }
 
-export default function ArticleContent({ article, isPreview = false }: ArticleContentProps) {
+export default function ArticleContent({ article, isPreview = false, inlineAd = null }: ArticleContentProps) {
   const title = stripMarkdown(article?.title_hi || "");
   const coverImage = getArticleImage(article);
+  const canShowInlineAd = Boolean(!isPreview && article?.status === "Published" && inlineAd);
+  const splitContent = canShowInlineAd
+    ? splitArticleMarkdownForInlineAd(article?.content || "", 4)
+    : null;
 
   return (
     <div className="w-full max-w-[720px] mx-auto pt-8 md:pt-12 px-4 md:px-0">
@@ -70,9 +77,17 @@ export default function ArticleContent({ article, isPreview = false }: ArticleCo
           />
         </div>
 
-        {/* Main Content Body */}
+        {/* Main Content Body (AD05 renders only inside eligible published long-form articles) */}
         <div className="font-serif leading-[1.7] md:leading-[1.8] text-[18px] md:text-[20px] text-gray-800 dark:text-gray-200">
-          <ContentRenderer content={article?.content || ""} />
+          {splitContent && inlineAd ? (
+            <>
+              <ContentRenderer content={splitContent[0]} />
+              <PublicAdSlot ad={inlineAd} className="my-8" />
+              <ContentRenderer content={splitContent[1]} />
+            </>
+          ) : (
+            <ContentRenderer content={article?.content || ""} />
+          )}
         </div>
 
         {/* Bottom metadata and actions */}

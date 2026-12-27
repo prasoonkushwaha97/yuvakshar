@@ -7,11 +7,14 @@ import { logGovernanceAction } from "./governanceAuditActions";
 import {
   buildAdReportCsv,
   createDefaultAdCenterConfig,
+  evaluateCampaignEligibility,
   evaluatePageAds,
   isAllowedAdCreativeMime,
   normalizeAdCenterConfig,
   sanitizeAdDestinationUrl,
   sanitizeAdImageUrl,
+  validateAdCampaignSchedule,
+  verifyAdCreativeMagicBytes,
   type AdCampaign,
   type AdCampaignStatus,
   type AdCenterConfig,
@@ -129,6 +132,35 @@ export async function getAdCenterAdminState(): Promise<{
     throw new Error("Unauthorized");
   }
   const [config, advertisers] = await Promise.all([loadRawConfig(), loadPrivateAdvertisers()]);
+
+  // Read separated atomic daily metrics when migration 062 is present
+  try {
+    const { data: metricRows } = await supabaseAdmin
+      .from("ad_metric_daily")
+      .select("campaign_id, impressions, viewable_impressions, clicks");
+    if (Array.isArray(metricRows) && metricRows.length > 0) {
+      const totals = new Map<string, { imp: number; view: number; clk: number }>();
+      for (const r of metricRows) {
+        const cid = String(r.campaign_id);
+        const cur = totals.get(cid) || { imp: 0, view: 0, clk: 0 };
+        cur.imp += Number(r.impressions || 0);
+        cur.view += Number(r.viewable_impressions || 0);
+        cur.clk += Number(r.clicks || 0);
+        totals.set(cid, cur);
+      }
+      for (const c of config.campaigns) {
+        const t = totals.get(c.id);
+        if (t) {
+          c.impressions = t.imp;
+          c.viewableImpressions = t.view;
+          c.clicks = t.clk;
+        }
+      }
+    }
+  } catch {
+    // Migration 062 not yet applied on this environment; keep baseline 0 counts cleanly
+  }
+
   return {
     config,
     advertisers,
@@ -221,6 +253,15 @@ export async function saveAdCampaign(input: {
 
   const mobImg = input.mobileImageUrl ? sanitizeAdImageUrl(input.mobileImageUrl) : null;
   if (input.mobileImageUrl && !mobImg) return { success: false, error: "Invalid mobile creative image URL" };
+
+  const scheduleCheck = validateAdCampaignSchedule({
+    status: input.status,
+    startAt: input.startAt,
+    endAt: input.endAt,
+  });
+  if (!scheduleCheck.ok) {
+    return { success: false, error: scheduleCheck.error || "Invalid campaign schedule" };
+  }
 
   const config = await loadRawConfig();
   if (!(input.slotId in config.slots)) return { success: false, error: "Invalid slot ID" };
@@ -332,14 +373,22 @@ export async function uploadAdCreative(formData: FormData): Promise<{
     return { success: false, error: "Ad creative must be 2 MB or smaller." };
   }
 
-  const ext = file.type === "image/webp" ? "webp" : file.type === "image/png" ? "png" : "jpg";
-  const path = `ads/${Date.now()}-${crypto.randomUUID().slice(0, 8)}.${ext}`;
   const buffer = Buffer.from(await file.arrayBuffer());
+  const detectedMime = verifyAdCreativeMagicBytes(new Uint8Array(buffer));
+  if (!detectedMime) {
+    return {
+      success: false,
+      error: "File signature check failed: upload a genuine WebP, JPEG, or PNG image.",
+    };
+  }
+
+  const ext = detectedMime === "image/webp" ? "webp" : detectedMime === "image/png" ? "png" : "jpg";
+  const path = `ads/${Date.now()}-${crypto.randomUUID().slice(0, 8)}.${ext}`;
 
   const { error } = await supabaseAdmin.storage
     .from("yuvakshar-media")
     .upload(path, buffer, {
-      contentType: file.type,
+      contentType: detectedMime,
       cacheControl: "31536000",
       upsert: false,
     });
@@ -354,31 +403,46 @@ export async function exportAdReportCsvAction(): Promise<{ success: boolean; csv
   const isAuthorized = await hasAnyRole(["founder", "admin"]);
   if (!isAuthorized) return { success: false, error: "Unauthorized" };
 
-  const config = await loadRawConfig();
-  return { success: true, csv: buildAdReportCsv(config.campaigns) };
+  const state = await getAdCenterAdminState();
+  return { success: true, csv: buildAdReportCsv(state.config.campaigns) };
 }
 
 /**
- * Lightweight aggregate counter increment for first-party ad tracking.
- * Safe against preview/invalid IDs.
+ * Concurrency-safe, deduplicated, eligibility-checked first-party ad event recording.
+ * NEVER writes to `site_settings` (`ad_center_config`) and NEVER triggers cache revalidation.
  */
 export async function recordAdEventServer(
   campaignId: string,
-  eventType: "impression" | "viewable" | "click"
+  slotId: AdSlotId,
+  eventType: "impression" | "viewable" | "click",
+  dedupKey?: string
 ): Promise<boolean> {
   if (!campaignId || typeof campaignId !== "string") return false;
   try {
     const config = await loadRawConfig();
     if (!config.globalEnabled) return false;
-    const c = config.campaigns.find((item) => item.id === campaignId);
-    if (!c) return false;
-    if (eventType === "impression") c.impressions += 1;
-    else if (eventType === "viewable") c.viewableImpressions += 1;
-    else if (eventType === "click") c.clicks += 1;
-    else return false;
+    const slot = config.slots[slotId];
+    if (!slot || !slot.enabled) return false;
+    const campaign = config.campaigns.find((item) => item.id === campaignId && item.slotId === slotId);
+    if (!campaign) return false;
 
-    await saveRawConfig(config);
-    return true;
+    const eligibility = evaluateCampaignEligibility(
+      campaign,
+      slot,
+      { pageType: slot.pageType, device: "all" },
+      Date.now()
+    );
+    if (!eligibility.eligible) return false;
+
+    const { data, error } = await supabaseAdmin.rpc("record_ad_event_atomic", {
+      p_campaign_id: campaignId,
+      p_slot_id: slotId,
+      p_event_type: eventType,
+      p_dedup_key: dedupKey ? dedupKey.slice(0, 160) : null,
+      p_dedup_ttl_seconds: eventType === "click" ? 30 : 300,
+    });
+    if (error) return false;
+    return Boolean(data);
   } catch {
     return false;
   }
