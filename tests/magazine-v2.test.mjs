@@ -62,21 +62,22 @@ test("Magazine publication states normalize strictly to draft, scheduled, publis
 
 test("Magazine role helpers enforce upload vs publish vs Founder-only delete", () => {
   assert.equal(canUploadMagazineRole("Editor"), true);
-  assert.equal(canUploadMagazineRole("Managing Editor"), true);
-  assert.equal(canUploadMagazineRole("Editor-in-Chief"), true);
+  assert.equal(canUploadMagazineRole("Admin"), true);
   assert.equal(canUploadMagazineRole("Founder"), true);
   assert.equal(canUploadMagazineRole("Member"), false);
   assert.equal(canUploadMagazineRole("Subscriber"), false);
+  assert.equal(canUploadMagazineRole("Managing Editor"), false);
+  assert.equal(canUploadMagazineRole("Editor-in-Chief"), false);
 
-  assert.equal(canPublishMagazineRole("Editor"), false);
-  assert.equal(canPublishMagazineRole("Managing Editor"), true);
-  assert.equal(canPublishMagazineRole("Editor-in-Chief"), true);
-  assert.equal(canPublishMagazineRole("Founder"), true);
+  assert.equal(canPublishMagazineRole("Editor", "e1", null), false);
+  assert.equal(canPublishMagazineRole("Editor", "e1", "e2"), false);
+  assert.equal(canPublishMagazineRole("Editor", "e1", "e1"), true);
+  assert.equal(canPublishMagazineRole("Admin", "a1", "a1"), false);
+  assert.equal(canPublishMagazineRole("Founder", "f1", null), true);
 
   assert.equal(canDeleteMagazineRole("Founder"), true);
   assert.equal(canDeleteMagazineRole("Admin"), false);
-  assert.equal(canDeleteMagazineRole("Editor-in-Chief"), false);
-  assert.equal(canDeleteMagazineRole("Managing Editor"), false);
+  assert.equal(canDeleteMagazineRole("Editor"), false);
 });
 
 test("Page clamping, excerpt sanitization, URLs, and safe filenames work cleanly", () => {

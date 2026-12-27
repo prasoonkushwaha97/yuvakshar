@@ -4,8 +4,8 @@ import { revalidatePath } from "next/cache";
 import { invalidatePublicContent } from "@/lib/cache/revalidatePublic";
 import { createClient } from "@/utils/supabase/server";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
-import { hasAnyRole, hasPermission } from "@/lib/rbacService";
-import { CANONICAL_SITE_URL, isUuid, safeUrl } from "@/lib/security/safe";
+import { canPublishMagazineIssueForUser, hasAnyRole, hasPermission } from "@/lib/rbacService";
+import { CANONICAL_SITE_URL, isUuid, normalizeRoleSlug, safeUrl } from "@/lib/security/safe";
 import { logGovernanceAction } from "./governanceAuditActions";
 import {
   notifyMagazineCreated,
@@ -26,8 +26,8 @@ import {
   MAX_MAGAZINE_PDF_BYTES,
   buildEditionSlug,
   buildRevisionId,
+  canAssignMagazinePublisherRole,
   canDeleteMagazineRole,
-  canPublishMagazineRole,
   canUploadMagazineRole,
   formatEditionMonthYear,
   getMonthLabelEn,
@@ -382,7 +382,7 @@ export async function getAllMagazineEditionsForManagement(): Promise<{
     created_at: string;
   }>;
 }> {
-  const { profile } = await requireAuthenticatedProfile();
+  const { user, profile } = await requireAuthenticatedProfile();
   if (!canUploadMagazineRole(profile.role)) {
     throw new Error("आपको पत्रिका प्रबंधन की अनुमति नहीं है।");
   }
@@ -426,7 +426,10 @@ export async function getAllMagazineEditionsForManagement(): Promise<{
     created_at: string;
   }> = [];
 
-  if (canPublishMagazineRole(profile.role)) {
+  const canPublish = await canPublishMagazineIssueForUser(user.id);
+  const canViewManagementLogs = ["founder", "admin"].includes(normalizeRoleSlug(profile.role) || "");
+
+  if (canViewManagementLogs) {
     const { data: logRows } = await supabaseAdmin
       .from("magazine_operational_logs")
       .select("id, issue_id, event_type, status, message, created_at")
@@ -438,7 +441,7 @@ export async function getAllMagazineEditionsForManagement(): Promise<{
   return {
     editions: (editions || []) as MagazineEdition[],
     role: profile.role,
-    canPublish: canPublishMagazineRole(profile.role),
+    canPublish,
     canDelete: canDeleteMagazineRole(profile.role),
     storage: {
       totalBytes: privateBytes + publishedBytes,
@@ -687,11 +690,25 @@ export async function createReplaceAssetUploadUrl(input: {
   fileSize: number;
   mimeType: string;
 }): Promise<{ signedUrl: string; storagePath: string; revision: string }> {
-  const { profile } = await requireAuthenticatedProfile();
-  if (!canPublishMagazineRole(profile.role)) {
-    throw new Error("केवल Founder, Editor-in-Chief या Managing Editor फ़ाइल बदल सकते हैं।");
-  }
+  const { user, profile } = await requireAuthenticatedProfile();
   if (!isUuid(input.issueId)) throw new Error("अमान्य अंक ID।");
+
+  const { data: issueRow } = await supabaseAdmin
+    .from("magazine_issues")
+    .select("id, status")
+    .eq("id", input.issueId)
+    .maybeSingle();
+  if (!issueRow) throw new Error("पत्रिका अंक नहीं मिला।");
+
+  const issueStatus = (issueRow.status || "").toLowerCase();
+  if (issueStatus === "published" || issueStatus === "scheduled") {
+    const allowed = await canPublishMagazineIssueForUser(user.id);
+    if (!allowed) {
+      throw new Error("प्रकाशित या निर्धारित अंक की फ़ाइल बदलने की अनुमति केवल संस्थापक या नामित संपादक को है।");
+    }
+  } else if (!canUploadMagazineRole(profile.role)) {
+    throw new Error("आपको पत्रिका मसौदा फ़ाइल अपलोड करने की अनुमति नहीं है।");
+  }
 
   const maxBytes = input.kind === "pdf" ? MAX_MAGAZINE_PDF_BYTES : MAX_MAGAZINE_COVER_BYTES;
   if (input.fileSize <= 0 || input.fileSize > maxBytes) {
@@ -733,7 +750,6 @@ export async function finalizeReplacePdf(input: {
   coverPath?: string | null;
 }): Promise<{ ok: boolean }> {
   const { user, profile } = await requireAuthenticatedProfile();
-  if (!canPublishMagazineRole(profile.role)) throw new Error("Forbidden");
   if (!isUuid(input.issueId)) throw new Error("अमान्य अंक ID।");
 
   const { data: existing, error: fetchErr } = await supabaseAdmin
@@ -744,6 +760,15 @@ export async function finalizeReplacePdf(input: {
   if (fetchErr || !existing) throw new Error("पत्रिका अंक नहीं मिला।");
 
   const isPublished = (existing.status || "").toLowerCase() === "published";
+  const isScheduled = (existing.status || "").toLowerCase() === "scheduled";
+  if (isPublished || isScheduled) {
+    const allowed = await canPublishMagazineIssueForUser(user.id);
+    if (!allowed) {
+      throw new Error("प्रकाशित या निर्धारित अंक की PDF बदलने की अनुमति केवल संस्थापक या नामित संपादक को है।");
+    }
+  } else if (!canUploadMagazineRole(profile.role)) {
+    throw new Error("Forbidden");
+  }
   const updates: Record<string, unknown> = {
     draft_pdf_storage_path: input.pdfPath,
     pdf_revision: input.revision,
@@ -804,7 +829,6 @@ export async function finalizeReplaceCover(input: {
   revision: string;
 }): Promise<{ ok: boolean; coverUrl: string | null }> {
   const { user, profile } = await requireAuthenticatedProfile();
-  if (!canPublishMagazineRole(profile.role)) throw new Error("Forbidden");
   if (!isUuid(input.issueId)) throw new Error("अमान्य अंक ID।");
 
   const { data: existing } = await supabaseAdmin
@@ -813,6 +837,16 @@ export async function finalizeReplaceCover(input: {
     .eq("id", input.issueId)
     .single();
   if (!existing) throw new Error("पत्रिका अंक नहीं मिला।");
+
+  const existingStatus = (existing.status || "").toLowerCase();
+  if (existingStatus === "published" || existingStatus === "scheduled") {
+    const allowed = await canPublishMagazineIssueForUser(user.id);
+    if (!allowed) {
+      throw new Error("प्रकाशित या निर्धारित अंक का कवर बदलने की अनुमति केवल संस्थापक या नामित संपादक को है।");
+    }
+  } else if (!canUploadMagazineRole(profile.role)) {
+    throw new Error("Forbidden");
+  }
 
   const ext = input.coverPath.endsWith(".png") ? "png" : input.coverPath.endsWith(".jpg") ? "jpg" : "webp";
   const mime = ext === "png" ? "image/png" : ext === "jpg" ? "image/jpeg" : "image/webp";
@@ -998,9 +1032,9 @@ export async function publishMagazineEditionInternal(
 }
 
 export async function publishMagazineEdition(issueId: string): Promise<{ ok: boolean; warning?: string }> {
-  const { user, profile } = await requireAuthenticatedProfile();
-  if (!canPublishMagazineRole(profile.role)) {
-    throw new Error("अंतिम प्रकाशन की अनुमति केवल Founder, Editor-in-Chief या Managing Editor को है।");
+  const { user } = await requireAuthenticatedProfile();
+  if (!(await canPublishMagazineIssueForUser(user.id))) {
+    throw new Error("पत्रिका प्रकाशित करने की अनुमति केवल संस्थापक (Founder) या संस्थापक द्वारा नामित एक संपादक (Editor) को है। प्रशासक (Admin) अंतिम प्रकाशन नहीं कर सकते।");
   }
   if (!isUuid(issueId)) throw new Error("अमान्य अंक ID।");
 
@@ -1010,9 +1044,9 @@ export async function publishMagazineEdition(issueId: string): Promise<{ ok: boo
 }
 
 export async function scheduleMagazineEdition(issueId: string, scheduledAtIso: string): Promise<{ ok: boolean }> {
-  const { user, profile } = await requireAuthenticatedProfile();
-  if (!canPublishMagazineRole(profile.role)) {
-    throw new Error("प्रकाशन निर्धारित करने की अनुमति केवल प्रबंधन भूमिकाओं को है।");
+  const { user } = await requireAuthenticatedProfile();
+  if (!(await canPublishMagazineIssueForUser(user.id))) {
+    throw new Error("पत्रिका प्रकाशन निर्धारित करने की अनुमति केवल संस्थापक (Founder) या नामित संपादक को है।");
   }
   if (!isUuid(issueId)) throw new Error("अमान्य अंक ID।");
 
@@ -1046,9 +1080,9 @@ export async function scheduleMagazineEdition(issueId: string, scheduledAtIso: s
 }
 
 export async function unpublishMagazineEdition(issueId: string): Promise<{ ok: boolean }> {
-  const { user, profile } = await requireAuthenticatedProfile();
-  if (!canPublishMagazineRole(profile.role)) {
-    throw new Error("अप्रकाशित करने की अनुमति केवल प्रबंधन भूमिकाओं को है।");
+  const { user } = await requireAuthenticatedProfile();
+  if (!(await canPublishMagazineIssueForUser(user.id))) {
+    throw new Error("पत्रिका अप्रकाशित करने की अनुमति केवल संस्थापक (Founder) या नामित संपादक को है।");
   }
   if (!isUuid(issueId)) throw new Error("अमान्य अंक ID।");
 
@@ -1101,9 +1135,9 @@ export async function unpublishMagazineEdition(issueId: string): Promise<{ ok: b
 }
 
 export async function setFeaturedMagazineEdition(issueId: string, featured: boolean): Promise<{ ok: boolean }> {
-  const { user, profile } = await requireAuthenticatedProfile();
-  if (!canPublishMagazineRole(profile.role)) {
-    throw new Error("विशेषांक सेट करने की अनुमति केवल प्रबंधन भूमिकाओं को है।");
+  const { user } = await requireAuthenticatedProfile();
+  if (!(await canPublishMagazineIssueForUser(user.id))) {
+    throw new Error("विशेषांक सेट करने की अनुमति केवल संस्थापक (Founder) या नामित संपादक को है।");
   }
   if (!isUuid(issueId)) throw new Error("अमान्य अंक ID।");
 
@@ -1144,7 +1178,9 @@ export async function triggerMagazineUpdateNotification(
   customMessage?: string
 ): Promise<{ ok: boolean; status: string }> {
   const { user, profile } = await requireAuthenticatedProfile();
-  if (!canPublishMagazineRole(profile.role)) throw new Error("Forbidden");
+  if (!["founder", "admin"].includes(normalizeRoleSlug(profile.role) || "")) {
+    throw new Error("वैश्विक पत्रिका अद्यतन सूचना भेजने की अनुमति केवल संस्थापक या प्रशासक को है।");
+  }
   if (!isUuid(issueId)) throw new Error("अमान्य अंक ID।");
 
   const { data: issue } = await supabaseAdmin
@@ -1362,8 +1398,8 @@ export async function getMagazineAnalytics(input: {
   to?: string;
 }): Promise<MagazineAnalyticsSummary> {
   const { profile } = await requireAuthenticatedProfile();
-  if (!canPublishMagazineRole(profile.role)) {
-    throw new Error("एनालिटिक्स देखने की अनुमति केवल प्रबंधन भूमिकाओं को है।");
+  if (!["founder", "admin"].includes(normalizeRoleSlug(profile.role) || "")) {
+    throw new Error("एनालिटिक्स देखने की अनुमति केवल संस्थापक या प्रशासक को है।");
   }
 
   const now = new Date();
@@ -1676,3 +1712,84 @@ export async function updateIssueStatus(issue_id: string, status: string) {
   revalidatePath(`/admin/magazine/builder/${issue_id}`);
   return true;
 }
+
+/* -------------------------------------------------------------------------- */
+/* FOUNDER-ONLY MAGAZINE PUBLISHER DELEGATION (SINGLE ACTIVE EDITOR)          */
+/* -------------------------------------------------------------------------- */
+
+export interface MagazineDelegationState {
+  delegatedEditorId: string | null;
+  reason: string | null;
+  assignedAt: string | null;
+  activeEditors: Array<{ id: string; name: string; username: string }>;
+}
+
+export async function getMagazineDelegationState(): Promise<MagazineDelegationState | null> {
+  const { profile } = await requireAuthenticatedProfile();
+  if (!canAssignMagazinePublisherRole(profile.role)) {
+    return null;
+  }
+
+  const [{ data: delegation }, { data: editors }] = await Promise.all([
+    supabaseAdmin
+      .from("magazine_publisher_delegation")
+      .select("editor_id, reason, assigned_at")
+      .eq("id", 1)
+      .maybeSingle(),
+    supabaseAdmin
+      .from("profiles")
+      .select("id, name, username")
+      .eq("role", "Editor")
+      .eq("status", "active")
+      .order("name", { ascending: true }),
+  ]);
+
+  return {
+    delegatedEditorId: delegation?.editor_id || null,
+    reason: delegation?.reason || null,
+    assignedAt: delegation?.assigned_at || null,
+    activeEditors: (editors || []).map((e) => ({
+      id: e.id,
+      name: e.name || "संपादक",
+      username: e.username || "editor",
+    })),
+  };
+}
+
+export async function setMagazinePublisherDelegation(
+  editorId: string | null,
+  reason?: string
+): Promise<{ ok: boolean; error?: string }> {
+  try {
+    const { profile, supabase } = await requireAuthenticatedProfile();
+    if (!canAssignMagazinePublisherRole(profile.role)) {
+      return {
+        ok: false,
+        error: "पत्रिका प्रकाशन अधिकार केवल सक्रिय संस्थापक (Founder) ही सौंप या हटा सकते हैं।",
+      };
+    }
+
+    if (editorId !== null && !isUuid(editorId)) {
+      return { ok: false, error: "अमान्य संपादक ID।" };
+    }
+
+    const { error } = await supabase.rpc("set_magazine_publisher_delegation", {
+      p_editor_id: editorId,
+      p_reason: reason?.trim().slice(0, 300) || null,
+    });
+
+    if (error) {
+      return { ok: false, error: error.message || "पत्रिका प्रकाशन अधिकार अपडेट नहीं हो सका।" };
+    }
+
+    revalidatePath("/admin/magazine");
+    revalidatePath("/workspace/magazine");
+    return { ok: true };
+  } catch (err) {
+    return {
+      ok: false,
+      error: err instanceof Error ? err.message : "पत्रिका प्रकाशन अधिकार अपडेट करने में त्रुटि हुई।",
+    };
+  }
+}
+

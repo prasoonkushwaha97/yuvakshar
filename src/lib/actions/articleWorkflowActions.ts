@@ -44,19 +44,27 @@ export async function transitionArticleState(articleId: string, newState: Articl
       break;
     case ArticleStatus.RevisionRequested:
       canTransition =
-        (oldState === ArticleStatus.UnderReview || oldState === ArticleStatus.Approved) &&
+        (oldState === ArticleStatus.Submitted ||
+          oldState === ArticleStatus.UnderReview ||
+          oldState === ArticleStatus.Approved) &&
         isEditorAuthorized;
       break;
     case ArticleStatus.Approved:
-      canTransition = oldState === ArticleStatus.UnderReview && isEditorAuthorized;
+      canTransition =
+        (oldState === ArticleStatus.Submitted || oldState === ArticleStatus.UnderReview) &&
+        isEditorAuthorized;
       break;
     case ArticleStatus.Scheduled:
       canTransition = oldState === ArticleStatus.Approved && isEditorAuthorized;
       break;
     case ArticleStatus.Published:
       canTransition =
-        (oldState === ArticleStatus.Approved || oldState === ArticleStatus.Scheduled) &&
-        isAdminOrFounder;
+        isEditorAuthorized &&
+        (oldState === ArticleStatus.Submitted ||
+          oldState === ArticleStatus.UnderReview ||
+          oldState === ArticleStatus.Approved ||
+          oldState === ArticleStatus.Scheduled ||
+          (oldState === ArticleStatus.Draft && article.author_id === currentUserId));
       break;
     case ArticleStatus.Archived:
       canTransition = isAdminOrFounder;

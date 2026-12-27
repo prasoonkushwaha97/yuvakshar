@@ -264,39 +264,43 @@ export function formatDurationCompact(seconds: number | null | undefined): strin
   return rm > 0 ? `${h}h ${rm}m` : `${h}h`;
 }
 
-/** Normalize role names across legacy and canonical strings (e.g. "Editor-in-Chief" -> "editor_in_chief"). */
+/** Normalize role names to canonical platform roles (founder, admin, editor, member). */
 export function normalizeEditorialRoleSlug(role: string | null | undefined): string {
-  return (role || "").trim().toLowerCase().replace(/[\s-]+/g, "_");
+  const s = (role || "").trim().toLowerCase();
+  if (s === "founder" || s === "admin" || s === "editor" || s === "member") return s;
+  return "";
 }
 
-/** Any editorial team member who can upload & preview draft magazines. */
+/** Active Founder, Admin, or Editor may prepare magazine drafts & private previews. */
 export function canUploadMagazineRole(role: string | null | undefined): boolean {
   const slug = normalizeEditorialRoleSlug(role);
-  return [
-    "founder",
-    "co_founder",
-    "admin",
-    "super_admin",
-    "editor",
-    "editor_in_chief",
-    "managing_editor",
-  ].includes(slug);
+  return slug === "founder" || slug === "admin" || slug === "editor";
 }
 
-/** Final publication, feature toggle, replace published PDF, and analytics access. */
-export function canPublishMagazineRole(role: string | null | undefined): boolean {
+/**
+ * Baseline role-only check for magazine publication.
+ * Admin is ALWAYS denied final magazine release!
+ * An active Editor requires explicit active Founder delegation (`delegatedEditorId === userId`).
+ */
+export function canPublishMagazineRole(
+  role: string | null | undefined,
+  userId?: string | null,
+  delegatedEditorId?: string | null
+): boolean {
   const slug = normalizeEditorialRoleSlug(role);
-  return [
-    "founder",
-    "co_founder",
-    "admin",
-    "super_admin",
-    "editor_in_chief",
-    "managing_editor",
-  ].includes(slug);
+  if (slug === "founder") return true;
+  if (slug === "editor" && userId && delegatedEditorId && userId === delegatedEditorId) {
+    return true;
+  }
+  return false;
 }
 
-/** Only Founder may permanently delete a magazine edition. */
+/** Only active Founder may assign, replace, or revoke the delegated magazine publisher. */
+export function canAssignMagazinePublisherRole(role: string | null | undefined): boolean {
+  return normalizeEditorialRoleSlug(role) === "founder";
+}
+
+/** Only active Founder may permanently delete a magazine edition. */
 export function canDeleteMagazineRole(role: string | null | undefined): boolean {
   return normalizeEditorialRoleSlug(role) === "founder";
 }

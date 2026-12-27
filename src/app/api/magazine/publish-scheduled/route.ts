@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { publishMagazineEditionInternal } from "@/lib/actions/magazineActions";
 import { processNotificationQueue } from "@/lib/server/notificationQueue";
+import { canPublishMagazineIssueForUser } from "@/lib/rbacService";
 
 export const dynamic = "force-dynamic";
 
@@ -16,7 +17,7 @@ export async function GET(req: NextRequest) {
   const nowIso = new Date().toISOString();
   const { data: due, error } = await supabaseAdmin
     .from("magazine_issues")
-    .select("id, title, scheduled_at")
+    .select("id, title, scheduled_at, updated_by, created_by")
     .eq("status", "scheduled")
     .lte("scheduled_at", nowIso)
     .limit(10);
@@ -26,11 +27,36 @@ export async function GET(req: NextRequest) {
   }
 
   const published: string[] = [];
+  const held: string[] = [];
   const failed: Array<{ id: string; error: string }> = [];
 
   for (const row of due || []) {
     try {
-      await publishMagazineEditionInternal(row.id, null);
+      const initiatorId = row.updated_by || row.created_by || null;
+      const authorized = initiatorId ? await canPublishMagazineIssueForUser(initiatorId) : false;
+
+      if (!authorized) {
+        held.push(row.id);
+        await supabaseAdmin
+          .from("magazine_issues")
+          .update({
+            status: "draft",
+            last_error: "रोका गया: निर्धारित प्रकाशक के पास अब पत्रिका प्रकाशन अधिकार नहीं है।",
+            updated_at: new Date().toISOString(),
+          })
+          .eq("id", row.id);
+
+        await supabaseAdmin.from("magazine_operational_logs").insert({
+          issue_id: row.id,
+          event_type: "scheduled_publish_held",
+          status: "warning",
+          message: "Held private: initiating publisher is no longer authorized to publish magazine issues.",
+          actor_id: initiatorId,
+        });
+        continue;
+      }
+
+      await publishMagazineEditionInternal(row.id, initiatorId);
       published.push(row.id);
     } catch (err) {
       const msg = err instanceof Error ? err.message : "publish error";
@@ -48,6 +74,7 @@ export async function GET(req: NextRequest) {
     ok: true,
     checked: due?.length || 0,
     published,
+    held,
     failed,
     notificationQueue,
   });

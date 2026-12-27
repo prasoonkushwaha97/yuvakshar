@@ -467,7 +467,7 @@ export async function updateArticleStatus(id: string, status: ArticleStatus | st
   if (!isAuthorized) throw new Error("Unauthorized action.");
 
   const supabase = await createClient();
-  const { data: currentArticle } = await supabase.from("articles").select("status, title, slug").eq("id", id).single();
+  const { data: currentArticle } = await supabase.from("articles").select("status, title, slug, author_id").eq("id", id).single();
   if (!currentArticle) throw new Error("Article not found.");
 
   const currentStatus = currentArticle.status || ArticleStatus.Draft;
@@ -475,42 +475,60 @@ export async function updateArticleStatus(id: string, status: ArticleStatus | st
 
   const isFounder = await hasAnyRole(["founder"]);
   const isAdminOrFounder = await hasAnyRole(["founder", "admin"]);
+  const isEditorial = await hasAnyRole(["founder", "admin", "editor"]);
+  const { data: authUserWrap } = await supabase.auth.getUser().catch(() => ({ data: { user: null } }));
+  const actorId = authUserWrap?.user?.id || null;
 
+  if (status === ArticleStatus.Archived && !isAdminOrFounder) {
+    throw new Error("केवल प्रशासक (Admin) या संस्थापक (Founder) ही लेख को संग्रहीत या वापस ले सकते हैं।");
+  }
+  if (status === ArticleStatus.Published && !isEditorial) {
+    throw new Error("लेख प्रकाशित करने की अनुमति केवल संपादक, प्रशासक या संस्थापक को है।");
+  }
+
+  // Never allow publishing another member's unsubmitted private Draft
   if (
-    (status === ArticleStatus.Published || status === ArticleStatus.Archived) &&
-    !isAdminOrFounder
+    status === ArticleStatus.Published &&
+    currentStatus === ArticleStatus.Draft &&
+    currentArticle.author_id &&
+    currentArticle.author_id !== actorId
   ) {
-    throw new Error("Only Admin or Founder can publish or archive articles.");
+    throw new Error("किसी अन्य सदस्य के अप्रस्तुत निजी मसौदे को प्रकाशित नहीं किया जा सकता।");
   }
 
   if (!isFounder) {
     const allowedTransitions: Record<string, string[]> = {
-      [ArticleStatus.Draft]: [ArticleStatus.Submitted, ArticleStatus.UnderReview],
-      [ArticleStatus.Submitted]: [ArticleStatus.UnderReview, ArticleStatus.Draft, ArticleStatus.Rejected],
-      [ArticleStatus.UnderReview]: [ArticleStatus.RevisionRequested, ArticleStatus.Approved, ArticleStatus.Draft, ArticleStatus.Rejected],
+      [ArticleStatus.Draft]: isEditorial
+        ? [ArticleStatus.Submitted, ArticleStatus.UnderReview, ArticleStatus.Published]
+        : [ArticleStatus.Submitted, ArticleStatus.UnderReview],
+      [ArticleStatus.Submitted]: [ArticleStatus.UnderReview, ArticleStatus.RevisionRequested, ArticleStatus.Approved, ArticleStatus.Published, ArticleStatus.Draft, ArticleStatus.Rejected],
+      [ArticleStatus.UnderReview]: [ArticleStatus.RevisionRequested, ArticleStatus.Approved, ArticleStatus.Published, ArticleStatus.Draft, ArticleStatus.Rejected],
       [ArticleStatus.RevisionRequested]: [ArticleStatus.Submitted, ArticleStatus.Draft],
       [ArticleStatus.Approved]: [ArticleStatus.Scheduled, ArticleStatus.Published, ArticleStatus.Draft],
       [ArticleStatus.Scheduled]: [ArticleStatus.Published, ArticleStatus.Draft],
-      [ArticleStatus.Published]: [ArticleStatus.Archived, ArticleStatus.Draft],
-      [ArticleStatus.Archived]: [ArticleStatus.Published, ArticleStatus.Draft],
+      [ArticleStatus.Published]: isAdminOrFounder ? [ArticleStatus.Archived, ArticleStatus.Draft] : [],
+      [ArticleStatus.Archived]: isAdminOrFounder ? [ArticleStatus.Published, ArticleStatus.Draft] : [],
       [ArticleStatus.Rejected]: [ArticleStatus.Draft],
     };
 
     const allowed = allowedTransitions[currentStatus] || [];
     if (!allowed.includes(status)) {
-      const { data: authData } = await supabase.auth.getUser().catch(() => ({ data: { user: null } }));
       await logGovernanceAction("workflow_violation", "article", id, {
         current_status: currentStatus,
         attempted_status: status,
-        actor_id: authData.user?.id || null,
+        actor_id: actorId,
       });
       throw new Error(`Invalid workflow transition from ${currentStatus} to ${status}`);
     }
   }
 
+  const updatePayload: Record<string, unknown> = {
+    status,
+    updated_at: new Date().toISOString(),
+  };
   const { error } = await supabase
     .from("articles")
-    .update({ status, updated_at: new Date().toISOString() })
+    .update(updatePayload)
     .eq("id", id);
 
   if (error) throw new Error(error.message);
