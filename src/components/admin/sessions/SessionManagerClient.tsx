@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { CheckCircle2, Info, KeyRound, LogOut, Shield, ShieldAlert } from "lucide-react";
 import { type CurrentSessionInfo, type LoginHistoryRow } from "@/lib/actions/sessionActions";
 import { useAdmin } from "@/components/admin/providers/AdminProviders";
+import { ACCESS_WORKSPACE_TABS } from "@/config/adminNav";
 import {
   AdminBadge,
   AdminButton,
@@ -13,6 +14,7 @@ import {
   AdminConfirmDialog,
   AdminEmptyState,
   AdminPageHeader,
+  AdminWorkspaceNav,
 } from "@/components/admin/ui/primitives";
 import { formatAdminDateTime } from "@/lib/admin/i18n";
 import { supabase } from "@/lib/supabaseClient";
@@ -73,6 +75,8 @@ export default function SessionManagerClient({
           </>
         }
       />
+
+      <AdminWorkspaceNav tabs={ACCESS_WORKSPACE_TABS} />
 
       {session && (
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">

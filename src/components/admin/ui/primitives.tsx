@@ -1,19 +1,25 @@
 "use client";
 
-import React, { useEffect } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import {
   AlertCircle,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   Inbox,
+  MoreHorizontal,
   RefreshCw,
+  UploadCloud,
   X,
   type LucideIcon,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAdmin } from "@/components/admin/providers/AdminProviders";
 import { formatAdminNumber, type AdminTranslationKey } from "@/lib/admin/i18n";
+import type { AdminWorkspaceTab } from "@/config/adminNav";
+import { normalizeRoleSlug } from "@/lib/security/safe";
 
 export function AdminPageHeader({
   title,
@@ -27,16 +33,16 @@ export function AdminPageHeader({
   meta?: React.ReactNode;
 }) {
   return (
-    <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between border-b border-[var(--admin-border)] pb-5 mb-6">
+    <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between border-b border-[var(--admin-border)] pb-5 mb-6">
       <div className="min-w-0 space-y-1">
         <div className="flex flex-wrap items-center gap-2.5">
-          <h1 className="font-serif text-xl sm:text-2xl font-bold tracking-tight text-[var(--admin-text)] truncate">
+          <h1 className="font-serif text-2xl sm:text-[26px] font-semibold tracking-tight text-[var(--admin-text)] truncate">
             {title}
           </h1>
           {meta}
         </div>
         {subtitle && (
-          <p className="text-sm text-[var(--admin-text-muted)] max-w-2xl leading-relaxed">
+          <p className="text-[13px] sm:text-sm text-[var(--admin-text-muted)] max-w-2xl leading-relaxed">
             {subtitle}
           </p>
         )}
@@ -47,6 +53,60 @@ export function AdminPageHeader({
         </div>
       )}
     </div>
+  );
+}
+
+/**
+ * Horizontal workspace sub-navigation bar for multi-screen areas
+ * (Editorial Desk, Website, Users & Access, Magazine Studio, Chaupal).
+ */
+export function AdminWorkspaceNav({
+  tabs,
+  className,
+}: {
+  tabs: AdminWorkspaceTab[];
+  className?: string;
+}) {
+  const pathname = usePathname();
+  const { user, t } = useAdmin();
+  const slug = normalizeRoleSlug(user.role);
+
+  const visibleTabs = tabs.filter((tab) => {
+    if (!tab.allowedRoles) return true;
+    return slug && tab.allowedRoles.includes(slug as "founder" | "admin" | "editor");
+  });
+
+  if (visibleTabs.length <= 1) return null;
+
+  return (
+    <nav
+      aria-label="Workspace sections"
+      className={cn(
+        "mb-6 flex items-center gap-1 overflow-x-auto border-b border-[var(--admin-border)] scrollbar-none",
+        className
+      )}
+    >
+      {visibleTabs.map((tab) => {
+        const active = tab.exact
+          ? pathname === tab.href
+          : pathname === tab.href || pathname.startsWith(`${tab.href}/`);
+        return (
+          <Link
+            key={tab.href}
+            href={tab.href}
+            aria-current={active ? "page" : undefined}
+            className={cn(
+              "inline-flex items-center whitespace-nowrap border-b-2 px-3.5 py-2.5 text-[13px] font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--admin-accent)]",
+              active
+                ? "border-[var(--admin-accent)] text-[var(--admin-text)]"
+                : "border-transparent text-[var(--admin-text-muted)] hover:text-[var(--admin-text)]"
+            )}
+          >
+            {t(tab.labelKey)}
+          </Link>
+        );
+      })}
+    </nav>
   );
 }
 
@@ -62,7 +122,7 @@ export function AdminCard({
   return (
     <div
       className={cn(
-        "rounded-lg border border-[var(--admin-border)] bg-[var(--admin-surface)]",
+        "rounded-xl border border-[var(--admin-border)] bg-[var(--admin-surface)]",
         padded && "p-4 sm:p-5",
         className
       )}
@@ -90,27 +150,27 @@ export function AdminStatCard({
   const toneClasses: Record<typeof tone, string> = {
     neutral: "text-[var(--admin-text-muted)] bg-[var(--admin-surface-subtle)]",
     accent: "text-[var(--admin-accent)] bg-[var(--admin-accent-soft)]",
-    success: "text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/40",
-    warning: "text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/40",
-    danger: "text-red-700 dark:text-red-400 bg-red-50 dark:bg-red-950/40",
+    success: "text-emerald-700 dark:text-emerald-400 bg-emerald-50/80 dark:bg-emerald-950/40",
+    warning: "text-amber-700 dark:text-amber-400 bg-amber-50/80 dark:bg-amber-950/40",
+    danger: "text-red-700 dark:text-red-400 bg-red-50/80 dark:bg-red-950/40",
   };
 
   const inner = (
     <div
       className={cn(
-        "h-full rounded-lg border border-[var(--admin-border)] bg-[var(--admin-surface)] p-4 transition-colors",
-        href && "hover:border-[var(--admin-border-strong)] hover:bg-[var(--admin-surface-subtle)]/60"
+        "h-full rounded-xl border border-[var(--admin-border)] bg-[var(--admin-surface)] p-4 transition-colors",
+        href && "hover:border-[var(--admin-border-strong)] hover:bg-[var(--admin-surface-subtle)]/50"
       )}
     >
       <div className="flex items-start justify-between gap-3">
         <span className="text-xs font-medium text-[var(--admin-text-muted)] leading-snug">
           {label}
         </span>
-        <span className={cn("inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md", toneClasses[tone])}>
-          <Icon className="h-4 w-4" aria-hidden="true" />
+        <span className={cn("inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md", toneClasses[tone])}>
+          <Icon className="h-3.5 w-3.5" aria-hidden="true" />
         </span>
       </div>
-      <div className="mt-2.5 text-2xl font-semibold tracking-tight text-[var(--admin-text)] tabular-nums">
+      <div className="mt-2 font-serif text-2xl font-semibold tracking-tight text-[var(--admin-text)] tabular-nums">
         {value}
       </div>
       {hint && (
@@ -123,7 +183,7 @@ export function AdminStatCard({
 
   if (href) {
     return (
-      <Link href={href} className="block focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--admin-accent)] rounded-lg">
+      <Link href={href} className="block focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--admin-accent)] rounded-xl">
         {inner}
       </Link>
     );
@@ -131,48 +191,137 @@ export function AdminStatCard({
   return inner;
 }
 
-const STATUS_STYLES: Record<string, string> = {
-  Published: "bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-900",
-  published: "bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-900",
-  Approved: "bg-teal-50 text-teal-700 border-teal-200 dark:bg-teal-950/40 dark:text-teal-300 dark:border-teal-900",
-  Scheduled: "bg-sky-50 text-sky-700 border-sky-200 dark:bg-sky-950/40 dark:text-sky-300 dark:border-sky-900",
-  Submitted: "bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-900",
-  "Under Review": "bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-900",
-  "Revision Requested": "bg-orange-50 text-orange-800 border-orange-200 dark:bg-orange-950/40 dark:text-orange-300 dark:border-orange-900",
-  Draft: "bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-800/70 dark:text-slate-300 dark:border-slate-700",
-  draft: "bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-800/70 dark:text-slate-300 dark:border-slate-700",
-  Rejected: "bg-red-50 text-red-700 border-red-200 dark:bg-red-950/40 dark:text-red-300 dark:border-red-900",
-  Archived: "bg-slate-100 text-slate-600 border-slate-200 dark:bg-slate-800/60 dark:text-slate-400 dark:border-slate-700",
-  archived: "bg-slate-100 text-slate-600 border-slate-200 dark:bg-slate-800/60 dark:text-slate-400 dark:border-slate-700",
-  New: "bg-orange-50 text-orange-800 border-orange-200 dark:bg-orange-950/40 dark:text-orange-300 dark:border-orange-900",
-  Open: "bg-sky-50 text-sky-700 border-sky-200 dark:bg-sky-950/40 dark:text-sky-300 dark:border-sky-900",
-  "In Progress": "bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-900",
-  Resolved: "bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-900",
-  active: "bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-900",
-  suspended: "bg-red-50 text-red-700 border-red-200 dark:bg-red-950/40 dark:text-red-300 dark:border-red-900",
-  pending: "bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-900",
-  dismissed: "bg-slate-100 text-slate-600 border-slate-200 dark:bg-slate-800/60 dark:text-slate-400 dark:border-slate-700",
-  resolved: "bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-900",
+const STATUS_STYLES: Record<string, { badge: string; dot: string }> = {
+  Published: {
+    badge: "bg-emerald-50/90 text-emerald-800 border-emerald-200/80 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-900",
+    dot: "bg-emerald-500",
+  },
+  published: {
+    badge: "bg-emerald-50/90 text-emerald-800 border-emerald-200/80 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-900",
+    dot: "bg-emerald-500",
+  },
+  Approved: {
+    badge: "bg-teal-50/90 text-teal-800 border-teal-200/80 dark:bg-teal-950/40 dark:text-teal-300 dark:border-teal-900",
+    dot: "bg-teal-500",
+  },
+  Scheduled: {
+    badge: "bg-sky-50/90 text-sky-800 border-sky-200/80 dark:bg-sky-950/40 dark:text-sky-300 dark:border-sky-900",
+    dot: "bg-sky-500",
+  },
+  scheduled: {
+    badge: "bg-sky-50/90 text-sky-800 border-sky-200/80 dark:bg-sky-950/40 dark:text-sky-300 dark:border-sky-900",
+    dot: "bg-sky-500",
+  },
+  Submitted: {
+    badge: "bg-amber-50/90 text-amber-800 border-amber-200/80 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-900",
+    dot: "bg-amber-500",
+  },
+  "Under Review": {
+    badge: "bg-amber-50/90 text-amber-800 border-amber-200/80 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-900",
+    dot: "bg-amber-500",
+  },
+  "Revision Requested": {
+    badge: "bg-orange-50/90 text-orange-800 border-orange-200/80 dark:bg-orange-950/40 dark:text-orange-300 dark:border-orange-900",
+    dot: "bg-orange-500",
+  },
+  Draft: {
+    badge: "bg-[var(--admin-surface-subtle)] text-[var(--admin-text-muted)] border-[var(--admin-border)]",
+    dot: "bg-stone-400",
+  },
+  draft: {
+    badge: "bg-[var(--admin-surface-subtle)] text-[var(--admin-text-muted)] border-[var(--admin-border)]",
+    dot: "bg-stone-400",
+  },
+  Rejected: {
+    badge: "bg-red-50/90 text-red-700 border-red-200/80 dark:bg-red-950/40 dark:text-red-300 dark:border-red-900",
+    dot: "bg-red-500",
+  },
+  Archived: {
+    badge: "bg-[var(--admin-surface-subtle)] text-[var(--admin-text-muted)] border-[var(--admin-border)]",
+    dot: "bg-stone-400",
+  },
+  archived: {
+    badge: "bg-[var(--admin-surface-subtle)] text-[var(--admin-text-muted)] border-[var(--admin-border)]",
+    dot: "bg-stone-400",
+  },
+  New: {
+    badge: "bg-[var(--admin-accent-soft)] text-[var(--admin-accent)] border-[var(--admin-accent)]/25",
+    dot: "bg-[var(--admin-accent)]",
+  },
+  Open: {
+    badge: "bg-sky-50/90 text-sky-800 border-sky-200/80 dark:bg-sky-950/40 dark:text-sky-300 dark:border-sky-900",
+    dot: "bg-sky-500",
+  },
+  "In Progress": {
+    badge: "bg-amber-50/90 text-amber-800 border-amber-200/80 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-900",
+    dot: "bg-amber-500",
+  },
+  Resolved: {
+    badge: "bg-emerald-50/90 text-emerald-800 border-emerald-200/80 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-900",
+    dot: "bg-emerald-500",
+  },
+  active: {
+    badge: "bg-emerald-50/90 text-emerald-800 border-emerald-200/80 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-900",
+    dot: "bg-emerald-500",
+  },
+  suspended: {
+    badge: "bg-red-50/90 text-red-700 border-red-200/80 dark:bg-red-950/40 dark:text-red-300 dark:border-red-900",
+    dot: "bg-red-500",
+  },
+  pending: {
+    badge: "bg-amber-50/90 text-amber-800 border-amber-200/80 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-900",
+    dot: "bg-amber-500",
+  },
+  dismissed: {
+    badge: "bg-[var(--admin-surface-subtle)] text-[var(--admin-text-muted)] border-[var(--admin-border)]",
+    dot: "bg-stone-400",
+  },
+  resolved: {
+    badge: "bg-emerald-50/90 text-emerald-800 border-emerald-200/80 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-900",
+    dot: "bg-emerald-500",
+  },
+  Founder: {
+    badge: "bg-[var(--admin-accent-soft)] text-[var(--admin-accent)] border-[var(--admin-accent)]/25",
+    dot: "bg-[var(--admin-accent)]",
+  },
+  Admin: {
+    badge: "bg-sky-50/90 text-sky-800 border-sky-200/80 dark:bg-sky-950/40 dark:text-sky-300 dark:border-sky-900",
+    dot: "bg-sky-500",
+  },
+  Editor: {
+    badge: "bg-emerald-50/90 text-emerald-800 border-emerald-200/80 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-900",
+    dot: "bg-emerald-500",
+  },
+  Member: {
+    badge: "bg-[var(--admin-surface-subtle)] text-[var(--admin-text-muted)] border-[var(--admin-border)]",
+    dot: "bg-stone-400",
+  },
 };
 
 export function AdminBadge({
   status,
   label,
+  dot = false,
   className,
 }: {
   status: string;
   label?: string;
+  dot?: boolean;
   className?: string;
 }) {
-  const style = STATUS_STYLES[status] || "bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700";
+  const style = STATUS_STYLES[status] || {
+    badge: "bg-[var(--admin-surface-subtle)] text-[var(--admin-text-muted)] border-[var(--admin-border)]",
+    dot: "bg-stone-400",
+  };
   return (
     <span
       className={cn(
-        "inline-flex items-center rounded-md border px-2 py-0.5 text-xs font-medium whitespace-nowrap",
-        style,
+        "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-medium whitespace-nowrap",
+        style.badge,
         className
       )}
     >
+      {dot && <span className={cn("h-1.5 w-1.5 rounded-full shrink-0", style.dot)} aria-hidden="true" />}
       {label ?? status}
     </span>
   );
@@ -189,20 +338,20 @@ export function AdminButton({
   size?: "sm" | "md";
 }) {
   const variants = {
-    primary: "bg-[var(--admin-accent)] text-white hover:opacity-90 border border-transparent",
-    secondary: "bg-[var(--admin-surface)] text-[var(--admin-text)] border border-[var(--admin-border)] hover:bg-[var(--admin-surface-subtle)]",
+    primary: "bg-[var(--admin-accent)] text-white hover:opacity-92 border border-transparent shadow-xs",
+    secondary: "bg-[var(--admin-surface)] text-[var(--admin-text)] border border-[var(--admin-border)] hover:border-[var(--admin-border-strong)] hover:bg-[var(--admin-surface-subtle)]",
     ghost: "bg-transparent text-[var(--admin-text-muted)] border border-transparent hover:bg-[var(--admin-surface-subtle)] hover:text-[var(--admin-text)]",
     danger: "bg-red-600 text-white border border-transparent hover:bg-red-700 dark:bg-red-700 dark:hover:bg-red-600",
   };
   const sizes = {
-    sm: "h-9 px-3 text-xs",
-    md: "h-9 px-3.5 text-sm",
+    sm: "h-8 px-3 text-xs",
+    md: "h-9 px-3.5 text-[13px]",
   };
   return (
     <button
       type={type}
       className={cn(
-        "inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--admin-accent)]",
+        "inline-flex items-center justify-center gap-1.5 rounded-lg font-medium transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--admin-accent)]",
         variants[variant],
         sizes[size],
         className
@@ -216,7 +365,19 @@ export function AdminInput({ className, ...props }: React.InputHTMLAttributes<HT
   return (
     <input
       className={cn(
-        "h-9 w-full rounded-md border border-[var(--admin-border)] bg-[var(--admin-surface)] px-3 text-sm text-[var(--admin-text)] placeholder:text-[var(--admin-text-muted)] focus:border-[var(--admin-accent)] focus:outline-none focus:ring-1 focus:ring-[var(--admin-accent)] disabled:opacity-50",
+        "h-9 w-full rounded-lg border border-[var(--admin-border)] bg-[var(--admin-surface)] px-3 text-sm text-[var(--admin-text)] placeholder:text-[var(--admin-text-muted)] focus:border-[var(--admin-accent)] focus:outline-none focus:ring-2 focus:ring-[var(--admin-accent)]/15 disabled:opacity-50 transition-colors",
+        className
+      )}
+      {...props}
+    />
+  );
+}
+
+export function AdminTextarea({ className, ...props }: React.TextareaHTMLAttributes<HTMLTextAreaElement>) {
+  return (
+    <textarea
+      className={cn(
+        "w-full rounded-lg border border-[var(--admin-border)] bg-[var(--admin-surface)] px-3 py-2 text-sm text-[var(--admin-text)] placeholder:text-[var(--admin-text-muted)] focus:border-[var(--admin-accent)] focus:outline-none focus:ring-2 focus:ring-[var(--admin-accent)]/15 disabled:opacity-50 transition-colors",
         className
       )}
       {...props}
@@ -228,7 +389,7 @@ export function AdminSelect({ className, ...props }: React.SelectHTMLAttributes<
   return (
     <select
       className={cn(
-        "h-9 rounded-md border border-[var(--admin-border)] bg-[var(--admin-surface)] px-3 text-sm text-[var(--admin-text)] focus:border-[var(--admin-accent)] focus:outline-none focus:ring-1 focus:ring-[var(--admin-accent)] disabled:opacity-50",
+        "h-9 rounded-lg border border-[var(--admin-border)] bg-[var(--admin-surface)] px-3 text-sm text-[var(--admin-text)] focus:border-[var(--admin-accent)] focus:outline-none focus:ring-2 focus:ring-[var(--admin-accent)]/15 disabled:opacity-50 transition-colors",
         className
       )}
       {...props}
@@ -266,16 +427,23 @@ export function AdminTabs<T extends string>({
             aria-selected={isActive}
             onClick={() => onChange(tab.id)}
             className={cn(
-              "inline-flex items-center gap-1.5 whitespace-nowrap border-b-2 px-3 py-2.5 text-sm font-medium transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--admin-accent)]",
+              "inline-flex items-center gap-1.5 whitespace-nowrap border-b-2 px-3 py-2.5 text-[13px] font-medium transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--admin-accent)]",
               isActive
-                ? "border-[var(--admin-accent)] text-[var(--admin-accent)]"
+                ? "border-[var(--admin-accent)] text-[var(--admin-text)]"
                 : "border-transparent text-[var(--admin-text-muted)] hover:text-[var(--admin-text)]"
             )}
           >
-            {Icon && <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />}
+            {Icon && <Icon className={cn("h-3.5 w-3.5 shrink-0", isActive ? "text-[var(--admin-accent)]" : "")} aria-hidden="true" />}
             <span>{tab.label}</span>
             {tab.count !== undefined && (
-              <span className="ml-0.5 rounded bg-[var(--admin-surface-subtle)] px-1.5 py-0.5 text-[11px] font-medium tabular-nums text-[var(--admin-text-muted)]">
+              <span
+                className={cn(
+                  "ml-0.5 rounded-full px-1.5 py-0.5 text-[11px] font-medium tabular-nums",
+                  isActive
+                    ? "bg-[var(--admin-accent-soft)] text-[var(--admin-accent)]"
+                    : "bg-[var(--admin-surface-subtle)] text-[var(--admin-text-muted)]"
+                )}
+              >
                 {tab.count}
               </span>
             )}
@@ -298,13 +466,13 @@ export function AdminEmptyState({
   action?: React.ReactNode;
 }) {
   return (
-    <div className="flex flex-col items-center justify-center rounded-lg border border-dashed border-[var(--admin-border)] bg-[var(--admin-surface)] px-6 py-12 text-center">
+    <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-[var(--admin-border)] bg-[var(--admin-surface)] px-6 py-12 text-center">
       <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-full bg-[var(--admin-surface-subtle)] text-[var(--admin-text-muted)]">
         <Icon className="h-5 w-5" aria-hidden="true" />
       </div>
-      <p className="text-sm font-semibold text-[var(--admin-text)]">{title}</p>
+      <p className="font-serif text-[15px] font-medium text-[var(--admin-text)]">{title}</p>
       {description && (
-        <p className="mt-1 max-w-md text-xs text-[var(--admin-text-muted)]">{description}</p>
+        <p className="mt-1 max-w-md text-xs text-[var(--admin-text-muted)] leading-relaxed">{description}</p>
       )}
       {action && <div className="mt-4">{action}</div>}
     </div>
@@ -322,7 +490,7 @@ export function AdminErrorState({
   return (
     <div
       role="alert"
-      className="flex flex-col items-center justify-center rounded-lg border border-red-200 dark:border-red-900/60 bg-red-50/70 dark:bg-red-950/20 px-6 py-10 text-center"
+      className="flex flex-col items-center justify-center rounded-xl border border-red-200 dark:border-red-900/60 bg-red-50/60 dark:bg-red-950/20 px-6 py-10 text-center"
     >
       <AlertCircle className="mb-2 h-6 w-6 text-red-600 dark:text-red-400" aria-hidden="true" />
       <p className="text-sm font-semibold text-red-800 dark:text-red-300">{t("common.errorTitle")}</p>
@@ -343,7 +511,7 @@ export function AdminLoadingSkeleton({ rows = 5 }: { rows?: number }) {
       {Array.from({ length: rows }).map((_, i) => (
         <div
           key={i}
-          className="h-12 w-full rounded-md border border-[var(--admin-border)] bg-[var(--admin-surface)] animate-pulse"
+          className="h-12 w-full rounded-xl border border-[var(--admin-border)] bg-[var(--admin-surface)] animate-pulse"
         />
       ))}
     </div>
@@ -431,7 +599,7 @@ export function AdminModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4 backdrop-blur-[1px]"
       role="dialog"
       aria-modal="true"
       aria-label={title}
@@ -441,7 +609,7 @@ export function AdminModal({
     >
       <div
         className={cn(
-          "w-full max-h-[90vh] overflow-y-auto rounded-lg border border-[var(--admin-border)] bg-[var(--admin-surface)] p-5 shadow-lg",
+          "w-full max-h-[90vh] overflow-y-auto rounded-xl border border-[var(--admin-border)] bg-[var(--admin-surface)] p-5 shadow-xl",
           maxWidth
         )}
       >
@@ -456,13 +624,167 @@ export function AdminModal({
             type="button"
             onClick={onClose}
             aria-label="Close"
-            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-[var(--admin-text-muted)] hover:bg-[var(--admin-surface-subtle)] hover:text-[var(--admin-text)] cursor-pointer"
+            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[var(--admin-text-muted)] hover:bg-[var(--admin-surface-subtle)] hover:text-[var(--admin-text)] cursor-pointer"
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
         </div>
         {children}
       </div>
+    </div>
+  );
+}
+
+/**
+ * Right-hand editorial slide-over inspector drawer used by Media Library,
+ * Article Editor, Users & Access, and Homepage Visual Editor.
+ */
+export function AdminSlideOver({
+  open,
+  title,
+  description,
+  onClose,
+  children,
+  footer,
+  widthClass = "max-w-md",
+}: {
+  open: boolean;
+  title: string;
+  description?: string;
+  onClose: () => void;
+  children: React.ReactNode;
+  footer?: React.ReactNode;
+  widthClass?: string;
+}) {
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open, onClose]);
+
+  if (!open) return null;
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex justify-end bg-black/40 backdrop-blur-[1px]"
+      role="dialog"
+      aria-modal="true"
+      aria-label={title}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
+      <div
+        className={cn(
+          "flex h-full w-full flex-col border-l border-[var(--admin-border)] bg-[var(--admin-surface)] shadow-2xl",
+          widthClass
+        )}
+      >
+        <div className="flex shrink-0 items-start justify-between gap-3 border-b border-[var(--admin-border)] px-5 py-4">
+          <div className="min-w-0">
+            <h2 className="font-serif text-lg font-semibold text-[var(--admin-text)] truncate">{title}</h2>
+            {description && (
+              <p className="mt-0.5 text-xs text-[var(--admin-text-muted)]">{description}</p>
+            )}
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close"
+            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[var(--admin-text-muted)] hover:bg-[var(--admin-surface-subtle)] hover:text-[var(--admin-text)] cursor-pointer"
+          >
+            <X className="h-4 w-4" aria-hidden="true" />
+          </button>
+        </div>
+        <div className="flex-1 overflow-y-auto px-5 py-4">{children}</div>
+        {footer && (
+          <div className="shrink-0 border-t border-[var(--admin-border)] bg-[var(--admin-surface)] px-5 py-3">
+            {footer}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Calm editorial drag-and-drop upload zone with contextual validation guidance.
+ */
+export function AdminDropzone({
+  accept,
+  label,
+  hint,
+  onFiles,
+  busy,
+  multiple = false,
+  className,
+}: {
+  accept?: string;
+  label: string;
+  hint?: string;
+  onFiles: (files: File[]) => void;
+  busy?: boolean;
+  multiple?: boolean;
+  className?: string;
+}) {
+  const inputRef = useRef<HTMLInputElement | null>(null);
+  const [dragActive, setDragActive] = useState(false);
+
+  const handleDrop = (e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setDragActive(false);
+    if (busy) return;
+    const files = Array.from(e.dataTransfer.files || []);
+    if (files.length > 0) onFiles(files);
+  };
+
+  return (
+    <div
+      onDragOver={(e) => {
+        e.preventDefault();
+        if (!busy) setDragActive(true);
+      }}
+      onDragLeave={() => setDragActive(false)}
+      onDrop={handleDrop}
+      onClick={() => !busy && inputRef.current?.click()}
+      role="button"
+      tabIndex={0}
+      onKeyDown={(e) => {
+        if ((e.key === "Enter" || e.key === " ") && !busy) {
+          e.preventDefault();
+          inputRef.current?.click();
+        }
+      }}
+      className={cn(
+        "flex flex-col items-center justify-center rounded-xl border border-dashed px-5 py-7 text-center transition-colors cursor-pointer",
+        dragActive
+          ? "border-[var(--admin-accent)] bg-[var(--admin-accent-soft)]"
+          : "border-[var(--admin-border-strong)] bg-[var(--admin-surface-subtle)]/40 hover:border-[var(--admin-accent)]/60 hover:bg-[var(--admin-surface-subtle)]",
+        busy && "opacity-60 cursor-wait",
+        className
+      )}
+    >
+      <input
+        ref={inputRef}
+        type="file"
+        accept={accept}
+        multiple={multiple}
+        className="hidden"
+        onChange={(e) => {
+          const files = Array.from(e.target.files || []);
+          if (files.length > 0) onFiles(files);
+          e.target.value = "";
+        }}
+      />
+      <span className="mb-2 flex h-9 w-9 items-center justify-center rounded-full bg-[var(--admin-surface)] border border-[var(--admin-border)] text-[var(--admin-accent)]">
+        <UploadCloud className="h-4 w-4" aria-hidden="true" />
+      </span>
+      <p className="text-[13px] font-medium text-[var(--admin-text)]">{label}</p>
+      {hint && <p className="mt-1 text-xs text-[var(--admin-text-muted)]">{hint}</p>}
     </div>
   );
 }
@@ -507,5 +829,225 @@ export function AdminStatusText({ status }: { status: string }) {
   const key = `status.${status}` as AdminTranslationKey;
   const translated = t(key);
   const label = translated === key ? status : translated;
-  return <AdminBadge status={status} label={label} />;
+  return <AdminBadge status={status} label={label} dot />;
+}
+
+export interface AdminMenuItem {
+  label: string;
+  onSelect: () => void;
+  icon?: LucideIcon;
+  danger?: boolean;
+  disabled?: boolean;
+  dividerBefore?: boolean;
+}
+
+/**
+ * Compact three-dot contextual action menu for secondary row/card operations.
+ */
+export function AdminMenu({
+  items,
+  label = "More actions",
+  align = "right",
+  className,
+}: {
+  items: AdminMenuItem[];
+  label?: string;
+  align?: "left" | "right";
+  className?: string;
+}) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const onOutside = (e: MouseEvent) => {
+      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("mousedown", onOutside);
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onOutside);
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
+
+  if (items.length === 0) return null;
+
+  return (
+    <div ref={ref} className={cn("relative inline-flex", className)}>
+      <button
+        type="button"
+        aria-label={label}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        onClick={(e) => {
+          e.stopPropagation();
+          setOpen((p) => !p);
+        }}
+        className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[var(--admin-text-muted)] hover:bg-[var(--admin-surface-subtle)] hover:text-[var(--admin-text)] transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--admin-accent)]"
+      >
+        <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
+      </button>
+
+      {open && (
+        <div
+          role="menu"
+          onClick={(e) => e.stopPropagation()}
+          className={cn(
+            "absolute top-full z-40 mt-1.5 min-w-[180px] rounded-xl border border-[var(--admin-border)] bg-[var(--admin-surface)] p-1 shadow-lg",
+            align === "right" ? "right-0" : "left-0"
+          )}
+        >
+          {items.map((item, idx) => {
+            const Icon = item.icon;
+            return (
+              <React.Fragment key={`${item.label}-${idx}`}>
+                {item.dividerBefore && <div className="my-1 border-t border-[var(--admin-border)]" />}
+                <button
+                  type="button"
+                  role="menuitem"
+                  disabled={item.disabled}
+                  onClick={() => {
+                    setOpen(false);
+                    item.onSelect();
+                  }}
+                  className={cn(
+                    "flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-[13px] transition-colors cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed",
+                    item.danger
+                      ? "text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30"
+                      : "text-[var(--admin-text)] hover:bg-[var(--admin-surface-subtle)]"
+                  )}
+                >
+                  {Icon && <Icon className="h-3.5 w-3.5 shrink-0 opacity-80" aria-hidden="true" />}
+                  <span className="truncate">{item.label}</span>
+                </button>
+              </React.Fragment>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/**
+ * Compact filter / options popover so secondary filters stay hidden until requested.
+ */
+export function AdminPopover({
+  triggerLabel,
+  icon: Icon,
+  activeCount = 0,
+  children,
+  align = "right",
+  widthClass = "w-72",
+}: {
+  triggerLabel: string;
+  icon?: LucideIcon;
+  activeCount?: number;
+  children: React.ReactNode | ((close: () => void) => React.ReactNode);
+  align?: "left" | "right";
+  widthClass?: string;
+}) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const onOutside = (e: MouseEvent) => {
+      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("mousedown", onOutside);
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onOutside);
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
+
+  return (
+    <div ref={ref} className="relative inline-flex">
+      <button
+        type="button"
+        onClick={() => setOpen((p) => !p)}
+        aria-expanded={open}
+        className={cn(
+          "inline-flex h-9 items-center gap-1.5 rounded-lg border px-3 text-[13px] font-medium transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--admin-accent)]",
+          activeCount > 0 || open
+            ? "border-[var(--admin-accent)]/40 bg-[var(--admin-accent-soft)] text-[var(--admin-accent)]"
+            : "border-[var(--admin-border)] bg-[var(--admin-surface)] text-[var(--admin-text)] hover:border-[var(--admin-border-strong)] hover:bg-[var(--admin-surface-subtle)]"
+        )}
+      >
+        {Icon && <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
+        <span>{triggerLabel}</span>
+        {activeCount > 0 && (
+          <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-[var(--admin-accent)] px-1 text-[10px] font-semibold text-white tabular-nums">
+            {activeCount}
+          </span>
+        )}
+      </button>
+
+      {open && (
+        <div
+          className={cn(
+            "absolute top-full z-40 mt-2 max-w-[90vw] rounded-xl border border-[var(--admin-border)] bg-[var(--admin-surface)] p-4 shadow-lg",
+            align === "right" ? "right-0" : "left-0",
+            widthClass
+          )}
+        >
+          {typeof children === "function" ? children(() => setOpen(false)) : children}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/**
+ * Calm collapsible section for progressive disclosure of advanced settings and rarely used panels.
+ */
+export function AdminDisclosure({
+  title,
+  summary,
+  defaultOpen = false,
+  children,
+  className,
+}: {
+  title: string;
+  summary?: string;
+  defaultOpen?: boolean;
+  children: React.ReactNode;
+  className?: string;
+}) {
+  const [open, setOpen] = useState(defaultOpen);
+  return (
+    <div className={cn("rounded-xl border border-[var(--admin-border)] bg-[var(--admin-surface)]", className)}>
+      <button
+        type="button"
+        onClick={() => setOpen((p) => !p)}
+        aria-expanded={open}
+        className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left transition-colors hover:bg-[var(--admin-surface-subtle)]/60 rounded-xl cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--admin-accent)]"
+      >
+        <div className="min-w-0">
+          <p className="text-[13px] font-medium text-[var(--admin-text)]">{title}</p>
+          {summary && !open && (
+            <p className="mt-0.5 truncate text-xs text-[var(--admin-text-muted)]">{summary}</p>
+          )}
+        </div>
+        <ChevronDown
+          className={cn("h-4 w-4 shrink-0 text-[var(--admin-text-muted)] transition-transform duration-150", open && "rotate-180")}
+          aria-hidden="true"
+        />
+      </button>
+      {open && (
+        <div className="border-t border-[var(--admin-border)] px-4 py-4">
+          {children}
+        </div>
+      )}
+    </div>
+  );
 }

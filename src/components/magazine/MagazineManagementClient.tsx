@@ -3,31 +3,33 @@
 import React, { useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
+import { useRouter } from "next/navigation";
 import {
-  AlertTriangle,
   BarChart3,
   Bell,
   BookOpen,
   CalendarClock,
+  Check,
   CheckCircle2,
+  Edit2,
   Eye,
   EyeOff,
   FileUp,
   ImagePlus,
+  LayoutList,
   Loader2,
+  Plus,
   RefreshCw,
   Search,
+  SlidersHorizontal,
   Star,
   Trash2,
-  Upload,
-  X,
 } from "lucide-react";
 import {
   HINDI_MONTHS,
   MAX_MAGAZINE_PDF_BYTES,
   formatBytes,
   formatEditionMonthYear,
-  getStatusLabelHi,
   normalizeMagazineStatus,
   type MagazineEdition,
 } from "@/lib/magazine/types";
@@ -47,7 +49,25 @@ import {
   unpublishMagazineEdition,
   updateMagazineEditionMeta,
 } from "@/lib/actions/magazineActions";
+import { useAdmin } from "@/components/admin/providers/AdminProviders";
+import {
+  AdminBadge,
+  AdminButton,
+  AdminDisclosure,
+  AdminDropzone,
+  AdminEmptyState,
+  AdminInput,
+  AdminMenu,
+  AdminModal,
+  AdminPageHeader,
+  AdminPopover,
+  AdminSelect,
+  AdminTabs,
+  type AdminMenuItem,
+} from "@/components/admin/ui/primitives";
+import { formatAdminDate, formatAdminDateTime, formatAdminNumber } from "@/lib/admin/i18n";
 import { toast } from "sonner";
+import { cn } from "@/lib/utils";
 
 interface Props {
   initialEditions: MagazineEdition[];
@@ -69,7 +89,11 @@ interface Props {
     created_at: string;
   }>;
   analyticsHref?: string;
+  delegationSlot?: React.ReactNode;
 }
+
+type StatusTab = "all" | "published" | "draft" | "scheduled";
+type WizardStep = 1 | 2 | 3 | 4 | 5;
 
 export default function MagazineManagementClient({
   initialEditions,
@@ -78,43 +102,45 @@ export default function MagazineManagementClient({
   storage: initialStorage,
   logs: initialLogs,
   analyticsHref = "/admin/magazine/analytics",
+  delegationSlot,
 }: Props) {
+  const router = useRouter();
+  const { t, locale } = useAdmin();
+
   const [editions, setEditions] = useState<MagazineEdition[]>(initialEditions);
   const [storage, setStorage] = useState(initialStorage);
   const [logs, setLogs] = useState(initialLogs);
   const [refreshing, setRefreshing] = useState(false);
 
   // Filters
+  const [statusTab, setStatusTab] = useState<StatusTab>("all");
   const [search, setSearch] = useState("");
-  const [filterStatus, setFilterStatus] = useState("all");
   const [filterMonth, setFilterMonth] = useState("all");
   const [filterYear, setFilterYear] = useState("all");
-  const [filterDate, setFilterDate] = useState("");
 
-  // Upload modal
-  const [uploadOpen, setUploadOpen] = useState(false);
+  // 5-Step Create Issue Wizard
   const now = new Date();
+  const [wizardOpen, setWizardOpen] = useState(false);
+  const [wizardStep, setWizardStep] = useState<WizardStep>(1);
   const [upMonth, setUpMonth] = useState(now.getMonth() + 1);
   const [upYear, setUpYear] = useState(now.getFullYear());
   const [upLabel, setUpLabel] = useState("");
   const [upPdfFile, setUpPdfFile] = useState<File | null>(null);
   const [upCustomCover, setUpCustomCover] = useState<File | null>(null);
-  const [upPreviewUrl, setUpPreviewUrl] = useState<string | null>(null);
+  const [upCoverPreviewUrl, setUpCoverPreviewUrl] = useState<string | null>(null);
   const [upPageCount, setUpPageCount] = useState<number>(0);
   const [uploading, setUploading] = useState(false);
   const [upStatusText, setUpStatusText] = useState("");
+  const [createdDraftId, setCreatedDraftId] = useState<string | null>(null);
+  const [customCoverPreview, setCustomCoverPreview] = useState<string | null>(null);
 
-  // Schedule modal
+  // Contextual modals
   const [scheduleTarget, setScheduleTarget] = useState<MagazineEdition | null>(null);
   const [scheduleDateTime, setScheduleDateTime] = useState("");
-
-  // Edit meta modal
   const [editTarget, setEditTarget] = useState<MagazineEdition | null>(null);
   const [editMonth, setEditMonth] = useState(1);
   const [editYear, setEditYear] = useState(now.getFullYear());
   const [editLabel, setEditLabel] = useState("");
-
-  // Delete confirm modal (Founder only)
   const [deleteTarget, setDeleteTarget] = useState<MagazineEdition | null>(null);
   const [deleteConfirmText, setDeleteConfirmText] = useState("");
 
@@ -131,17 +157,39 @@ export default function MagazineManagementClient({
       setStorage(fresh.storage);
       setLogs(fresh.logs);
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "डेटा रीफ़्रेश नहीं हो सका।");
+      toast.error(err instanceof Error ? err.message : "Could not refresh");
     } finally {
       setRefreshing(false);
     }
   };
 
+  const resetWizard = () => {
+    setWizardStep(1);
+    setUpMonth(now.getMonth() + 1);
+    setUpYear(now.getFullYear());
+    setUpLabel("");
+    setUpPdfFile(null);
+    setUpCustomCover(null);
+    setUpCoverPreviewUrl(null);
+    setCustomCoverPreview(null);
+    setUpPageCount(0);
+    setUpStatusText("");
+    setCreatedDraftId(null);
+  };
+
+  const counts = useMemo(() => {
+    const published = editions.filter((e) => normalizeMagazineStatus(e.status) === "published").length;
+    const draft = editions.filter((e) => {
+      const st = normalizeMagazineStatus(e.status);
+      return st === "draft" || st === "unpublished";
+    }).length;
+    const scheduled = editions.filter((e) => normalizeMagazineStatus(e.status) === "scheduled").length;
+    return { all: editions.length, published, draft, scheduled };
+  }, [editions]);
+
   const years = useMemo(() => {
     const set = new Set<number>();
-    for (const e of editions) {
-      if (e.year) set.add(e.year);
-    }
+    for (const e of editions) if (e.year) set.add(e.year);
     return Array.from(set).sort((a, b) => b - a);
   }, [editions]);
 
@@ -149,63 +197,72 @@ export default function MagazineManagementClient({
     const q = search.trim().toLowerCase();
     return editions.filter((ed) => {
       const st = normalizeMagazineStatus(ed.status);
-      if (filterStatus !== "all" && st !== filterStatus) return false;
+      if (statusTab === "published" && st !== "published") return false;
+      if (statusTab === "draft" && st !== "draft" && st !== "unpublished") return false;
+      if (statusTab === "scheduled" && st !== "scheduled") return false;
       if (filterMonth !== "all" && String(ed.month || "") !== filterMonth) return false;
       if (filterYear !== "all" && String(ed.year || "") !== filterYear) return false;
-      if (filterDate && !ed.created_at.startsWith(filterDate)) return false;
       if (q) {
         const text = `${ed.title} ${ed.slug} ${ed.edition_label || ""} ${formatEditionMonthYear(ed.month, ed.year, ed.title)}`.toLowerCase();
         if (!text.includes(q)) return false;
       }
       return true;
     });
-  }, [editions, search, filterStatus, filterMonth, filterYear, filterDate]);
+  }, [editions, statusTab, search, filterMonth, filterYear]);
 
   const handleSelectPdf = async (file: File | null) => {
     setUpPdfFile(file);
-    setUpPreviewUrl(null);
+    setUpCoverPreviewUrl(null);
     setUpPageCount(0);
     if (!file) return;
     if (file.size > MAX_MAGAZINE_PDF_BYTES) {
-      toast.error(`फ़ाइल का आकार अधिकतम ${formatBytes(MAX_MAGAZINE_PDF_BYTES)} हो सकता है।`);
+      toast.error(
+        locale === "hi"
+          ? `अधिकतम आकार ${formatBytes(MAX_MAGAZINE_PDF_BYTES)} हो सकता है।`
+          : `Maximum file size is ${formatBytes(MAX_MAGAZINE_PDF_BYTES)}.`
+      );
       setUpPdfFile(null);
       return;
     }
-    setUpStatusText("PDF की जाँच व कवर तैयार हो रहा है...");
+    setUpStatusText(locale === "hi" ? "PDF सत्यापित हो रही है..." : "Validating PDF…");
     try {
       const meta = await extractPdfMetaAndCover(file);
       setUpPageCount(meta.pageCount);
-      setUpPreviewUrl(meta.coverPreviewUrl);
-      setUpStatusText(`${meta.pageCount} पृष्ठ सत्यापित`);
+      setUpCoverPreviewUrl(meta.coverPreviewUrl);
+      setUpStatusText(
+        locale === "hi" ? `${meta.pageCount} पृष्ठ सत्यापित` : `${meta.pageCount} pages verified`
+      );
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "PDF सत्यापन विफल रहा।");
+      toast.error(err instanceof Error ? err.message : "PDF validation failed");
       setUpPdfFile(null);
       setUpStatusText("");
     }
   };
 
-  const handleUploadSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleSelectCustomCover = (file: File | null) => {
+    setUpCustomCover(file);
+    if (customCoverPreview) URL.revokeObjectURL(customCoverPreview);
+    setCustomCoverPreview(file ? URL.createObjectURL(file) : null);
+  };
+
+  const handleSaveDraftUpload = async (): Promise<string | null> => {
     if (!upPdfFile) {
-      toast.error("कृपया PDF फ़ाइल चुनें।");
-      return;
+      toast.error(locale === "hi" ? "कृपया PDF फ़ाइल चुनें।" : "Please select a PDF file.");
+      return null;
     }
     setUploading(true);
     try {
-      setUpStatusText("कवर तैयार किया जा रहा है...");
-      let coverBlob: Blob | null = null;
+      setUpStatusText(locale === "hi" ? "कवर तैयार किया जा रहा है..." : "Preparing cover…");
+      let coverBlob: Blob | null = upCustomCover;
       let pageCount = upPageCount;
 
-      if (upCustomCover) {
-        coverBlob = upCustomCover;
-      }
       if (!pageCount || !coverBlob) {
         const meta = await extractPdfMetaAndCover(upPdfFile);
         pageCount = meta.pageCount;
         if (!coverBlob) coverBlob = meta.coverBlob;
       }
 
-      setUpStatusText("सुरक्षित अपलोड सत्र बन रहा है...");
+      setUpStatusText(locale === "hi" ? "सुरक्षित अपलोड सत्र बन रहा है..." : "Starting secure upload…");
       const session = await createMagazineUploadSession({
         month: upMonth,
         year: upYear,
@@ -215,17 +272,17 @@ export default function MagazineManagementClient({
         coverMimeType: coverBlob.type || "image/webp",
       });
 
-      setUpStatusText("PDF अपलोड हो रही है...");
+      setUpStatusText(locale === "hi" ? "PDF निजी संग्रह में अपलोड हो रही है..." : "Uploading PDF privately…");
       const pdfRes = await fetch(session.pdfSignedUrl, {
         method: "PUT",
         headers: { "Content-Type": "application/pdf" },
         body: upPdfFile,
       });
-      if (!pdfRes.ok) throw new Error("PDF निजी संग्रह में अपलोड नहीं हो सकी।");
+      if (!pdfRes.ok) throw new Error("Failed to upload PDF");
 
       let uploadedCoverPath: string | null = null;
       if (session.coverSignedUrl && session.coverPath && coverBlob) {
-        setUpStatusText("कवर चित्र अपलोड हो रहा है...");
+        setUpStatusText(locale === "hi" ? "कवर अपलोड हो रहा है..." : "Uploading cover…");
         const covRes = await fetch(session.coverSignedUrl, {
           method: "PUT",
           headers: { "Content-Type": coverBlob.type || "image/webp" },
@@ -234,7 +291,6 @@ export default function MagazineManagementClient({
         if (covRes.ok) uploadedCoverPath = session.coverPath;
       }
 
-      setUpStatusText("फ़ाइल सत्यापित की जा रही है...");
       await finalizeMagazineUpload({
         issueId: session.issueId,
         pdfPath: session.pdfPath,
@@ -243,17 +299,14 @@ export default function MagazineManagementClient({
         coverPath: uploadedCoverPath,
       });
 
-      toast.success("नया पत्रिका अंक ड्राफ्ट के रूप में सहेजा गया।");
-      setUploadOpen(false);
-      setUpPdfFile(null);
-      setUpCustomCover(null);
-      setUpPreviewUrl(null);
-      setUpLabel("");
-      setUpPageCount(0);
+      setCreatedDraftId(session.issueId);
       setUpStatusText("");
       await refreshData();
+      toast.success(locale === "hi" ? "अंक प्रारूप के रूप में सहेजा गया।" : "Issue saved as draft.");
+      return session.issueId;
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "अपलोड विफल रहा।");
+      toast.error(err instanceof Error ? err.message : "Upload failed");
+      return null;
     } finally {
       setUploading(false);
     }
@@ -264,12 +317,33 @@ export default function MagazineManagementClient({
     try {
       const res = await publishMagazineEdition(ed.id);
       if (res.warning) toast.warning(res.warning);
-      else toast.success("पत्रिका अंक सफलतापूर्वक प्रकाशित हुआ।");
+      else toast.success(locale === "hi" ? "पत्रिका अंक प्रकाशित हुआ।" : "Issue published.");
       await refreshData();
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "प्रकाशन विफल रहा।");
+      toast.error(err instanceof Error ? err.message : "Publish failed");
     } finally {
       setBusyId(null);
+    }
+  };
+
+  const handlePublishCreatedDraft = async () => {
+    let targetId = createdDraftId;
+    if (!targetId) {
+      targetId = await handleSaveDraftUpload();
+    }
+    if (!targetId) return;
+    setUploading(true);
+    try {
+      const res = await publishMagazineEdition(targetId);
+      if (res.warning) toast.warning(res.warning);
+      else toast.success(locale === "hi" ? "अंक सफलतापूर्वक प्रकाशित हुआ।" : "Issue published.");
+      await refreshData();
+      setWizardOpen(false);
+      resetWizard();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Publish failed");
+    } finally {
+      setUploading(false);
     }
   };
 
@@ -277,10 +351,10 @@ export default function MagazineManagementClient({
     setBusyId(ed.id);
     try {
       await unpublishMagazineEdition(ed.id);
-      toast.success("अंक अप्रकाशित किया गया और सार्वजनिक PDF हटाई गई।");
+      toast.success(locale === "hi" ? "अंक अप्रकाशित किया गया।" : "Issue unpublished.");
       await refreshData();
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "अप्रकाशित करने में त्रुटि।");
+      toast.error(err instanceof Error ? err.message : "Failed to unpublish");
     } finally {
       setBusyId(null);
     }
@@ -290,10 +364,10 @@ export default function MagazineManagementClient({
     setBusyId(ed.id);
     try {
       await setFeaturedMagazineEdition(ed.id, !ed.is_featured);
-      toast.success(ed.is_featured ? "विशेषांक से हटाया गया।" : "विशेषांक के रूप में चुना गया।");
+      toast.success(t("common.saved"));
       await refreshData();
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "त्रुटि हुई।");
+      toast.error(err instanceof Error ? err.message : "Failed to update");
     } finally {
       setBusyId(null);
     }
@@ -305,12 +379,12 @@ export default function MagazineManagementClient({
     setBusyId(scheduleTarget.id);
     try {
       await scheduleMagazineEdition(scheduleTarget.id, new Date(scheduleDateTime).toISOString());
-      toast.success("प्रकाशन निर्धारित किया गया।");
+      toast.success(locale === "hi" ? "प्रकाशन निर्धारित किया गया।" : "Issue scheduled.");
       setScheduleTarget(null);
       setScheduleDateTime("");
       await refreshData();
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "निर्धारण विफल रहा।");
+      toast.error(err instanceof Error ? err.message : "Failed to schedule");
     } finally {
       setBusyId(null);
     }
@@ -327,11 +401,11 @@ export default function MagazineManagementClient({
         year: editYear,
         editionLabel: editLabel || null,
       });
-      toast.success("अंक विवरण अद्यतन किया गया।");
+      toast.success(t("common.saved"));
       setEditTarget(null);
       await refreshData();
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "अपडेट विफल रहा।");
+      toast.error(err instanceof Error ? err.message : "Update failed");
     } finally {
       setBusyId(null);
     }
@@ -355,7 +429,7 @@ export default function MagazineManagementClient({
         headers: { "Content-Type": "application/pdf" },
         body: file,
       });
-      if (!res.ok) throw new Error("नई PDF अपलोड विफल रही।");
+      if (!res.ok) throw new Error("PDF replacement upload failed");
 
       let coverPath: string | null = null;
       const covUp = await createReplaceAssetUploadUrl({
@@ -380,10 +454,10 @@ export default function MagazineManagementClient({
         pdfFileSize: file.size,
         coverPath,
       });
-      toast.success("PDF और कवर सफलतापूर्वक बदल दिए गए।");
+      toast.success(locale === "hi" ? "PDF और कवर अद्यतन हुए।" : "PDF & cover replaced.");
       await refreshData();
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "PDF बदलने में त्रुटि हुई।");
+      toast.error(err instanceof Error ? err.message : "Replace failed");
     } finally {
       setBusyId(null);
       if (replacePdfInputRef.current) replacePdfInputRef.current.value = "";
@@ -407,16 +481,16 @@ export default function MagazineManagementClient({
         headers: { "Content-Type": file.type || "image/webp" },
         body: file,
       });
-      if (!res.ok) throw new Error("कवर अपलोड विफल रहा।");
+      if (!res.ok) throw new Error("Cover upload failed");
       await finalizeReplaceCover({
         issueId: target.id,
         coverPath: up.storagePath,
         revision: up.revision,
       });
-      toast.success("कवर चित्र अद्यतन किया गया।");
+      toast.success(locale === "hi" ? "कवर अद्यतन हुआ।" : "Cover updated.");
       await refreshData();
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "कवर बदलने में त्रुटि।");
+      toast.error(err instanceof Error ? err.message : "Cover replace failed");
     } finally {
       setBusyId(null);
       if (replaceCoverInputRef.current) replaceCoverInputRef.current.value = "";
@@ -427,12 +501,10 @@ export default function MagazineManagementClient({
     setBusyId(ed.id);
     try {
       const res = await triggerMagazineUpdateNotification(ed.id);
-      toast.success(
-        res.ok ? `अद्यतन सूचना स्थिति: ${res.status}` : "अद्यतन सूचना भेजने में समस्या आई।"
-      );
+      toast.success(res.ok ? (locale === "hi" ? "सूचना भेजी गई।" : "Notification sent.") : "Issue sending update.");
       await refreshData();
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "त्रुटि हुई।");
+      toast.error(err instanceof Error ? err.message : "Notification failed");
     } finally {
       setBusyId(null);
     }
@@ -443,136 +515,33 @@ export default function MagazineManagementClient({
     setBusyId(deleteTarget.id);
     try {
       await deleteMagazineEditionPermanently(deleteTarget.id);
-      toast.success("पत्रिका अंक स्थायी रूप से हटा दिया गया।");
+      toast.success(locale === "hi" ? "पत्रिका अंक हटाया गया।" : "Issue permanently deleted.");
       setDeleteTarget(null);
       setDeleteConfirmText("");
       await refreshData();
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "हटाने में त्रुटि हुई।");
+      toast.error(err instanceof Error ? err.message : "Delete failed");
     } finally {
       setBusyId(null);
     }
   };
 
+  const wizardSteps: Array<{ num: WizardStep; label: string }> = [
+    { num: 1, label: t("mag.stepDetails") },
+    { num: 2, label: t("mag.stepFiles") },
+    { num: 3, label: t("mag.stepPreview") },
+    { num: 4, label: t("mag.stepReview") },
+    { num: 5, label: t("mag.stepPublish") },
+  ];
+
+  const activeFilterCount = (filterMonth !== "all" ? 1 : 0) + (filterYear !== "all" ? 1 : 0);
+  const MONTH_OPTIONS = HINDI_MONTHS.slice(1).map((label, idx) => ({ value: idx + 1, label }));
+  const selectedMonthLabel = HINDI_MONTHS[upMonth] || String(upMonth);
+  const finalPreviewCover = customCoverPreview || upCoverPreviewUrl;
+
   return (
-    <div className="p-4 sm:p-6 max-w-[1400px] mx-auto space-y-6">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-4">
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-serif font-bold text-slate-900 dark:text-white">
-            पत्रिका प्रबंधन
-          </h1>
-          <p className="text-xs sm:text-sm text-slate-500 mt-1">
-            अपलोड → पूर्वावलोकन → प्रकाशन · अधिकतम फ़ाइल आकार: {formatBytes(storage.maxFileBytes)}
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          {canPublish && (
-            <Link
-              href={analyticsHref}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full border border-slate-300 dark:border-slate-700 text-xs font-semibold hover:bg-slate-50 dark:hover:bg-slate-800"
-            >
-              <BarChart3 className="w-4 h-4" /> एनालिटिक्स
-            </Link>
-          )}
-          <button
-            type="button"
-            onClick={refreshData}
-            disabled={refreshing}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-full border border-slate-300 dark:border-slate-700 text-xs font-semibold hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer"
-          >
-            <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? "animate-spin" : ""}`} />
-          </button>
-          <button
-            type="button"
-            onClick={() => setUploadOpen(true)}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#C2410C] hover:bg-[#9A3412] text-white text-xs font-semibold cursor-pointer"
-          >
-            <Upload className="w-4 h-4" /> नया अंक अपलोड करें
-          </button>
-        </div>
-      </div>
-
-      {/* Storage Summary Strip */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
-        <div className="p-3.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
-          <p className="text-slate-500">कुल अंक</p>
-          <p className="text-lg font-bold mt-0.5">{editions.length}</p>
-        </div>
-        <div className="p-3.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
-          <p className="text-slate-500">प्रकाशित</p>
-          <p className="text-lg font-bold mt-0.5 text-emerald-600">
-            {editions.filter((e) => normalizeMagazineStatus(e.status) === "published").length}
-          </p>
-        </div>
-        <div className="p-3.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
-          <p className="text-slate-500">पत्रिका स्टोरेज उपयोग</p>
-          <p className="text-lg font-bold mt-0.5">{formatBytes(storage.totalBytes)}</p>
-        </div>
-        <div className="p-3.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
-          <p className="text-slate-500">प्रति PDF सीमा</p>
-          <p className="text-lg font-bold mt-0.5">{formatBytes(storage.maxFileBytes)}</p>
-        </div>
-      </div>
-
-      {/* Search & Filters */}
-      <div className="flex flex-wrap gap-2 items-center">
-        <div className="relative flex-1 min-w-[200px]">
-          <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-          <input
-            type="search"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="अंक खोजें..."
-            className="w-full pl-9 pr-3 py-2 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-xs"
-          />
-        </div>
-        <select
-          value={filterStatus}
-          onChange={(e) => setFilterStatus(e.target.value)}
-          className="px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-xs"
-        >
-          <option value="all">सभी स्थितियाँ</option>
-          <option value="draft">ड्राफ्ट</option>
-          <option value="scheduled">निर्धारित</option>
-          <option value="published">प्रकाशित</option>
-          <option value="unpublished">अप्रकाशित</option>
-        </select>
-        <select
-          value={filterMonth}
-          onChange={(e) => setFilterMonth(e.target.value)}
-          className="px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-xs"
-        >
-          <option value="all">सभी माह</option>
-          {HINDI_MONTHS.slice(1).map((m, idx) => (
-            <option key={m} value={String(idx + 1)}>
-              {m}
-            </option>
-          ))}
-        </select>
-        <select
-          value={filterYear}
-          onChange={(e) => setFilterYear(e.target.value)}
-          className="px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-xs"
-        >
-          <option value="all">सभी वर्ष</option>
-          {years.map((y) => (
-            <option key={y} value={String(y)}>
-              {y}
-            </option>
-          ))}
-        </select>
-        <input
-          type="date"
-          value={filterDate}
-          onChange={(e) => setFilterDate(e.target.value)}
-          aria-label="अपलोड तिथि फ़िल्टर"
-          className="px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-xs"
-        />
-      </div>
-
-      {/* Hidden Replace Inputs */}
+    <div className="space-y-6">
+      {/* Hidden inputs for contextual replace actions */}
       <input
         ref={replacePdfInputRef}
         type="file"
@@ -588,417 +557,655 @@ export default function MagazineManagementClient({
         onChange={(e) => handleReplaceCoverSelected(e.target.files?.[0] || null)}
       />
 
-      {/* Editions List */}
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl divide-y divide-slate-100 dark:divide-slate-800">
-        {filtered.length === 0 ? (
-          <div className="p-12 text-center text-sm text-slate-500">
-            कोई पत्रिका अंक नहीं मिला।
-          </div>
-        ) : (
-          filtered.map((ed) => {
-            const st = normalizeMagazineStatus(ed.status);
-            const label = formatEditionMonthYear(ed.month, ed.year, ed.title, ed.edition_label);
-            const hasMissingPdf = !ed.draft_pdf_storage_path && !ed.pdf_public_url;
-            const isBusy = busyId === ed.id;
+      <AdminPageHeader
+        title={t("nav.magazineStudio")}
+        subtitle={
+          locale === "hi"
+            ? "डिजिटल पत्रिका अंकों की लाइब्रेरी, पूर्वावलोकन और सुरक्षित प्रकाशन"
+            : "Visual library of digital issues, previews, and controlled publishing"
+        }
+        actions={
+          <AdminButton
+            variant="primary"
+            onClick={() => {
+              resetWizard();
+              setWizardOpen(true);
+            }}
+          >
+            <Plus className="h-4 w-4" aria-hidden="true" />
+            {t("mag.newIssue")}
+          </AdminButton>
+        }
+      />
 
-            return (
-              <div key={ed.id} className="p-4 flex flex-col lg:flex-row gap-4 lg:items-center justify-between">
-                <div className="flex items-start gap-3.5 min-w-0">
-                  <div className="w-14 h-20 rounded-sm bg-slate-100 dark:bg-slate-800 overflow-hidden relative shrink-0 border border-slate-200 dark:border-slate-700">
-                    {ed.cover_image ? (
-                      <Image src={ed.cover_image} alt={label} fill className="object-cover" />
-                    ) : (
-                      <div className="w-full h-full flex items-center justify-center text-slate-400">
-                        <BookOpen className="w-5 h-5" />
-                      </div>
-                    )}
-                  </div>
-
-                  <div className="min-w-0 space-y-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <h3 className="font-serif font-bold text-base text-slate-900 dark:text-white">
-                        {label}
-                      </h3>
-                      <span
-                        className={`px-2 py-0.5 rounded-full text-[10px] font-semibold ${
-                          st === "published"
-                            ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300"
-                            : st === "scheduled"
-                            ? "bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-300"
-                            : st === "unpublished"
-                            ? "bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300"
-                            : "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300"
-                        }`}
-                      >
-                        {getStatusLabelHi(st)}
-                      </span>
-                      {ed.is_featured && (
-                        <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-orange-100 text-orange-800">
-                          विशेषांक
-                        </span>
-                      )}
-                    </div>
-
-                    <div className="text-xs text-slate-500 flex flex-wrap gap-x-3 gap-y-1">
-                      <span>URL: /magazine/{ed.slug}</span>
-                      {ed.page_count ? <span>{ed.page_count} पृष्ठ</span> : null}
-                      {ed.pdf_file_size ? <span>{formatBytes(ed.pdf_file_size)}</span> : null}
-                      {ed.published_at ? (
-                        <span>प्रकाशित: {new Date(ed.published_at).toLocaleDateString("hi-IN")}</span>
-                      ) : ed.scheduled_at ? (
-                        <span>निर्धारित: {new Date(ed.scheduled_at).toLocaleString("hi-IN")}</span>
-                      ) : (
-                        <span>अपलोड: {new Date(ed.created_at).toLocaleDateString("hi-IN")}</span>
-                      )}
-                      {ed.notification_status && <span>सूचना: {ed.notification_status}</span>}
-                    </div>
-
-                    {(hasMissingPdf || ed.last_error || !ed.cover_image) && (
-                      <div className="flex flex-wrap gap-2 text-[11px]">
-                        {hasMissingPdf && (
-                          <span className="inline-flex items-center gap-1 text-amber-700 dark:text-amber-400">
-                            <AlertTriangle className="w-3 h-3" /> PDF अपलोड लंबित
-                          </span>
-                        )}
-                        {!ed.cover_image && (
-                          <span className="text-slate-400">कवर अभी सेट नहीं</span>
-                        )}
-                        {ed.last_error && (
-                          <span className="text-red-600">{ed.last_error}</span>
-                        )}
-                      </div>
-                    )}
-                  </div>
-                </div>
-
-                {/* Per-edition actions */}
-                <div className="flex flex-wrap items-center gap-1.5 text-xs">
-                  <Link
-                    href={`/admin/magazine/preview/${ed.id}`}
-                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800"
-                  >
-                    <Eye className="w-3.5 h-3.5" /> पूर्वावलोकन
-                  </Link>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setEditTarget(ed);
-                      setEditMonth(ed.month || 1);
-                      setEditYear(ed.year || now.getFullYear());
-                      setEditLabel(ed.edition_label || "");
-                    }}
-                    className="px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer"
-                  >
-                    संपादित
-                  </button>
-
-                  {canPublish && (
-                    <>
-                      <button
-                        type="button"
-                        disabled={isBusy}
-                        onClick={() => {
-                          replaceTargetRef.current = ed;
-                          replacePdfInputRef.current?.click();
-                        }}
-                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer"
-                      >
-                        <FileUp className="w-3.5 h-3.5" /> PDF बदलें
-                      </button>
-                      <button
-                        type="button"
-                        disabled={isBusy}
-                        onClick={() => {
-                          replaceTargetRef.current = ed;
-                          replaceCoverInputRef.current?.click();
-                        }}
-                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer"
-                      >
-                        <ImagePlus className="w-3.5 h-3.5" /> कवर
-                      </button>
-
-                      {st !== "published" ? (
-                        <>
-                          <button
-                            type="button"
-                            disabled={isBusy || hasMissingPdf}
-                            onClick={() => handlePublish(ed)}
-                            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold disabled:opacity-40 cursor-pointer"
-                          >
-                            {isBusy ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <CheckCircle2 className="w-3.5 h-3.5" />}
-                            प्रकाशित करें
-                          </button>
-                          <button
-                            type="button"
-                            disabled={isBusy || hasMissingPdf}
-                            onClick={() => setScheduleTarget(ed)}
-                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-blue-200 text-blue-700 dark:border-blue-800 dark:text-blue-300 disabled:opacity-40 cursor-pointer"
-                          >
-                            <CalendarClock className="w-3.5 h-3.5" /> निर्धारित
-                          </button>
-                        </>
-                      ) : (
-                        <>
-                          <button
-                            type="button"
-                            disabled={isBusy}
-                            onClick={() => handleFeature(ed)}
-                            className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border cursor-pointer ${
-                              ed.is_featured
-                                ? "border-orange-400 bg-orange-50 text-orange-700"
-                                : "border-slate-200 dark:border-slate-700"
-                            }`}
-                          >
-                            <Star className={`w-3.5 h-3.5 ${ed.is_featured ? "fill-current" : ""}`} />
-                            {ed.is_featured ? "विशेषांक" : "फ़ीचर"}
-                          </button>
-                          <button
-                            type="button"
-                            disabled={isBusy}
-                            onClick={() => handleNotifyCorrection(ed)}
-                            title="अद्यतन सूचना भेजें"
-                            className="p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-50 cursor-pointer"
-                          >
-                            <Bell className="w-3.5 h-3.5" />
-                          </button>
-                          <button
-                            type="button"
-                            disabled={isBusy}
-                            onClick={() => handleUnpublish(ed)}
-                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-amber-300 text-amber-800 dark:border-amber-800 dark:text-amber-300 cursor-pointer"
-                          >
-                            <EyeOff className="w-3.5 h-3.5" /> अप्रकाशित
-                          </button>
-                        </>
-                      )}
-                    </>
-                  )}
-
-                  {canDelete && (
-                    <button
-                      type="button"
-                      disabled={isBusy}
-                      onClick={() => {
-                        setDeleteTarget(ed);
-                        setDeleteConfirmText("");
-                      }}
-                      aria-label="स्थायी रूप से हटाएं"
-                      className="p-1.5 rounded-lg border border-red-200 text-red-600 hover:bg-red-50 cursor-pointer"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
-                  )}
-                </div>
-              </div>
-            );
-          })
-        )}
+      {/* Status tabs + quiet analytics link */}
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+        <AdminTabs<StatusTab>
+          active={statusTab}
+          onChange={setStatusTab}
+          className="flex-1"
+          tabs={[
+            { id: "all", label: t("mag.tabAll"), count: counts.all },
+            { id: "published", label: t("mag.tabPublished"), count: counts.published },
+            { id: "draft", label: t("mag.tabDraft"), count: counts.draft },
+            { id: "scheduled", label: t("mag.tabScheduled"), count: counts.scheduled },
+          ]}
+        />
+        <Link
+          href={analyticsHref}
+          className="inline-flex items-center gap-1.5 pb-2 text-xs font-medium text-[var(--admin-text-muted)] hover:text-[var(--admin-text)] shrink-0"
+        >
+          <BarChart3 className="h-3.5 w-3.5" aria-hidden="true" />
+          <span>{t("mag.tabAnalytics")}</span>
+        </Link>
       </div>
 
-      {/* Minimal Operational Logs (Publishers/Admin only) */}
-      {canPublish && logs.length > 0 && (
-        <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 space-y-2">
-          <h2 className="font-semibold text-sm">तकनीकी स्थिति व लॉग</h2>
-          <div className="divide-y divide-slate-100 dark:divide-slate-800 text-xs max-h-56 overflow-y-auto">
-            {logs.map((l) => (
-              <div key={l.id} className="py-1.5 flex items-center justify-between gap-2">
-                <span className={l.status === "error" ? "text-red-600" : l.status === "warning" ? "text-amber-600" : "text-slate-600 dark:text-slate-300"}>
-                  <strong>{l.event_type}</strong>: {l.message}
-                </span>
-                <span className="text-slate-400 shrink-0">{new Date(l.created_at).toLocaleString("hi-IN")}</span>
+      {/* Slim toolbar: Search + optional Month/Year filter popover */}
+      <div className="flex items-center gap-2">
+        <div className="relative flex-1 max-w-sm">
+          <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-[var(--admin-text-muted)]" aria-hidden="true" />
+          <AdminInput
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder={locale === "hi" ? "अंक खोजें..." : "Search issues..."}
+            className="pl-9"
+          />
+        </div>
+        <AdminPopover triggerLabel={t("common.filter")} icon={SlidersHorizontal} activeCount={activeFilterCount}>
+          {(close) => (
+            <div className="space-y-3">
+              <div className="space-y-1">
+                <label className="text-xs font-medium text-[var(--admin-text-muted)]">
+                  {locale === "hi" ? "माह" : "Month"}
+                </label>
+                <AdminSelect value={filterMonth} onChange={(e) => setFilterMonth(e.target.value)} className="w-full">
+                  <option value="all">{t("common.all")}</option>
+                  {MONTH_OPTIONS.map((m) => (
+                    <option key={m.value} value={String(m.value)}>{m.label}</option>
+                  ))}
+                </AdminSelect>
               </div>
-            ))}
-          </div>
-        </section>
+              <div className="space-y-1">
+                <label className="text-xs font-medium text-[var(--admin-text-muted)]">
+                  {locale === "hi" ? "वर्ष" : "Year"}
+                </label>
+                <AdminSelect value={filterYear} onChange={(e) => setFilterYear(e.target.value)} className="w-full">
+                  <option value="all">{t("common.all")}</option>
+                  {years.map((y) => (
+                    <option key={y} value={String(y)}>{y}</option>
+                  ))}
+                </AdminSelect>
+              </div>
+              <div className="flex items-center justify-between pt-2 border-t border-[var(--admin-border)]">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setFilterMonth("all");
+                    setFilterYear("all");
+                  }}
+                  className="text-xs text-[var(--admin-text-muted)] hover:text-[var(--admin-text)] cursor-pointer"
+                >
+                  {locale === "hi" ? "रीसेट" : "Reset"}
+                </button>
+                <AdminButton size="sm" variant="secondary" onClick={close}>
+                  {locale === "hi" ? "लागू करें" : "Done"}
+                </AdminButton>
+              </div>
+            </div>
+          )}
+        </AdminPopover>
+        <AdminButton variant="ghost" size="sm" onClick={refreshData} disabled={refreshing} aria-label={t("common.refresh")}>
+          <RefreshCw className={cn("h-4 w-4", refreshing && "animate-spin")} aria-hidden="true" />
+        </AdminButton>
+      </div>
+
+      {/* Visual Magazine Cover Library */}
+      {filtered.length === 0 ? (
+        <AdminEmptyState
+          icon={BookOpen}
+          title={locale === "hi" ? "कोई पत्रिका अंक नहीं मिला" : "No magazine issues found"}
+          description={
+            locale === "hi"
+              ? "नया डिजिटल अंक जोड़ने के लिए ऊपर 'नया अंक' पर क्लिक करें।"
+              : "Click New Issue above to create your next digital magazine edition."
+          }
+          action={
+            <AdminButton
+              variant="primary"
+              onClick={() => {
+                resetWizard();
+                setWizardOpen(true);
+              }}
+            >
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              {t("mag.newIssue")}
+            </AdminButton>
+          }
+        />
+      ) : (
+        <div className="grid grid-cols-2 gap-x-5 gap-y-8 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+          {filtered.map((ed) => {
+            const st = normalizeMagazineStatus(ed.status);
+            const label = formatEditionMonthYear(ed.month, ed.year, ed.title, ed.edition_label);
+            const isBusy = busyId === ed.id;
+
+            const menuItems: AdminMenuItem[] = [
+              {
+                label: t("common.preview"),
+                icon: Eye,
+                onSelect: () => router.push(`/admin/magazine/preview/${ed.id}`),
+              },
+              ...(canDelete
+                ? [
+                    {
+                      label: locale === "hi" ? "विषय-सूची बिल्डर" : "Issue builder",
+                      icon: LayoutList,
+                      onSelect: () => router.push(`/admin/magazine/builder/${ed.id}`),
+                    },
+                  ]
+                : []),
+              {
+                label: locale === "hi" ? "विवरण संपादित करें" : "Edit details",
+                icon: Edit2,
+                onSelect: () => {
+                  setEditTarget(ed);
+                  setEditMonth(ed.month || now.getMonth() + 1);
+                  setEditYear(ed.year || now.getFullYear());
+                  setEditLabel(ed.edition_label || "");
+                },
+              },
+              {
+                label: locale === "hi" ? "PDF बदलें" : "Replace PDF",
+                icon: FileUp,
+                onSelect: () => {
+                  replaceTargetRef.current = ed;
+                  replacePdfInputRef.current?.click();
+                },
+              },
+              {
+                label: locale === "hi" ? "कवर बदलें" : "Replace cover",
+                icon: ImagePlus,
+                onSelect: () => {
+                  replaceTargetRef.current = ed;
+                  replaceCoverInputRef.current?.click();
+                },
+              },
+              ...(canPublish
+                ? [
+                    {
+                      label: st === "published"
+                        ? locale === "hi" ? "अप्रकाशित करें" : "Unpublish"
+                        : locale === "hi" ? "प्रकाशित करें" : "Publish now",
+                      icon: st === "published" ? EyeOff : CheckCircle2,
+                      dividerBefore: true,
+                      onSelect: () => (st === "published" ? handleUnpublish(ed) : handlePublish(ed)),
+                    },
+                    {
+                      label: locale === "hi" ? "निर्धारित करें" : "Schedule",
+                      icon: CalendarClock,
+                      onSelect: () => {
+                        setScheduleTarget(ed);
+                        setScheduleDateTime(ed.scheduled_at ? ed.scheduled_at.slice(0, 16) : "");
+                      },
+                    },
+                    {
+                      label: ed.is_featured
+                        ? locale === "hi" ? "विशेषांक से हटाएँ" : "Unfeature"
+                        : locale === "hi" ? "विशेषांक बनाएँ" : "Mark featured",
+                      icon: Star,
+                      onSelect: () => handleFeature(ed),
+                    },
+                    ...(st === "published"
+                      ? [
+                          {
+                            label: locale === "hi" ? "अद्यतन सूचना भेजें" : "Notify readers",
+                            icon: Bell,
+                            onSelect: () => handleNotifyCorrection(ed),
+                          },
+                        ]
+                      : []),
+                  ]
+                : []),
+              ...(canDelete
+                ? [
+                    {
+                      label: t("common.delete"),
+                      icon: Trash2,
+                      danger: true,
+                      dividerBefore: true,
+                      onSelect: () => {
+                        setDeleteTarget(ed);
+                        setDeleteConfirmText("");
+                      },
+                    },
+                  ]
+                : []),
+            ];
+
+            return (
+              <article key={ed.id} className="group flex flex-col">
+                <Link
+                  href={`/admin/magazine/preview/${ed.id}`}
+                  className="relative block aspect-[3/4] w-full overflow-hidden rounded-xl border border-[var(--admin-border)] bg-[var(--admin-surface-subtle)] transition-colors group-hover:border-[var(--admin-border-strong)]"
+                >
+                  {ed.cover_image ? (
+                    <Image
+                      src={ed.cover_image}
+                      alt={label}
+                      fill
+                      sizes="(max-width: 640px) 45vw, (max-width: 1024px) 28vw, 220px"
+                      className="object-cover transition-transform duration-300 group-hover:scale-[1.02]"
+                    />
+                  ) : (
+                    <div className="flex h-full w-full items-center justify-center text-[var(--admin-text-muted)]/60">
+                      <BookOpen className="h-8 w-8" aria-hidden="true" />
+                    </div>
+                  )}
+                  {isBusy && (
+                    <div className="absolute inset-0 flex items-center justify-center bg-black/40">
+                      <Loader2 className="h-5 w-5 animate-spin text-white" aria-hidden="true" />
+                    </div>
+                  )}
+                </Link>
+
+                <div className="mt-2.5 flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <Link
+                      href={`/admin/magazine/preview/${ed.id}`}
+                      className="block truncate font-serif text-[14px] font-semibold text-[var(--admin-text)] group-hover:text-[var(--admin-accent)]"
+                    >
+                      {label}
+                    </Link>
+                    <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                      <AdminBadge
+                        status={st}
+                        dot
+                        label={
+                          st === "published"
+                            ? t("mag.tabPublished")
+                            : st === "scheduled"
+                              ? t("mag.tabScheduled")
+                              : t("mag.tabDraft")
+                        }
+                      />
+                      {ed.is_featured && (
+                        <Star className="h-3 w-3 text-amber-500 fill-amber-500" aria-label="Featured" />
+                      )}
+                    </div>
+                    <p className="mt-1 text-[11px] text-[var(--admin-text-muted)] tabular-nums">
+                      {ed.page_count ? `${formatAdminNumber(ed.page_count, locale)} ${locale === "hi" ? "पृष्ठ" : "p."}` : "—"}
+                      {ed.published_at
+                        ? ` · ${formatAdminDate(ed.published_at, locale)}`
+                        : ed.scheduled_at
+                          ? ` · ${formatAdminDate(ed.scheduled_at, locale)}`
+                          : ""}
+                    </p>
+                  </div>
+
+                  <AdminMenu items={menuItems} label={t("common.actions")} className="shrink-0 -mr-1" />
+                </div>
+              </article>
+            );
+          })}
+        </div>
       )}
 
-      {/* Upload Modal */}
-      {uploadOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" role="dialog" aria-modal="true">
-          <div className="w-full max-w-lg bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden">
-            <div className="flex items-center justify-between px-5 py-4 border-b border-slate-200 dark:border-slate-800">
-              <h2 className="font-serif font-bold text-lg">नया पत्रिका अंक अपलोड करें</h2>
-              <button type="button" onClick={() => setUploadOpen(false)} className="p-1 rounded-full hover:bg-slate-100 cursor-pointer">
-                <X className="w-4 h-4" />
-              </button>
+      {/* Unobtrusive Founder Delegation & Storage/Logs Disclosures */}
+      <div className="space-y-3 pt-4 border-t border-[var(--admin-border)]">
+        {delegationSlot}
+        <AdminDisclosure
+          title={locale === "hi" ? "भंडारण एवं प्रकाशन लॉग" : "Storage & activity log"}
+          summary={`${formatAdminNumber(storage.fileCount, locale)} ${locale === "hi" ? "फ़ाइलें" : "files"} · ${formatBytes(storage.totalBytes)}`}
+        >
+          <div className="space-y-4">
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 text-xs">
+              <div>
+                <p className="text-[var(--admin-text-muted)]">{locale === "hi" ? "निजी प्रारूप भंडारण" : "Private draft storage"}</p>
+                <p className="mt-0.5 font-medium text-[var(--admin-text)] tabular-nums">{formatBytes(storage.privateBytes)}</p>
+              </div>
+              <div>
+                <p className="text-[var(--admin-text-muted)]">{locale === "hi" ? "प्रकाशित भंडारण" : "Published storage"}</p>
+                <p className="mt-0.5 font-medium text-[var(--admin-text)] tabular-nums">{formatBytes(storage.publishedBytes)}</p>
+              </div>
+              <div>
+                <p className="text-[var(--admin-text-muted)]">{locale === "hi" ? "अधिकतम PDF सीमा" : "Max PDF limit"}</p>
+                <p className="mt-0.5 font-medium text-[var(--admin-text)] tabular-nums">{formatBytes(storage.maxFileBytes)}</p>
+              </div>
             </div>
-            <form onSubmit={handleUploadSubmit} className="p-5 space-y-4 text-sm">
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="text-xs font-semibold block mb-1">प्रकाशन माह *</label>
-                  <select
-                    value={upMonth}
-                    onChange={(e) => setUpMonth(Number(e.target.value))}
-                    className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-xs"
-                    required
+            {logs.length > 0 && (
+              <div className="divide-y divide-[var(--admin-border)] border-t border-[var(--admin-border)] pt-2">
+                {logs.slice(0, 8).map((l) => (
+                  <div key={l.id} className="flex items-center justify-between gap-3 py-2 text-xs">
+                    <span className="text-[var(--admin-text)] truncate">{l.message || l.event_type}</span>
+                    <span className="shrink-0 text-[var(--admin-text-muted)] tabular-nums">
+                      {formatAdminDateTime(l.created_at, locale)}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </AdminDisclosure>
+      </div>
+
+      {/* 5-Step Create Issue Wizard */}
+      <AdminModal
+        open={wizardOpen}
+        title={t("mag.newIssue")}
+        onClose={() => {
+          if (!uploading) {
+            setWizardOpen(false);
+            resetWizard();
+          }
+        }}
+        maxWidth="max-w-xl"
+      >
+        <div className="space-y-5">
+          {/* Calm Step Progress Bar */}
+          <ol className="flex items-center justify-between gap-1 text-[11px] overflow-x-auto pb-1">
+            {wizardSteps.map((s) => {
+              const done = wizardStep > s.num;
+              const current = wizardStep === s.num;
+              return (
+                <li key={s.num} className="flex items-center gap-1.5 shrink-0">
+                  <span
+                    className={cn(
+                      "inline-flex h-5 w-5 items-center justify-center rounded-full text-[10px] font-semibold tabular-nums",
+                      done
+                        ? "bg-emerald-600 text-white"
+                        : current
+                          ? "bg-[var(--admin-accent)] text-white"
+                          : "bg-[var(--admin-surface-subtle)] text-[var(--admin-text-muted)]"
+                    )}
                   >
-                    {HINDI_MONTHS.slice(1).map((m, i) => (
-                      <option key={m} value={i + 1}>
-                        {m}
-                      </option>
+                    {done ? <Check className="h-3 w-3" aria-hidden="true" /> : s.num}
+                  </span>
+                  <span className={cn("hidden sm:inline", current ? "font-medium text-[var(--admin-text)]" : "text-[var(--admin-text-muted)]")}>
+                    {s.label}
+                  </span>
+                </li>
+              );
+            })}
+          </ol>
+
+          {/* Step 1: Issue Details */}
+          {wizardStep === 1 && (
+            <div className="space-y-4">
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-1">
+                  <label className="text-xs font-medium text-[var(--admin-text-muted)]">
+                    {locale === "hi" ? "माह" : "Month"}
+                  </label>
+                  <AdminSelect value={upMonth} onChange={(e) => setUpMonth(Number(e.target.value))} className="w-full">
+                    {MONTH_OPTIONS.map((m) => (
+                      <option key={m.value} value={m.value}>{m.label}</option>
                     ))}
-                  </select>
+                  </AdminSelect>
                 </div>
-                <div>
-                  <label className="text-xs font-semibold block mb-1">प्रकाशन वर्ष *</label>
-                  <input
+                <div className="space-y-1">
+                  <label className="text-xs font-medium text-[var(--admin-text-muted)]">
+                    {locale === "hi" ? "वर्ष" : "Year"}
+                  </label>
+                  <AdminInput
                     type="number"
-                    min={2000}
+                    min={2020}
                     max={2100}
                     value={upYear}
                     onChange={(e) => setUpYear(Number(e.target.value))}
-                    className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-xs"
-                    required
                   />
                 </div>
               </div>
-
-              <div>
-                <label className="text-xs font-semibold block mb-1">
-                  संस्करण पहचान (केवल एक ही माह में एकाधिक अंक होने पर)
+              <div className="space-y-1">
+                <label className="text-xs font-medium text-[var(--admin-text-muted)]">
+                  {locale === "hi" ? "अंक उप-शीर्षक (वैकल्पिक)" : "Edition label (optional)"}
                 </label>
-                <input
-                  type="text"
+                <AdminInput
                   value={upLabel}
-                  onChange={(e) => setUpLabel(e.target.value.slice(0, 60))}
-                  placeholder="वैकल्पिक (जैसे: विशेषांक 2)"
-                  className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-xs"
+                  onChange={(e) => setUpLabel(e.target.value)}
+                  placeholder={locale === "hi" ? "जैसे: विशेषांक, दीपावली अंक" : "e.g., Special Annual Issue"}
                 />
               </div>
+            </div>
+          )}
 
-              <div>
-                <label className="text-xs font-semibold block mb-1">
-                  PDF फ़ाइल * (अधिकतम {formatBytes(MAX_MAGAZINE_PDF_BYTES)})
-                </label>
-                <input
-                  type="file"
-                  accept="application/pdf"
-                  required
-                  onChange={(e) => handleSelectPdf(e.target.files?.[0] || null)}
-                  className="w-full text-xs"
-                />
-              </div>
+          {/* Step 2: Cover & PDF (Contextual upload guidance shown ONLY here) */}
+          {wizardStep === 2 && (
+            <div className="space-y-4">
+              <AdminDropzone
+                accept="application/pdf"
+                label={
+                  upPdfFile
+                    ? upPdfFile.name
+                    : locale === "hi"
+                      ? "पत्रिका PDF यहाँ छोड़ें या चुनें"
+                      : "Drop magazine PDF here, or click to select"
+                }
+                hint={
+                  upStatusText ||
+                  (locale === "hi"
+                    ? `केवल PDF · अधिकतम ${formatBytes(storage.maxFileBytes)} · पहले ड्राफ्ट के रूप में सुरक्षित रहेगा`
+                    : `PDF only · Up to ${formatBytes(storage.maxFileBytes)} · Stored privately until published`)
+                }
+                onFiles={(files) => handleSelectPdf(files[0] || null)}
+                busy={uploading}
+              />
 
-              <div>
-                <label className="text-xs font-semibold block mb-1">
-                  कस्टम कवर चित्र (वैकल्पिक — अन्यथा पहले पृष्ठ से स्वतः बनेगा)
+              <div className="space-y-1.5">
+                <label className="text-xs font-medium text-[var(--admin-text-muted)]">
+                  {locale === "hi" ? "कस्टम कवर छवि (वैकल्पिक — अन्यथा PDF के पृष्ठ 1 से बनेगा)" : "Custom cover image (optional — defaults to PDF page 1)"}
                 </label>
-                <input
-                  type="file"
+                <AdminDropzone
                   accept="image/jpeg,image/png,image/webp"
-                  onChange={(e) => setUpCustomCover(e.target.files?.[0] || null)}
-                  className="w-full text-xs"
+                  label={
+                    upCustomCover
+                      ? upCustomCover.name
+                      : locale === "hi"
+                        ? "कवर छवि चुनें (JPG, PNG, WebP)"
+                        : "Choose cover image (JPG, PNG, WebP)"
+                  }
+                  onFiles={(files) => handleSelectCustomCover(files[0] || null)}
+                  className="py-4"
                 />
               </div>
+            </div>
+          )}
 
-              {upPreviewUrl && (
-                <div className="flex items-center gap-3 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/60">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={upPreviewUrl} alt="कवर पूर्वावलोकन" className="w-12 h-16 object-cover rounded-sm border" />
-                  <div className="text-xs">
-                    <p className="font-semibold">स्वतः कवर तैयार</p>
-                    <p className="text-slate-500">{upPageCount} पृष्ठ</p>
+          {/* Step 3: Preview */}
+          {wizardStep === 3 && (
+            <div className="flex flex-col sm:flex-row items-center gap-5 py-2">
+              <div className="relative h-56 w-40 shrink-0 overflow-hidden rounded-xl border border-[var(--admin-border)] bg-[var(--admin-surface-subtle)]">
+                {finalPreviewCover ? (
+                  /* eslint-disable-next-line @next/next/no-img-element */
+                  <img src={finalPreviewCover} alt="Cover preview" className="h-full w-full object-cover" />
+                ) : (
+                  <div className="flex h-full w-full items-center justify-center text-[var(--admin-text-muted)]">
+                    <BookOpen className="h-8 w-8" aria-hidden="true" />
                   </div>
-                </div>
-              )}
-
-              {upStatusText && <p className="text-xs text-[#C2410C] font-medium">{upStatusText}</p>}
-
-              <div className="flex justify-end gap-2 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setUploadOpen(false)}
-                  className="px-4 py-2 rounded-full border border-slate-300 dark:border-slate-700 text-xs font-semibold cursor-pointer"
-                >
-                  रद्द करें
-                </button>
-                <button
-                  type="submit"
-                  disabled={uploading || !upPdfFile}
-                  className="px-5 py-2 rounded-full bg-[#C2410C] text-white text-xs font-semibold disabled:opacity-50 cursor-pointer"
-                >
-                  {uploading ? "अपलोड हो रहा है..." : "ड्राफ्ट सहेजें"}
-                </button>
+                )}
               </div>
-            </form>
+              <div className="space-y-1.5 text-center sm:text-left">
+                <h3 className="font-serif text-lg font-semibold text-[var(--admin-text)]">
+                  {selectedMonthLabel} {upYear}
+                </h3>
+                {upLabel && <p className="text-sm text-[var(--admin-text-muted)]">{upLabel}</p>}
+                <p className="text-xs text-[var(--admin-text-muted)] tabular-nums">
+                  {upPageCount} {locale === "hi" ? "पृष्ठ" : "pages"} · {upPdfFile ? formatBytes(upPdfFile.size) : ""}
+                </p>
+              </div>
+            </div>
+          )}
+
+          {/* Step 4: Review */}
+          {wizardStep === 4 && (
+            <dl className="divide-y divide-[var(--admin-border)] rounded-xl border border-[var(--admin-border)] text-sm">
+              <div className="flex justify-between px-4 py-2.5">
+                <dt className="text-[var(--admin-text-muted)]">{locale === "hi" ? "अंक" : "Edition"}</dt>
+                <dd className="font-medium text-[var(--admin-text)]">{selectedMonthLabel} {upYear}{upLabel ? ` · ${upLabel}` : ""}</dd>
+              </div>
+              <div className="flex justify-between px-4 py-2.5">
+                <dt className="text-[var(--admin-text-muted)]">{locale === "hi" ? "PDF फ़ाइल" : "PDF File"}</dt>
+                <dd className="font-medium text-[var(--admin-text)] truncate max-w-[240px]">{upPdfFile?.name || "—"}</dd>
+              </div>
+              <div className="flex justify-between px-4 py-2.5">
+                <dt className="text-[var(--admin-text-muted)]">{locale === "hi" ? "पृष्ठ संख्या" : "Pages"}</dt>
+                <dd className="font-medium text-[var(--admin-text)] tabular-nums">{upPageCount}</dd>
+              </div>
+              <div className="flex justify-between px-4 py-2.5">
+                <dt className="text-[var(--admin-text-muted)]">{locale === "hi" ? "कवर स्रोत" : "Cover source"}</dt>
+                <dd className="font-medium text-[var(--admin-text)]">
+                  {upCustomCover ? (locale === "hi" ? "कस्टम छवि" : "Custom image") : (locale === "hi" ? "PDF पृष्ठ 1" : "PDF page 1")}
+                </dd>
+              </div>
+            </dl>
+          )}
+
+          {/* Step 5: Publish */}
+          {wizardStep === 5 && (
+            <div className="space-y-4 text-center py-3">
+              <p className="text-sm text-[var(--admin-text)]">
+                {canPublish
+                  ? locale === "hi"
+                    ? "आप इस अंक को अभी ड्राफ्ट के रूप में सहेज सकते हैं या सीधे प्रकाशित कर सकते हैं।"
+                    : "Save this issue privately as a draft or publish it immediately."
+                  : locale === "hi"
+                    ? "यह अंक निजी ड्राफ्ट के रूप में सहेजा जाएगा। अंतिम प्रकाशन संस्थापक या प्रत्यायोजित संपादक द्वारा किया जाएगा।"
+                    : "This issue will be stored privately as a draft for Founder or delegated publication."}
+              </p>
+              {upStatusText && <p className="text-xs text-[var(--admin-accent)]">{upStatusText}</p>}
+              <div className="flex flex-wrap items-center justify-center gap-2 pt-2">
+                <AdminButton
+                  variant={canPublish ? "secondary" : "primary"}
+                  disabled={uploading}
+                  onClick={async () => {
+                    const id = await handleSaveDraftUpload();
+                    if (id) {
+                      setWizardOpen(false);
+                      resetWizard();
+                    }
+                  }}
+                >
+                  {uploading && <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />}
+                  {locale === "hi" ? "प्रारूप सहेजें" : "Save as Draft"}
+                </AdminButton>
+                {canPublish && (
+                  <AdminButton variant="primary" disabled={uploading} onClick={handlePublishCreatedDraft}>
+                    {uploading && <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />}
+                    {locale === "hi" ? "अभी प्रकाशित करें" : "Publish Now"}
+                  </AdminButton>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* Stepper Navigation */}
+          <div className="flex items-center justify-between pt-3 border-t border-[var(--admin-border)]">
+            <AdminButton
+              variant="ghost"
+              disabled={wizardStep === 1 || uploading}
+              onClick={() => setWizardStep((s) => (Math.max(1, s - 1) as WizardStep))}
+            >
+              {t("common.previous")}
+            </AdminButton>
+            {wizardStep < 5 && (
+              <AdminButton
+                variant="primary"
+                disabled={wizardStep === 2 && !upPdfFile}
+                onClick={() => setWizardStep((s) => (Math.min(5, s + 1) as WizardStep))}
+              >
+                {t("common.next")}
+              </AdminButton>
+            )}
           </div>
         </div>
-      )}
-
-      {/* Schedule Modal */}
-      {scheduleTarget && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" role="dialog" aria-modal="true">
-          <form onSubmit={handleScheduleSubmit} className="w-full max-w-sm bg-white dark:bg-slate-900 rounded-2xl p-5 space-y-4 border border-slate-200 dark:border-slate-800">
-            <h3 className="font-serif font-bold text-base">प्रकाशन निर्धारित करें</h3>
-            <p className="text-xs text-slate-500">
-              नोट: सर्वर क्रॉन दैनिक 08:30 IST (03:00 UTC) पर निर्धारित अंकों को प्रकाशित करता है।
-            </p>
-            <input
-              type="datetime-local"
-              required
-              value={scheduleDateTime}
-              onChange={(e) => setScheduleDateTime(e.target.value)}
-              className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-xs"
-            />
-            <div className="flex justify-end gap-2">
-              <button type="button" onClick={() => setScheduleTarget(null)} className="px-3 py-1.5 rounded-full border text-xs cursor-pointer">रद्द</button>
-              <button type="submit" className="px-4 py-1.5 rounded-full bg-blue-600 text-white text-xs font-semibold cursor-pointer">निर्धारित करें</button>
-            </div>
-          </form>
-        </div>
-      )}
+      </AdminModal>
 
       {/* Edit Metadata Modal */}
-      {editTarget && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" role="dialog" aria-modal="true">
-          <form onSubmit={handleEditMetaSubmit} className="w-full max-w-sm bg-white dark:bg-slate-900 rounded-2xl p-5 space-y-4 border border-slate-200 dark:border-slate-800">
-            <h3 className="font-serif font-bold text-base">अंक विवरण संपादित करें</h3>
-            <div className="grid grid-cols-2 gap-2">
-              <select value={editMonth} onChange={(e) => setEditMonth(Number(e.target.value))} className="rounded-lg border px-2 py-2 text-xs">
-                {HINDI_MONTHS.slice(1).map((m, i) => (
-                  <option key={m} value={i + 1}>{m}</option>
+      <AdminModal
+        open={Boolean(editTarget)}
+        title={locale === "hi" ? "अंक विवरण संपादित करें" : "Edit issue details"}
+        onClose={() => setEditTarget(null)}
+        maxWidth="max-w-md"
+      >
+        <form onSubmit={handleEditMetaSubmit} className="space-y-4">
+          <div className="grid grid-cols-2 gap-3">
+            <div className="space-y-1">
+              <label className="text-xs font-medium text-[var(--admin-text-muted)]">{locale === "hi" ? "माह" : "Month"}</label>
+              <AdminSelect value={editMonth} onChange={(e) => setEditMonth(Number(e.target.value))} className="w-full">
+                {MONTH_OPTIONS.map((m) => (
+                  <option key={m.value} value={m.value}>{m.label}</option>
                 ))}
-              </select>
-              <input type="number" min={2000} max={2100} value={editYear} onChange={(e) => setEditYear(Number(e.target.value))} className="rounded-lg border px-2 py-2 text-xs" />
+              </AdminSelect>
             </div>
-            <input type="text" value={editLabel} onChange={(e) => setEditLabel(e.target.value.slice(0, 60))} placeholder="वैकल्पिक संस्करण लेबल" className="w-full rounded-lg border px-3 py-2 text-xs" />
-            <div className="flex justify-end gap-2">
-              <button type="button" onClick={() => setEditTarget(null)} className="px-3 py-1.5 rounded-full border text-xs cursor-pointer">रद्द</button>
-              <button type="submit" className="px-4 py-1.5 rounded-full bg-[#C2410C] text-white text-xs font-semibold cursor-pointer">सहेजें</button>
-            </div>
-          </form>
-        </div>
-      )}
-
-      {/* Founder Permanent Delete Confirmation */}
-      {deleteTarget && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" role="dialog" aria-modal="true">
-          <div className="w-full max-w-sm bg-white dark:bg-slate-900 rounded-2xl p-5 space-y-4 border border-red-200 dark:border-red-900">
-            <h3 className="font-serif font-bold text-base text-red-600">स्थायी रूप से हटाएं</h3>
-            <p className="text-xs text-slate-600 dark:text-slate-300">
-              पुष्टि के लिए नीचे <strong>DELETE</strong> लिखें। यह क्रिया पूर्ववत नहीं की जा सकती।
-            </p>
-            <input
-              type="text"
-              value={deleteConfirmText}
-              onChange={(e) => setDeleteConfirmText(e.target.value)}
-              placeholder="DELETE"
-              className="w-full rounded-lg border border-red-300 px-3 py-2 text-xs"
-            />
-            <div className="flex justify-end gap-2">
-              <button type="button" onClick={() => setDeleteTarget(null)} className="px-3 py-1.5 rounded-full border text-xs cursor-pointer">रद्द</button>
-              <button
-                type="button"
-                disabled={deleteConfirmText !== "DELETE" || busyId === deleteTarget.id}
-                onClick={handlePermanentDelete}
-                className="px-4 py-1.5 rounded-full bg-red-600 text-white text-xs font-semibold disabled:opacity-40 cursor-pointer"
-              >
-                स्थायी हटाएं
-              </button>
+            <div className="space-y-1">
+              <label className="text-xs font-medium text-[var(--admin-text-muted)]">{locale === "hi" ? "वर्ष" : "Year"}</label>
+              <AdminInput type="number" value={editYear} onChange={(e) => setEditYear(Number(e.target.value))} />
             </div>
           </div>
+          <div className="space-y-1">
+            <label className="text-xs font-medium text-[var(--admin-text-muted)]">{locale === "hi" ? "उप-शीर्षक" : "Edition label"}</label>
+            <AdminInput value={editLabel} onChange={(e) => setEditLabel(e.target.value)} />
+          </div>
+          <div className="flex justify-end gap-2 pt-2">
+            <AdminButton variant="secondary" onClick={() => setEditTarget(null)}>{t("common.cancel")}</AdminButton>
+            <AdminButton variant="primary" type="submit" disabled={Boolean(busyId)}>{t("common.save")}</AdminButton>
+          </div>
+        </form>
+      </AdminModal>
+
+      {/* Schedule Modal */}
+      <AdminModal
+        open={Boolean(scheduleTarget)}
+        title={locale === "hi" ? "प्रकाशन निर्धारित करें" : "Schedule publication"}
+        onClose={() => setScheduleTarget(null)}
+        maxWidth="max-w-md"
+      >
+        <form onSubmit={handleScheduleSubmit} className="space-y-4">
+          <div className="space-y-1">
+            <label className="text-xs font-medium text-[var(--admin-text-muted)]">{t("common.istNote")}</label>
+            <AdminInput
+              type="datetime-local"
+              value={scheduleDateTime}
+              onChange={(e) => setScheduleDateTime(e.target.value)}
+              required
+            />
+          </div>
+          <div className="flex justify-end gap-2 pt-2">
+            <AdminButton variant="secondary" onClick={() => setScheduleTarget(null)}>{t("common.cancel")}</AdminButton>
+            <AdminButton variant="primary" type="submit" disabled={Boolean(busyId)}>{t("common.save")}</AdminButton>
+          </div>
+        </form>
+      </AdminModal>
+
+      {/* Permanent Delete Confirmation (Founder only) */}
+      <AdminModal
+        open={Boolean(deleteTarget)}
+        title={locale === "hi" ? "पत्रिका अंक स्थायी रूप से हटाएँ?" : "Permanently delete issue?"}
+        onClose={() => setDeleteTarget(null)}
+        maxWidth="max-w-md"
+      >
+        <div className="space-y-4">
+          <p className="text-sm text-[var(--admin-text-muted)]">
+            {locale === "hi"
+              ? "पुष्टि करने के लिए नीचे DELETE लिखें।"
+              : "Type DELETE below to confirm permanent removal."}
+          </p>
+          <AdminInput
+            value={deleteConfirmText}
+            onChange={(e) => setDeleteConfirmText(e.target.value)}
+            placeholder="DELETE"
+          />
+          <div className="flex justify-end gap-2">
+            <AdminButton variant="secondary" onClick={() => setDeleteTarget(null)}>{t("common.cancel")}</AdminButton>
+            <AdminButton
+              variant="danger"
+              disabled={deleteConfirmText !== "DELETE" || Boolean(busyId)}
+              onClick={handlePermanentDelete}
+            >
+              {t("common.delete")}
+            </AdminButton>
+          </div>
         </div>
-      )}
+      </AdminModal>
     </div>
   );
 }

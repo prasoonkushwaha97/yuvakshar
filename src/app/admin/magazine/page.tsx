@@ -22,24 +22,22 @@ export default async function AdminMagazinePage() {
     : null;
 
   return (
-    <div className="space-y-5">
-      {delegation && (
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-4">
+    <MagazineManagementClient
+      initialEditions={data.editions}
+      canPublish={data.canPublish}
+      canDelete={data.canDelete}
+      storage={data.storage}
+      logs={data.logs}
+      analyticsHref="/admin/magazine/analytics"
+      delegationSlot={
+        delegation ? (
           <MagazineDelegationPanel
             initialDelegatedEditorId={delegation.delegatedEditorId}
             initialReason={delegation.reason}
             activeEditors={delegation.activeEditors}
           />
-        </div>
-      )}
-      <MagazineManagementClient
-        initialEditions={data.editions}
-        canPublish={data.canPublish}
-        canDelete={data.canDelete}
-        storage={data.storage}
-        logs={data.logs}
-        analyticsHref="/admin/magazine/analytics"
-      />
-    </div>
+        ) : null
+      }
+    />
   );
 }

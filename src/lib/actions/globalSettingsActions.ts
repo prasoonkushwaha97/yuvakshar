@@ -219,6 +219,23 @@ export async function getAdvertisements() {
   return data || [];
 }
 
+export async function getAllAdvertisementsForAdmin() {
+  const isAuthorized = await hasAnyRole(["founder", "admin"]);
+  if (!isAuthorized) return [];
+
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("advertisements")
+    .select("id, name, placement_id, ad_type, ad_code, target_url, is_active, start_date, end_date, impressions, clicks, created_at")
+    .order("created_at", { ascending: false });
+
+  if (error) {
+    console.error("Error fetching admin ads:", error.code || error.message);
+    return [];
+  }
+  return data || [];
+}
+
 export async function updateAdvertisement(id: string, updates: Record<string, unknown>) {
   const isAuthorized = await hasAnyRole(["founder", "admin"]);
   if (!isAuthorized) return { success: false, error: "Unauthorized" };

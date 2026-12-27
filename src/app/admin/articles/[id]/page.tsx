@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 export default async function ArticleEditor({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const isNew = id === "new";
-  
+
   const canEdit = await hasPermission("manage_articles");
   if (!canEdit) {
     redirect("/unauthorized");
@@ -19,15 +19,9 @@ export default async function ArticleEditor({ params }: { params: Promise<{ id: 
   if (!isNew) {
     article = await getArticleById(id);
     if (!article) {
-      redirect("/admin/articles");
+      redirect("/admin/editorial");
     }
   }
 
-  return (
-    <EditorClient 
-      article={article} 
-      isNew={isNew} 
-      isEditorialRole={true}
-    />
-  );
+  return <EditorClient article={article} isNew={isNew} isEditorialRole={true} showBackButton={true} />;
 }

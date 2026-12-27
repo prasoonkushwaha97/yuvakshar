@@ -1,35 +1,45 @@
 "use client";
 
 import React, { useState } from "react";
-import { Globe, Plus } from "lucide-react";
+import { Globe, Pencil, Plus } from "lucide-react";
 import { saveSeoSetting, type SeoSettingRecord } from "@/lib/actions/cmsWebsiteActions";
 import { useAdmin } from "@/components/admin/providers/AdminProviders";
+import { WEBSITE_WORKSPACE_TABS } from "@/config/adminNav";
 import {
   AdminButton,
-  AdminCard,
+  AdminDisclosure,
   AdminEmptyState,
   AdminInput,
-  AdminModal,
   AdminPageHeader,
+  AdminSlideOver,
+  AdminTextarea,
+  AdminWorkspaceNav,
 } from "@/components/admin/ui/primitives";
-import { formatAdminDateTime } from "@/lib/admin/i18n";
+import { formatAdminDate } from "@/lib/admin/i18n";
 import { toast } from "sonner";
 
 export default function SeoCmsClient({ initialItems }: { initialItems: SeoSettingRecord[] }) {
   const { t, locale } = useAdmin();
   const [items, setItems] = useState(initialItems);
-  const [modalOpen, setModalOpen] = useState(false);
+  const [drawerOpen, setDrawerOpen] = useState(false);
   const [editing, setEditing] = useState<Partial<SeoSettingRecord>>({});
   const [busy, setBusy] = useState(false);
 
   const openNew = () => {
-    setEditing({ route_path: "/", meta_title: "", meta_description: "", robots: "index, follow", open_graph_image: "", canonical_url: "" });
-    setModalOpen(true);
+    setEditing({
+      route_path: "/",
+      meta_title: "",
+      meta_description: "",
+      robots: "index, follow",
+      open_graph_image: "",
+      canonical_url: "",
+    });
+    setDrawerOpen(true);
   };
 
   const openEdit = (item: SeoSettingRecord) => {
     setEditing({ ...item });
-    setModalOpen(true);
+    setDrawerOpen(true);
   };
 
   const handleSave = async (e: React.FormEvent) => {
@@ -50,7 +60,7 @@ export default function SeoCmsClient({ initialItems }: { initialItems: SeoSettin
         return;
       }
       toast.success(t("common.saved"));
-      setModalOpen(false);
+      setDrawerOpen(false);
       const row = res.item;
       setItems((prev) => {
         const exists = prev.some((x) => x.route_path === row.route_path);
@@ -64,15 +74,17 @@ export default function SeoCmsClient({ initialItems }: { initialItems: SeoSettin
   return (
     <div className="space-y-5">
       <AdminPageHeader
-        title={t("cms.seo.title")}
+        title={t("nav.seo")}
         subtitle={t("cms.seo.subtitle")}
         actions={
           <AdminButton variant="primary" onClick={openNew}>
             <Plus className="h-4 w-4" aria-hidden="true" />
-            {t("common.create")}
+            {locale === "hi" ? "नया नियम" : "Add Rule"}
           </AdminButton>
         }
       />
+
+      <AdminWorkspaceNav tabs={WEBSITE_WORKSPACE_TABS} />
 
       {items.length === 0 ? (
         <AdminEmptyState
@@ -80,49 +92,70 @@ export default function SeoCmsClient({ initialItems }: { initialItems: SeoSettin
           title={locale === "hi" ? "कोई रूट SEO नियम नहीं मिला" : "No route SEO overrides yet"}
           description={
             locale === "hi"
-              ? "साइट-व्यापी मेटा डेटा के अतिरिक्त किसी भी रूट के लिए कस्टम शीर्षक और विवरण जोड़ें।"
-              : "Add route-specific titles, descriptions, canonical URLs, and Open Graph images."
+              ? "डिफ़ॉल्ट SEO स्वतः सक्रिय है। किसी विशेष पृष्ठ के लिए शीर्षक या विवरण बदलने हेतु नियम जोड़ें।"
+              : "Default site metadata is active. Add overrides only for routes needing custom titles or previews."
           }
         />
       ) : (
-        <AdminCard padded={false}>
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead className="border-b border-[var(--admin-border)] bg-[var(--admin-surface-subtle)] text-xs font-medium text-[var(--admin-text-muted)]">
-                <tr>
-                  <th className="px-4 py-3">{locale === "hi" ? "रूट पथ" : "Route"}</th>
-                  <th className="px-4 py-3">{locale === "hi" ? "मेटा शीर्षक" : "Meta Title"}</th>
-                  <th className="px-4 py-3">Robots</th>
-                  <th className="px-4 py-3">{t("common.date")}</th>
-                  <th className="px-4 py-3 text-right">{t("common.actions")}</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[var(--admin-border)]">
-                {items.map((item) => (
-                  <tr key={item.id}>
-                    <td className="px-4 py-3 font-mono text-xs text-[var(--admin-text)]">{item.route_path}</td>
-                    <td className="px-4 py-3 text-xs text-[var(--admin-text)] max-w-sm truncate">{item.meta_title || "—"}</td>
-                    <td className="px-4 py-3 text-xs font-mono text-[var(--admin-text-muted)]">{item.robots}</td>
-                    <td className="px-4 py-3 text-xs tabular-nums text-[var(--admin-text-muted)]">
-                      {formatAdminDateTime(item.updated_at, locale)}
-                    </td>
-                    <td className="px-4 py-3 text-right">
-                      <AdminButton size="sm" variant="secondary" onClick={() => openEdit(item)}>
-                        {t("common.edit")}
-                      </AdminButton>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </AdminCard>
+        <div className="divide-y divide-[var(--admin-border)] border-y border-[var(--admin-border)]">
+          {items.map((item) => (
+            <div key={item.id} className="flex items-center justify-between gap-4 py-3.5 px-1">
+              <div className="min-w-0">
+                <p className="font-mono text-xs font-medium text-[var(--admin-accent)]">{item.route_path}</p>
+                <p className="mt-0.5 truncate text-sm font-medium text-[var(--admin-text)]">{item.meta_title || "—"}</p>
+                {item.meta_description && (
+                  <p className="mt-0.5 truncate text-xs text-[var(--admin-text-muted)]">{item.meta_description}</p>
+                )}
+              </div>
+              <div className="flex items-center gap-3 shrink-0">
+                <span className="hidden sm:inline text-xs tabular-nums text-[var(--admin-text-muted)]">
+                  {formatAdminDate(item.updated_at, locale)}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => openEdit(item)}
+                  aria-label={t("common.edit")}
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[var(--admin-text-muted)] hover:bg-[var(--admin-surface-subtle)] hover:text-[var(--admin-text)] cursor-pointer"
+                >
+                  <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
       )}
 
-      <AdminModal open={modalOpen} title={t("cms.seo.title")} onClose={() => setModalOpen(false)}>
-        <form onSubmit={handleSave} className="space-y-3">
+      <AdminSlideOver
+        open={drawerOpen}
+        title={t("cms.seo.title")}
+        onClose={() => setDrawerOpen(false)}
+        footer={
+          <div className="flex justify-end gap-2">
+            <AdminButton variant="secondary" onClick={() => setDrawerOpen(false)}>{t("common.cancel")}</AdminButton>
+            <AdminButton type="submit" form="seo-rule-form" variant="primary" disabled={busy}>
+              {busy ? t("common.saving") : t("common.save")}
+            </AdminButton>
+          </div>
+        }
+      >
+        <form id="seo-rule-form" onSubmit={handleSave} className="space-y-4">
+          {/* Live search result snippet preview */}
+          <div className="rounded-xl border border-[var(--admin-border)] bg-[var(--admin-surface-subtle)]/50 p-3.5 space-y-1">
+            <p className="text-[11px] text-[var(--admin-text-muted)] truncate">
+              https://www.yuvakshar.tech{editing.route_path || "/"}
+            </p>
+            <p className="text-sm font-medium text-blue-700 dark:text-blue-400 line-clamp-1">
+              {editing.meta_title || "Yuvakshar — युवाक्षर"}
+            </p>
+            <p className="text-xs text-[var(--admin-text-muted)] line-clamp-2">
+              {editing.meta_description || (locale === "hi" ? "खोज परिणामों में दिखने वाला संक्षिप्त विवरण।" : "Description displayed in search snippets.")}
+            </p>
+          </div>
+
           <div className="space-y-1">
-            <label className="text-xs font-medium">{locale === "hi" ? "रूट पथ" : "Route Path"}</label>
+            <label className="text-xs font-medium text-[var(--admin-text-muted)]">
+              {locale === "hi" ? "रूट पथ" : "Route path"}
+            </label>
             <AdminInput
               required
               placeholder="/about"
@@ -131,7 +164,9 @@ export default function SeoCmsClient({ initialItems }: { initialItems: SeoSettin
             />
           </div>
           <div className="space-y-1">
-            <label className="text-xs font-medium">{locale === "hi" ? "मेटा शीर्षक" : "Meta Title"}</label>
+            <label className="text-xs font-medium text-[var(--admin-text-muted)]">
+              {locale === "hi" ? "मेटा शीर्षक" : "Meta title"}
+            </label>
             <AdminInput
               required
               value={editing.meta_title || ""}
@@ -139,47 +174,45 @@ export default function SeoCmsClient({ initialItems }: { initialItems: SeoSettin
             />
           </div>
           <div className="space-y-1">
-            <label className="text-xs font-medium">{locale === "hi" ? "मेटा विवरण" : "Meta Description"}</label>
-            <textarea
+            <label className="text-xs font-medium text-[var(--admin-text-muted)]">
+              {locale === "hi" ? "मेटा विवरण" : "Meta description"}
+            </label>
+            <AdminTextarea
               rows={3}
               value={editing.meta_description || ""}
               onChange={(e) => setEditing((p) => ({ ...p, meta_description: e.target.value }))}
-              className="w-full rounded-md border border-[var(--admin-border)] bg-[var(--admin-surface)] p-2.5 text-sm text-[var(--admin-text)] focus:border-[var(--admin-accent)] focus:outline-none"
             />
           </div>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <div className="space-y-1">
-              <label className="text-xs font-medium">Canonical URL</label>
-              <AdminInput
-                placeholder="https://www.yuvakshar.tech/..."
-                value={editing.canonical_url || ""}
-                onChange={(e) => setEditing((p) => ({ ...p, canonical_url: e.target.value }))}
-              />
+
+          <AdminDisclosure title={locale === "hi" ? "उन्नत विकल्प (Canonical, Robots, OG)" : "Advanced (Canonical, Robots, OG)"}>
+            <div className="space-y-3">
+              <div className="space-y-1">
+                <label className="text-xs font-medium text-[var(--admin-text-muted)]">Canonical URL</label>
+                <AdminInput
+                  placeholder="https://www.yuvakshar.tech/..."
+                  value={editing.canonical_url || ""}
+                  onChange={(e) => setEditing((p) => ({ ...p, canonical_url: e.target.value }))}
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="text-xs font-medium text-[var(--admin-text-muted)]">Robots</label>
+                <AdminInput
+                  value={editing.robots || "index, follow"}
+                  onChange={(e) => setEditing((p) => ({ ...p, robots: e.target.value }))}
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="text-xs font-medium text-[var(--admin-text-muted)]">Open Graph Image URL</label>
+                <AdminInput
+                  placeholder="https://..."
+                  value={editing.open_graph_image || ""}
+                  onChange={(e) => setEditing((p) => ({ ...p, open_graph_image: e.target.value }))}
+                />
+              </div>
             </div>
-            <div className="space-y-1">
-              <label className="text-xs font-medium">Robots</label>
-              <AdminInput
-                value={editing.robots || "index, follow"}
-                onChange={(e) => setEditing((p) => ({ ...p, robots: e.target.value }))}
-              />
-            </div>
-          </div>
-          <div className="space-y-1">
-            <label className="text-xs font-medium">Open Graph Image URL</label>
-            <AdminInput
-              placeholder="https://..."
-              value={editing.open_graph_image || ""}
-              onChange={(e) => setEditing((p) => ({ ...p, open_graph_image: e.target.value }))}
-            />
-          </div>
-          <div className="flex justify-end gap-2 border-t border-[var(--admin-border)] pt-3">
-            <AdminButton variant="secondary" onClick={() => setModalOpen(false)}>{t("common.cancel")}</AdminButton>
-            <AdminButton type="submit" variant="primary" disabled={busy}>
-              {busy ? t("common.saving") : t("common.save")}
-            </AdminButton>
-          </div>
+          </AdminDisclosure>
         </form>
-      </AdminModal>
+      </AdminSlideOver>
     </div>
   );
 }

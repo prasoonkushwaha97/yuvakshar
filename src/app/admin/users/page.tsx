@@ -1,608 +1,558 @@
 "use client";
-import React, { useEffect, useState, useMemo, useCallback } from "react";
-import { 
-  deleteUser, getAdminUsersList, AdminUserRecord, checkIfCurrentUserIsFounder, 
-  getCommunityUsersList, suspendUser, activateUser, promoteUserToEditor, 
-  promoteUserToAdmin, changeEditorialRole, removeEditorialRole 
+
+import React, { useCallback, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
+import {
+  ArrowRightLeft,
+  Ban,
+  CheckCircle2,
+  Eye,
+  Search,
+  Shield,
+  SlidersHorizontal,
+  Trash2,
+  UserMinus,
+  UserPlus,
+  Users,
+} from "lucide-react";
+import {
+  activateUser,
+  changeEditorialRole,
+  checkIfCurrentUserIsFounder,
+  deleteUser,
+  getAdminUsersList,
+  getCommunityUsersList,
+  promoteUserToAdmin,
+  promoteUserToEditor,
+  removeEditorialRole,
+  suspendUser,
+  type AdminUserRecord,
 } from "@/lib/actions/userManagementActions";
-import { RoleBadge } from "@/components/ui/RoleBadge";
-import { Search, Eye, MoreVertical, Ban, RefreshCw, ChevronLeft, ChevronRight, Users, Trash2, CheckCircle, ArrowRightLeft, UserMinus, Shield } from "lucide-react";
 import { UserDetailDrawer } from "@/components/founder/UserDetailDrawer";
 import { AddMemberModal } from "@/components/founder/AddMemberModal";
+import { useAdmin } from "@/components/admin/providers/AdminProviders";
+import { ACCESS_WORKSPACE_TABS } from "@/config/adminNav";
+import {
+  AdminBadge,
+  AdminButton,
+  AdminConfirmDialog,
+  AdminEmptyState,
+  AdminInput,
+  AdminLoadingSkeleton,
+  AdminMenu,
+  AdminPageHeader,
+  AdminPagination,
+  AdminPopover,
+  AdminSelect,
+  AdminTabs,
+  AdminWorkspaceNav,
+  type AdminMenuItem,
+} from "@/components/admin/ui/primitives";
+import { formatAdminDate } from "@/lib/admin/i18n";
 import { toast } from "sonner";
-import { formatDistanceToNow } from "date-fns";
-import { UserPlus } from "lucide-react";
 import Avatar from "@/components/shared/Avatar";
 
+type UserTab = "team" | "community" | "roles";
+
+type PendingConfirm = {
+  title: string;
+  description: string;
+  danger?: boolean;
+  onConfirm: () => Promise<void>;
+};
+
+const ROLE_MATRIX: Array<{ capabilityHi: string; capabilityEn: string; Founder: boolean; Admin: boolean; Editor: boolean; Member: boolean }> = [
+  { capabilityHi: "लेख लिखना और ड्राफ्ट सहेजना", capabilityEn: "Create & edit articles", Founder: true, Admin: true, Editor: true, Member: true },
+  { capabilityHi: "प्रस्तुत लेखों की समीक्षा व प्रकाशन", capabilityEn: "Review & publish submissions", Founder: true, Admin: true, Editor: true, Member: false },
+  { capabilityHi: "लेख संग्रह या अप्रकाशित करना", capabilityEn: "Archive or unpublish stories", Founder: true, Admin: true, Editor: false, Member: false },
+  { capabilityHi: "पत्रिका प्रारूप तैयार करना", capabilityEn: "Prepare magazine issues", Founder: true, Admin: true, Editor: true, Member: false },
+  { capabilityHi: "अंतिम पत्रिका प्रकाशन (या प्रत्यायोजित संपादक)", capabilityEn: "Final magazine publish (or delegated)", Founder: true, Admin: false, Editor: false, Member: false },
+  { capabilityHi: "चौपाल मॉडरेशन और उपयोगकर्ता प्रबंधन", capabilityEn: "Moderate Chaupal & manage users", Founder: true, Admin: true, Editor: false, Member: false },
+  { capabilityHi: "वेबसाइट, सेटिंग्स और ऑडिट लॉग", capabilityEn: "Website CMS, settings & audit logs", Founder: true, Admin: true, Editor: false, Member: false },
+];
+
 export default function UsersManagementPage() {
+  const { t, locale } = useAdmin();
+  const [tab, setTab] = useState<UserTab>("team");
   const [users, setUsers] = useState<AdminUserRecord[]>([]);
   const [communityUsers, setCommunityUsers] = useState<AdminUserRecord[]>([]);
   const [totalCommunityUsers, setTotalCommunityUsers] = useState(0);
   const [loading, setLoading] = useState(true);
   const [communityLoading, setCommunityLoading] = useState(false);
+
   const [searchTerm, setSearchTerm] = useState("");
-  const [debouncedSearchTerm, setDebouncedSearchTerm] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
   const [roleFilter, setRoleFilter] = useState("All");
   const [statusFilter, setStatusFilter] = useState("All");
-  const [userGroup, setUserGroup] = useState<"admin" | "community">("admin");
+  const [page, setPage] = useState(1);
+  const pageSize = 15;
 
-  // Pagination
-  const [currentPage, setCurrentPage] = useState(1);
-  const usersPerPage = 10;
+  const [selectedUser, setSelectedUser] = useState<AdminUserRecord | null>(null);
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [addOpen, setAddOpen] = useState(false);
+  const [isFounderCaller, setIsFounderCaller] = useState(false);
+  const [pendingConfirm, setPendingConfirm] = useState<PendingConfirm | null>(null);
+  const [confirmBusy, setConfirmBusy] = useState(false);
 
-  // Debounce search
   useEffect(() => {
-    const timer = setTimeout(() => setDebouncedSearchTerm(searchTerm), 500);
-    return () => clearTimeout(timer);
+    const id = setTimeout(() => {
+      setDebouncedSearch(searchTerm);
+      setPage(1);
+    }, 350);
+    return () => clearTimeout(id);
   }, [searchTerm]);
 
-  // Modal States
-  const [selectedUser, setSelectedUser] = useState<AdminUserRecord | null>(null);
-  const [createStaffOpen, setCreateStaffOpen] = useState(false);
-  const [drawerOpen, setDrawerOpen] = useState(false);
-  
-  // Action Menu State
-  const [activeMenu, setActiveMenu] = useState<string | null>(null);
-  const [currentUserIsFounder, setCurrentUserIsFounder] = useState(false);
-
-  const fetchAdminUsers = async () => {
+  const fetchTeam = useCallback(async () => {
     setLoading(true);
     try {
-      const data = await getAdminUsersList();
+      const [data, callerIsFounder] = await Promise.all([
+        getAdminUsersList(),
+        checkIfCurrentUserIsFounder(),
+      ]);
       setUsers(data);
-      
-      const isFounder = await checkIfCurrentUserIsFounder();
-      setCurrentUserIsFounder(isFounder);
-    } catch (err) {
-      toast.error("Failed to fetch admin users");
+      setIsFounderCaller(callerIsFounder);
+    } catch {
+      toast.error(locale === "hi" ? "उपयोगकर्ता सूची लोड नहीं हुई।" : "Failed to load users.");
     } finally {
       setLoading(false);
     }
-  };
+  }, [locale]);
 
-  const fetchCommunityUsers = useCallback(async () => {
+  const fetchCommunity = useCallback(async () => {
     setCommunityLoading(true);
     try {
       const { data, count } = await getCommunityUsersList({
-        page: currentPage,
-        perPage: usersPerPage,
-        search: debouncedSearchTerm,
+        page,
+        perPage: pageSize,
+        search: debouncedSearch,
         statusFilter,
       });
       setCommunityUsers(data as AdminUserRecord[]);
       setTotalCommunityUsers(count);
-    } catch (err) {
-      toast.error("Failed to fetch community users");
+    } catch {
+      toast.error(locale === "hi" ? "सदस्य सूची लोड नहीं हुई।" : "Failed to load community users.");
     } finally {
       setCommunityLoading(false);
     }
-  }, [currentPage, debouncedSearchTerm, statusFilter]);
+  }, [page, debouncedSearch, statusFilter, locale]);
 
   useEffect(() => {
-    fetchAdminUsers();
-  }, []);
+    fetchTeam();
+  }, [fetchTeam]);
 
   useEffect(() => {
-    if (userGroup === "community") {
-      fetchCommunityUsers();
-    }
-  }, [userGroup, fetchCommunityUsers]);
+    if (tab === "community") fetchCommunity();
+  }, [tab, fetchCommunity]);
 
-  const filteredAdminUsers = useMemo(() => {
-    return users.filter(user => {
-      const matchesSearch = 
-        user.name.toLowerCase().includes(debouncedSearchTerm.toLowerCase()) || 
-        user.username.toLowerCase().includes(debouncedSearchTerm.toLowerCase()) ||
-        user.email.toLowerCase().includes(debouncedSearchTerm.toLowerCase());
-        
-      const matchesRole = roleFilter !== "All" 
-        ? user.roles.some(r => r.slug === roleFilter)
-        : true;
-        
-      const matchesStatus = statusFilter !== "All"
-        ? user.status === statusFilter
-        : true;
-
-      const isAdmin = user.roles.some(r => ["founder", "admin", "editor"].includes(r.slug.toLowerCase()));
-        
-      return matchesSearch && matchesRole && matchesStatus && isAdmin;
+  const filteredTeam = useMemo(() => {
+    const q = debouncedSearch.trim().toLowerCase();
+    return users.filter((u) => {
+      const isStaff = u.roles.some((r) => ["founder", "admin", "editor"].includes(r.slug.toLowerCase()));
+      if (!isStaff) return false;
+      if (roleFilter !== "All" && !u.roles.some((r) => r.slug === roleFilter)) return false;
+      if (statusFilter !== "All" && u.status !== statusFilter) return false;
+      if (
+        q &&
+        !u.name.toLowerCase().includes(q) &&
+        !u.username.toLowerCase().includes(q) &&
+        !u.email.toLowerCase().includes(q)
+      ) {
+        return false;
+      }
+      return true;
     });
-  }, [users, debouncedSearchTerm, roleFilter, statusFilter]);
+  }, [users, debouncedSearch, roleFilter, statusFilter]);
 
-  const totalPages = userGroup === "admin" 
-    ? Math.ceil(filteredAdminUsers.length / usersPerPage)
-    : Math.ceil(totalCommunityUsers / usersPerPage);
-    
-  const paginatedUsers = useMemo(() => {
-    if (userGroup === "community") return communityUsers;
-    const start = (currentPage - 1) * usersPerPage;
-    return filteredAdminUsers.slice(start, start + usersPerPage);
-  }, [filteredAdminUsers, communityUsers, currentPage, userGroup]);
+  const displayedList =
+    tab === "community"
+      ? communityUsers
+      : filteredTeam.slice((page - 1) * pageSize, page * pageSize);
 
-  const handleActionClick = (userId: string) => {
-    setActiveMenu(activeMenu === userId ? null : userId);
+  const totalCount = tab === "community" ? totalCommunityUsers : filteredTeam.length;
+  const activeFilterCount = (roleFilter !== "All" && tab === "team" ? 1 : 0) + (statusFilter !== "All" ? 1 : 0);
+
+  const runConfirmed = async () => {
+    if (!pendingConfirm) return;
+    setConfirmBusy(true);
+    try {
+      await pendingConfirm.onConfirm();
+      setPendingConfirm(null);
+    } finally {
+      setConfirmBusy(false);
+    }
   };
 
-  useEffect(() => {
-    const handleClickOutside = (e: MouseEvent) => {
-      const target = e.target as HTMLElement;
-      if (!target.closest('.action-menu-container')) {
-        setActiveMenu(null);
+  const buildRowActions = (u: AdminUserRecord): AdminMenuItem[] => {
+    const isTargetFounder = u.roles?.some((r) => r.slug === "founder");
+    const isTargetAdmin = u.roles?.some((r) => r.slug === "admin");
+    const isTargetEditor = u.roles?.some((r) => r.slug === "editor");
+
+    const items: AdminMenuItem[] = [
+      {
+        label: locale === "hi" ? "विवरण देखें" : "View details",
+        icon: Eye,
+        onSelect: () => {
+          setSelectedUser(u);
+          setDrawerOpen(true);
+        },
+      },
+    ];
+
+    if (isTargetFounder) return items;
+
+    if (tab === "community") {
+      items.push({
+        label: locale === "hi" ? "संपादक बनाएँ" : "Promote to Editor",
+        icon: Shield,
+        dividerBefore: true,
+        onSelect: () =>
+          setPendingConfirm({
+            title: locale === "hi" ? "संपादक बनाएँ?" : "Promote to Editor?",
+            description: `${u.name}`,
+            onConfirm: async () => {
+              const res = await promoteUserToEditor(u.id);
+              if (!res.success) toast.error(res.error || "Failed");
+              else {
+                toast.success(t("common.saved"));
+                setCommunityUsers((prev) => prev.filter((x) => x.id !== u.id));
+                await fetchTeam();
+              }
+            },
+          }),
+      });
+      if (isFounderCaller) {
+        items.push({
+          label: locale === "hi" ? "प्रशासक बनाएँ" : "Promote to Admin",
+          icon: Shield,
+          onSelect: () =>
+            setPendingConfirm({
+              title: locale === "hi" ? "प्रशासक बनाएँ?" : "Promote to Admin?",
+              description: `${u.name}`,
+              onConfirm: async () => {
+                const res = await promoteUserToAdmin(u.id);
+                if (!res.success) toast.error(res.error || "Failed");
+                else {
+                  toast.success(t("common.saved"));
+                  setCommunityUsers((prev) => prev.filter((x) => x.id !== u.id));
+                  await fetchTeam();
+                }
+              },
+            }),
+        });
       }
-    };
-    document.addEventListener("click", handleClickOutside);
-    return () => document.removeEventListener("click", handleClickOutside);
-  }, []);
-
-  // --- ACTIONS ---
-
-  const handleMakeEditor = async (user: AdminUserRecord) => {
-    if(!confirm(`Promote User\n\nPromote ${user.name} to Editor?\n\nEditors can:\n• Create Articles\n• Edit Articles\n• Publish Articles\n\nClick OK to Promote.`)) return;
-    const res = await promoteUserToEditor(user.id);
-    if(res.success) {
-      toast.success(`${user.name} promoted to Editor`);
-      const updatedUser = { ...user, roles: [{ id: 'editor', name: 'Editor', slug: 'editor' }] };
-      setCommunityUsers(prev => prev.filter(u => u.id !== user.id));
-      setUsers(prev => prev.some(u => u.id === user.id) ? prev.map(u => u.id === user.id ? updatedUser : u) : [updatedUser, ...prev]);
-    } else {
-      toast.error(res.error || "Failed to promote user");
-    }
-    setActiveMenu(null);
-  };
-
-  const handleMakeAdmin = async (user: AdminUserRecord) => {
-    if(!confirm(`Promote User\n\nPromote ${user.name} to Admin?\n\nClick OK to Promote.`)) return;
-    const res = await promoteUserToAdmin(user.id);
-    if(res.success) {
-      toast.success(`${user.name} promoted to Admin`);
-      const updatedUser = { ...user, roles: [{ id: 'admin', name: 'Admin', slug: 'admin' }] };
-      setCommunityUsers(prev => prev.filter(u => u.id !== user.id));
-      setUsers(prev => prev.some(u => u.id === user.id) ? prev.map(u => u.id === user.id ? updatedUser : u) : [updatedUser, ...prev]);
-    } else {
-      toast.error(res.error || "Failed to promote user");
-    }
-    setActiveMenu(null);
-  };
-
-  const handleChangeRole = async (user: AdminUserRecord, newRole: string) => {
-    if(!confirm(`Change role of ${user.name} to ${newRole === 'admin' ? 'Admin' : 'Editor'}?`)) return;
-    const res = await changeEditorialRole(user.id, newRole);
-    if(res.success) {
-      toast.success(`Role changed to ${newRole}`);
-      const updatedUser = { ...user, roles: [{ id: newRole, name: newRole.charAt(0).toUpperCase() + newRole.slice(1), slug: newRole }] };
-      setUsers(prev => prev.map(u => u.id === user.id ? updatedUser : u));
-    } else {
-      toast.error(res.error || "Failed to change role");
-    }
-    setActiveMenu(null);
-  };
-
-  const handleRemoveRole = async (user: AdminUserRecord) => {
-    if(!confirm(`Remove Editorial Role?\n\nThis user will become a Community User.`)) return;
-    const res = await removeEditorialRole(user.id);
-    if(res.success) {
-      toast.success(`${user.name} removed from Editorial Team`);
-      const updatedUser = { ...user, roles: [] };
-      setUsers(prev => prev.filter(u => u.id !== user.id));
-      setCommunityUsers(prev => prev.some(u => u.id === user.id) ? prev.map(u => u.id === user.id ? updatedUser : u) : [updatedUser, ...prev]);
-    } else {
-      toast.error(res.error || "Failed to remove role");
-    }
-    setActiveMenu(null);
-  };
-
-  const handleSuspendToggle = async (user: AdminUserRecord) => {
-    const isSuspended = user.status === 'suspended';
-    if(isSuspended) {
-      const res = await activateUser(user.id);
-      if(res.success) {
-        toast.success("User activated successfully");
-        const updatedUser = { ...user, status: 'active' };
-        if(userGroup === 'admin') setUsers(prev => prev.map(u => u.id === user.id ? updatedUser : u));
-        else setCommunityUsers(prev => prev.map(u => u.id === user.id ? updatedUser : u));
-      } else {
-        toast.error(res.error || "Failed to activate user");
+    } else if (isFounderCaller) {
+      if (isTargetEditor) {
+        items.push({
+          label: locale === "hi" ? "प्रशासक में बदलें" : "Change to Admin",
+          icon: ArrowRightLeft,
+          dividerBefore: true,
+          onSelect: () =>
+            setPendingConfirm({
+              title: locale === "hi" ? "भूमिका बदलें?" : "Change role to Admin?",
+              description: `${u.name}`,
+              onConfirm: async () => {
+                const res = await changeEditorialRole(u.id, "admin");
+                if (!res.success) toast.error(res.error || "Failed");
+                else {
+                  toast.success(t("common.saved"));
+                  await fetchTeam();
+                }
+              },
+            }),
+        });
       }
-    } else {
-      if(confirm(`Are you sure you want to suspend ${user.name}?`)) {
-        const res = await suspendUser(user.id);
-        if(res.success) {
-          toast.success("User suspended successfully");
-          const updatedUser = { ...user, status: 'suspended' };
-          if(userGroup === 'admin') setUsers(prev => prev.map(u => u.id === user.id ? updatedUser : u));
-          else setCommunityUsers(prev => prev.map(u => u.id === user.id ? updatedUser : u));
-        } else {
-          toast.error(res.error || "Failed to suspend user");
-        }
+      if (isTargetAdmin) {
+        items.push({
+          label: locale === "hi" ? "संपादक में बदलें" : "Change to Editor",
+          icon: ArrowRightLeft,
+          dividerBefore: true,
+          onSelect: () =>
+            setPendingConfirm({
+              title: locale === "hi" ? "भूमिका बदलें?" : "Change role to Editor?",
+              description: `${u.name}`,
+              onConfirm: async () => {
+                const res = await changeEditorialRole(u.id, "editor");
+                if (!res.success) toast.error(res.error || "Failed");
+                else {
+                  toast.success(t("common.saved"));
+                  await fetchTeam();
+                }
+              },
+            }),
+        });
       }
+      items.push({
+        label: locale === "hi" ? "टीम भूमिका हटाएँ" : "Remove team role",
+        icon: UserMinus,
+        onSelect: () =>
+          setPendingConfirm({
+            title: locale === "hi" ? "भूमिका हटाएँ?" : "Remove editorial role?",
+            description: locale === "hi" ? `${u.name} सामान्य सदस्य बन जाएंगे।` : `${u.name} will become a Member.`,
+            danger: true,
+            onConfirm: async () => {
+              const res = await removeEditorialRole(u.id);
+              if (!res.success) toast.error(res.error || "Failed");
+              else {
+                toast.success(t("common.saved"));
+                await fetchTeam();
+              }
+            },
+          }),
+      });
     }
-    setActiveMenu(null);
-  };
 
-  const handleDelete = async (user: AdminUserRecord) => {
-    if(confirm(`Are you sure you want to delete ${user.name}? This cannot be undone.`)) {
-      const res = await deleteUser(user.id);
-      if(res.success) {
-        toast.success("User deleted successfully");
-        if(userGroup === 'admin') setUsers(prev => prev.filter(u => u.id !== user.id));
-        else setCommunityUsers(prev => prev.filter(u => u.id !== user.id));
-      } else {
-        toast.error(res.error || "Failed to delete user");
-      }
+    const isSuspended = u.status === "suspended";
+    items.push({
+      label: isSuspended ? (locale === "hi" ? "खाता सक्रिय करें" : "Reactivate") : (locale === "hi" ? "निलंबित करें" : "Suspend"),
+      icon: isSuspended ? CheckCircle2 : Ban,
+      dividerBefore: true,
+      onSelect: () =>
+        setPendingConfirm({
+          title: isSuspended ? (locale === "hi" ? "खाता सक्रिय करें?" : "Reactivate account?") : (locale === "hi" ? "खाता निलंबित करें?" : "Suspend account?"),
+          description: `${u.name}`,
+          danger: !isSuspended,
+          onConfirm: async () => {
+            const res = isSuspended ? await activateUser(u.id) : await suspendUser(u.id);
+            if (!res.success) toast.error(res.error || "Failed");
+            else {
+              toast.success(t("common.saved"));
+              if (tab === "team") await fetchTeam();
+              else await fetchCommunity();
+            }
+          },
+        }),
+    });
+
+    if (isFounderCaller) {
+      items.push({
+        label: t("common.delete"),
+        icon: Trash2,
+        danger: true,
+        onSelect: () =>
+          setPendingConfirm({
+            title: locale === "hi" ? "खाता हटाएँ?" : "Delete user?",
+            description: locale === "hi" ? `${u.name} का खाता स्थायी रूप से हट जाएगा।` : `Permanently delete ${u.name}?`,
+            danger: true,
+            onConfirm: async () => {
+              const res = await deleteUser(u.id);
+              if (!res.success) toast.error(res.error || "Failed");
+              else {
+                toast.success(locale === "hi" ? "खाता हटाया गया।" : "User deleted.");
+                if (tab === "team") setUsers((prev) => prev.filter((x) => x.id !== u.id));
+                else setCommunityUsers((prev) => prev.filter((x) => x.id !== u.id));
+              }
+            },
+          }),
+      });
     }
-    setActiveMenu(null);
-  };
 
-  const renderActionMenu = (user: AdminUserRecord) => {
-    const isFounder = user.roles?.some((r: any) => r.slug === 'founder');
-    const isEditor = user.roles?.some((r: any) => r.slug === 'editor');
-    const isAdmin = user.roles?.some((r: any) => r.slug === 'admin');
-
-    return (
-      <div className="absolute right-0 mt-2 w-56 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg shadow-xl z-50 py-1 overflow-hidden">
-        <button
-          onClick={() => { setSelectedUser(user); setDrawerOpen(true); setActiveMenu(null); }}
-          className="w-full text-left px-4 py-2 text-sm text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center"
-        >
-          <Eye className="w-4 h-4 mr-2 text-slate-400" />
-          View Profile
-        </button>
-        
-        {isFounder ? (
-          <div className="px-4 py-2 text-xs text-slate-400 italic">
-            Protected Founder account
-          </div>
-        ) : (
-          <>
-            <div className="h-px bg-slate-100 dark:bg-slate-800 my-1"></div>
-            
-            {userGroup === 'community' ? (
-              <>
-                <button
-                  onClick={() => handleMakeEditor(user)}
-                  className="w-full text-left px-4 py-2 text-sm text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center"
-                >
-                  <Shield className="w-4 h-4 mr-2 text-primary" />
-                  Make Editor
-                </button>
-                <button
-                  onClick={() => handleMakeAdmin(user)}
-                  className="w-full text-left px-4 py-2 text-sm text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center"
-                >
-                  <Shield className="w-4 h-4 mr-2 text-primary" />
-                  Make Admin
-                </button>
-              </>
-            ) : (
-              <>
-                {isEditor && (
-                  <button
-                    onClick={() => handleChangeRole(user, 'admin')}
-                    className="w-full text-left px-4 py-2 text-sm text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center"
-                  >
-                    <ArrowRightLeft className="w-4 h-4 mr-2 text-slate-400" />
-                    Change Role → Admin
-                  </button>
-                )}
-                {isAdmin && (
-                  <button
-                    onClick={() => handleChangeRole(user, 'editor')}
-                    className="w-full text-left px-4 py-2 text-sm text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center"
-                  >
-                    <ArrowRightLeft className="w-4 h-4 mr-2 text-slate-400" />
-                    Change Role → Editor
-                  </button>
-                )}
-                <div className="h-px bg-slate-100 dark:bg-slate-800 my-1"></div>
-                <button
-                  onClick={() => handleRemoveRole(user)}
-                  className="w-full text-left px-4 py-2 text-sm text-amber-600 hover:bg-amber-50 dark:hover:bg-amber-900/20 flex items-center"
-                >
-                  <UserMinus className="w-4 h-4 mr-2" />
-                  Remove From Editorial Team
-                </button>
-              </>
-            )}
-
-            <div className="h-px bg-slate-100 dark:bg-slate-800 my-1"></div>
-
-            <button
-              onClick={() => handleSuspendToggle(user)}
-              className={`w-full text-left px-4 py-2 text-sm flex items-center ${user.status === 'suspended' ? 'text-green-600 hover:bg-green-50 dark:hover:bg-green-900/20' : 'text-amber-600 hover:bg-amber-50 dark:hover:bg-amber-900/20'}`}
-            >
-              {user.status === 'suspended' ? <CheckCircle className="w-4 h-4 mr-2" /> : <Ban className="w-4 h-4 mr-2" />}
-              {user.status === 'suspended' ? 'Activate User' : 'Suspend User'}
-            </button>
-            {currentUserIsFounder && (
-              <button
-                onClick={() => handleDelete(user)}
-                className="w-full text-left px-4 py-2 text-sm text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20 flex items-center"
-              >
-                <Trash2 className="w-4 h-4 mr-2" />
-                Delete User
-              </button>
-            )}
-          </>
-        )}
-      </div>
-    );
+    return items;
   };
 
   return (
-    <div className="space-y-6 pb-20">
-      
-      {/* Tabs */}
-      <div className="flex border-b border-slate-200 dark:border-slate-800 mb-6">
-        <button 
-          onClick={() => { setUserGroup('admin'); setCurrentPage(1); }}
-          className={`px-6 py-3 text-sm font-medium transition-colors ${userGroup === 'admin' ? 'border-b-2 border-primary text-primary' : 'text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'}`}
-        >
-          Admin Team
-        </button>
-        <button 
-          onClick={() => { setUserGroup('community'); setCurrentPage(1); }}
-          className={`px-6 py-3 text-sm font-medium transition-colors ${userGroup === 'community' ? 'border-b-2 border-primary text-primary' : 'text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'}`}
-        >
-          Community Users
-        </button>
-      </div>
+    <div className="space-y-5">
+      <AdminPageHeader
+        title={t("nav.usersAccess")}
+        subtitle={
+          locale === "hi"
+            ? "संपादकीय टीम, समुदाय सदस्य, भूमिकाएँ और सुरक्षा पहुँच"
+            : "Editorial team, community members, and canonical permissions"
+        }
+        actions={
+          <AdminButton variant="primary" onClick={() => setAddOpen(true)}>
+            <UserPlus className="h-4 w-4" aria-hidden="true" />
+            {locale === "hi" ? "सदस्य जोड़ें" : "Add Member"}
+          </AdminButton>
+        }
+      />
 
-      {/* Header & Controls */}
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-white dark:bg-slate-900 p-4 sm:p-6 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm">
-        <div>
-          <h2 className="text-xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
-            <Users className="w-5 h-5 text-primary" />
-            {userGroup === 'admin' ? 'Admin Team' : 'Community Users'}
-          </h2>
-          <p className="text-sm text-slate-500 mt-1">
-            Manage your {userGroup === 'admin' ? 'editorial staff' : 'readers and community members'}
+      <AdminWorkspaceNav tabs={ACCESS_WORKSPACE_TABS} />
+
+      <AdminTabs<UserTab>
+        active={tab}
+        onChange={(next) => {
+          setTab(next);
+          setPage(1);
+        }}
+        tabs={[
+          { id: "team", label: t("nav.team") },
+          { id: "community", label: t("nav.communityTab") },
+          { id: "roles", label: t("nav.roles") },
+        ]}
+      />
+
+      {tab === "roles" ? (
+        <div className="space-y-4">
+          <div className="overflow-x-auto border-t border-[var(--admin-border)]">
+            <table className="w-full text-left text-xs">
+              <thead className="border-b border-[var(--admin-border)] text-[var(--admin-text-muted)]">
+                <tr>
+                  <th className="py-3 pr-4">{locale === "hi" ? "क्षमता" : "Capability"}</th>
+                  <th className="py-3 px-3 text-center">Founder</th>
+                  <th className="py-3 px-3 text-center">Admin</th>
+                  <th className="py-3 px-3 text-center">Editor</th>
+                  <th className="py-3 pl-3 text-center">Member</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[var(--admin-border)]">
+                {ROLE_MATRIX.map((row) => (
+                  <tr key={row.capabilityEn}>
+                    <td className="py-3 pr-4 font-medium text-[var(--admin-text)]">
+                      {locale === "hi" ? row.capabilityHi : row.capabilityEn}
+                    </td>
+                    {(["Founder", "Admin", "Editor", "Member"] as const).map((r) => (
+                      <td key={r} className="py-3 px-3 text-center">
+                        {row[r] ? (
+                          <CheckCircle2 className="mx-auto h-4 w-4 text-emerald-600 dark:text-emerald-400" aria-label="Allowed" />
+                        ) : (
+                          <span className="text-[var(--admin-text-muted)]/50">—</span>
+                        )}
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <p className="text-xs text-[var(--admin-text-muted)]">
+            {locale === "hi" ? "पत्रिका प्रत्यायोजन बदलने हेतु " : "To delegate magazine publishing, visit "}
+            <Link href="/admin/magazine" className="text-[var(--admin-accent)] hover:underline">
+              {t("nav.magazineStudio")}
+            </Link>
+            .
           </p>
         </div>
-        
-        <div className="flex flex-col sm:flex-row gap-3 w-full sm:w-auto">
-          {userGroup === 'admin' && (
-            <button
-              onClick={() => setCreateStaffOpen(true)}
-              className="flex items-center gap-2 px-4 py-2 bg-primary text-white rounded-lg text-sm font-medium hover:bg-primary/90 transition-colors shrink-0"
-            >
-              <UserPlus className="w-4 h-4" />
-              Promote Member
-            </button>
-          )}
-
-          {/* Search */}
-          <div className="relative">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-            <input
-              type="text"
-              placeholder="Search users..."
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full sm:w-64 pl-9 pr-4 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary/50"
-            />
-          </div>
-          
-          {/* Filters */}
-          <div className="flex gap-2">
-            {userGroup === 'admin' && (
-              <select
-                value={roleFilter}
-                onChange={(e) => setRoleFilter(e.target.value)}
-                className="px-3 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg text-sm text-slate-700 dark:text-slate-300 focus:outline-none focus:ring-2 focus:ring-primary/50"
-              >
-                <option value="All">All Roles</option>
-                <option value="founder">Founder</option>
-                <option value="admin">Admin</option>
-                <option value="editor">Editor</option>
-              </select>
-            )}
-            
-            <select
-              value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value)}
-              className="px-3 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg text-sm text-slate-700 dark:text-slate-300 focus:outline-none focus:ring-2 focus:ring-primary/50"
-            >
-              <option value="All">All Status</option>
-              <option value="active">Active</option>
-              <option value="suspended">Suspended</option>
-            </select>
-          </div>
-        </div>
-      </div>
-
-      {/* Users Table */}
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-sm hidden md:block">
-        <div className="w-full">
-          <table className="w-full text-left text-sm text-slate-600 dark:text-slate-400">
-            <thead className="bg-slate-50 dark:bg-slate-950 text-slate-500 dark:text-slate-400 font-medium border-b border-slate-200 dark:border-slate-800">
-              <tr>
-                <th className="px-6 py-4 rounded-tl-xl">User</th>
-                <th className="px-6 py-4">Roles</th>
-                <th className="px-6 py-4">Status</th>
-                <th className="px-6 py-4">Last Active</th>
-                <th className="px-6 py-4 text-right rounded-tr-xl">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
-              {loading || (userGroup === 'community' && communityLoading) ? (
-                <tr>
-                  <td colSpan={5} className="px-6 py-12 text-center text-slate-500">
-                    <RefreshCw className="w-6 h-6 animate-spin mx-auto mb-2 text-primary" />
-                    Loading users...
-                  </td>
-                </tr>
-              ) : paginatedUsers.length === 0 ? (
-                <tr>
-                  <td colSpan={5} className="px-6 py-12 text-center text-slate-500">
-                    No users found matching your filters.
-                  </td>
-                </tr>
-              ) : (
-                paginatedUsers?.map((user) => (
-                  <tr key={user.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors">
-                    <td className="px-6 py-4">
-                      <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-full bg-gradient-to-tr from-[#FF5A1F] to-amber-400 p-[1.5px] shrink-0">
-                          <div className="relative w-full h-full rounded-full bg-white dark:bg-slate-900 flex items-center justify-center overflow-hidden">
-                            <Avatar url={user.avatar_url} alt={user.name} name={user.name} className="w-full h-full" />
-                          </div>
-                        </div>
-                        <div>
-                          <div className="font-semibold text-slate-900 dark:text-white">{user.name}</div>
-                          <div className="text-xs text-slate-500">{user.email}</div>
-                        </div>
-                      </div>
-                    </td>
-                    <td className="px-6 py-4">
-                      <div className="flex flex-wrap gap-1">
-                        {user.roles.length > 0 ? (
-                          user.roles?.map((role: any) => (
-                            <RoleBadge key={role.id} role={role} />
-                          ))
-                        ) : (
-                          <span className="text-xs text-slate-400 italic">No roles</span>
-                        )}
-                      </div>
-                    </td>
-                    <td className="px-6 py-4">
-                      <span className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-medium ${
-                        user.status === 'suspended' 
-                          ? 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400' 
-                          : 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400'
-                      }`}>
-                        {user.status === 'suspended' ? 'Suspended' : 'Active'}
-                      </span>
-                    </td>
-                    <td className="px-6 py-4 text-xs">
-                      {user.last_sign_in_at ? formatDistanceToNow(new Date(user.last_sign_in_at), { addSuffix: true }) : 'Never'}
-                    </td>
-                    <td className="px-6 py-4 text-right relative action-menu-container">
-                      <button
-                        onClick={(e) => { e.stopPropagation(); handleActionClick(user.id); }}
-                        className="p-1.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-md transition-colors"
-                      >
-                        <MoreVertical className="w-5 h-5" />
-                      </button>
-                      
-                      {activeMenu === user.id && renderActionMenu(user)}
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      {/* Mobile Responsive Cards */}
-      <div className="md:hidden space-y-4">
-        {loading || (userGroup === 'community' && communityLoading) ? (
-          <div className="py-12 text-center text-slate-500 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800">
-            <RefreshCw className="w-6 h-6 animate-spin mx-auto mb-2 text-primary" />
-            Loading users...
-          </div>
-        ) : paginatedUsers.length === 0 ? (
-          <div className="py-12 text-center text-slate-500 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800">
-            No users found matching your filters.
-          </div>
-        ) : (
-          paginatedUsers.map((user) => (
-            <div key={user.id} className="bg-white dark:bg-slate-900 p-4 rounded-xl shadow-sm border border-slate-200 dark:border-slate-800 relative">
-              <div className="flex justify-between items-start mb-3">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-full bg-gradient-to-tr from-[#FF5A1F] to-amber-400 p-[1.5px] shrink-0">
-                    <div className="relative w-full h-full rounded-full bg-white dark:bg-slate-900 flex items-center justify-center overflow-hidden">
-                      <Avatar url={user.avatar_url} alt={user.name} name={user.name} className="w-full h-full" />
-                    </div>
-                  </div>
-                  <div>
-                    <div className="font-semibold text-slate-900 dark:text-white leading-tight">{user.name}</div>
-                    <div className="text-xs text-slate-500">{user.email}</div>
-                  </div>
-                </div>
-                
-                <div className="relative action-menu-container" onClick={(e) => e.stopPropagation()}>
-                  <button
-                    onClick={() => handleActionClick(user.id)}
-                    className="p-1 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 rounded-md transition-colors"
-                  >
-                    <MoreVertical className="w-5 h-5" />
-                  </button>
-                  
-                  {activeMenu === user.id && renderActionMenu(user)}
-                </div>
-              </div>
-              <div className="flex flex-wrap gap-1 mb-3">
-                {user.roles.length > 0 ? (
-                  user.roles.map((role: any) => (
-                    <RoleBadge key={role.id} role={role} />
-                  ))
-                ) : (
-                  <span className="text-xs text-slate-400 italic">No roles</span>
-                )}
-              </div>
-
-              <div className="flex items-center justify-between text-xs pt-3 border-t border-slate-100 dark:border-slate-800">
-                <span className={`inline-flex items-center px-2 py-0.5 rounded-full font-medium ${
-                  user.status === 'suspended' 
-                    ? 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400' 
-                    : 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400'
-                }`}>
-                  {user.status === 'suspended' ? 'Suspended' : 'Active'}
-                </span>
-                <span className="text-slate-500">
-                  {user.last_sign_in_at ? formatDistanceToNow(new Date(user.last_sign_in_at), { addSuffix: true }) : 'Never active'}
-                </span>
-              </div>
-            </div>
-          ))
-        )}
-      </div>
-
-      {/* Pagination */}
-      {!(loading || (userGroup === 'community' && communityLoading)) && (userGroup === 'admin' ? filteredAdminUsers.length > 0 : totalCommunityUsers > 0) && (
-        <div className="px-6 py-4 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between bg-slate-50 dark:bg-slate-950/50 rounded-b-xl">
-          <div className="text-sm text-slate-500">
-            Showing <span className="font-medium text-slate-900 dark:text-white">{((currentPage - 1) * usersPerPage) + 1}</span> to <span className="font-medium text-slate-900 dark:text-white">{Math.min(currentPage * usersPerPage, userGroup === 'admin' ? filteredAdminUsers.length : totalCommunityUsers)}</span> of <span className="font-medium text-slate-900 dark:text-white">{userGroup === 'admin' ? filteredAdminUsers.length : totalCommunityUsers}</span> results
-          </div>
+      ) : (
+        <div className="space-y-4">
           <div className="flex items-center gap-2">
-            <button
-              onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
-              disabled={currentPage === 1}
-              className="p-2 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-500 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-            >
-              <ChevronLeft className="w-5 h-5" />
-            </button>
-            <span className="text-sm font-medium text-slate-700 dark:text-slate-300 px-2">
-              Page {currentPage} of {totalPages}
-            </span>
-            <button
-              onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
-              disabled={currentPage === totalPages}
-              className="p-2 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-500 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-            >
-              <ChevronRight className="w-5 h-5" />
-            </button>
+            <div className="relative flex-1 max-w-sm">
+              <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-[var(--admin-text-muted)]" aria-hidden="true" />
+              <AdminInput
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                placeholder={locale === "hi" ? "नाम, यूज़रनेम या ईमेल..." : "Search accounts..."}
+                className="pl-9"
+              />
+            </div>
+
+            <AdminPopover triggerLabel={t("common.filter")} icon={SlidersHorizontal} activeCount={activeFilterCount}>
+              {(close) => (
+                <div className="space-y-3">
+                  {tab === "team" && (
+                    <div className="space-y-1">
+                      <label className="text-xs font-medium text-[var(--admin-text-muted)]">{locale === "hi" ? "भूमिका" : "Role"}</label>
+                      <AdminSelect value={roleFilter} onChange={(e) => setRoleFilter(e.target.value)} className="w-full">
+                        <option value="All">{t("common.all")}</option>
+                        <option value="founder">Founder</option>
+                        <option value="admin">Admin</option>
+                        <option value="editor">Editor</option>
+                      </AdminSelect>
+                    </div>
+                  )}
+                  <div className="space-y-1">
+                    <label className="text-xs font-medium text-[var(--admin-text-muted)]">{t("common.status")}</label>
+                    <AdminSelect value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="w-full">
+                      <option value="All">{t("common.all")}</option>
+                      <option value="active">{locale === "hi" ? "सक्रिय" : "Active"}</option>
+                      <option value="suspended">{locale === "hi" ? "निलंबित" : "Suspended"}</option>
+                    </AdminSelect>
+                  </div>
+                  <div className="flex justify-between pt-2 border-t border-[var(--admin-border)]">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setRoleFilter("All");
+                        setStatusFilter("All");
+                      }}
+                      className="text-xs text-[var(--admin-text-muted)] hover:text-[var(--admin-text)] cursor-pointer"
+                    >
+                      {locale === "hi" ? "रीसेट" : "Reset"}
+                    </button>
+                    <AdminButton size="sm" variant="secondary" onClick={close}>{locale === "hi" ? "लागू" : "Done"}</AdminButton>
+                  </div>
+                </div>
+              )}
+            </AdminPopover>
           </div>
+
+          {(tab === "team" ? loading : communityLoading) ? (
+            <AdminLoadingSkeleton rows={5} />
+          ) : displayedList.length === 0 ? (
+            <AdminEmptyState icon={Users} title={t("common.emptyDefault")} />
+          ) : (
+            <div>
+              <div className="overflow-x-auto border-t border-[var(--admin-border)]">
+                <table className="w-full text-left">
+                  <thead className="border-b border-[var(--admin-border)] text-[11px] font-medium uppercase tracking-wide text-[var(--admin-text-muted)]">
+                    <tr>
+                      <th className="py-3 pr-4">{locale === "hi" ? "सदस्य" : "User"}</th>
+                      <th className="py-3 px-3">{locale === "hi" ? "भूमिका" : "Role"}</th>
+                      <th className="hidden sm:table-cell py-3 px-3">{t("common.status")}</th>
+                      <th className="hidden md:table-cell py-3 px-3">{locale === "hi" ? "शामिल तिथि" : "Joined"}</th>
+                      <th className="w-12 py-3 pl-2 text-right"><span className="sr-only">{t("common.actions")}</span></th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[var(--admin-border)]">
+                    {displayedList.map((u) => {
+                      const primaryRole = u.roles?.[0]?.name || "Member";
+                      return (
+                        <tr
+                          key={u.id}
+                          onClick={() => {
+                            setSelectedUser(u);
+                            setDrawerOpen(true);
+                          }}
+                          className="cursor-pointer hover:bg-[var(--admin-surface-subtle)]/50 transition-colors"
+                        >
+                          <td className="py-3 pr-4 min-w-[200px]">
+                            <div className="flex items-center gap-3">
+                              <div className="h-9 w-9 overflow-hidden rounded-full border border-[var(--admin-border)] shrink-0">
+                                <Avatar url={u.avatar_url} alt={u.name} name={u.name} className="h-full w-full" />
+                              </div>
+                              <div className="min-w-0">
+                                <p className="truncate text-[13px] font-medium text-[var(--admin-text)]">{u.name}</p>
+                                <p className="truncate text-xs text-[var(--admin-text-muted)]">{u.email}</p>
+                              </div>
+                            </div>
+                          </td>
+                          <td className="py-3 px-3 whitespace-nowrap">
+                            <AdminBadge status={primaryRole} dot label={primaryRole} />
+                          </td>
+                          <td className="hidden sm:table-cell py-3 px-3 whitespace-nowrap">
+                            <AdminBadge
+                              status={u.status === "suspended" ? "suspended" : "active"}
+                              label={u.status === "suspended" ? (locale === "hi" ? "निलंबित" : "Suspended") : (locale === "hi" ? "सक्रिय" : "Active")}
+                            />
+                          </td>
+                          <td className="hidden md:table-cell py-3 px-3 whitespace-nowrap text-xs tabular-nums text-[var(--admin-text-muted)]">
+                            {formatAdminDate(u.created_at, locale)}
+                          </td>
+                          <td className="py-3 pl-2 text-right" onClick={(e) => e.stopPropagation()}>
+                            <AdminMenu items={buildRowActions(u)} label={t("common.actions")} />
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+              <AdminPagination page={page} total={totalCount} pageSize={pageSize} onPageChange={setPage} />
+            </div>
+          )}
         </div>
       )}
-      
-      {/* Drawers & Modals */}
-      {selectedUser && (
-        <UserDetailDrawer
-          open={drawerOpen}
-          onOpenChange={setDrawerOpen}
-          user={selectedUser!}
-        />
-      )}
 
-      <AddMemberModal 
-        open={createStaffOpen} 
-        onOpenChange={setCreateStaffOpen} 
-        onSuccess={(promotedUser) => {
-           setCommunityUsers(prev => prev.filter(u => u.id !== promotedUser.id));
-           setUsers(prev => prev.some(u => u.id === promotedUser.id) ? prev.map(u => u.id === promotedUser.id ? promotedUser : u) : [promotedUser, ...prev]);
-        }} 
+      <UserDetailDrawer open={drawerOpen} onOpenChange={setDrawerOpen} user={selectedUser} />
+      <AddMemberModal open={addOpen} onOpenChange={setAddOpen} onSuccess={() => fetchTeam()} />
+
+      <AdminConfirmDialog
+        open={Boolean(pendingConfirm)}
+        title={pendingConfirm?.title || t("common.confirm")}
+        description={pendingConfirm?.description || ""}
+        danger={pendingConfirm?.danger}
+        busy={confirmBusy}
+        onConfirm={runConfirmed}
+        onCancel={() => setPendingConfirm(null)}
       />
     </div>
   );

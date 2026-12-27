@@ -8,6 +8,7 @@ import {
   type UnifiedAuditEntry,
 } from "@/lib/actions/cmsAuditActions";
 import { useAdmin } from "@/components/admin/providers/AdminProviders";
+import { ACCESS_WORKSPACE_TABS } from "@/config/adminNav";
 import {
   AdminBadge,
   AdminButton,
@@ -21,6 +22,7 @@ import {
   AdminPagination,
   AdminSelect,
   AdminTabs,
+  AdminWorkspaceNav,
 } from "@/components/admin/ui/primitives";
 import { formatAdminDateTime } from "@/lib/admin/i18n";
 
@@ -92,6 +94,8 @@ export default function AuditLogsClient({
           </AdminButton>
         }
       />
+
+      <AdminWorkspaceNav tabs={ACCESS_WORKSPACE_TABS} />
 
       <AdminTabs<AuditSource>
         active={source}

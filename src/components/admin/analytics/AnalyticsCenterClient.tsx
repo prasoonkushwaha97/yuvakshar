@@ -2,16 +2,7 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import {
-  BarChart3,
-  BookOpen,
-  Download,
-  Eye,
-  FileText,
-  Heart,
-  MessageSquare,
-  Users,
-} from "lucide-react";
+import { Download } from "lucide-react";
 import {
   getAnalyticsCenterData,
   type AnalyticsCenterPayload,
@@ -23,7 +14,6 @@ import {
   AdminCard,
   AdminEmptyState,
   AdminPageHeader,
-  AdminStatCard,
 } from "@/components/admin/ui/primitives";
 import { formatAdminDate, formatAdminNumber } from "@/lib/admin/i18n";
 import { cn } from "@/lib/utils";
@@ -140,54 +130,45 @@ export default function AnalyticsCenterClient({ initialData }: { initialData: An
         }
       />
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <AdminStatCard
-          label={t("dashboard.metric.published")}
-          value={formatAdminNumber(data.totals.publishedArticles, locale)}
-          icon={FileText}
-          tone="success"
-        />
-        <AdminStatCard
-          label={locale === "hi" ? "लेख दृश्य (Recorded Views)" : "Article Views (Recorded)"}
-          value={formatAdminNumber(data.totals.totalArticleViews, locale)}
-          icon={Eye}
-          tone="accent"
-        />
-        <AdminStatCard
-          label={locale === "hi" ? "पत्रिका घटनाएँ" : "Magazine Events"}
-          value={formatAdminNumber(data.totals.magazineEventsCount, locale)}
-          hint={`${formatAdminNumber(data.totals.magazineUniqueSessions, locale)} ${locale === "hi" ? "विशिष्ट सत्र" : "unique sessions"}`}
-          icon={BookOpen}
-        />
-        <AdminStatCard
-          label={locale === "hi" ? "लेख पसंद" : "Article Likes"}
-          value={formatAdminNumber(data.totals.totalArticleLikes, locale)}
-          icon={Heart}
-        />
+      <div className="grid grid-cols-2 gap-x-6 gap-y-5 border-y border-[var(--admin-border)] py-5 sm:grid-cols-3 lg:grid-cols-6">
+        <div>
+          <p className="text-xs text-[var(--admin-text-muted)]">{t("dashboard.metric.published")}</p>
+          <p className="mt-1 font-serif text-2xl font-semibold tabular-nums text-[var(--admin-text)]">
+            {formatAdminNumber(data.totals.publishedArticles, locale)}
+          </p>
+        </div>
+        <div>
+          <p className="text-xs text-[var(--admin-text-muted)]">{locale === "hi" ? "लेख दृश्य" : "Article Views"}</p>
+          <p className="mt-1 font-serif text-2xl font-semibold tabular-nums text-[var(--admin-text)]">
+            {formatAdminNumber(data.totals.totalArticleViews, locale)}
+          </p>
+        </div>
+        <div>
+          <p className="text-xs text-[var(--admin-text-muted)]">{locale === "hi" ? "पत्रिका सत्र" : "Magazine Sessions"}</p>
+          <p className="mt-1 font-serif text-2xl font-semibold tabular-nums text-[var(--admin-text)]">
+            {formatAdminNumber(data.totals.magazineUniqueSessions, locale)}
+          </p>
+        </div>
+        <div>
+          <p className="text-xs text-[var(--admin-text-muted)]">{locale === "hi" ? "लेख पसंद" : "Likes"}</p>
+          <p className="mt-1 font-serif text-2xl font-semibold tabular-nums text-[var(--admin-text)]">
+            {formatAdminNumber(data.totals.totalArticleLikes, locale)}
+          </p>
+        </div>
         {data.totals.registeredUsers !== null && (
-          <AdminStatCard
-            label={t("dashboard.metric.totalUsers")}
-            value={formatAdminNumber(data.totals.registeredUsers, locale)}
-            icon={Users}
-          />
+          <div>
+            <p className="text-xs text-[var(--admin-text-muted)]">{t("dashboard.metric.totalUsers")}</p>
+            <p className="mt-1 font-serif text-2xl font-semibold tabular-nums text-[var(--admin-text)]">
+              {formatAdminNumber(data.totals.registeredUsers, locale)}
+            </p>
+          </div>
         )}
-        <AdminStatCard
-          label={locale === "hi" ? "चौपाल पोस्ट" : "Chaupal Posts"}
-          value={formatAdminNumber(data.totals.chaupalPostsCount, locale)}
-          icon={MessageSquare}
-        />
-        <AdminStatCard
-          label={locale === "hi" ? "वेबसाइट इवेंट लॉग" : "Raw Site Events"}
-          value={formatAdminNumber(data.totals.analyticsEventsCount, locale)}
-          hint={
-            data.totals.analyticsEventsCount === 0
-              ? locale === "hi"
-                ? "अभी ट्रैक नहीं"
-                : "Not yet populated"
-              : undefined
-          }
-          icon={BarChart3}
-        />
+        <div>
+          <p className="text-xs text-[var(--admin-text-muted)]">{locale === "hi" ? "चौपाल पोस्ट" : "Chaupal Posts"}</p>
+          <p className="mt-1 font-serif text-2xl font-semibold tabular-nums text-[var(--admin-text)]">
+            {formatAdminNumber(data.totals.chaupalPostsCount, locale)}
+          </p>
+        </div>
       </div>
 
       {data.firstEventAt && (

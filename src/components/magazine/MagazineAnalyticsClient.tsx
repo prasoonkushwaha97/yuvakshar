@@ -2,14 +2,24 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, Download, FileSpreadsheet, FileText, Loader2 } from "lucide-react";
+import { ArrowLeft, FileSpreadsheet, FileText, Loader2 } from "lucide-react";
 import {
   formatDurationCompact,
   neutralizeCsvCell,
   type MagazineAnalyticsSummary,
 } from "@/lib/magazine/types";
 import { getMagazineAnalytics } from "@/lib/actions/magazineActions";
+import { useAdmin } from "@/components/admin/providers/AdminProviders";
+import {
+  AdminButton,
+  AdminCard,
+  AdminInput,
+  AdminMenu,
+  AdminPageHeader,
+} from "@/components/admin/ui/primitives";
+import { formatAdminNumber } from "@/lib/admin/i18n";
 import { toast } from "sonner";
+import { cn } from "@/lib/utils";
 
 interface Props {
   initialData: MagazineAnalyticsSummary;
@@ -20,6 +30,7 @@ export default function MagazineAnalyticsClient({
   initialData,
   backHref = "/admin/magazine",
 }: Props) {
+  const { locale, t } = useAdmin();
   const [data, setData] = useState(initialData);
   const [preset, setPreset] = useState(initialData.dateRange.preset || "30d");
   const [from, setFrom] = useState(initialData.dateRange.from);
@@ -34,16 +45,12 @@ export default function MagazineAnalyticsClient({
     setLoading(true);
     setPreset(nextPreset);
     try {
-      const fresh = await getMagazineAnalytics({
-        preset: nextPreset,
-        from: customFrom,
-        to: customTo,
-      });
+      const fresh = await getMagazineAnalytics({ preset: nextPreset, from: customFrom, to: customTo });
       setData(fresh);
       setFrom(fresh.dateRange.from);
       setTo(fresh.dateRange.to);
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "एनालिटिक्स लोड नहीं हो सके।");
+      toast.error(err instanceof Error ? err.message : "Failed to load analytics");
     } finally {
       setLoading(false);
     }
@@ -92,225 +99,174 @@ export default function MagazineAnalyticsClient({
       doc.text("Yuvakshar Digital Magazine — Aggregated Analytics", 14, y);
       y += 8;
       doc.setFontSize(10);
-      doc.text(`Range: ${data.dateRange.from} to ${data.dateRange.to} (Anonymous & Aggregated)`, 14, y);
+      doc.text(`Range: ${data.dateRange.from} to ${data.dateRange.to}`, 14, y);
       y += 12;
-
-      const rows: Array<[string, string]> = [
+      for (const [k, v] of [
         ["Published Editions", String(data.totals.publishedEditions)],
         ["Total Views", String(data.totals.totalViews)],
         ["Estimated Unique Readers", String(data.totals.estimatedUniqueReaders)],
         ["Reading Sessions", String(data.totals.readingSessions)],
-        ["Total Reading Duration", formatDurationCompact(data.totals.totalReadingSeconds)],
         ["Avg Reading Duration", formatDurationCompact(data.totals.avgReadingSeconds)],
-        ["Reading Engagement Rate", `${data.totals.readingEngagementRate}%`],
         ["Completion Rate", `${data.totals.completionRate}%`],
-        ["Total Shares", String(data.totals.totalShares)],
-        ["Total Bookmarks", String(data.totals.totalBookmarks)],
-      ];
-
-      doc.setFontSize(11);
-      for (const [k, v] of rows) {
+      ]) {
         doc.text(`${k}: ${v}`, 14, y);
         y += 7;
       }
-
-      y += 6;
-      doc.setFontSize(12);
-      doc.text("Traffic Sources", 14, y);
-      y += 7;
-      doc.setFontSize(10);
-      for (const s of data.trafficSources) {
-        doc.text(`${s.source}: ${s.count} (${s.percent}%)`, 18, y);
-        y += 6;
-      }
-
-      y += 6;
-      doc.setFontSize(12);
-      doc.text("Device Categories", 14, y);
-      y += 7;
-      doc.setFontSize(10);
-      for (const d of data.devices) {
-        doc.text(`${d.device}: ${d.count} (${d.percent}%)`, 18, y);
-        y += 6;
-      }
-
       doc.save(`yuvakshar-magazine-analytics-${data.dateRange.from}-to-${data.dateRange.to}.pdf`);
     } catch {
-      toast.error("PDF रिपोर्ट बनाने में त्रुटि हुई।");
+      toast.error(locale === "hi" ? "PDF रिपोर्ट बनाने में त्रुटि।" : "Could not export PDF.");
     }
   };
 
+  const summary = [
+    { label: locale === "hi" ? "प्रकाशित अंक" : "Published Issues", value: formatAdminNumber(data.totals.publishedEditions, locale) },
+    { label: locale === "hi" ? "कुल व्यू" : "Total Views", value: formatAdminNumber(data.totals.totalViews, locale) },
+    { label: locale === "hi" ? "अनुमानित पाठक" : "Est. Unique Readers", value: formatAdminNumber(data.totals.estimatedUniqueReaders, locale) },
+    { label: locale === "hi" ? "औसत पठन समय" : "Avg. Reading Time", value: formatDurationCompact(data.totals.avgReadingSeconds) },
+    { label: locale === "hi" ? "पूर्णता दर" : "Completion Rate", value: `${data.totals.completionRate}%` },
+  ];
+
   return (
-    <div className="p-4 sm:p-6 max-w-[1400px] mx-auto space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-4">
-        <div className="flex items-center gap-3">
-          <Link href={backHref} className="p-2 rounded-full border border-slate-200 dark:border-slate-700 hover:bg-slate-100">
-            <ArrowLeft className="w-4 h-4" />
-          </Link>
-          <div>
-            <h1 className="text-2xl font-serif font-bold text-slate-900 dark:text-white">
-              पत्रिका एनालिटिक्स
-            </h1>
-            <p className="text-xs text-slate-500">
-              पूर्णतः गुमनाम एवं समेकित (Aggregated) आँकड़े — व्यक्तिगत पाठक ट्रैकिंग नहीं।
-            </p>
-          </div>
+    <div className="space-y-6">
+      <div className="space-y-3">
+        <Link
+          href={backHref}
+          className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--admin-text-muted)] hover:text-[var(--admin-text)]"
+        >
+          <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+          <span>{t("nav.magazineStudio")}</span>
+        </Link>
+        <AdminPageHeader
+          title={locale === "hi" ? "पत्रिका पठन आँकड़े" : "Magazine Readership"}
+          subtitle={
+            locale === "hi"
+              ? "गुमनाम एवं समेकित आँकड़े — व्यक्तिगत ट्रैकिंग नहीं।"
+              : "Anonymous, aggregated edition readership metrics."
+          }
+          actions={
+            <AdminMenu
+              label={t("common.exportCsv")}
+              items={[
+                { label: t("common.exportCsv"), icon: FileSpreadsheet, onSelect: handleExportCsv },
+                { label: locale === "hi" ? "PDF निर्यात" : "Export PDF", icon: FileText, onSelect: handleExportPdf },
+              ]}
+            />
+          }
+        />
+      </div>
+
+      {/* Compact Date Range Bar */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="inline-flex items-center rounded-lg border border-[var(--admin-border)] bg-[var(--admin-surface)] p-0.5">
+          {([
+            { id: "7d" as const, label: t("analytics.range7d") },
+            { id: "30d" as const, label: t("analytics.range30d") },
+            { id: "90d" as const, label: t("analytics.range90d") },
+            { id: "all" as const, label: t("analytics.rangeAll") },
+          ]).map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => loadRange(item.id)}
+              className={cn(
+                "rounded-md px-3 py-1.5 text-xs font-medium cursor-pointer",
+                preset === item.id
+                  ? "bg-[var(--admin-surface-subtle)] text-[var(--admin-text)]"
+                  : "text-[var(--admin-text-muted)] hover:text-[var(--admin-text)]"
+              )}
+            >
+              {item.label}
+            </button>
+          ))}
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={handleExportCsv}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border border-slate-300 dark:border-slate-700 text-xs font-semibold hover:bg-slate-50 cursor-pointer"
-          >
-            <FileSpreadsheet className="w-3.5 h-3.5" /> CSV निर्यात
-          </button>
-          <button
-            type="button"
-            onClick={handleExportPdf}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#C2410C] text-white text-xs font-semibold hover:bg-[#9A3412] cursor-pointer"
-          >
-            <FileText className="w-3.5 h-3.5" /> PDF निर्यात
-          </button>
+        <div className="flex items-center gap-2">
+          <AdminInput type="date" value={from} onChange={(e) => setFrom(e.target.value)} className="w-36" />
+          <span className="text-xs text-[var(--admin-text-muted)]">—</span>
+          <AdminInput type="date" value={to} onChange={(e) => setTo(e.target.value)} className="w-36" />
+          <AdminButton size="sm" variant="secondary" disabled={loading} onClick={() => loadRange("custom", from, to)}>
+            {loading && <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />}
+            {locale === "hi" ? "लागू" : "Apply"}
+          </AdminButton>
         </div>
       </div>
 
-      {/* Date Range Filters */}
-      <div className="flex flex-wrap items-center gap-2 text-xs">
-        {[
-          { id: "today", label: "आज" },
-          { id: "7d", label: "7 दिन" },
-          { id: "30d", label: "30 दिन" },
-          { id: "90d", label: "90 दिन" },
-          { id: "all", label: "सभी समय" },
-        ].map((item) => (
-          <button
-            key={item.id}
-            type="button"
-            onClick={() => loadRange(item.id as "today" | "7d" | "30d" | "90d" | "all")}
-            className={`px-3.5 py-1.5 rounded-full font-semibold cursor-pointer ${
-              preset === item.id
-                ? "bg-slate-900 text-white dark:bg-white dark:text-slate-900"
-                : "border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300"
-            }`}
-          >
-            {item.label}
-          </button>
-        ))}
-        <div className="flex items-center gap-1.5 ml-auto">
-          <input type="date" value={from} onChange={(e) => setFrom(e.target.value)} className="rounded-lg border px-2 py-1 text-xs" />
-          <span>—</span>
-          <input type="date" value={to} onChange={(e) => setTo(e.target.value)} className="rounded-lg border px-2 py-1 text-xs" />
-          <button
-            type="button"
-            onClick={() => loadRange("custom", from, to)}
-            className="inline-flex items-center gap-1 px-3 py-1 rounded-lg bg-slate-200 dark:bg-slate-800 font-semibold cursor-pointer"
-          >
-            {loading ? <Loader2 className="w-3 h-3 animate-spin" /> : <Download className="w-3 h-3" />} लागू करें
-          </button>
-        </div>
-      </div>
-
-      {/* KPI Grid */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-        {[
-          { label: "कुल प्रकाशित अंक", value: data.totals.publishedEditions },
-          { label: "कुल पत्रिका व्यू", value: data.totals.totalViews },
-          { label: "अनुमानित अद्वितीय पाठक*", value: data.totals.estimatedUniqueReaders },
-          { label: "पठन सत्र", value: data.totals.readingSessions },
-          { label: "कुल पठन समय", value: formatDurationCompact(data.totals.totalReadingSeconds) },
-          { label: "औसत पठन समय", value: formatDurationCompact(data.totals.avgReadingSeconds) },
-          { label: "पठन सहभागिता", value: `${data.totals.readingEngagementRate}%` },
-          { label: "पूर्ण पठन दर", value: `${data.totals.completionRate}%` },
-          { label: "कुल शेयर", value: data.totals.totalShares },
-          { label: "कुल बुकमार्क", value: data.totals.totalBookmarks },
-        ].map((kpi) => (
-          <div key={kpi.label} className="p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
-            <p className="text-xs text-slate-500">{kpi.label}</p>
-            <p className="text-2xl font-bold mt-1">{kpi.value}</p>
+      {/* Hairline KPI Strip */}
+      <div className="grid grid-cols-2 gap-4 border-y border-[var(--admin-border)] py-5 sm:grid-cols-3 lg:grid-cols-5">
+        {summary.map((s) => (
+          <div key={s.label}>
+            <p className="text-xs text-[var(--admin-text-muted)]">{s.label}</p>
+            <p className="mt-1 font-serif text-2xl font-semibold tabular-nums text-[var(--admin-text)]">{s.value}</p>
           </div>
         ))}
       </div>
 
-      {/* Sources, Devices & Geography */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div className="p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-2.5">
-          <h2 className="font-semibold text-sm">ट्रैफ़िक स्रोत</h2>
-          {data.trafficSources.length === 0 ? (
-            <p className="text-xs text-slate-400">इस अवधि में कोई डेटा नहीं।</p>
-          ) : (
-            data.trafficSources.map((s) => (
-              <div key={s.source} className="flex items-center justify-between text-xs">
-                <span className="capitalize">{s.source}</span>
-                <span className="font-semibold">{s.count} ({s.percent}%)</span>
-              </div>
-            ))
-          )}
-        </div>
-
-        <div className="p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-2.5">
-          <h2 className="font-semibold text-sm">डिवाइस श्रेणियाँ</h2>
-          {data.devices.length === 0 ? (
-            <p className="text-xs text-slate-400">इस अवधि में कोई डेटा नहीं।</p>
-          ) : (
-            data.devices.map((d) => (
-              <div key={d.device} className="flex items-center justify-between text-xs">
-                <span className="capitalize">{d.device}</span>
-                <span className="font-semibold">{d.count} ({d.percent}%)</span>
-              </div>
-            ))
-          )}
-        </div>
-
-        <div className="p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-2.5">
-          <h2 className="font-semibold text-sm">भौगोलिक वितरण (मोटा स्तर)</h2>
-          {data.geography.length === 0 ? (
-            <p className="text-xs text-slate-400">गोपनीयता हेतु छोटे समूह (&lt;3) छिपाए गए हैं।</p>
-          ) : (
-            data.geography.map((g) => (
-              <div key={`${g.country}-${g.region}`} className="flex items-center justify-between text-xs">
-                <span>{g.country} · {g.region}</span>
-                <span className="font-semibold">{g.count}</span>
-              </div>
-            ))
-          )}
-        </div>
+      {/* Breakdowns */}
+      <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
+        {[
+          {
+            title: locale === "hi" ? "ट्रैफ़िक स्रोत" : "Traffic sources",
+            rows: data.trafficSources.map((s) => ({ k: s.source, v: `${s.count} (${s.percent}%)` })),
+          },
+          {
+            title: locale === "hi" ? "डिवाइस" : "Devices",
+            rows: data.devices.map((d) => ({ k: d.device, v: `${d.count} (${d.percent}%)` })),
+          },
+          {
+            title: locale === "hi" ? "क्षेत्र" : "Regions",
+            rows: data.geography.map((g) => ({ k: `${g.country} · ${g.region}`, v: String(g.count) })),
+          },
+        ].map((block) => (
+          <AdminCard key={block.title}>
+            <h2 className="mb-3 font-serif text-sm font-semibold text-[var(--admin-text)]">{block.title}</h2>
+            {block.rows.length === 0 ? (
+              <p className="text-xs text-[var(--admin-text-muted)]">{t("common.emptyDefault")}</p>
+            ) : (
+              <ul className="divide-y divide-[var(--admin-border)] text-xs">
+                {block.rows.map((r) => (
+                  <li key={r.k} className="flex items-center justify-between py-2">
+                    <span className="capitalize text-[var(--admin-text)]">{r.k}</span>
+                    <span className="tabular-nums text-[var(--admin-text-muted)]">{r.v}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </AdminCard>
+        ))}
       </div>
 
-      {/* Page-Level Aggregated Analytics */}
-      <div className="p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-3">
-        <h2 className="font-semibold text-sm">पृष्ठ-स्तरीय समेकित आँकड़े</h2>
+      {/* Page Table */}
+      <section className="space-y-3">
+        <h2 className="font-serif text-base font-semibold text-[var(--admin-text)]">
+          {locale === "hi" ? "पृष्ठ-स्तरीय पठन" : "Page-level readership"}
+        </h2>
         {data.pages.length === 0 ? (
-          <p className="text-xs text-slate-400">अभी कोई पृष्ठ-स्तरीय पठन डेटा दर्ज नहीं हुआ है।</p>
+          <p className="text-xs text-[var(--admin-text-muted)]">{t("analytics.noHistoricalData")}</p>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-xs text-left">
-              <thead>
-                <tr className="border-b border-slate-200 dark:border-slate-800 text-slate-500">
-                  <th className="py-2 pr-4">पृष्ठ</th>
-                  <th className="py-2 pr-4">व्यू</th>
-                  <th className="py-2 pr-4">औसत समय</th>
-                  <th className="py-2">पूर्णता</th>
+          <div className="overflow-x-auto border-t border-[var(--admin-border)]">
+            <table className="w-full text-left text-xs">
+              <thead className="border-b border-[var(--admin-border)] text-[var(--admin-text-muted)]">
+                <tr>
+                  <th className="py-2.5 pr-4">{locale === "hi" ? "पृष्ठ" : "Page"}</th>
+                  <th className="py-2.5 pr-4">{locale === "hi" ? "व्यू" : "Views"}</th>
+                  <th className="py-2.5 pr-4">{locale === "hi" ? "औसत समय" : "Avg. time"}</th>
+                  <th className="py-2.5">{locale === "hi" ? "पूर्णता" : "Completions"}</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+              <tbody className="divide-y divide-[var(--admin-border)]">
                 {data.pages.map((p) => (
                   <tr key={p.pageNumber}>
-                    <td className="py-2 pr-4 font-semibold">पृष्ठ {p.pageNumber}</td>
-                    <td className="py-2 pr-4">{p.views}</td>
-                    <td className="py-2 pr-4">{formatDurationCompact(p.avgDurationSeconds)}</td>
-                    <td className="py-2">{p.completions}</td>
+                    <td className="py-2.5 pr-4 font-medium text-[var(--admin-text)]">{locale === "hi" ? `पृष्ठ ${p.pageNumber}` : `Page ${p.pageNumber}`}</td>
+                    <td className="py-2.5 pr-4 tabular-nums">{p.views}</td>
+                    <td className="py-2.5 pr-4 tabular-nums">{formatDurationCompact(p.avgDurationSeconds)}</td>
+                    <td className="py-2.5 tabular-nums">{p.completions}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
         )}
-      </div>
-
-      <p className="text-[11px] text-slate-400">
-        *अनुमानित अद्वितीय पाठक दैनिक घूर्णन (ephemeral) ब्राउज़र सत्र टोकन पर आधारित हैं। कोई IP पता, GPS, फ़िंगरप्रिंटिंग या खाता ID संग्रहीत नहीं किया जाता।
-      </p>
+      </section>
     </div>
   );
 }

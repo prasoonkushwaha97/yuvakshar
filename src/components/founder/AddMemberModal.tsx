@@ -1,9 +1,15 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
-import * as Dialog from "@radix-ui/react-dialog";
-import { X, Loader2, UserPlus, Search, Shield } from "lucide-react";
-import { getCommunityUsersList, promoteUserToEditor, promoteUserToAdmin, AdminUserRecord } from "@/lib/actions/userManagementActions";
+import React, { useEffect, useState } from "react";
+import { Loader2, Search } from "lucide-react";
+import {
+  getCommunityUsersList,
+  promoteUserToAdmin,
+  promoteUserToEditor,
+  type AdminUserRecord,
+} from "@/lib/actions/userManagementActions";
+import { useAdmin } from "@/components/admin/providers/AdminProviders";
+import { AdminButton, AdminInput, AdminModal } from "@/components/admin/ui/primitives";
 import { toast } from "sonner";
 import Avatar from "@/components/shared/Avatar";
 
@@ -14,15 +20,15 @@ interface AddMemberModalProps {
 }
 
 export function AddMemberModal({ open, onOpenChange, onSuccess }: AddMemberModalProps) {
+  const { locale } = useAdmin();
   const [searchTerm, setSearchTerm] = useState("");
   const [debouncedSearchTerm, setDebouncedSearchTerm] = useState("");
   const [results, setResults] = useState<AdminUserRecord[]>([]);
   const [loading, setLoading] = useState(false);
   const [promotingId, setPromotingId] = useState<string | null>(null);
 
-  // Debounce search
   useEffect(() => {
-    const timer = setTimeout(() => setDebouncedSearchTerm(searchTerm), 500);
+    const timer = setTimeout(() => setDebouncedSearchTerm(searchTerm), 350);
     return () => clearTimeout(timer);
   }, [searchTerm]);
 
@@ -34,140 +40,128 @@ export function AddMemberModal({ open, onOpenChange, onSuccess }: AddMemberModal
   }, [open]);
 
   useEffect(() => {
-    async function searchUsers() {
-      if (!debouncedSearchTerm.trim()) {
-        setResults([]);
-        return;
-      }
-      setLoading(true);
-      try {
-        const { data } = await getCommunityUsersList({
-          search: debouncedSearchTerm,
-          perPage: 5,
-          statusFilter: "active"
-        });
-        setResults(data as AdminUserRecord[]);
-      } catch (err) {
-        console.error(err);
-      } finally {
-        setLoading(false);
-      }
+    if (!open || !debouncedSearchTerm.trim()) {
+      setResults([]);
+      return;
     }
-    
-    if (open) {
-      searchUsers();
-    }
+    let active = true;
+    setLoading(true);
+    getCommunityUsersList({ search: debouncedSearchTerm, perPage: 6, statusFilter: "active" })
+      .then(({ data }) => {
+        if (active) setResults((data as AdminUserRecord[]) || []);
+      })
+      .catch(() => {
+        if (active) setResults([]);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
   }, [debouncedSearchTerm, open]);
 
   const handlePromote = async (user: AdminUserRecord, role: "admin" | "editor") => {
     setPromotingId(user.id);
     try {
-      const res = role === "admin" ? await promoteUserToAdmin(user.id) : await promoteUserToEditor(user.id);
+      const res =
+        role === "admin"
+          ? await promoteUserToAdmin(user.id)
+          : await promoteUserToEditor(user.id);
       if (res.success) {
-        toast.success(`${user.name} promoted to ${role === "admin" ? "Admin" : "Editor"}!`);
-        const updatedUser = { 
-            ...user, 
-            roles: [{ id: role, name: role === "admin" ? "Admin" : "Editor", slug: role }] 
-        };
-        onSuccess(updatedUser);
+        toast.success(
+          locale === "hi"
+            ? `${user.name} को ${role === "admin" ? "प्रशासक" : "संपादक"} बनाया गया।`
+            : `${user.name} promoted to ${role === "admin" ? "Admin" : "Editor"}.`
+        );
+        onSuccess({
+          ...user,
+          roles: [{ id: role, name: role === "admin" ? "Admin" : "Editor", slug: role }],
+        });
         onOpenChange(false);
       } else {
-        toast.error(res.error || "Failed to promote user");
+        toast.error(res.error || "Failed to update role");
       }
-    } catch (err: any) {
-      toast.error(err.message || "An unexpected error occurred");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Error");
     } finally {
       setPromotingId(null);
     }
   };
 
   return (
-    <Dialog.Root open={open} onOpenChange={onOpenChange}>
-      <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-50 animate-in fade-in duration-200" />
-        <Dialog.Content className="fixed left-[50%] top-[50%] z-50 w-full max-w-2xl translate-x-[-50%] translate-y-[-50%] bg-white dark:bg-slate-900 rounded-2xl shadow-xl border border-slate-200 dark:border-slate-800 flex flex-col max-h-[90vh] animate-in zoom-in-95 duration-200 overflow-hidden">
-          
-          {/* Header */}
-          <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 dark:border-slate-800 shrink-0">
-            <Dialog.Title className="text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
-              <UserPlus className="w-5 h-5 text-primary" />
-              Promote to Editorial Team
-            </Dialog.Title>
-            <Dialog.Close asChild>
-              <button className="text-slate-400 hover:text-slate-500 dark:hover:text-slate-300 p-1 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
-                <X className="w-5 h-5" />
-              </button>
-            </Dialog.Close>
-          </div>
+    <AdminModal
+      open={open}
+      title={locale === "hi" ? "टीम में सदस्य जोड़ें" : "Add team member"}
+      description={
+        locale === "hi"
+          ? "किसी मौजूदा सदस्य को खोजकर संपादक या प्रशासक भूमिका दें।"
+          : "Search an existing community member to assign Editor or Admin access."
+      }
+      onClose={() => onOpenChange(false)}
+      maxWidth="max-w-lg"
+    >
+      <div className="space-y-4">
+        <div className="relative">
+          <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-[var(--admin-text-muted)]" aria-hidden="true" />
+          <AdminInput
+            placeholder={locale === "hi" ? "नाम, यूज़रनेम या ईमेल..." : "Name, username, or email..."}
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            className="pl-9"
+          />
+        </div>
 
-          {/* Body */}
-          <div className="p-6 flex flex-col gap-4 overflow-y-auto">
-            <p className="text-sm text-slate-500">
-              Search for an existing Community User to promote them to the Editorial Team.
+        <div className="max-h-72 overflow-y-auto divide-y divide-[var(--admin-border)]">
+          {loading ? (
+            <div className="flex justify-center py-8">
+              <Loader2 className="h-5 w-5 animate-spin text-[var(--admin-text-muted)]" aria-hidden="true" />
+            </div>
+          ) : results.length === 0 ? (
+            <p className="py-8 text-center text-xs text-[var(--admin-text-muted)]">
+              {searchTerm.trim()
+                ? locale === "hi"
+                  ? "कोई मिलान खाता नहीं मिला।"
+                  : "No matching accounts found."
+                : locale === "hi"
+                  ? "खोजने के लिए नाम या ईमेल लिखें।"
+                  : "Start typing to search members."}
             </p>
-
-            <div className="relative">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
-              <input
-                type="text"
-                placeholder="Search by Name, Username, or Email..."
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl pl-10 pr-4 py-3 text-sm outline-none focus:border-primary focus:ring-1 focus:ring-primary text-slate-900 dark:text-white" 
-              />
-            </div>
-
-            <div className="mt-4 space-y-3">
-              {loading ? (
-                <div className="py-8 text-center text-slate-500">
-                  <Loader2 className="w-6 h-6 animate-spin mx-auto mb-2 text-primary" />
-                  Searching users...
-                </div>
-              ) : debouncedSearchTerm.trim() === "" ? (
-                <div className="py-8 text-center text-slate-500 text-sm">
-                  Type a name or email to begin searching.
-                </div>
-              ) : results.length === 0 ? (
-                <div className="py-8 text-center text-slate-500 text-sm">
-                  No community users found matching "{debouncedSearchTerm}".
-                </div>
-              ) : (
-                results.map((user) => (
-                  <div key={user.id} className="flex items-center justify-between bg-white dark:bg-slate-800/50 p-4 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm">
-                    <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 rounded-full bg-slate-200 dark:bg-slate-700 shrink-0">
-                        <Avatar url={user.avatar_url} alt={user.name} name={user.name} className="w-full h-full" />
-                      </div>
-                      <div>
-                        <div className="font-semibold text-sm text-slate-900 dark:text-white">{user.name}</div>
-                        <div className="text-xs text-slate-500">{user.email || `@${user.username}`}</div>
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-2">
-                        <button
-                          onClick={() => handlePromote(user, 'editor')}
-                          disabled={promotingId === user.id}
-                          className="flex items-center gap-1.5 px-3 py-1.5 bg-slate-100 dark:bg-slate-800 hover:bg-primary hover:text-white text-slate-700 dark:text-slate-300 rounded-lg text-xs font-medium transition-colors disabled:opacity-50"
-                        >
-                          {promotingId === user.id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Shield className="w-3.5 h-3.5" />}
-                          Make Editor
-                        </button>
-                        <button
-                          onClick={() => handlePromote(user, 'admin')}
-                          disabled={promotingId === user.id}
-                          className="flex items-center gap-1.5 px-3 py-1.5 bg-slate-100 dark:bg-slate-800 hover:bg-primary hover:text-white text-slate-700 dark:text-slate-300 rounded-lg text-xs font-medium transition-colors disabled:opacity-50"
-                        >
-                          {promotingId === user.id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Shield className="w-3.5 h-3.5" />}
-                          Make Admin
-                        </button>
-                    </div>
+          ) : (
+            results.map((u) => (
+              <div key={u.id} className="flex items-center justify-between gap-3 py-3">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <div className="h-9 w-9 overflow-hidden rounded-full border border-[var(--admin-border)] shrink-0">
+                    <Avatar url={u.avatar_url} alt={u.name} name={u.name} className="h-full w-full" />
                   </div>
-                ))
-              )}
-            </div>
-          </div>
-        </Dialog.Content>
-      </Dialog.Portal>
-    </Dialog.Root>
+                  <div className="min-w-0">
+                    <p className="truncate text-[13px] font-medium text-[var(--admin-text)]">{u.name}</p>
+                    <p className="truncate text-xs text-[var(--admin-text-muted)]">@{u.username}</p>
+                  </div>
+                </div>
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <AdminButton
+                    size="sm"
+                    variant="secondary"
+                    disabled={promotingId === u.id}
+                    onClick={() => handlePromote(u, "editor")}
+                  >
+                    {locale === "hi" ? "संपादक" : "Editor"}
+                  </AdminButton>
+                  <AdminButton
+                    size="sm"
+                    variant="primary"
+                    disabled={promotingId === u.id}
+                    onClick={() => handlePromote(u, "admin")}
+                  >
+                    {locale === "hi" ? "प्रशासक" : "Admin"}
+                  </AdminButton>
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+      </div>
+    </AdminModal>
   );
 }
