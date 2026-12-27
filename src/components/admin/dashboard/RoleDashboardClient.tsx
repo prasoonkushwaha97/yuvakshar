@@ -37,6 +37,7 @@ interface PriorityItem {
 export default function RoleDashboardClient({ data }: { data: DashboardStats }) {
   const { user, t, locale } = useAdmin();
   const [activityTab, setActivityTab] = useState<"notifications" | "audit">("notifications");
+  const [pulseRange, setPulseRange] = useState<7 | 30 | 90>(30);
 
   const greetingText = `${t(getAdminGreetingKey())}, ${user.name}`;
   const subtitleKey: AdminTranslationKey =
@@ -45,6 +46,37 @@ export default function RoleDashboardClient({ data }: { data: DashboardStats }) 
       : data.roleSlug === "admin"
         ? "dashboard.subtitleAdmin"
         : "dashboard.subtitleEditor";
+
+  const publicationTrend = useMemo(() => {
+    const now = Date.now();
+    const bucketCount = pulseRange === 7 ? 7 : pulseRange === 30 ? 10 : 12;
+    const windowMs = pulseRange * 24 * 60 * 60 * 1000;
+    const bucketMs = windowMs / bucketCount;
+    const startMs = now - windowMs;
+    const counts = new Array<number>(bucketCount).fill(0);
+    let totalInWindow = 0;
+
+    for (const raw of data.publicationDates || []) {
+      const ts = Date.parse(raw);
+      if (Number.isNaN(ts) || ts < startMs || ts > now) continue;
+      const idx = Math.min(bucketCount - 1, Math.max(0, Math.floor((ts - startMs) / bucketMs)));
+      counts[idx] += 1;
+      totalInWindow += 1;
+    }
+
+    const max = Math.max(1, ...counts);
+    return {
+      buckets: counts.map((count, i) => {
+        const d = new Date(startMs + (i + 0.5) * bucketMs);
+        const label = d.toLocaleDateString(locale === "hi" ? "hi-IN" : "en-IN", {
+          day: "numeric",
+          month: "short",
+        });
+        return { label, count, heightPct: Math.round((count / max) * 100) };
+      }),
+      totalInWindow,
+    };
+  }, [data.publicationDates, pulseRange, locale]);
 
   const priorities = useMemo<PriorityItem[]>(() => {
     const items: PriorityItem[] = [];
@@ -86,8 +118,20 @@ export default function RoleDashboardClient({ data }: { data: DashboardStats }) 
         href: "/admin/editorial",
       });
     }
+    if (data.missingImageArticles > 0) {
+      items.push({
+        id: "missing-images",
+        title: locale === "hi" ? "बिना मुख्य छवि वाले प्रकाशित लेख" : "Published articles missing cover image",
+        description:
+          locale === "hi"
+            ? "सोशल शेयरिंग और होमपेज गुणवत्ता के लिए छवि जोड़ें।"
+            : "Add a featured image for optimal homepage and social previews.",
+        count: data.missingImageArticles,
+        href: "/admin/articles?status=Published",
+      });
+    }
     return items;
-  }, [data, t]);
+  }, [data, t, locale]);
 
   const summaryItems =
     data.roleSlug === "editor"
@@ -177,6 +221,67 @@ export default function RoleDashboardClient({ data }: { data: DashboardStats }) 
           </Link>
         ))}
       </div>
+
+      {/* Pillar 2: Real Interactive Publication Trend (7d / 30d / 90d) */}
+      <section aria-labelledby="pulse-heading" className="space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-baseline gap-2.5">
+            <h2 id="pulse-heading" className="font-serif text-base font-semibold text-[var(--admin-text)]">
+              {locale === "hi" ? "प्रकाशन गति" : "Publishing Pulse"}
+            </h2>
+            <span className="text-xs text-[var(--admin-text-muted)] tabular-nums">
+              {formatAdminNumber(publicationTrend.totalInWindow, locale)}{" "}
+              {locale === "hi" ? `लेख (${pulseRange} दिन)` : `published (${pulseRange}d)`}
+            </span>
+          </div>
+          <div className="inline-flex rounded-lg border border-[var(--admin-border)] bg-[var(--admin-surface)] p-0.5 text-xs">
+            {([7, 30, 90] as const).map((days) => (
+              <button
+                key={days}
+                type="button"
+                onClick={() => setPulseRange(days)}
+                className={`rounded-md px-2.5 py-1 font-medium transition-colors cursor-pointer ${
+                  pulseRange === days
+                    ? "bg-[var(--admin-text)] text-[var(--admin-surface)]"
+                    : "text-[var(--admin-text-muted)] hover:text-[var(--admin-text)]"
+                }`}
+              >
+                {days}d
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className="rounded-xl border border-[var(--admin-border)] bg-[var(--admin-surface)] px-4 pt-4 pb-3">
+          {publicationTrend.totalInWindow === 0 ? (
+            <p className="py-6 text-center text-xs text-[var(--admin-text-muted)]">
+              {locale === "hi"
+                ? `पिछले ${pulseRange} दिनों में कोई लेख प्रकाशित नहीं हुआ।`
+                : `No articles published in the last ${pulseRange} days.`}
+            </p>
+          ) : (
+            <div className="flex items-end gap-1.5 sm:gap-2 h-24" role="img" aria-label={locale === "hi" ? "प्रकाशन गति चार्ट" : "Publishing trend chart"}>
+              {publicationTrend.buckets.map((b, i) => (
+                <div key={`${b.label}-${i}`} className="flex-1 flex flex-col items-center gap-1 min-w-0 h-full justify-end group">
+                  <div
+                    title={`${b.label}: ${b.count}`}
+                    style={{ height: `${b.count > 0 ? Math.max(10, b.heightPct) : 3}%` }}
+                    className={`w-full rounded-t transition-colors ${
+                      b.count > 0
+                        ? "bg-[var(--admin-accent)]/85 group-hover:bg-[var(--admin-accent)]"
+                        : "bg-[var(--admin-border)]"
+                    }`}
+                  />
+                  <span className="hidden sm:block text-[10px] text-[var(--admin-text-muted)] truncate w-full text-center tabular-nums">
+                    {i === 0 || i === publicationTrend.buckets.length - 1 || i === Math.floor(publicationTrend.buckets.length / 2)
+                      ? b.label
+                      : "\u00A0"}
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </section>
 
       {/* Primary Briefing: What needs attention today */}
       <section aria-labelledby="attention-heading" className="space-y-3">

@@ -42,8 +42,8 @@ import { formatAdminDate, formatAdminNumber } from "@/lib/admin/i18n";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 
-function formatBytes(bytes: number): string {
-  if (!bytes || bytes <= 0) return "0 B";
+function formatBytes(bytes: number, locale: "hi" | "en" = "en"): string {
+  if (!bytes || bytes <= 0) return locale === "hi" ? "अज्ञात" : "N/A";
   const units = ["B", "KB", "MB", "GB"];
   const idx = Math.min(units.length - 1, Math.floor(Math.log(bytes) / Math.log(1024)));
   const val = bytes / 1024 ** idx;
@@ -207,7 +207,7 @@ export default function MediaLibraryClient({
       <AdminPageHeader
         title={t("media.title")}
         subtitle={
-          `${formatAdminNumber(total, locale)} ${locale === "hi" ? "फ़ाइलें" : "files"} · ${formatBytes(totalBytes)}` +
+          `${formatAdminNumber(total, locale)} ${locale === "hi" ? "फ़ाइलें" : "files"} · ${totalBytes > 0 ? formatBytes(totalBytes, locale) : locale === "hi" ? "आकार अनुपलब्ध" : "Size unavailable"}` +
           (duplicateCount > 0 ? ` · ${duplicateCount} ${locale === "hi" ? "संभावित डुप्लिकेट" : "possible duplicates"}` : "")
         }
         actions={
@@ -311,7 +311,7 @@ export default function MediaLibraryClient({
                     )}
                   </div>
                   <p className="mt-1.5 truncate text-xs font-medium text-[var(--admin-text)]">{item.filename}</p>
-                  <p className="text-[11px] text-[var(--admin-text-muted)] tabular-nums">{formatBytes(item.size_bytes)}</p>
+                  <p className="text-[11px] text-[var(--admin-text-muted)] tabular-nums">{formatBytes(item.size_bytes, locale)}</p>
                 </button>
               );
             })}
@@ -370,7 +370,7 @@ export default function MediaLibraryClient({
       <AdminSlideOver
         open={Boolean(selected)}
         title={selected?.filename || ""}
-        description={selected ? `${selected.mime_type} · ${formatBytes(selected.size_bytes)}` : undefined}
+        description={selected ? `${selected.mime_type} · ${formatBytes(selected.size_bytes, locale)}` : undefined}
         onClose={() => setSelected(null)}
         footer={
           selected && (

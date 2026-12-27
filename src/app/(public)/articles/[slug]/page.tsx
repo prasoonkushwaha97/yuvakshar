@@ -6,6 +6,8 @@ import { getPublishedArticleBySlugCached } from "@/lib/queries/publicContent";
 import { stripMarkdown } from "@/lib/markdown";
 import ArticleContent from "@/components/articles/ArticleContent";
 import RelatedArticles from "@/components/articles/RelatedArticles";
+import PublicAdSlot from "@/components/ads/PublicAdSlot";
+import { getPublicEligibleAds } from "@/lib/actions/adCenterActions";
 import { getArticleImage } from "@/utils/imageHelper";
 import { CANONICAL_SITE_URL, safeJsonLd } from "@/lib/security/safe";
 
@@ -165,6 +167,16 @@ export default async function ArticleDetailPage({ params }: ArticlePageProps) {
         8
       );
 
+  const wordCount = String((article as { content?: string }).content || "")
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean).length;
+  const articleAds = await getPublicEligibleAds("article", {
+    categorySlug: (article.categories as { slug?: string } | null)?.slug || null,
+    wordCount,
+  });
+  const endAd = articleAds.find((a) => a.slotId === "AD06") || articleAds[0] || null;
+
   return (
     <div className="w-full min-h-screen bg-[#FDFCF7] dark:bg-[#0B0F19] text-[#111111] dark:text-[#E2E8F0] font-sans transition-colors duration-300">
       <script
@@ -176,6 +188,7 @@ export default async function ArticleDetailPage({ params }: ArticlePageProps) {
         dangerouslySetInnerHTML={{ __html: safeJsonLd(breadcrumbJsonLd) }}
       />
       <ArticleContent article={article as any} />
+      <PublicAdSlot ad={endAd} className="max-w-3xl mx-auto px-4" />
       <RelatedArticles articles={relatedArticles as any} />
     </div>
   );
