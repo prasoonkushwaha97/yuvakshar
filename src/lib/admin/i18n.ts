@@ -172,7 +172,7 @@ const HI_DICT = {
   "editorial.weekView": "सप्ताह",
   "editorial.today": "आज",
   "editorial.conflictError": "यह लेख किसी अन्य उपयोगकर्ता द्वारा अपडेट किया गया है। कृपया ताज़ा करें।",
-  "editorial.scheduleNote": "सभी समय UTC में सुरक्षित किए जाते हैं और IST में दिखाए जाते हैं। स्वचालित प्रकाशन सर्वर क्रॉन पर निर्भर है।",
+  "editorial.scheduleNote": "सभी समय UTC में सुरक्षित किए जाते हैं और IST में दिखाए जाते हैं। माइग्रेशन 060 लागू होने पर pg_cron प्रत्येक 1 मिनट में निर्धारित लेख स्वतः प्रकाशित करता है (दैनिक 08:30 IST Vercel क्रॉन बैकअप)।",
   "editorial.noScheduled": "इस अवधि में कोई निर्धारित या प्रकाशित लेख नहीं है।",
 
   // Media Library
@@ -381,7 +381,7 @@ const EN_DICT: Record<AdminTranslationKey, string> = {
   "editorial.weekView": "Week",
   "editorial.today": "Today",
   "editorial.conflictError": "This article was updated by someone else. Please refresh to continue.",
-  "editorial.scheduleNote": "Timestamps are stored in UTC and displayed in IST. Automated publishing runs daily at 08:30 IST (03:00 UTC) via Vercel Cron.",
+  "editorial.scheduleNote": "Timestamps are stored in UTC and displayed in IST. With migration 060, pg_cron publishes due scheduled articles every 1 minute (with daily 08:30 IST Vercel Cron backup).",
   "editorial.noScheduled": "No scheduled or published articles in this range.",
 
   // Media Library

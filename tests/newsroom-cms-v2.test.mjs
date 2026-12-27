@@ -138,3 +138,21 @@ test("scheduled article publisher is wired into active daily Vercel Cron with fa
   assert.match(artCron, /publishDueScheduledArticles/);
   assert.match(artCron, /timingSafeEqual/);
 });
+
+test("migration 060 enables cost-free 1-minute pg_cron publishing with locked-down EXECUTE and safe rollback", () => {
+  const sql = fs.readFileSync(
+    path.resolve("supabase/migrations/20261227140000_060_pg_cron_scheduled_publishing.sql"),
+    "utf8"
+  );
+  const rollback = fs.readFileSync(
+    path.resolve("supabase/rollbacks/20261227140000_060_rollback.sql"),
+    "utf8"
+  );
+  assert.match(sql, /CREATE EXTENSION IF NOT EXISTS pg_cron/);
+  assert.match(sql, /FOR UPDATE SKIP LOCKED/);
+  assert.match(sql, /SET search_path = public/);
+  assert.match(sql, /REVOKE ALL ON FUNCTION public\.publish_due_scheduled_articles\(\) FROM PUBLIC, anon, authenticated/);
+  assert.match(sql, /'\* \* \* \* \*'/);
+  assert.match(rollback, /cron\.unschedule\('yuvakshar-publish-scheduled-articles'\)/);
+  assert.match(rollback, /DROP FUNCTION IF EXISTS public\.publish_due_scheduled_articles\(\)/);
+});

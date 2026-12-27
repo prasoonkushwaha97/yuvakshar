@@ -54,7 +54,16 @@ Derived from `public.profiles.role`, `public.profiles.status = 'active'`, migrat
   - Adds `articles`, `notifications`, `moderation_reports`, and `contact_messages` to `supabase_realtime`.
   - Adds 5 non-duplicate targeted indexes (`idx_articles_status_updated_at`, `idx_articles_scheduled_for`, `idx_contact_messages_status_created`, `idx_moderation_reports_status_created`, `idx_workflow_history_article_created`). Existing `idx_governance_audit_created` on production was omitted to avoid duplication.
 
+## Database Migration `060` — Cost-Free 1-Minute Scheduled Publishing (`pg_cron`)
+
+- File: `supabase/migrations/20261227140000_060_pg_cron_scheduled_publishing.sql`
+- Rollback: `supabase/rollbacks/20261227140000_060_rollback.sql`
+- Enables built-in Supabase `pg_cron` (`1.6.4`, zero cost, zero external services, zero Vercel Hobby cron limits).
+- Installs locked-down `SECURITY DEFINER` function `public.publish_due_scheduled_articles()` (`SET search_path = public`, `FOR UPDATE SKIP LOCKED`, `REVOKE ALL FROM PUBLIC, anon, authenticated`) scheduled every minute (`* * * * *`) as job `yuvakshar-publish-scheduled-articles`.
+- **Staging Validation (`cfddnlpvhxvjdkpquzzm`)**: **PASS** (`cron.job` active `jobid=1`, `anon_blocked=true`, past-due article transitioned `Scheduled → Published` with `workflow_history` entry, future-scheduled remained `Scheduled`, rolled back cleanly).
+- **Production (`fbvffiotmlxypxmtlrsz`)**: **NOT applied** — awaiting explicit owner approval alongside migration `059`.
+
 ## Operational Notes
 
 - **Apex TLS Diagnosis (Read-Only)**: DNS `A` for `yuvakshar.tech` resolves to Vercel (`76.76.21.21`), while `AAAA` points to `2400:6180:0:d0::e08:a001` (verify ownership in DNS). Port `443` serves a Let's Encrypt cert valid `Dec 15 2026 – Mar 15 2027` with SAN `DNS:www.yuvakshar.tech` only — missing `yuvakshar.tech`. Add/fix `yuvakshar.tech` in Vercel → Project Settings → Domains (308 redirect to `www.yuvakshar.tech`) to trigger cert issuance covering the apex domain.
-- **No `pg_cron`/`pg_net`**: Both extensions are currently uninstalled (`installed_version: null`) on production. Vercel Hobby runs `/api/magazine/publish-scheduled` once daily (`08:30 IST`).
+- **Dual-Layer Scheduling**: Once migration `060` is approved & applied, `pg_cron` handles minute-precision article publishing automatically; daily Vercel Cron (`/api/magazine/publish-scheduled`, `08:30 IST`) continues to handle scheduled magazine issues, notification queues, and article backup.
