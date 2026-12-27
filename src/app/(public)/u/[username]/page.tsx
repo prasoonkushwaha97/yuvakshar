@@ -135,7 +135,14 @@ export default function UserProfile() {
     <div className="min-h-screen bg-[#FDFCF7] dark:bg-[#0B0F19] text-slate-900 dark:text-slate-100 transition-colors duration-300 pb-20">
       
       {/* Cover Banner */}
-      <ProfileCover user={user} coverUrl={user.cover_url} isOwner={isOwner} />
+      <ProfileCover
+        user={user}
+        coverUrl={user.cover_url}
+        isOwner={isOwner}
+        onCoverChange={() => {
+          router.refresh();
+        }}
+      />
 
       {/* Profile Card Container */}
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 relative">
