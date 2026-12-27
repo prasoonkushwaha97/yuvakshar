@@ -19,10 +19,13 @@ test("strong password policy rejects weak, common, short, and email-derived pass
   assert.equal(validateStrongPassword("1234567890").valid, false);
   assert.equal(validateStrongPassword("aaaaaaaaaa").valid, false);
   assert.equal(validateStrongPassword("Prasoon#2026", "prasoon@example.com").valid, false);
+  const noSpecial = validateStrongPassword("Abcdefgh12", "reader@example.com");
+  assert.equal(noSpecial.valid, false);
+  assert.ok(noSpecial.errorsHi.some((e) => e.includes("विशेष चिह्न")));
 
   const strong = validateStrongPassword("Kalam#Sahitya9", "reader@example.com");
   assert.equal(strong.valid, true);
-  assert.ok(strong.score >= 3);
+  assert.equal(strong.score, 4);
 });
 
 test("cooldown helper prevents verification/recovery email resend abuse", () => {

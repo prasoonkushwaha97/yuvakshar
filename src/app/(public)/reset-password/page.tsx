@@ -96,8 +96,16 @@ function ResetPasswordContent() {
         const msg = String(updateErr.message || "").toLowerCase();
         if (msg.includes("same password") || msg.includes("different from the old")) {
           setError("नया पासवर्ड पुराने पासवर्ड से अलग होना चाहिए।");
-        } else if (msg.includes("weak") || msg.includes("pwned") || msg.includes("leaked")) {
-          setError("यह पासवर्ड कमजोर या असुरक्षित है। कृपया अक्षर, अंक और चिह्नों के साथ एक मजबूत पासवर्ड चुनें।");
+        } else if (
+          msg.includes("password should contain") ||
+          msg.includes("character of each") ||
+          msg.includes("weak") ||
+          msg.includes("pwned") ||
+          msg.includes("leaked")
+        ) {
+          setError(
+            "पासवर्ड में कम से कम 10 अक्षर, एक बड़ा अक्षर (A–Z), एक छोटा अक्षर (a–z), एक अंक (0–9) और एक विशेष चिह्न (!@#$%^&*) होना चाहिए।"
+          );
         } else {
           setError("पासवर्ड अपडेट करने में त्रुटि हुई। कृपया नया रीसेट लिंक मँगवाएँ।");
         }
