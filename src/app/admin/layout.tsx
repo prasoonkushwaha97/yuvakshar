@@ -1,14 +1,22 @@
-import React from 'react';
-import { redirect } from 'next/navigation';
-import { getCurrentUser, hasAnyRole } from '@/lib/rbacService';
-import AdminSidebar from '@/components/layout/AdminSidebar';
-import GlobalSearch from '@/components/layout/GlobalSearch';
-import MobileHeader from '@/components/layout/MobileHeader';
+import React from "react";
+import { redirect } from "next/navigation";
+import {
+  canPublishMagazineIssue,
+  getCurrentUser,
+  getCurrentUserRoles,
+  hasAnyRole,
+} from "@/lib/rbacService";
+import { createClient } from "@/utils/supabase/server";
+import { getAdminShellBadges } from "@/lib/actions/adminShellActions";
+import { AdminProviders, type AdminSessionUser } from "@/components/admin/providers/AdminProviders";
+import { AdminShell } from "@/components/admin/shell/AdminShell";
 
 export const metadata = {
-  title: 'Yuvakshar Admin',
-  description: 'Administration Panel',
+  title: "Yuvakshar Newsroom CMS",
+  description: "Yuvakshar Enterprise Newsroom Administration Platform",
 };
+
+export const dynamic = "force-dynamic";
 
 export default async function AdminLayout({
   children,
@@ -16,44 +24,46 @@ export default async function AdminLayout({
   children: React.ReactNode;
 }) {
   const user = await getCurrentUser();
-  
   if (!user) {
-    redirect('/login?redirect_to=/admin');
+    redirect("/login?redirect_to=/admin");
   }
 
-  // Ensure they have at least one valid backend role
-  // Any role except standard 'reader' is allowed in some capacity
-  const isAuthorized = await hasAnyRole(['founder', 'admin', 'editor']);
-  
+  const isAuthorized = await hasAnyRole(["founder", "admin", "editor"]);
   if (!isAuthorized) {
-    redirect('/unauthorized');
+    redirect("/unauthorized");
   }
+
+  const supabase = await createClient();
+  const [roles, profileRes, badges, canPublishMag] = await Promise.all([
+    getCurrentUserRoles(),
+    supabase
+      .from("profiles")
+      .select("name, username, avatar_url, role, status")
+      .eq("id", user.id)
+      .maybeSingle(),
+    getAdminShellBadges(),
+    canPublishMagazineIssue(),
+  ]);
+
+  const roleObj = roles[0];
+  if (!roleObj || !profileRes.data || (profileRes.data.status || "active").toLowerCase() !== "active") {
+    redirect("/unauthorized");
+  }
+
+  const sessionUser: AdminSessionUser = {
+    id: user.id,
+    name: profileRes.data.name || user.email?.split("@")[0] || "Staff",
+    email: user.email || "",
+    username: profileRes.data.username || "",
+    role: (roleObj.name as AdminSessionUser["role"]) || "Editor",
+    roleSlug: (roleObj.slug as AdminSessionUser["roleSlug"]) || "editor",
+    avatarUrl: profileRes.data.avatar_url || null,
+    canPublishMagazine: canPublishMag,
+  };
 
   return (
-    <div className="flex h-screen bg-slate-50 dark:bg-slate-950 font-sans text-slate-900 dark:text-slate-100 selection:bg-primary/20 selection:text-primary">
-      <AdminSidebar />
-      <main className="flex-1 flex flex-col min-w-0 overflow-hidden relative">
-        <MobileHeader />
-        
-        <header className="hidden md:flex h-16 border-b border-slate-200 dark:border-slate-800 bg-white/50 dark:bg-[#0F172A]/50 backdrop-blur-md items-center px-6 justify-between shrink-0">
-          <div className="flex items-center gap-4">
-             <GlobalSearch />
-          </div>
-          <div className="flex items-center gap-4">
-            <a href="/" target="_blank" className="text-sm font-bold text-primary hover:underline">
-              View Site ↗
-            </a>
-          </div>
-        </header>
-        
-        <div className="flex-1 overflow-y-auto p-4 md:p-6 lg:p-8">
-          <div className="mx-auto max-w-7xl">
-            {children}
-          </div>
-        </div>
-      </main>
-    </div>
+    <AdminProviders user={sessionUser} initialBadges={badges}>
+      <AdminShell>{children}</AdminShell>
+    </AdminProviders>
   );
 }
-
-export const dynamic = 'force-dynamic';

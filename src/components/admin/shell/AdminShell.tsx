@@ -1,0 +1,825 @@
+"use client";
+
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+import { Command } from "cmdk";
+import {
+  Bell,
+  BookOpen,
+  CheckCheck,
+  ExternalLink,
+  FileText,
+  FolderTree,
+  Globe,
+  KeyRound,
+  LogOut,
+  Mail,
+  Menu,
+  Monitor,
+  Moon,
+  PanelLeftClose,
+  PanelLeftOpen,
+  Search,
+  Sun,
+  User,
+  Users,
+  X,
+} from "lucide-react";
+import {
+  ADMIN_NAV_GROUPS,
+  ADMIN_SECONDARY_BREADCRUMBS,
+  getVisibleNavItems,
+  isNavItemActive,
+  type AdminBadgeKey,
+} from "@/config/adminNav";
+import { useAdmin } from "@/components/admin/providers/AdminProviders";
+import {
+  formatAdminDateTime,
+  formatAdminNumber,
+  type AdminThemeMode,
+  type AdminTranslationKey,
+} from "@/lib/admin/i18n";
+import {
+  getAdminQuickNotifications,
+  searchAdminGlobal,
+  type AdminGlobalSearchResult,
+  type AdminQuickNotification,
+} from "@/lib/actions/adminShellActions";
+import { markAllNotificationsAsRead, markNotificationAsRead } from "@/lib/actions/notificationActions";
+import { supabase } from "@/lib/supabaseClient";
+import Avatar from "@/components/shared/Avatar";
+import { cn } from "@/lib/utils";
+import { toast } from "sonner";
+
+function getBadgeCount(
+  badgeKey: AdminBadgeKey | undefined,
+  badges: { contactMessages: number; notifications: number; moderationReports: number; pendingReviews: number }
+): number {
+  if (!badgeKey) return 0;
+  return badges[badgeKey] ?? 0;
+}
+
+function SidebarContent({
+  collapsed,
+  onNavigate,
+}: {
+  collapsed: boolean;
+  onNavigate?: () => void;
+}) {
+  const pathname = usePathname();
+  const { user, t, locale, badges, sidebarCollapsed, toggleSidebar } = useAdmin();
+  const visibleItems = useMemo(() => getVisibleNavItems(user.role), [user.role]);
+
+  return (
+    <div className="flex h-full flex-col bg-[var(--admin-surface)]">
+      {/* Brand header */}
+      <div
+        className={cn(
+          "flex h-14 shrink-0 items-center border-b border-[var(--admin-border)]",
+          collapsed ? "justify-center px-2" : "justify-between px-4"
+        )}
+      >
+        <Link
+          href="/admin"
+          onClick={onNavigate}
+          className="flex min-w-0 items-center gap-2.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--admin-accent)] rounded-md"
+        >
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-[var(--admin-accent)] font-serif text-sm font-bold text-white">
+            यु
+          </span>
+          {!collapsed && (
+            <div className="min-w-0 leading-tight">
+              <div className="truncate font-serif text-sm font-bold text-[var(--admin-text)]">
+                {t("brand.name")}
+              </div>
+              <div className="truncate text-[11px] text-[var(--admin-text-muted)]">
+                {t("brand.subtitle")}
+              </div>
+            </div>
+          )}
+        </Link>
+        {!onNavigate && !collapsed && (
+          <button
+            type="button"
+            onClick={toggleSidebar}
+            title={t("shell.collapseSidebar")}
+            aria-label={t("shell.collapseSidebar")}
+            className="hidden md:inline-flex h-8 w-8 items-center justify-center rounded-md text-[var(--admin-text-muted)] hover:bg-[var(--admin-surface-subtle)] hover:text-[var(--admin-text)] cursor-pointer"
+          >
+            <PanelLeftClose className="h-4 w-4" aria-hidden="true" />
+          </button>
+        )}
+      </div>
+
+      {/* Expand button when collapsed (single collapse control) */}
+      {!onNavigate && collapsed && (
+        <div className="hidden md:flex justify-center border-b border-[var(--admin-border)] py-2">
+          <button
+            type="button"
+            onClick={toggleSidebar}
+            title={t("shell.expandSidebar")}
+            aria-label={t("shell.expandSidebar")}
+            className="inline-flex h-8 w-8 items-center justify-center rounded-md text-[var(--admin-text-muted)] hover:bg-[var(--admin-surface-subtle)] hover:text-[var(--admin-text)] cursor-pointer"
+          >
+            <PanelLeftOpen className="h-4 w-4" aria-hidden="true" />
+          </button>
+        </div>
+      )}
+
+      {/* Navigation groups */}
+      <nav aria-label={t("brand.subtitle")} className="flex-1 overflow-y-auto px-2 py-3 space-y-4 scrollbar-none">
+        {ADMIN_NAV_GROUPS.map((group) => {
+          const groupItems = visibleItems.filter((item) => item.group === group.id);
+          if (groupItems.length === 0) return null;
+          return (
+            <div key={group.id} className="space-y-0.5">
+              {!collapsed && (
+                <div className="px-2.5 pb-1 text-[10px] font-semibold uppercase tracking-wider text-[var(--admin-text-muted)]">
+                  {t(group.labelKey)}
+                </div>
+              )}
+              {groupItems.map((item) => {
+                const Icon = item.icon;
+                const active = isNavItemActive(pathname, item);
+                const count = getBadgeCount(item.badgeKey, badges);
+                const label = t(item.labelKey);
+                return (
+                  <Link
+                    key={item.id}
+                    href={item.href}
+                    onClick={onNavigate}
+                    title={collapsed ? label : undefined}
+                    aria-current={active ? "page" : undefined}
+                    className={cn(
+                      "group relative flex items-center gap-2.5 rounded-md text-sm font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--admin-accent)]",
+                      collapsed ? "justify-center px-2 py-2.5" : "px-2.5 py-2",
+                      active
+                        ? "bg-[var(--admin-accent-soft)] text-[var(--admin-accent)]"
+                        : "text-[var(--admin-text-muted)] hover:bg-[var(--admin-surface-subtle)] hover:text-[var(--admin-text)]"
+                    )}
+                  >
+                    <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    {!collapsed && (
+                      <>
+                        <span className="flex-1 truncate">{label}</span>
+                        {count > 0 && (
+                          <span className="rounded bg-[var(--admin-surface-subtle)] px-1.5 py-0.5 text-[11px] font-semibold tabular-nums text-[var(--admin-accent)] border border-[var(--admin-border)]">
+                            {formatAdminNumber(count, locale)}
+                          </span>
+                        )}
+                      </>
+                    )}
+                    {collapsed && count > 0 && (
+                      <span
+                        aria-label={`${count}`}
+                        className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-[var(--admin-accent)]"
+                      />
+                    )}
+                  </Link>
+                );
+              })}
+            </div>
+          );
+        })}
+      </nav>
+
+      {/* Footer role strip */}
+      <div className={cn("shrink-0 border-t border-[var(--admin-border)] p-3", collapsed && "flex justify-center")}>
+        {!collapsed ? (
+          <Link
+            href="/"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex items-center justify-between rounded-md border border-[var(--admin-border)] bg-[var(--admin-surface-subtle)] px-3 py-2 text-xs font-medium text-[var(--admin-text)] hover:border-[var(--admin-border-strong)] transition-colors"
+          >
+            <span>{t("shell.viewSite")}</span>
+            <ExternalLink className="h-3.5 w-3.5 text-[var(--admin-text-muted)]" aria-hidden="true" />
+          </Link>
+        ) : (
+          <Link
+            href="/"
+            target="_blank"
+            rel="noopener noreferrer"
+            title={t("shell.viewSite")}
+            aria-label={t("shell.viewSite")}
+            className="inline-flex h-8 w-8 items-center justify-center rounded-md text-[var(--admin-text-muted)] hover:bg-[var(--admin-surface-subtle)] hover:text-[var(--admin-text)]"
+          >
+            <ExternalLink className="h-4 w-4" aria-hidden="true" />
+          </Link>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function AdminCommandSearch() {
+  const router = useRouter();
+  const { user, t } = useAdmin();
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [results, setResults] = useState<AdminGlobalSearchResult | null>(null);
+  const reqIdRef = useRef(0);
+  const visibleItems = useMemo(() => getVisibleNavItems(user.role), [user.role]);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setOpen((prev) => !prev);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
+
+  useEffect(() => {
+    if (!open) return;
+    const trimmed = query.trim();
+    if (trimmed.length < 2) {
+      setResults(null);
+      setLoading(false);
+      return;
+    }
+    const id = ++reqIdRef.current;
+    setLoading(true);
+    const timer = setTimeout(async () => {
+      try {
+        const res = await searchAdminGlobal(trimmed);
+        if (id === reqIdRef.current) {
+          setResults(res);
+        }
+      } catch {
+        if (id === reqIdRef.current) setResults(null);
+      } finally {
+        if (id === reqIdRef.current) setLoading(false);
+      }
+    }, 250);
+    return () => clearTimeout(timer);
+  }, [query, open]);
+
+  const navigate = (href: string) => {
+    setOpen(false);
+    setQuery("");
+    setResults(null);
+    router.push(href);
+  };
+
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        className="flex h-9 items-center gap-2 rounded-md border border-[var(--admin-border)] bg-[var(--admin-surface-subtle)] px-2.5 sm:px-3 text-sm text-[var(--admin-text-muted)] hover:border-[var(--admin-border-strong)] hover:text-[var(--admin-text)] transition-colors cursor-pointer sm:w-56 lg:w-72"
+        aria-label={t("shell.searchPlaceholder")}
+      >
+        <Search className="h-4 w-4 shrink-0" aria-hidden="true" />
+        <span className="hidden sm:inline flex-1 truncate text-left text-xs">
+          {t("shell.searchPlaceholder")}
+        </span>
+        <kbd className="hidden sm:inline rounded border border-[var(--admin-border)] bg-[var(--admin-surface)] px-1.5 py-0.5 text-[10px] font-medium">
+          {t("shell.searchShortcut")}
+        </kbd>
+      </button>
+
+      <Command.Dialog
+        open={open}
+        onOpenChange={setOpen}
+        shouldFilter={false}
+        label={t("shell.searchPlaceholder")}
+        className="fixed inset-0 z-50 flex items-start justify-center bg-black/50 p-4 pt-[12vh]"
+      >
+        <div className="w-full max-w-xl overflow-hidden rounded-lg border border-[var(--admin-border)] bg-[var(--admin-surface)] shadow-xl">
+          <div className="flex items-center gap-2 border-b border-[var(--admin-border)] px-3">
+            <Search className="h-4 w-4 shrink-0 text-[var(--admin-text-muted)]" aria-hidden="true" />
+            <Command.Input
+              value={query}
+              onValueChange={setQuery}
+              placeholder={t("shell.searchPlaceholder")}
+              className="h-12 flex-1 bg-transparent text-sm text-[var(--admin-text)] placeholder:text-[var(--admin-text-muted)] focus:outline-none"
+            />
+            <button
+              type="button"
+              onClick={() => setOpen(false)}
+              className="inline-flex h-8 w-8 items-center justify-center rounded-md text-[var(--admin-text-muted)] hover:bg-[var(--admin-surface-subtle)] cursor-pointer"
+              aria-label={t("common.close")}
+            >
+              <X className="h-4 w-4" aria-hidden="true" />
+            </button>
+          </div>
+          <Command.List className="max-h-[55vh] overflow-y-auto p-2 space-y-2">
+            {loading && (
+              <div className="px-3 py-6 text-center text-xs text-[var(--admin-text-muted)]">
+                {t("shell.searching")}
+              </div>
+            )}
+
+            {!loading && results && (
+              <>
+                {results.articles.length > 0 && (
+                  <Command.Group heading={t("shell.searchGroupArticles")} className="text-[11px] font-semibold text-[var(--admin-text-muted)] px-2">
+                    {results.articles.map((a) => (
+                      <Command.Item
+                        key={a.id}
+                        onSelect={() => navigate(`/admin/articles/${a.id}`)}
+                        className="flex items-center gap-2.5 rounded-md px-2.5 py-2 text-sm text-[var(--admin-text)] cursor-pointer aria-selected:bg-[var(--admin-surface-subtle)]"
+                      >
+                        <FileText className="h-4 w-4 shrink-0 text-[var(--admin-text-muted)]" aria-hidden="true" />
+                        <span className="flex-1 truncate">{a.title}</span>
+                        <span className="text-[11px] text-[var(--admin-text-muted)]">{a.status}</span>
+                      </Command.Item>
+                    ))}
+                  </Command.Group>
+                )}
+                {results.magazines.length > 0 && (
+                  <Command.Group heading={t("shell.searchGroupMagazines")} className="text-[11px] font-semibold text-[var(--admin-text-muted)] px-2">
+                    {results.magazines.map((m) => (
+                      <Command.Item
+                        key={m.id}
+                        onSelect={() => navigate(`/admin/magazine/builder/${m.id}`)}
+                        className="flex items-center gap-2.5 rounded-md px-2.5 py-2 text-sm text-[var(--admin-text)] cursor-pointer aria-selected:bg-[var(--admin-surface-subtle)]"
+                      >
+                        <BookOpen className="h-4 w-4 shrink-0 text-[var(--admin-text-muted)]" aria-hidden="true" />
+                        <span className="flex-1 truncate">{m.title}</span>
+                        <span className="text-[11px] text-[var(--admin-text-muted)]">{m.status}</span>
+                      </Command.Item>
+                    ))}
+                  </Command.Group>
+                )}
+                {results.users.length > 0 && (
+                  <Command.Group heading={t("shell.searchGroupUsers")} className="text-[11px] font-semibold text-[var(--admin-text-muted)] px-2">
+                    {results.users.map((u) => (
+                      <Command.Item
+                        key={u.id}
+                        onSelect={() => navigate(`/admin/users?search=${encodeURIComponent(u.username || u.name)}`)}
+                        className="flex items-center gap-2.5 rounded-md px-2.5 py-2 text-sm text-[var(--admin-text)] cursor-pointer aria-selected:bg-[var(--admin-surface-subtle)]"
+                      >
+                        <Users className="h-4 w-4 shrink-0 text-[var(--admin-text-muted)]" aria-hidden="true" />
+                        <span className="flex-1 truncate">{u.name}</span>
+                        <span className="text-[11px] text-[var(--admin-text-muted)]">{u.role}</span>
+                      </Command.Item>
+                    ))}
+                  </Command.Group>
+                )}
+                {results.categories.length > 0 && (
+                  <Command.Group heading={t("shell.searchGroupCategories")} className="text-[11px] font-semibold text-[var(--admin-text-muted)] px-2">
+                    {results.categories.map((c) => (
+                      <Command.Item
+                        key={c.id}
+                        onSelect={() => navigate("/admin/categories")}
+                        className="flex items-center gap-2.5 rounded-md px-2.5 py-2 text-sm text-[var(--admin-text)] cursor-pointer aria-selected:bg-[var(--admin-surface-subtle)]"
+                      >
+                        <FolderTree className="h-4 w-4 shrink-0 text-[var(--admin-text-muted)]" aria-hidden="true" />
+                        <span className="flex-1 truncate">{c.name}</span>
+                      </Command.Item>
+                    ))}
+                  </Command.Group>
+                )}
+                {results.messages.length > 0 && (
+                  <Command.Group heading={t("shell.searchGroupMessages")} className="text-[11px] font-semibold text-[var(--admin-text-muted)] px-2">
+                    {results.messages.map((m) => (
+                      <Command.Item
+                        key={m.id}
+                        onSelect={() => navigate("/admin/contact-messages")}
+                        className="flex items-center gap-2.5 rounded-md px-2.5 py-2 text-sm text-[var(--admin-text)] cursor-pointer aria-selected:bg-[var(--admin-surface-subtle)]"
+                      >
+                        <Mail className="h-4 w-4 shrink-0 text-[var(--admin-text-muted)]" aria-hidden="true" />
+                        <span className="flex-1 truncate">{m.subject}</span>
+                        <span className="text-[11px] text-[var(--admin-text-muted)]">{m.name}</span>
+                      </Command.Item>
+                    ))}
+                  </Command.Group>
+                )}
+                {results.articles.length === 0 &&
+                  results.magazines.length === 0 &&
+                  results.users.length === 0 &&
+                  results.categories.length === 0 &&
+                  results.messages.length === 0 && (
+                    <div className="px-3 py-6 text-center text-xs text-[var(--admin-text-muted)]">
+                      {t("shell.noSearchResults")}
+                    </div>
+                  )}
+              </>
+            )}
+
+            {!loading && !results && (
+              <Command.Group heading={t("shell.searchGroupPages")} className="text-[11px] font-semibold text-[var(--admin-text-muted)] px-2">
+                {visibleItems
+                  .filter((item) => {
+                    if (!query.trim()) return true;
+                    return t(item.labelKey).toLowerCase().includes(query.trim().toLowerCase());
+                  })
+                  .slice(0, 10)
+                  .map((item) => {
+                    const Icon = item.icon;
+                    return (
+                      <Command.Item
+                        key={item.id}
+                        onSelect={() => navigate(item.href)}
+                        className="flex items-center gap-2.5 rounded-md px-2.5 py-2 text-sm text-[var(--admin-text)] cursor-pointer aria-selected:bg-[var(--admin-surface-subtle)]"
+                      >
+                        <Icon className="h-4 w-4 shrink-0 text-[var(--admin-text-muted)]" aria-hidden="true" />
+                        <span className="flex-1 truncate">{t(item.labelKey)}</span>
+                      </Command.Item>
+                    );
+                  })}
+                {query.trim().length > 0 && query.trim().length < 2 && (
+                  <p className="px-2.5 pt-2 text-[11px] font-normal text-[var(--admin-text-muted)]">
+                    {t("shell.searchStartTyping")}
+                  </p>
+                )}
+              </Command.Group>
+            )}
+          </Command.List>
+        </div>
+      </Command.Dialog>
+    </>
+  );
+}
+
+function AdminNotificationBell() {
+  const { t, locale, badges, refreshBadges } = useAdmin();
+  const [open, setOpen] = useState(false);
+  const [items, setItems] = useState<AdminQuickNotification[]>([]);
+  const [loading, setLoading] = useState(false);
+  const containerRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const onOutside = (e: MouseEvent) => {
+      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+        setOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", onOutside);
+    return () => document.removeEventListener("mousedown", onOutside);
+  }, [open]);
+
+  const loadList = async () => {
+    setLoading(true);
+    try {
+      const data = await getAdminQuickNotifications(8);
+      setItems(data);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const toggle = () => {
+    const next = !open;
+    setOpen(next);
+    if (next) loadList();
+  };
+
+  const handleMarkAll = async () => {
+    await markAllNotificationsAsRead();
+    setItems((prev) => prev.map((n) => ({ ...n, is_read: true })));
+    await refreshBadges();
+    toast.success(t("shell.markAllRead"));
+  };
+
+  const handleRead = async (id: string) => {
+    setItems((prev) => prev.map((n) => (n.id === id ? { ...n, is_read: true } : n)));
+    await markNotificationAsRead(id);
+    await refreshBadges();
+  };
+
+  return (
+    <div ref={containerRef} className="relative">
+      <button
+        type="button"
+        onClick={toggle}
+        aria-label={t("shell.notifications")}
+        className="relative inline-flex h-9 w-9 items-center justify-center rounded-md border border-transparent text-[var(--admin-text-muted)] hover:border-[var(--admin-border)] hover:bg-[var(--admin-surface-subtle)] hover:text-[var(--admin-text)] cursor-pointer"
+      >
+        <Bell className="h-4 w-4" aria-hidden="true" />
+        {badges.notifications > 0 && (
+          <span className="absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-[var(--admin-accent)] px-1 text-[10px] font-semibold text-white tabular-nums">
+            {badges.notifications > 99 ? "99+" : formatAdminNumber(badges.notifications, locale)}
+          </span>
+        )}
+      </button>
+
+      {open && (
+        <div className="absolute right-0 mt-2 w-80 max-w-[90vw] rounded-lg border border-[var(--admin-border)] bg-[var(--admin-surface)] shadow-lg z-50">
+          <div className="flex items-center justify-between border-b border-[var(--admin-border)] px-3.5 py-2.5">
+            <span className="text-xs font-semibold text-[var(--admin-text)]">{t("shell.notifications")}</span>
+            {badges.notifications > 0 && (
+              <button
+                type="button"
+                onClick={handleMarkAll}
+                className="inline-flex items-center gap-1 text-[11px] font-medium text-[var(--admin-accent)] hover:underline cursor-pointer"
+              >
+                <CheckCheck className="h-3.5 w-3.5" aria-hidden="true" />
+                {t("shell.markAllRead")}
+              </button>
+            )}
+          </div>
+          <div className="max-h-72 overflow-y-auto divide-y divide-[var(--admin-border)]">
+            {loading ? (
+              <div className="p-5 text-center text-xs text-[var(--admin-text-muted)]">{t("common.loading")}</div>
+            ) : items.length === 0 ? (
+              <div className="p-5 text-center text-xs text-[var(--admin-text-muted)]">{t("shell.noUnreadNotifications")}</div>
+            ) : (
+              items.map((n) => (
+                <button
+                  key={n.id}
+                  type="button"
+                  onClick={() => handleRead(n.id)}
+                  className={cn(
+                    "w-full px-3.5 py-2.5 text-left transition-colors hover:bg-[var(--admin-surface-subtle)] cursor-pointer",
+                    !n.is_read && "bg-[var(--admin-accent-soft)]/50"
+                  )}
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <p className={cn("text-xs text-[var(--admin-text)] truncate", !n.is_read && "font-semibold")}>
+                      {n.title}
+                    </p>
+                    {!n.is_read && <span className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--admin-accent)]" />}
+                  </div>
+                  <p className="mt-0.5 line-clamp-2 text-[11px] text-[var(--admin-text-muted)]">{n.description}</p>
+                  <p className="mt-1 text-[10px] text-[var(--admin-text-muted)]">{formatAdminDateTime(n.created_at, locale)}</p>
+                </button>
+              ))
+            )}
+          </div>
+          <div className="border-t border-[var(--admin-border)] p-2">
+            <Link
+              href="/admin/notifications"
+              onClick={() => setOpen(false)}
+              className="block rounded-md py-1.5 text-center text-xs font-medium text-[var(--admin-accent)] hover:bg-[var(--admin-surface-subtle)]"
+            >
+              {t("shell.viewAllNotifications")}
+            </Link>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function AdminProfileMenu() {
+  const router = useRouter();
+  const { user, t } = useAdmin();
+  const [open, setOpen] = useState(false);
+  const [signingOut, setSigningOut] = useState(false);
+  const ref = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const onOutside = (e: MouseEvent) => {
+      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener("mousedown", onOutside);
+    return () => document.removeEventListener("mousedown", onOutside);
+  }, [open]);
+
+  const handleSignOut = async (scope: "local" | "global") => {
+    setSigningOut(true);
+    try {
+      const { error } = await supabase.auth.signOut({ scope });
+      if (error) {
+        toast.error(error.message);
+        return;
+      }
+      setOpen(false);
+      router.push("/login");
+      router.refresh();
+    } finally {
+      setSigningOut(false);
+    }
+  };
+
+  const roleLabel = t(`role.${user.role}` as AdminTranslationKey);
+
+  return (
+    <div ref={ref} className="relative">
+      <button
+        type="button"
+        onClick={() => setOpen((p) => !p)}
+        aria-label={t("shell.profileMenu")}
+        className="flex h-9 items-center gap-2 rounded-md border border-transparent px-1.5 hover:border-[var(--admin-border)] hover:bg-[var(--admin-surface-subtle)] cursor-pointer"
+      >
+        <div className="h-7 w-7 overflow-hidden rounded-full border border-[var(--admin-border)] shrink-0">
+          <Avatar url={user.avatarUrl} alt={user.name} name={user.name} className="h-full w-full" />
+        </div>
+        <div className="hidden lg:flex flex-col items-start leading-tight max-w-[120px]">
+          <span className="truncate text-xs font-medium text-[var(--admin-text)] w-full text-left">{user.name}</span>
+          <span className="truncate text-[10px] text-[var(--admin-text-muted)] w-full text-left">{roleLabel}</span>
+        </div>
+      </button>
+
+      {open && (
+        <div className="absolute right-0 mt-2 w-60 rounded-lg border border-[var(--admin-border)] bg-[var(--admin-surface)] p-1.5 shadow-lg z-50">
+          <div className="border-b border-[var(--admin-border)] px-2.5 py-2 mb-1">
+            <p className="truncate text-xs font-semibold text-[var(--admin-text)]">{user.name}</p>
+            <p className="truncate text-[11px] text-[var(--admin-text-muted)]">{user.email}</p>
+            <span className="mt-1 inline-flex rounded bg-[var(--admin-accent-soft)] px-1.5 py-0.5 text-[10px] font-medium text-[var(--admin-accent)]">
+              {roleLabel}
+            </span>
+          </div>
+          {user.username && (
+            <Link
+              href={`/u/${encodeURIComponent(user.username)}`}
+              onClick={() => setOpen(false)}
+              className="flex items-center gap-2 rounded-md px-2.5 py-2 text-xs text-[var(--admin-text)] hover:bg-[var(--admin-surface-subtle)]"
+            >
+              <User className="h-3.5 w-3.5 text-[var(--admin-text-muted)]" aria-hidden="true" />
+              {t("shell.myProfile")}
+            </Link>
+          )}
+          <Link
+            href="/admin/sessions"
+            onClick={() => setOpen(false)}
+            className="flex items-center gap-2 rounded-md px-2.5 py-2 text-xs text-[var(--admin-text)] hover:bg-[var(--admin-surface-subtle)]"
+          >
+            <KeyRound className="h-3.5 w-3.5 text-[var(--admin-text-muted)]" aria-hidden="true" />
+            {t("shell.sessionSecurity")}
+          </Link>
+          <div className="my-1 border-t border-[var(--admin-border)]" />
+          <button
+            type="button"
+            disabled={signingOut}
+            onClick={() => handleSignOut("local")}
+            className="flex w-full items-center gap-2 rounded-md px-2.5 py-2 text-xs text-[var(--admin-text)] hover:bg-[var(--admin-surface-subtle)] cursor-pointer disabled:opacity-50"
+          >
+            <LogOut className="h-3.5 w-3.5 text-[var(--admin-text-muted)]" aria-hidden="true" />
+            {t("shell.signOutDevice")}
+          </button>
+          <button
+            type="button"
+            disabled={signingOut}
+            onClick={() => handleSignOut("global")}
+            className="flex w-full items-center gap-2 rounded-md px-2.5 py-2 text-xs text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30 cursor-pointer disabled:opacity-50"
+          >
+            <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+            {t("shell.signOutAll")}
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function AdminShell({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname();
+  const {
+    user,
+    t,
+    locale,
+    setLocale,
+    themeMode,
+    setThemeMode,
+    sidebarCollapsed,
+    mobileMenuOpen,
+    setMobileMenuOpen,
+    realtimeConnected,
+  } = useAdmin();
+
+  const breadcrumb = useMemo(() => {
+    const items = getVisibleNavItems(user.role);
+    const exact = items.find((i) => i.href === pathname);
+    if (exact) return [{ label: t(exact.labelKey), href: exact.href }];
+    const secondary = ADMIN_SECONDARY_BREADCRUMBS.find((s) => pathname.startsWith(s.match));
+    if (secondary) {
+      return [
+        { label: t("nav.overview"), href: "/admin" },
+        { label: t(secondary.labelKey), href: secondary.parent || pathname },
+      ];
+    }
+    const prefix = items.find((i) => i.href !== "/admin" && pathname.startsWith(`${i.href}/`));
+    if (prefix) {
+      return [
+        { label: t("nav.overview"), href: "/admin" },
+        { label: t(prefix.labelKey), href: prefix.href },
+      ];
+    }
+    return [{ label: t("nav.overview"), href: "/admin" }];
+  }, [pathname, t, user.role]);
+
+  const cycleTheme = () => {
+    const order: AdminThemeMode[] = ["light", "dark", "system"];
+    const next = order[(order.indexOf(themeMode) + 1) % order.length];
+    setThemeMode(next);
+  };
+
+  const ThemeIcon = themeMode === "light" ? Sun : themeMode === "dark" ? Moon : Monitor;
+  const themeLabel =
+    themeMode === "light"
+      ? t("shell.themeLight")
+      : themeMode === "dark"
+        ? t("shell.themeDark")
+        : t("shell.themeSystem");
+
+  return (
+    <div className="flex h-screen w-full overflow-hidden bg-[var(--admin-bg)] text-[var(--admin-text)]">
+      {/* Desktop collapsible sidebar */}
+      <aside
+        className={cn(
+          "hidden md:flex shrink-0 flex-col border-r border-[var(--admin-border)] transition-[width] duration-200",
+          sidebarCollapsed ? "w-16" : "w-60"
+        )}
+      >
+        <SidebarContent collapsed={sidebarCollapsed} />
+      </aside>
+
+      {/* Mobile navigation drawer */}
+      {mobileMenuOpen && (
+        <div className="fixed inset-0 z-50 flex md:hidden" role="dialog" aria-modal="true" aria-label={t("brand.subtitle")}>
+          <div className="fixed inset-0 bg-black/50" onClick={() => setMobileMenuOpen(false)} />
+          <div className="relative z-10 flex w-72 max-w-[85vw] flex-col border-r border-[var(--admin-border)] bg-[var(--admin-surface)] shadow-xl">
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen(false)}
+              aria-label={t("shell.closeMenu")}
+              className="absolute right-2.5 top-3 inline-flex h-8 w-8 items-center justify-center rounded-md text-[var(--admin-text-muted)] hover:bg-[var(--admin-surface-subtle)] cursor-pointer"
+            >
+              <X className="h-4 w-4" aria-hidden="true" />
+            </button>
+            <SidebarContent collapsed={false} onNavigate={() => setMobileMenuOpen(false)} />
+          </div>
+        </div>
+      )}
+
+      {/* Main content area */}
+      <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
+        <header className="flex h-14 shrink-0 items-center justify-between gap-2 border-b border-[var(--admin-border)] bg-[var(--admin-surface)] px-3 sm:px-5">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen(true)}
+              aria-label={t("shell.openMenu")}
+              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-[var(--admin-text-muted)] hover:bg-[var(--admin-surface-subtle)] hover:text-[var(--admin-text)] md:hidden cursor-pointer"
+            >
+              <Menu className="h-5 w-5" aria-hidden="true" />
+            </button>
+            <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-1.5 text-sm">
+              {breadcrumb.map((b, i) => (
+                <React.Fragment key={`${b.href}-${i}`}>
+                  {i > 0 && <span className="text-[var(--admin-text-muted)]">/</span>}
+                  <Link
+                    href={b.href}
+                    className={cn(
+                      "truncate hover:underline",
+                      i === breadcrumb.length - 1
+                        ? "font-semibold text-[var(--admin-text)]"
+                        : "hidden sm:inline text-[var(--admin-text-muted)]"
+                    )}
+                  >
+                    {b.label}
+                  </Link>
+                </React.Fragment>
+              ))}
+            </nav>
+            <span
+              title={realtimeConnected ? t("shell.liveConnected") : t("shell.liveFallback")}
+              className={cn(
+                "hidden xl:inline-flex h-2 w-2 shrink-0 rounded-full",
+                realtimeConnected ? "bg-emerald-500" : "bg-amber-400"
+              )}
+              aria-label={realtimeConnected ? t("shell.liveConnected") : t("shell.liveFallback")}
+            />
+          </div>
+
+          <div className="flex items-center gap-1 sm:gap-2">
+            <AdminCommandSearch />
+
+            {/* Language toggle (preserves route) */}
+            <button
+              type="button"
+              onClick={() => setLocale(locale === "hi" ? "en" : "hi")}
+              title={t("shell.languageLabel")}
+              aria-label={t("shell.languageLabel")}
+              className="inline-flex h-9 items-center gap-1 rounded-md border border-[var(--admin-border)] bg-[var(--admin-surface)] px-2 text-xs font-medium text-[var(--admin-text)] hover:bg-[var(--admin-surface-subtle)] cursor-pointer"
+            >
+              <Globe className="h-3.5 w-3.5 text-[var(--admin-text-muted)]" aria-hidden="true" />
+              <span>{locale === "hi" ? "हिं" : "EN"}</span>
+            </button>
+
+            {/* Theme switcher (Light / Dark / System) */}
+            <button
+              type="button"
+              onClick={cycleTheme}
+              title={`${t("shell.themeLabel")}: ${themeLabel}`}
+              aria-label={`${t("shell.themeLabel")}: ${themeLabel}`}
+              className="inline-flex h-9 items-center gap-1 rounded-md border border-[var(--admin-border)] bg-[var(--admin-surface)] px-2 text-xs font-medium text-[var(--admin-text)] hover:bg-[var(--admin-surface-subtle)] cursor-pointer"
+            >
+              <ThemeIcon className="h-3.5 w-3.5 text-[var(--admin-text-muted)]" aria-hidden="true" />
+              <span className="hidden lg:inline">{themeLabel}</span>
+            </button>
+
+            <AdminNotificationBell />
+            <AdminProfileMenu />
+          </div>
+        </header>
+
+        <main className="flex-1 overflow-y-auto overflow-x-hidden px-3 py-4 sm:px-6 sm:py-6">
+          <div className="mx-auto w-full max-w-[1440px]">
+            {children}
+          </div>
+        </main>
+      </div>
+    </div>
+  );
+}

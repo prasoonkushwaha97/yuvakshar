@@ -1,0 +1,59 @@
+# Yuvakshar Newsroom CMS 2.0
+
+Branch: `antigravity/newsroom-cms-v2` (branched cleanly from `origin/main` @ `ed1a864d2986966ccec86cde6c9c07bd6969a273`).
+
+## Verified Role-Permission Matrix (Canonical 4-Role Model)
+
+Derived from `public.profiles.role`, `public.profiles.status = 'active'`, migration `056`, `src/domains/users/permissions.ts`, `src/lib/rbacService.ts`, and `src/lib/admin/requireAdminAccess.ts`.
+
+| Module / Route | Founder | Admin | Editor | Member |
+| --- | :---: | :---: | :---: | :---: |
+| Overview (`/admin`) | Full | Operations | Editorial | Denied |
+| Editorial Desk (`/admin/editorial`) | Full | Full | Review/Edit* | Denied |
+| Editorial Calendar (`/admin/editorial/calendar`) | Full | Reschedule | View | Denied |
+| Articles (`/admin/articles`, `/admin/articles/[id]`) | Full | Full | Create/Edit/Review | Denied |
+| Editorial Picks (`/admin/articles/editorial-picks`) | Full | Full | Manage | Denied |
+| Magazine Studio (`/admin/magazine`) | Full + Delegate + Delete | Draft/Prep only | Draft/Prep (Publish iff delegated) | Denied |
+| Media Library (`/admin/media`) | Full + Safe Delete | Full + Safe Delete | Upload/Edit Metadata | Denied |
+| Chaupal Moderation (`/admin/community`) | Full | Full | Denied (server layout) | Denied |
+| Contact Messages (`/admin/contact-messages`) | Full | Full | Denied (server layout) | Denied |
+| Notifications (`/admin/notifications`) | Full | Full | Own/Editorial | Denied |
+| Homepage CMS (`/admin/cms/homepage`) | Full | Full | Denied (server layout) | Denied |
+| Categories & Tags (`/admin/categories`) | Full | Full | Manage | Denied |
+| Navigation (`/admin/cms/navigation`) | Full | Full | Denied (server layout) | Denied |
+| Banners & Ads (`/admin/media/banners`, `/admin/cms/ads`) | Full | Full | Denied (server layout) | Denied |
+| SEO Management (`/admin/cms/seo`) | Full | Full | Denied (server layout) | Denied |
+| Users & Roles (`/admin/users`) | Full | Manage Editor/Member | Denied (server layout) | Denied |
+| Analytics (`/admin/analytics`) | Full | Full | Content metrics only | Denied |
+| Audit Logs (`/admin/audit-logs`) | Full | Full | Denied (server layout) | Denied |
+| Session Management (`/admin/sessions`) | Own session/history | Own session/history | Own session/history | Denied |
+| System Settings & Flags (`/admin/cms/settings`) | Full | Full | Denied (server layout) | Denied |
+
+\* *Note*: `src/lib/actions/workflowActions.ts` preserves the existing server rule restricting direct Kanban transitions into `Published`, `Scheduled`, or `Archived` to `Founder`/`Admin`, whereas `src/domains/users/permissions.ts` allows `Editor` `publish_article: true` in the article editor. This boundary was intentionally preserved pending explicit owner confirmation.
+
+## Key Engineering Fixes
+
+1. **Governance Audit Schema Bug Fixed**: `src/lib/actions/governanceAuditActions.ts` previously inserted into nonexistent columns (`action`, `performed_by`, `metadata`). Fixed to write to live `public.governance_audit_logs` columns (`actor_id`, `action_type`, `entity_type`, `entity_id`, `details`) with automatic secret-key redaction.
+2. **Contact Messages CHECK Constraint Fixed**: `src/lib/actions/contactActions.ts` previously mapped `'READ' -> 'Read'`, violating `contact_messages_status_check` (`'New'`, `'Open'`, `'In Progress'`, `'Resolved'`, `'Archived'`). Fixed to map `'read' -> 'Open'`, added server-side pagination, excluded `chaupal:*` support tickets from general inbox, removed stale `submissions` fallback, and eliminated all PII console logging.
+3. **Chaupal Moderation Hardened**: Replaced `window.prompt()` with accessible decision/reply modals, added live previews of reported posts/comments, reversible hide/restore/pin/lock controls, groups/rooms overview, and immutable `moderation_actions` history.
+4. **Server-Side Route Guards**: Added fail-closed Server Component `layout.tsx` guards for `/admin/users`, `/admin/contact-messages`, `/admin/community`, `/admin/cms/*`, `/admin/audit-logs`, and `/admin/media/banners`.
+5. **Bilingual & Theme System**: Complete `hi`/`en` dictionary parity (`ADMIN_TRANSLATIONS`) with IST (`Asia/Kolkata`) display / UTC storage, persistent `Light | Dark | System` theme mode, collapsible sidebar, mobile drawer, live permission-scoped `⌘K` command search, and zero duplicate hrefs.
+6. **Analytics & Session Honesty**: All metrics are read from real database tables with zero fabricated historical data. Supabase Auth client API limitation around listing other device refresh tokens is explicitly documented in `/admin/sessions`.
+
+## Database Migration `059` (Prepared & Staging-Verified)
+
+- File: `supabase/migrations/20261227130000_059_cms_v2_realtime_and_rls_hardening.sql`
+- Rollback: `supabase/rollbacks/20261227130000_059_rollback.sql`
+- Validated on staging: `cfddnlpvhxvjdkpquzzm`
+- **NOT applied to production (`fbvffiotmlxypxmtlrsz`)** — awaiting explicit owner approval.
+- Contents (strictly non-destructive, idempotent):
+  - Includes `Founder` in `audit_logs`, `security_events`, and `analytics_events` SELECT RLS policies.
+  - Updates `contact_messages` staff RLS policy from legacy role names to canonical `['founder', 'admin']`.
+  - Removes overly permissive public `site_settings` SELECT policies so only `is_public = true` rows are publicly readable.
+  - Adds `articles`, `notifications`, `moderation_reports`, and `contact_messages` to `supabase_realtime`.
+  - Adds 6 targeted indexes for Editorial Desk, Contact Inbox, Moderation Queue, Audit Viewer, and Workflow History.
+
+## Operational Notes
+
+- `/api/articles/publish-scheduled` is implemented with fail-closed `timingSafeEqual` `CRON_SECRET` auth. `vercel.json` was NOT given a 3rd cron entry to stay compatible with Vercel Hobby's 2-cron limit.
+- Live apex-domain TLS mismatch on `https://yuvakshar.tech` (reported during the prior read-only audit) remains a separate DNS/Vercel certificate task outside this PR.

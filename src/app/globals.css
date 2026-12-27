@@ -56,6 +56,15 @@
   --input: #E7E2D8;
   --ring: #EA580C;
   --radius: 0.5rem;
+  --admin-bg: #F6F7F9;
+  --admin-surface: #FFFFFF;
+  --admin-surface-subtle: #F9FAFB;
+  --admin-border: #E5E7EB;
+  --admin-border-strong: #D1D5DB;
+  --admin-text: #111827;
+  --admin-text-muted: #6B7280;
+  --admin-accent: #C2410C;
+  --admin-accent-soft: #FFF7ED;
 }
 
 .dark {
@@ -77,6 +86,15 @@
   --input: #2D2E30;
   --ring: #EA580C;
   --radius: 0.5rem;
+  --admin-bg: #0B0D10;
+  --admin-surface: #12151A;
+  --admin-surface-subtle: #181C22;
+  --admin-border: #232830;
+  --admin-border-strong: #323945;
+  --admin-text: #F3F4F6;
+  --admin-text-muted: #9CA3AF;
+  --admin-accent: #F97316;
+  --admin-accent-soft: rgba(249, 115, 22, 0.14);
 }
 
 @layer base {
