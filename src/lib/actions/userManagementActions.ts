@@ -2,7 +2,12 @@
 
 import { revalidatePath } from "next/cache";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
-import { getCurrentUser, getCurrentUserRoles, hasAnyRole } from "@/lib/rbacService";
+import {
+  getCurrentUser,
+  getCurrentUserRoles,
+  hasAnyRole,
+  requireStepUpMfaIfEnrolled,
+} from "@/lib/rbacService";
 import {
   canManageRole,
   getCanonicalRoleName,
@@ -128,6 +133,10 @@ export async function changeEditorialRole(
   if (!actor || !["founder", "admin"].includes(actor.roleSlug)) {
     return { success: false, error: "Unauthorized to change roles." };
   }
+  const mfa = await requireStepUpMfaIfEnrolled();
+  if (!mfa.ok) {
+    return { success: false, error: mfa.errorHi || "कृपया टू-फैक्टर ऑथेंटिकेशन (MFA) सत्यापित करें।" };
+  }
   if (!isUuid(userId)) {
     return { success: false, error: "Invalid user ID." };
   }
@@ -213,6 +222,10 @@ export async function suspendUser(userId: string): Promise<{ success: boolean; e
   const actor = await getActorPrimaryRole();
   if (!actor || !["founder", "admin"].includes(actor.roleSlug)) {
     return { success: false, error: "Unauthorized" };
+  }
+  const mfa = await requireStepUpMfaIfEnrolled();
+  if (!mfa.ok) {
+    return { success: false, error: mfa.errorHi || "कृपया टू-फैक्टर ऑथेंटिकेशन (MFA) सत्यापित करें।" };
   }
   if (!isUuid(userId)) return { success: false, error: "Invalid user ID." };
   if (actor.id === userId) return { success: false, error: "Cannot suspend your own account." };

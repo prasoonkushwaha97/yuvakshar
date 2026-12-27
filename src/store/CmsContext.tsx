@@ -4,6 +4,12 @@ import React, {  createContext, useContext, useState, useEffect , useCallback } 
 import { toast } from "sonner";
 import { supabase, isSupabaseConfigured, getSupabaseConfigError, checkConnectionHealth, checkStorageHealth } from "@/lib/supabaseClient";
 import { validateUsername, generateFallbackUsername } from "@/utils/username";
+import { validateStrongPassword } from "@/lib/security/passwordPolicy";
+import {
+  GENERIC_LOGIN_ERROR_HI,
+  GENERIC_RECOVERY_SENT_HI,
+  GENERIC_VERIFICATION_SENT_HI,
+} from "@/lib/security/authGuards";
 
 import { Article } from "./types";
 export type { Article };
@@ -1079,6 +1085,28 @@ export function CmsProvider({
     }
   }, []);
 
+  const checkDistributedRateLimit = async (
+    action: "login" | "signup" | "recovery" | "resend",
+    identifier?: string
+  ): Promise<boolean> => {
+    try {
+      const res = await fetch("/api/auth/rate-limit-check", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action, identifier }),
+      });
+      if (res.status === 429) {
+        const data = (await res.json().catch(() => null)) as { retryAfterSeconds?: number } | null;
+        const secs = Math.max(1, Number(data?.retryAfterSeconds || 60));
+        toast.error(`बहुत अधिक प्रयास किए गए हैं। कृपया ${secs} सेकंड बाद पुनः प्रयास करें।`);
+        return false;
+      }
+      return true;
+    } catch {
+      return true;
+    }
+  };
+
   // 2. Auth Operations (Email ID & Password exclusively — Google OAuth disabled)
   const loginUser = async (email: string, passwordInput?: string, rememberMe = true): Promise<boolean> => {
     const configError = getSupabaseConfigError();
@@ -1097,6 +1125,9 @@ export function CmsProvider({
       return false;
     }
 
+    const rlAllowed = await checkDistributedRateLimit("login", cleanEmail);
+    if (!rlAllowed) return false;
+
     try {
       const { error } = await supabase.auth.signInWithPassword({
         email: cleanEmail,
@@ -1107,7 +1138,7 @@ export function CmsProvider({
         if (msg.includes("email not confirmed")) {
           toast.error("कृपया पहले अपना ईमेल सत्यापित करें। नीचे से सत्यापन लिंक पुनः भेजें।");
         } else if (msg.includes("invalid login credentials")) {
-          toast.error("अमान्य ईमेल पता या पासवर्ड। यदि आप पहले Google से लॉगिन करते थे, तो 'पासवर्ड भूल गए?' से नया पासवर्ड सेट करें।");
+          toast.error(GENERIC_LOGIN_ERROR_HI);
         } else if (msg.includes("rate limit") || msg.includes("too many")) {
           toast.error("बहुत अधिक प्रयास किए गए हैं। कृपया कुछ मिनट बाद पुनः प्रयास करें।");
         } else {
@@ -1176,8 +1207,9 @@ export function CmsProvider({
       toast.error(error);
       return { ok: false, error };
     }
-    if (!passwordInput || passwordInput.length < 8) {
-      const error = "पासवर्ड कम से कम 8 अक्षरों का होना चाहिए।";
+    const pwdCheck = validateStrongPassword(passwordInput, cleanEmail);
+    if (!pwdCheck.valid) {
+      const error = pwdCheck.errorsHi[0] || "कृपया एक मजबूत पासवर्ड चुनें।";
       toast.error(error);
       return { ok: false, error };
     }
@@ -1191,6 +1223,12 @@ export function CmsProvider({
     if (!availability.available) {
       toast.error(availability.message);
       return { ok: false, error: availability.message };
+    }
+
+    const rlAllowed = await checkDistributedRateLimit("signup", cleanEmail);
+    if (!rlAllowed) {
+      const error = "बहुत अधिक प्रयास किए गए हैं। कृपया कुछ समय बाद पुनः प्रयास करें।";
+      return { ok: false, error };
     }
 
     const configError = getSupabaseConfigError();
@@ -1310,6 +1348,8 @@ export function CmsProvider({
       toast.error("कृपया एक मान्य ईमेल पता दर्ज करें।");
       return false;
     }
+    const rlAllowed = await checkDistributedRateLimit("resend", cleanEmail);
+    if (!rlAllowed) return false;
     try {
       const origin =
         typeof window !== "undefined"
@@ -1325,10 +1365,13 @@ export function CmsProvider({
         options: { emailRedirectTo },
       });
       if (error) {
-        toast.error("सत्यापन ईमेल भेजा नहीं जा सका। कृपया थोड़ी देर बाद प्रयास करें।");
-        return false;
+        const msg = String(error.message || "").toLowerCase();
+        if (msg.includes("rate limit") || msg.includes("too many")) {
+          toast.error("कृपया 60 सेकंड प्रतीक्षा करके पुनः प्रयास करें।");
+          return false;
+        }
       }
-      toast.success("सत्यापन लिंक आपके ईमेल पर भेज दिया गया है।");
+      toast.success(GENERIC_VERIFICATION_SENT_HI);
       return true;
     } catch {
       toast.error("सत्यापन ईमेल भेजने में त्रुटि हुई।");
@@ -1347,6 +1390,8 @@ export function CmsProvider({
       toast.error("कृपया एक मान्य ईमेल पता दर्ज करें।");
       return false;
     }
+    const rlAllowed = await checkDistributedRateLimit("recovery", cleanEmail);
+    if (!rlAllowed) return false;
     try {
       const origin =
         window.location.hostname === "yuvakshar.tech" ||
@@ -1364,7 +1409,7 @@ export function CmsProvider({
         }
       }
       // Always show non-enumerating success message for security
-      toast.success("यदि यह ईमेल पंजीकृत है, तो पासवर्ड रीसेट लिंक भेज दिया गया है।");
+      toast.success(GENERIC_RECOVERY_SENT_HI);
       return true;
     } catch {
       toast.error("पासवर्ड रीसेट लिंक भेजने में त्रुटि हुई।");
