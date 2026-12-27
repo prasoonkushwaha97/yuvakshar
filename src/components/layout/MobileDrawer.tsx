@@ -1,31 +1,19 @@
 "use client";
 
-import React, { useEffect, useRef } from "react";
+import React, { useRef } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import { useCms } from "@/store/CmsContext";
 import { useAdminSidebar } from "@/context/AdminSidebarContext";
 import { hasPermission } from "@/domains/users/permissions";
-import { 
-  LayoutDashboard, 
-  FileText, 
-  Award,
-  FolderTree,
-  BookOpen, 
-  MessageSquare,
-  Mail,
-  Sparkles,
-  Users,
-  Bell,
-  Settings,
-  X
-} from "lucide-react";
+import { ADMIN_NAVIGATION } from "@/config/adminNavigation.config";
+import { X } from "lucide-react";
 import Avatar from "@/components/shared/Avatar";
 import { getContactStats } from "@/lib/actions/contactActions";
 import { getUnreadNotificationCount } from "@/lib/actions/notificationActions";
 
-export default function MobileDrawer() {
+export default function MobileDrawer({ canManageMagazine }: { canManageMagazine: boolean }) {
   const pathname = usePathname();
   const { currentUser } = useCms();
   const { isMobileOpen, closeMobileDrawer } = useAdminSidebar();
@@ -33,45 +21,40 @@ export default function MobileDrawer() {
 
   const [newMessagesCount, setNewMessagesCount] = React.useState<number>(0);
   const [unreadNotifCount, setUnreadNotifCount] = React.useState<number>(0);
+  const role = currentUser?.role || "Reader";
+  const canViewContactMessages = hasPermission(role, "manage_contact_messages");
 
   React.useEffect(() => {
     if (!isMobileOpen) return;
     async function loadBadges() {
       try {
         const [contactRes, notifCount] = await Promise.all([
-          getContactStats(),
+          canViewContactMessages ? getContactStats() : Promise.resolve(null),
           getUnreadNotificationCount(),
         ]);
-        if (contactRes.success && contactRes.stats.newCount > 0) {
-          setNewMessagesCount(contactRes.stats.newCount);
-        }
+        setNewMessagesCount(
+          contactRes?.success ? contactRes.stats.newCount : 0
+        );
         setUnreadNotifCount(notifCount);
       } catch (e) {
         console.error("Failed to load badges:", e);
       }
     }
     loadBadges();
-  }, [isMobileOpen]);
+  }, [isMobileOpen, canViewContactMessages]);
 
-  const role = currentUser?.role || "Reader";
-
-  const navItems = [
-    { name: "डैशबोर्ड", href: "/admin", icon: LayoutDashboard, requiredPermission: null },
-    { name: "लेख", href: "/admin/articles", icon: FileText, requiredPermission: "create_article" as const },
-    { name: "संपादकीय चयन", href: "/admin/articles/editorial-picks", icon: Award, requiredPermission: "create_article" as const },
-    { name: "श्रेणियाँ", href: "/admin/categories", icon: FolderTree, requiredPermission: "manage_settings" as const },
-    { name: "पत्रिका", href: "/admin/magazine", icon: BookOpen, requiredPermission: "publish_article" as const },
-    { name: "चौपाल", href: "/admin/community", icon: MessageSquare, requiredPermission: "manage_users" as const },
-    { name: "संपर्क संदेश", href: "/admin/contact-messages", icon: Mail, requiredPermission: "manage_contact_messages" as const, badge: newMessagesCount },
-    { name: "उपयोगकर्ता", href: "/admin/users", icon: Users, requiredPermission: "manage_users" as const },
-    { name: "बैनर गैलरी", href: "/admin/media/banners", icon: Sparkles, requiredPermission: "manage_settings" as const },
-    { name: "सूचनाएँ", href: "/admin/notifications", icon: Bell, requiredPermission: "review_article" as const, badge: unreadNotifCount, badgeColor: "amber" },
-    { name: "सेटिंग्स", href: "/admin/cms/settings", icon: Settings, requiredPermission: "manage_settings" as const }
-  ];
-
-  const visibleItems = navItems.filter(item => 
-    !item.requiredPermission || hasPermission(role, item.requiredPermission)
-  );
+  const navItems = ADMIN_NAVIGATION.map((item) => ({
+    ...item,
+    badge: item.badgeType === "contacts"
+      ? newMessagesCount
+      : item.badgeType === "notifications"
+        ? unreadNotifCount
+        : undefined,
+  }));
+  const visibleItems = navItems.filter((item) => {
+    if (item.requiresMagazineAccess && !canManageMagazine) return false;
+    return !item.requiredPermission || hasPermission(role, item.requiredPermission);
+  });
 
   return (
     <AnimatePresence>
@@ -142,7 +125,7 @@ export default function MobileDrawer() {
                     <span className="flex-1 truncate text-sm font-semibold">{item.name}</span>
                     {!!item.badge && item.badge > 0 && (
                       <span className={`px-2 py-0.5 text-xs font-bold rounded-full animate-pulse ${
-                        (item as any).badgeColor === "amber"
+                        item.badgeColor === "amber"
                           ? "bg-amber-500 text-white"
                           : "bg-rose-500 text-white"
                       }`}>

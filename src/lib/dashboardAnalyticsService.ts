@@ -9,7 +9,6 @@ export interface DashboardStats {
   rejectedArticles: number;
   archivedArticles: number;
   featuredArticles: number;
-  priorityAssignments: number;
   
   magazineIssues: number;
   
@@ -36,11 +35,6 @@ export const dashboardAnalyticsService = {
       return count || 0;
     };
 
-    const countPriority = async () => {
-      // The priority column does not exist on the articles table yet.
-      return 0;
-    };
-    
     const countMagazines = async () => {
       const { count } = await supabaseAdmin.from('magazine_issues').select('*', { count: 'exact', head: true });
       return count || 0;
@@ -66,7 +60,6 @@ export const dashboardAnalyticsService = {
       rejectedArticles,
       archivedArticles,
       featuredArticles,
-      priorityAssignments,
       magazineIssues,
       totalUsers,
       editorialTeamMembers
@@ -78,7 +71,6 @@ export const dashboardAnalyticsService = {
       countStatus(ArticleStatus.Rejected),
       countStatus(ArticleStatus.Archived),
       countFeatured(),
-      countPriority(),
       countMagazines(),
       countTotalUsers(),
       getEditorialCount()
@@ -94,7 +86,6 @@ export const dashboardAnalyticsService = {
       rejectedArticles,
       archivedArticles,
       featuredArticles,
-      priorityAssignments,
       magazineIssues,
       totalUsers,
       editorialTeamMembers,

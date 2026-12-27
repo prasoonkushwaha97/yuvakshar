@@ -7,44 +7,31 @@ import { motion, AnimatePresence } from "framer-motion";
 import { useCms } from "@/store/CmsContext";
 import { useAdminSidebar } from "@/context/AdminSidebarContext";
 import { hasPermission } from "@/domains/users/permissions";
-import { 
-  LayoutDashboard, 
-  FileText, 
-  Award,
-  FolderTree,
-  BookOpen, 
-  MessageSquare,
-  Mail,
-  Sparkles,
-  Users,
-  Bell,
-  Settings,
-  ChevronLeft,
-  ChevronRight,
-  Menu
-} from "lucide-react";
+import { ADMIN_NAVIGATION } from "@/config/adminNavigation.config";
 import Avatar from "@/components/shared/Avatar";
 import { getContactStats } from "@/lib/actions/contactActions";
 import { getUnreadNotificationCount } from "@/lib/actions/notificationActions";
 
-export default function AdminSidebar() {
+export default function AdminSidebar({ canManageMagazine }: { canManageMagazine: boolean }) {
   const pathname = usePathname();
   const { currentUser } = useCms();
-  const { isCollapsed, toggleCollapse } = useAdminSidebar();
+  const { isCollapsed } = useAdminSidebar();
   const [newMessagesCount, setNewMessagesCount] = React.useState<number>(0);
   const [unreadNotifCount, setUnreadNotifCount] = React.useState<number>(0);
   
-  // Fetch contact badge + notification badge
+  const role = currentUser?.role || "Reader";
+  const canViewContactMessages = hasPermission(role, "manage_contact_messages");
+
   React.useEffect(() => {
     async function loadBadges() {
       try {
         const [contactRes, notifCount] = await Promise.all([
-          getContactStats(),
+          canViewContactMessages ? getContactStats() : Promise.resolve(null),
           getUnreadNotificationCount(),
         ]);
-        if (contactRes.success && contactRes.stats.newCount > 0) {
-          setNewMessagesCount(contactRes.stats.newCount);
-        }
+        setNewMessagesCount(
+          contactRes?.success ? contactRes.stats.newCount : 0
+        );
         setUnreadNotifCount(notifCount);
       } catch (e) {
         console.error("Failed to load sidebar badges:", e);
@@ -54,27 +41,20 @@ export default function AdminSidebar() {
 
     const interval = setInterval(loadBadges, 60_000);
     return () => clearInterval(interval);
-  }, []);
+  }, [canViewContactMessages]);
   
-  const role = currentUser?.role || "Reader";
-
-  const navItems = [
-    { name: "डैशबोर्ड", href: "/admin", icon: LayoutDashboard, requiredPermission: null },
-    { name: "लेख", href: "/admin/articles", icon: FileText, requiredPermission: "create_article" as const },
-    { name: "संपादकीय चयन", href: "/admin/articles/editorial-picks", icon: Award, requiredPermission: "create_article" as const },
-    { name: "श्रेणियाँ", href: "/admin/categories", icon: FolderTree, requiredPermission: "manage_settings" as const },
-    { name: "पत्रिका", href: "/admin/magazine", icon: BookOpen, requiredPermission: "publish_article" as const },
-    { name: "चौपाल", href: "/admin/community", icon: MessageSquare, requiredPermission: "manage_users" as const },
-    { name: "संपर्क संदेश", href: "/admin/contact-messages", icon: Mail, requiredPermission: "manage_contact_messages" as const, badge: newMessagesCount },
-    { name: "उपयोगकर्ता", href: "/admin/users", icon: Users, requiredPermission: "manage_users" as const },
-    { name: "बैनर गैलरी", href: "/admin/media/banners", icon: Sparkles, requiredPermission: "manage_settings" as const },
-    { name: "सूचनाएँ", href: "/admin/notifications", icon: Bell, requiredPermission: "review_article" as const, badge: unreadNotifCount, badgeColor: "amber" },
-    { name: "सेटिंग्स", href: "/admin/cms/settings", icon: Settings, requiredPermission: "manage_settings" as const }
-  ];
-
-  const visibleItems = navItems.filter(item => 
-    !item.requiredPermission || hasPermission(role, item.requiredPermission)
-  );
+  const navItems = ADMIN_NAVIGATION.map((item) => ({
+    ...item,
+    badge: item.badgeType === "contacts"
+      ? newMessagesCount
+      : item.badgeType === "notifications"
+        ? unreadNotifCount
+        : undefined,
+  }));
+  const visibleItems = navItems.filter((item) => {
+    if (item.requiresMagazineAccess && !canManageMagazine) return false;
+    return !item.requiredPermission || hasPermission(role, item.requiredPermission);
+  });
 
   return (
     <motion.aside
@@ -105,16 +85,6 @@ export default function AdminSidebar() {
             )}
           </AnimatePresence>
         </Link>
-
-        <button
-          type="button"
-          onClick={toggleCollapse}
-          className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition"
-          title={isCollapsed ? "Expand Sidebar (Ctrl+\\)" : "Collapse Sidebar (Ctrl+\\)"}
-          aria-label={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
-        >
-          {isCollapsed ? <ChevronRight className="w-4 h-4" /> : <ChevronLeft className="w-4 h-4" />}
-        </button>
       </div>
       
       {/* Navigation Items List */}
@@ -155,7 +125,7 @@ export default function AdminSidebar() {
                     <span className="truncate text-sm font-semibold">{item.name}</span>
                     {!!item.badge && item.badge > 0 && (
                       <span className={`ml-2 px-2 py-0.5 text-xs font-bold rounded-full animate-pulse ${
-                        (item as any).badgeColor === "amber"
+                        item.badgeColor === "amber"
                           ? "bg-amber-500 text-white"
                           : "bg-rose-500 text-white"
                       }`}>

@@ -4,7 +4,7 @@ import React from "react";
 import { usePathname } from "next/navigation";
 import { useAdminSidebar } from "@/context/AdminSidebarContext";
 import GlobalSearch from "./GlobalSearch";
-import { Menu, PanelLeft, ExternalLink } from "lucide-react";
+import { PanelLeft, ExternalLink } from "lucide-react";
 
 export default function AdminTopHeader() {
   const pathname = usePathname();
@@ -28,7 +28,7 @@ export default function AdminTopHeader() {
 
   return (
     <header className="hidden md:flex h-16 border-b border-slate-200 dark:border-slate-800 bg-white/80 dark:bg-[#0F172A]/80 backdrop-blur-md items-center px-6 justify-between shrink-0 sticky top-0 z-20">
-      {/* Left: Hamburger Button (☰) + Page Title */}
+      {/* Left: Sidebar toggle + Page Title */}
       <div className="flex items-center gap-4">
         <button
           type="button"
@@ -37,7 +37,7 @@ export default function AdminTopHeader() {
           aria-label={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
           aria-expanded={!isCollapsed}
         >
-          <Menu className="w-5 h-5" />
+          <PanelLeft className="w-5 h-5" />
         </button>
 
         <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">

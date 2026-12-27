@@ -8,7 +8,13 @@ import AdminTopHeader from "./AdminTopHeader";
 import MobileHeader from "./MobileHeader";
 import MobileDrawer from "./MobileDrawer";
 
-export default function AdminLayoutClient({ children }: { children: React.ReactNode }) {
+export default function AdminLayoutClient({
+  children,
+  canManageMagazine,
+}: {
+  children: React.ReactNode;
+  canManageMagazine: boolean;
+}) {
   const pathname = usePathname();
 
   // Magazine Composer Builder: render bare (no sidebar, no header, no padding)
@@ -28,10 +34,10 @@ export default function AdminLayoutClient({ children }: { children: React.ReactN
     <AdminSidebarProvider>
       <div className="flex h-screen bg-slate-50 dark:bg-slate-950 font-sans text-slate-900 dark:text-slate-100 selection:bg-primary/20 selection:text-primary overflow-hidden">
         {/* Collapsible Desktop / Tablet Sidebar */}
-        <AdminSidebar />
+        <AdminSidebar canManageMagazine={canManageMagazine} />
 
         {/* Mobile Overlay Drawer */}
-        <MobileDrawer />
+        <MobileDrawer canManageMagazine={canManageMagazine} />
 
         {/* Main Content Area (Automatically expands when sidebar collapses) */}
         <main className="flex-1 flex flex-col min-w-0 overflow-hidden relative">

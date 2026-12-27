@@ -1,6 +1,6 @@
 import React from 'react';
 import { redirect } from 'next/navigation';
-import { getCurrentUser, hasAnyRole } from '@/lib/rbacService';
+import { getCurrentUser, hasAnyRole, hasPermission } from '@/lib/rbacService';
 import AdminLayoutClient from '@/components/layout/AdminLayoutClient';
 
 export const metadata = {
@@ -25,7 +25,13 @@ export default async function AdminLayout({
     redirect('/unauthorized');
   }
 
-  return <AdminLayoutClient>{children}</AdminLayoutClient>;
+  const canManageMagazine = await hasPermission('manage_system');
+
+  return (
+    <AdminLayoutClient canManageMagazine={canManageMagazine}>
+      {children}
+    </AdminLayoutClient>
+  );
 }
 
 export const dynamic = 'force-dynamic';

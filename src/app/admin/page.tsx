@@ -1,16 +1,23 @@
-import React from "react";
-import { Users, FileText, MessageSquare, BookOpen, AlertTriangle, Clock, CheckCircle, PenTool, FolderTree, Settings, Edit3, XCircle, Archive, Star, UserPlus, Mail, ChevronRight, Sparkles, ExternalLink, Bell, ArrowRight } from "lucide-react";
+import Link from "next/link";
+import {
+  Bell,
+  BookOpen,
+  CheckCircle2,
+  Clock3,
+  FileEdit,
+  Mail,
+  PenLine,
+  Star,
+} from "lucide-react";
 import { dashboardAnalyticsService } from "@/lib/dashboardAnalyticsService";
 import { getContactStats } from "@/lib/actions/contactActions";
 import { getRecentNotifications } from "@/lib/actions/notificationActions";
-import Link from "next/link";
+import { getCurrentUser, getCurrentUserRoles, hasPermission } from "@/lib/rbacService";
+import { hasPermission as hasCmsPermission } from "@/domains/users/permissions";
 
-export const dynamic = 'force-dynamic';
+export const dynamic = "force-dynamic";
 
-function getHindiGreeting(userName: string = "संपादक"): { greeting: string; subtitle: string } {
-  // Always use IST (Asia/Kolkata) — never rely on the server's local timezone.
-  // This guarantees correct greetings on Vercel production where the server
-  // runs in UTC and new Date().getHours() would return the wrong hour.
+function getHindiGreeting(userName: string): { greeting: string; subtitle: string } {
   const hour = Number(
     new Intl.DateTimeFormat("en-IN", {
       hour: "numeric",
@@ -19,242 +26,215 @@ function getHindiGreeting(userName: string = "संपादक"): { greeting: 
     }).format(new Date())
   );
 
-  let greetingText: string;
-
   if (hour >= 5 && hour < 12) {
-    greetingText = `सुप्रभात, ${userName}!`;
-  } else if (hour >= 12 && hour < 17) {
-    greetingText = `शुभ दोपहर, ${userName}!`;
-  } else if (hour >= 17 && hour < 21) {
-    greetingText = `शुभ संध्या, ${userName}!`;
-  } else {
-    greetingText = `शुभ रात्रि, ${userName}!`;
+    return { greeting: `सुप्रभात, ${userName}!`, subtitle: "आज के संपादकीय कार्यों का सारांश" };
   }
-
-  return {
-    greeting: greetingText,
-    subtitle: "आज के संपादकीय कक्ष की वर्तमान स्थिति",
-  };
+  if (hour >= 12 && hour < 17) {
+    return { greeting: `शुभ दोपहर, ${userName}!`, subtitle: "आज के संपादकीय कार्यों का सारांश" };
+  }
+  if (hour >= 17 && hour < 21) {
+    return { greeting: `शुभ संध्या, ${userName}!`, subtitle: "आज के संपादकीय कार्यों का सारांश" };
+  }
+  return { greeting: `शुभ रात्रि, ${userName}!`, subtitle: "आज के संपादकीय कार्यों का सारांश" };
 }
 
-const formatHindiNumber = (num: number) => new Intl.NumberFormat("hi-IN").format(num || 0);
+const formatHindiNumber = (value: number) => new Intl.NumberFormat("hi-IN").format(value);
 
 export default async function AdminDashboardPage() {
-  const data = await dashboardAnalyticsService.getDashboardStats();
-  const contactRes = await getContactStats();
-  const contactStats = contactRes.stats;
-  const recentNotifications = await getRecentNotifications(5);
+  const [user, roles, canCreateArticle, canManageMagazine, data, recentNotifications] = await Promise.all([
+    getCurrentUser(),
+    getCurrentUserRoles(),
+    hasPermission("manage_articles"),
+    hasPermission("manage_system"),
+    dashboardAnalyticsService.getDashboardStats(),
+    getRecentNotifications(5),
+  ]);
 
-  const { greeting, subtitle } = getHindiGreeting("संपादक");
+  const canViewContactMessages = roles.some((role) =>
+    hasCmsPermission(role.name, "manage_contact_messages")
+  );
+  const contactRes = canViewContactMessages ? await getContactStats() : null;
+  const contactStats = contactRes?.success ? contactRes.stats : null;
+  const metadataName = user?.user_metadata?.full_name ?? user?.user_metadata?.name;
+  const userName =
+    typeof metadataName === "string" && metadataName.trim()
+      ? metadataName.trim()
+      : user?.email?.split("@")[0] || "संपादक";
+  const { greeting, subtitle } = getHindiGreeting(userName);
 
   const stats = [
-    { label: "प्रकाशित लेख", value: formatHindiNumber(data.publishedArticles), icon: CheckCircle, link: "/admin/articles?tab=published", color: "text-green-500" },
-    { label: "प्रारूप", value: formatHindiNumber(data.draftArticles), icon: PenTool, link: "/admin/articles?tab=drafts" },
-    { label: "समीक्षा हेतु लंबित", value: formatHindiNumber(data.pendingReview), icon: Clock, link: "/admin/articles?tab=pending", color: "text-orange-500" },
-    { label: "संशोधन आवश्यक", value: formatHindiNumber(data.needsRevision), icon: Edit3, link: "/admin/articles?tab=revision" },
-    { label: "अस्वीकृत", value: formatHindiNumber(data.rejectedArticles), icon: XCircle, link: "/admin/articles?tab=rejected", color: "text-red-500" },
-    { label: "संग्रहीत", value: formatHindiNumber(data.archivedArticles), icon: Archive, link: "/admin/articles?tab=archived" },
-    { label: "विशेष लेख", value: formatHindiNumber(data.featuredArticles), icon: Star, link: "/admin/articles?featured=true", color: "text-yellow-500" },
-    { label: "प्राथमिकता वाले कार्य", value: formatHindiNumber(data.priorityAssignments), icon: AlertTriangle, link: "/admin/articles?tab=priority", color: "text-red-600" },
-    { label: "पत्रिका के अंक", value: formatHindiNumber(data.magazineIssues), icon: BookOpen, link: "/admin/magazine", color: "text-indigo-500" },
-    { label: "संपादकीय टीम", value: formatHindiNumber(data.editorialTeamMembers), icon: Users, link: "/admin/users", color: "text-blue-500" },
-    { label: "चौपाल पाठक", value: formatHindiNumber(data.communityUsers), icon: MessageSquare, link: "/admin/users" },
-    { label: "कुल उपयोगकर्ता", value: formatHindiNumber(data.totalUsers), icon: UserPlus, link: "/admin/users", color: "text-purple-500" },
-  ];
-
-  const menuItems = [
-    { name: "लेख", href: "/admin/articles", icon: FileText, color: "text-blue-500", bg: "bg-blue-50 dark:bg-blue-900/20" },
-    { name: "श्रेणियाँ", href: "/admin/categories", icon: FolderTree, color: "text-purple-500", bg: "bg-purple-50 dark:bg-purple-900/20" },
-    { name: "पत्रिका", href: "/admin/magazine", icon: BookOpen, color: "text-orange-500", bg: "bg-orange-50 dark:bg-orange-900/20" },
-    { name: "चौपाल", href: "/admin/community", icon: MessageSquare, color: "text-green-500", bg: "bg-green-50 dark:bg-green-900/20" },
-    { name: "संपर्क संदेश", href: "/admin/contact-messages", icon: Mail, color: "text-orange-600", bg: "bg-orange-50 dark:bg-orange-900/20", badge: contactStats.newCount },
-    { name: "उपयोगकर्ता", href: "/admin/users", icon: Users, color: "text-pink-500", bg: "bg-pink-50 dark:bg-pink-900/20" },
-    { name: "बैनर गैलरी", href: "/admin/media/banners", icon: Sparkles, color: "text-indigo-500", bg: "bg-indigo-50 dark:bg-indigo-900/20" },
-    { name: "सूचनाएँ", href: "/admin/notifications", icon: Bell, color: "text-amber-500", bg: "bg-amber-50 dark:bg-amber-900/20" },
-    { name: "सेटिंग्स", href: "/admin/cms/settings", icon: Settings, color: "text-slate-500", bg: "bg-slate-50 dark:bg-slate-900/20" },
+    {
+      label: "प्रकाशित लेख",
+      value: data.publishedArticles,
+      icon: CheckCircle2,
+      tone: "text-emerald-600 bg-emerald-50 dark:text-emerald-400 dark:bg-emerald-400/10",
+    },
+    {
+      label: "प्रारूप",
+      value: data.draftArticles,
+      icon: FileEdit,
+      tone: "text-slate-600 bg-slate-100 dark:text-slate-300 dark:bg-slate-700/50",
+    },
+    {
+      label: "संपादकीय कतार",
+      value: data.pendingReview,
+      icon: Clock3,
+      tone: "text-amber-600 bg-amber-50 dark:text-amber-400 dark:bg-amber-400/10",
+    },
+    {
+      label: "विशेष लेख",
+      value: data.featuredArticles,
+      icon: Star,
+      tone: "text-violet-600 bg-violet-50 dark:text-violet-400 dark:bg-violet-400/10",
+    },
+    ...(canManageMagazine
+      ? [{
+          label: "पत्रिका के अंक",
+          value: data.magazineIssues,
+          icon: BookOpen,
+          tone: "text-blue-600 bg-blue-50 dark:text-blue-400 dark:bg-blue-400/10",
+        }]
+      : []),
   ];
 
   return (
-    <>
-    {/* MOBILE MENU (App Drawer Style) */}
-    <div className="md:hidden flex flex-col h-[calc(100vh-14px)]">
-      <div className="px-6 py-8">
-        <h1 className="text-3xl font-serif font-black text-primary tracking-tight">युवाक्षर<span className="text-slate-800 dark:text-white">एडमिन</span></h1>
-        <p className="text-slate-500 mt-2 text-sm">सामग्री प्रबंधन हेतु विकल्प चुनें।</p>
-      </div>
-      
-      <div className="grid grid-cols-2 gap-4 px-6 pb-20">
-        {menuItems.map((item) => {
-          const Icon = item.icon;
-          return (
-            <Link key={item.name} href={item.href} className="relative flex flex-col items-center justify-center gap-3 p-6 bg-white dark:bg-[#1E293B] rounded-2xl border border-slate-100 dark:border-slate-800 shadow-sm active:scale-95 transition-transform">
-              {item.badge !== undefined && item.badge > 0 && (
-                <span className="absolute top-3 right-3 px-2 py-0.5 text-[10px] font-extrabold bg-orange-500 text-white rounded-full animate-pulse">
-                  {formatHindiNumber(item.badge)} नए
-                </span>
-              )}
-              <div className={`p-4 rounded-full ${item.bg} ${item.color}`}>
-                <Icon className="w-8 h-8" strokeWidth={1.5} />
-              </div>
-              <span className="font-semibold text-slate-800 dark:text-slate-200 text-sm text-center">{item.name}</span>
-            </Link>
-          );
-        })}
-      </div>
-    </div>
-
-    {/* DESKTOP DASHBOARD */}
-    <div className="hidden md:block space-y-8 max-w-7xl mx-auto p-4 md:p-6">
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-serif font-bold text-slate-900 dark:text-white tracking-tight">{greeting}</h1>
-          <p className="text-slate-500 mt-1 text-sm font-medium">{subtitle}</p>
-        </div>
-        <div className="flex flex-wrap gap-3">
-          <Link 
-            href="/admin/articles/new" 
-            className="bg-primary text-white px-5 py-2.5 rounded-xl font-bold text-sm hover:bg-primary/90 transition-colors shadow-sm flex items-center gap-2"
-          >
-            <PenTool className="w-4 h-4" />
-            <span>नया लेख</span>
-          </Link>
-          <Link 
-            href="/admin/media/banners" 
-            className="bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 px-5 py-2.5 rounded-xl font-bold text-sm hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors flex items-center gap-2"
-          >
-            <Sparkles className="w-4 h-4 text-indigo-500" />
-            <span>बैनर गैलरी</span>
-          </Link>
-          <Link 
-            href="/" 
-            target="_blank"
-            className="bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 px-4 py-2.5 rounded-xl font-bold text-sm hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors flex items-center gap-2"
-          >
-            <ExternalLink className="w-4 h-4" />
-            <span>वेबसाइट देखें</span>
-          </Link>
-        </div>
-      </div>
-
-      {/* CONTACT MESSAGES WIDGET */}
-      <div className="bg-gradient-to-r from-orange-500/10 via-orange-500/5 to-transparent border border-orange-500/20 rounded-2xl p-6 shadow-sm flex flex-col md:flex-row items-center justify-between gap-6">
-        <div className="flex items-center gap-4">
-          <div className="p-4 bg-[#EA580C] text-white rounded-2xl shadow-md shrink-0">
-            <Mail className="w-8 h-8" />
-          </div>
+    <div className="mx-auto max-w-7xl space-y-6 pb-8">
+      <section className="relative overflow-hidden rounded-3xl border border-rose-900/20 bg-gradient-to-br from-[#3b1027] via-[#5b1832] to-[#7c2d3b] px-6 py-8 text-white shadow-sm sm:px-9 sm:py-10">
+        <div className="pointer-events-none absolute -right-16 -top-28 h-72 w-72 rounded-full border-[36px] border-white/5" />
+        <div className="relative flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <h2 className="text-xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
-              <span>संपर्क संदेश</span>
-              {contactStats.newCount > 0 && (
-                <span className="px-2.5 py-0.5 text-xs font-extrabold bg-orange-500 text-white rounded-full animate-pulse">
-                  {formatHindiNumber(contactStats.newCount)} नए
-                </span>
-              )}
+            <p className="mb-3 text-xs font-bold uppercase tracking-[0.2em] text-rose-100/75">
+              Yuvakshar · संपादकीय कार्यस्थल
+            </p>
+            <h1 className="font-serif text-3xl font-bold tracking-tight sm:text-4xl">
+              {greeting}
+            </h1>
+            <p className="mt-2 text-sm text-rose-100/80">{subtitle}</p>
+          </div>
+          {canCreateArticle && (
+            <Link
+              href="/admin/articles/new"
+              className="inline-flex min-h-11 items-center justify-center gap-2 self-start rounded-xl bg-white px-5 py-3 text-sm font-bold text-rose-950 shadow-sm transition hover:bg-rose-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:self-auto"
+            >
+              <PenLine className="h-4 w-4" aria-hidden="true" />
+              नया लेख
+            </Link>
+          )}
+        </div>
+      </section>
+
+      <section aria-labelledby="dashboard-stats-heading">
+        <div className="mb-3 flex items-center justify-between">
+          <div>
+            <h2 id="dashboard-stats-heading" className="text-lg font-bold text-slate-900 dark:text-white">
+              संपादकीय स्थिति
             </h2>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-              पाठकों द्वारा भेजे गए प्रश्नों और संदेशों का विवरण।
+            <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+              वर्तमान सामग्री और प्रकाशन गतिविधि
             </p>
           </div>
         </div>
-
-        <div className="flex items-center gap-6 w-full md:w-auto justify-between md:justify-end">
-          <div className="grid grid-cols-3 gap-4 text-center">
-            <div className="px-3 py-1.5 bg-white dark:bg-[#1E293B] rounded-xl border border-slate-200/80 dark:border-slate-800">
-              <span className="text-[11px] text-slate-400 font-medium block">कुल संदेश</span>
-              <span className="text-lg font-bold text-slate-900 dark:text-white">{formatHindiNumber(contactStats.total)}</span>
-            </div>
-            <div className="px-3 py-1.5 bg-white dark:bg-[#1E293B] rounded-xl border border-slate-200/80 dark:border-slate-800">
-              <span className="text-[11px] text-orange-500 font-bold block">नए संदेश</span>
-              <span className="text-lg font-bold text-[#EA580C]">{formatHindiNumber(contactStats.newCount)}</span>
-            </div>
-            <div className="px-3 py-1.5 bg-white dark:bg-[#1E293B] rounded-xl border border-slate-200/80 dark:border-slate-800">
-              <span className="text-[11px] text-slate-400 font-medium block">आज के संदेश</span>
-              <span className="text-lg font-bold text-slate-900 dark:text-white">{formatHindiNumber(contactStats.todayCount)}</span>
-            </div>
-          </div>
-
-          <Link
-            href="/admin/contact-messages"
-            className="inline-flex items-center gap-2 px-5 py-3 bg-[#EA580C] hover:bg-[#EA580C]/90 text-white font-bold text-xs rounded-xl shadow-sm transition-all whitespace-nowrap shrink-0"
-          >
-            <span>सभी संदेश देखें</span>
-            <ChevronRight className="w-4 h-4" />
-          </Link>
-        </div>
-      </div>
-
-      {/* STATS CARDS */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-        {stats.map((stat, idx) => {
-          const Icon = stat.icon;
-          return (
-            <Link href={stat.link} key={idx} className="group p-6 bg-white dark:bg-[#1E293B] border border-slate-200 dark:border-slate-800 hover:border-primary/30 dark:hover:border-primary/50 rounded-2xl transition-all shadow-sm hover:shadow-md block">
-              <div className="flex items-center justify-between mb-4">
-                <div className={`p-3 rounded-xl ${stat.color ? 'bg-red-50 dark:bg-red-900/20 text-red-500' : 'bg-slate-50 dark:bg-slate-800/50 text-slate-500'} group-hover:bg-primary/10 transition-colors`}>
-                  <Icon className={`w-6 h-6 group-hover:text-primary transition-colors`} />
-                </div>
-              </div>
-              <h3 className="text-3xl font-black text-slate-900 dark:text-white mb-1 tracking-tight">{stat.value}</h3>
-              <p className="text-slate-500 font-medium text-sm">{stat.label}</p>
-            </Link>
-          );
-        })}
-      </div>
-
-      {/* RECENT NOTIFICATIONS WIDGET */}
-      {recentNotifications.length > 0 && (
-        <div className="bg-white dark:bg-[#1E293B] border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden">
-          <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 dark:border-slate-800">
-            <div className="flex items-center gap-2">
-              <div className="p-2 bg-amber-100 dark:bg-amber-900/30 text-amber-600 dark:text-amber-400 rounded-lg">
-                <Bell className="w-4 h-4" />
-              </div>
-              <h2 className="font-bold text-slate-900 dark:text-white text-base">हाल की सूचनाएँ</h2>
-            </div>
-            <Link
-              href="/admin/notifications"
-              className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          {stats.map(({ label, value, icon: Icon, tone }) => (
+            <div
+              key={label}
+              className="flex min-h-28 items-center gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900"
             >
-              सभी देखें <ArrowRight className="w-3.5 h-3.5" />
-            </Link>
+              <span className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl ${tone}`}>
+                <Icon className="h-5 w-5" aria-hidden="true" />
+              </span>
+              <div className="min-w-0">
+                <p className="text-2xl font-extrabold tracking-tight text-slate-950 dark:text-white">
+                  {formatHindiNumber(value)}
+                </p>
+                <p className="mt-1 text-sm font-medium text-slate-500 dark:text-slate-400">{label}</p>
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {contactStats && (
+        <section
+          aria-labelledby="contact-stats-heading"
+          className="rounded-2xl border border-orange-200 bg-white p-5 shadow-sm dark:border-orange-900/50 dark:bg-slate-900 sm:p-6"
+        >
+          <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-center gap-3">
+              <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-orange-50 text-orange-600 dark:bg-orange-400/10 dark:text-orange-400">
+                <Mail className="h-5 w-5" aria-hidden="true" />
+              </span>
+              <div>
+                <h2 id="contact-stats-heading" className="font-bold text-slate-900 dark:text-white">
+                  संपर्क संदेश
+                </h2>
+                <p className="text-sm text-slate-500 dark:text-slate-400">पाठकों से प्राप्त संदेश</p>
+              </div>
+            </div>
+            <div className="grid grid-cols-3 gap-3 sm:gap-5">
+              {[
+                { label: "कुल", value: contactStats.total },
+                { label: "नए", value: contactStats.newCount },
+                { label: "आज", value: contactStats.todayCount },
+              ].map((item) => (
+                <div key={item.label} className="min-w-16 text-center">
+                  <p className="text-lg font-bold text-slate-900 dark:text-white">
+                    {formatHindiNumber(item.value)}
+                  </p>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">{item.label}</p>
+                </div>
+              ))}
+            </div>
           </div>
-          <div className="divide-y divide-slate-100 dark:divide-slate-800/60">
-            {recentNotifications.map((notif) => {
-              const priorityColors: Record<string, string> = {
-                critical: "bg-red-500",
-                high: "bg-orange-500",
-                medium: "bg-yellow-500",
-                low: "bg-slate-400",
-              };
-              const typeEmoji: Record<string, string> = {
-                success: "🟢",
-                info:    "🔵",
-                warning: "🟡",
-                error:   "🔴",
-              };
-              return (
-                <Link
-                  key={notif.id}
-                  href={notif.action_url ?? "/admin/notifications"}
-                  className="flex items-start gap-3 px-6 py-3.5 hover:bg-slate-50 dark:hover:bg-slate-900/40 transition-colors"
-                >
-                  <span className="text-base mt-0.5 shrink-0">{typeEmoji[notif.type] ?? "🔵"}</span>
-                  <div className="flex-1 min-w-0">
-                    <p className={`text-sm truncate ${
-                      !notif.is_read ? "font-bold text-slate-900 dark:text-white" : "font-medium text-slate-700 dark:text-slate-300"
-                    }`}>{notif.title}</p>
-                    <p className="text-xs text-slate-500 dark:text-slate-400 truncate mt-0.5">{notif.description}</p>
-                  </div>
-                  <span className={`w-2 h-2 rounded-full shrink-0 mt-1.5 ${
-                    notif.is_read ? "bg-transparent" : (priorityColors[notif.priority] ?? "bg-slate-400")
-                  }`} />
-                </Link>
-              );
-            })}
+        </section>
+      )}
+
+      <section
+        aria-labelledby="recent-notifications-heading"
+        className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900"
+      >
+        <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4 dark:border-slate-800 sm:px-6">
+          <div className="flex items-center gap-3">
+            <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-amber-50 text-amber-600 dark:bg-amber-400/10 dark:text-amber-400">
+              <Bell className="h-4 w-4" aria-hidden="true" />
+            </span>
+            <h2 id="recent-notifications-heading" className="font-bold text-slate-900 dark:text-white">
+              हाल की सूचनाएँ
+            </h2>
           </div>
         </div>
-      )}
+        {recentNotifications.length > 0 ? (
+          <ul className="divide-y divide-slate-100 dark:divide-slate-800">
+            {recentNotifications.map((notification) => (
+              <li key={notification.id}>
+                <Link
+                  href={notification.action_url || "/admin/notifications"}
+                  className="flex items-start gap-3 px-5 py-4 transition hover:bg-slate-50 dark:hover:bg-slate-800/50 sm:px-6"
+                >
+                  <span
+                    className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${
+                      notification.is_read ? "bg-slate-300 dark:bg-slate-600" : "bg-amber-500"
+                    }`}
+                    aria-hidden="true"
+                  />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm font-semibold text-slate-900 dark:text-white">
+                      {notification.title}
+                    </span>
+                    <span className="mt-1 block truncate text-xs text-slate-500 dark:text-slate-400">
+                      {notification.description}
+                    </span>
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="px-5 py-8 text-center text-sm text-slate-500 dark:text-slate-400">
+            अभी कोई नई सूचना नहीं है।
+          </p>
+        )}
+      </section>
     </div>
-    </>
   );
 }

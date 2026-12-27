@@ -5,6 +5,13 @@ import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { revalidatePath } from "next/cache";
 import { notifyContactMessage, notifyContactMessageHighPriority } from "@/lib/notificationService";
 import type { ContactMessagePayload, ContactMessageRecord, ContactMessageStats } from "@/types/contact";
+import { hasPermission as hasCmsPermission } from "@/domains/users/permissions";
+import { getCurrentUserRoles } from "@/lib/rbacService";
+
+async function canManageContactMessages(): Promise<boolean> {
+  const roles = await getCurrentUserRoles();
+  return roles.some((role) => hasCmsPermission(role.name, "manage_contact_messages"));
+}
 
 /**
  * Save a public contact message submission into Supabase contact_messages table
@@ -99,6 +106,10 @@ export async function getContactMessages(options?: {
   search?: string;
 }) {
   try {
+    if (!(await canManageContactMessages())) {
+      return { success: false, data: [] as ContactMessageRecord[], error: "Not authorized to access contact messages." };
+    }
+
     const supabase = await createClient();
 
     console.log("[getContactMessages Audit] Target Table: public.contact_messages");
@@ -119,7 +130,8 @@ export async function getContactMessages(options?: {
       query = query.or(`name.ilike.${term},email.ilike.${term},category.ilike.${term},content.ilike.${term},subject.ilike.${term}`);
     }
 
-    let { data, error } = await query;
+    const { data: initialData, error } = await query;
+    let data = initialData;
 
     console.log("[getContactMessages Audit] Primary Query Error:", error);
     console.log("[getContactMessages Audit] Primary Query Data Count:", data ? data.length : 0);
@@ -168,6 +180,10 @@ export async function getContactMessages(options?: {
  */
 export async function updateContactMessageStatus(id: string, status: "NEW" | "READ" | "ARCHIVED" | "New" | "Read" | "Archived") {
   try {
+    if (!(await canManageContactMessages())) {
+      return { success: false, error: "Not authorized to update contact messages." };
+    }
+
     const supabase = await createClient();
     const formattedStatus = status === "NEW" ? "New" : status === "READ" ? "Read" : status === "ARCHIVED" ? "Archived" : status;
 
@@ -225,6 +241,10 @@ export async function updateContactMessageStatus(id: string, status: "NEW" | "RE
  */
 export async function deleteContactMessage(id: string) {
   try {
+    if (!(await canManageContactMessages())) {
+      return { success: false, error: "Not authorized to delete contact messages." };
+    }
+
     const supabase = await createClient();
 
     console.log("[deleteContactMessage Audit] Deleting message ID:", id);
@@ -271,6 +291,7 @@ export async function deleteContactMessage(id: string) {
 export async function getContactStats(): Promise<{
   success: boolean;
   stats: ContactMessageStats;
+  error?: string;
 }> {
   try {
     const res = await getContactMessages({ status: "ALL" });
@@ -278,6 +299,7 @@ export async function getContactStats(): Promise<{
       return {
         success: false,
         stats: { total: 0, newCount: 0, todayCount: 0 },
+        error: res.error,
       };
     }
 
