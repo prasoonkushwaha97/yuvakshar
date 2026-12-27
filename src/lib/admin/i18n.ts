@@ -159,20 +159,21 @@ const HI_DICT = {
   "dashboard.metric.securityEvents": "सुरक्षा घटनाएँ",
   "dashboard.metric.myDrafts": "मेरे प्रारूप",
 
-  // Editorial Desk / Kanban / Calendar
+  // Editorial Desk / Board / Calendar
   "editorial.title": "संपादकीय डेस्क",
-  "editorial.subtitle": "एक ही स्रोत से सूची, कानबन बोर्ड और कैलेंडर के माध्यम से संपूर्ण संपादकीय कार्यप्रवाह",
+  "editorial.subtitle": "सूची, कार्य बोर्ड और प्रकाशन कैलेंडर — एक ही स्थान पर",
   "editorial.viewList": "सूची",
-  "editorial.viewKanban": "कानबन",
+  "editorial.viewKanban": "कार्य बोर्ड",
   "editorial.viewCalendar": "कैलेंडर",
-  "editorial.moveTo": "स्थिति बदलें",
+  "editorial.viewPicks": "संपादकीय चयन",
+  "editorial.moveTo": "चरण बदलें",
   "editorial.includeClosed": "अस्वीकृत व संग्रहीत दिखाएँ",
   "editorial.reschedule": "पुनर्निर्धारित करें",
   "editorial.monthView": "माह",
   "editorial.weekView": "सप्ताह",
   "editorial.today": "आज",
   "editorial.conflictError": "यह लेख किसी अन्य उपयोगकर्ता द्वारा अपडेट किया गया है। कृपया ताज़ा करें।",
-  "editorial.scheduleNote": "सभी समय UTC में सुरक्षित किए जाते हैं और IST में दिखाए जाते हैं। माइग्रेशन 060 लागू होने पर pg_cron प्रत्येक 1 मिनट में निर्धारित लेख स्वतः प्रकाशित करता है (दैनिक 08:30 IST Vercel क्रॉन बैकअप)।",
+  "editorial.scheduleNote": "सभी समय भारतीय मानक समय (IST) में दिखाए जाते हैं। निर्धारित लेख स्वतः हर मिनट प्रकाशित किए जाते हैं।",
   "editorial.noScheduled": "इस अवधि में कोई निर्धारित या प्रकाशित लेख नहीं है।",
 
   // Media Library
@@ -206,12 +207,59 @@ const HI_DICT = {
   "analytics.noHistoricalData": "इस तालिका में अभी पर्याप्त ऐतिहासिक घटनाएँ दर्ज नहीं हैं। जैसे-जैसे वास्तविक गतिविधि होगी, चार्ट अपने आप अद्यतन होंगे।",
 
   // Website CMS
-  "cms.homepage.title": "होमपेज प्रबंधन",
-  "cms.homepage.subtitle": "होमपेज अनुभाग, क्रम, दृश्यता और लेआउट संस्करण प्रबंधित करें",
+  "cms.homepage.title": "होमपेज दृश्य संपादक",
+  "cms.homepage.subtitle": "किसी भी अनुभाग पर क्लिक कर सीधे उसकी सामग्री, क्रम और दृश्यता बदलें",
   "cms.seo.title": "एसईओ प्रबंधन",
   "cms.seo.subtitle": "रूट-स्तरीय मेटा शीर्षक, विवरण, कैनोनिकल URL और स्लग रीडायरेक्ट",
-  "cms.settings.title": "सिस्टम सेटिंग्स",
-  "cms.settings.subtitle": "प्लेटफ़ॉर्म कॉन्फ़िगरेशन, ब्रांडिंग और फ़ीचर फ़्लैग्स",
+  "cms.settings.title": "सेटिंग्स",
+  "cms.settings.subtitle": "ब्रांडिंग, संपादकीय नीति, नेविगेशन और फ़ीचर विकल्प",
+
+  // CMS 2.1 Simplified Nav & Workspace Labels
+  "nav.chaupal": "चौपाल",
+  "nav.website": "वेबसाइट",
+  "nav.usersAccess": "टीम एवं पहुँच",
+  "nav.ads": "विज्ञापन",
+  "nav.roles": "भूमिकाएँ एवं अनुमतियाँ",
+  "nav.team": "टीम",
+  "nav.communityTab": "समुदाय",
+  "nav.reports": "रिपोर्ट",
+  "nav.posts": "पोस्ट",
+  "nav.appeals": "अपील एवं सहायता",
+  "nav.messages": "संदेश",
+  "nav.groups": "चर्चा कक्ष",
+  "nav.history": "इतिहास",
+  "nav.broadcast": "घोषणा",
+
+  // CMS 2.1 Overview Briefing
+  "overview.needsAttention": "आज किस पर ध्यान देना आवश्यक है",
+  "overview.allClear": "सब कुछ अद्यतन है — कोई लंबित अत्यावश्यक कार्य नहीं।",
+  "overview.upcomingTitle": "आगामी प्रकाशन समय-सारणी",
+  "overview.autoPublishHint": "हर 1 मिनट में स्वतः प्रकाशन सक्रिय",
+  "overview.reviewQueueTitle": "लंबित संपादकीय समीक्षा",
+  "overview.reviewQueueDesc": "समीक्षा या संशोधन की प्रतीक्षा कर रहे लेख",
+  "overview.reportsQueueTitle": "खुली चौपाल रिपोर्ट",
+  "overview.reportsQueueDesc": "मॉडरेशन निर्णय के लिए लंबित रिपोर्ट",
+  "overview.messagesQueueTitle": "नए संपर्क संदेश",
+  "overview.messagesQueueDesc": "पाठकों और सहयोगियों के अपठित संदेश",
+  "overview.assignmentsTitle": "सक्रिय असाइनमेंट",
+  "overview.assignmentsDesc": "संपादकों को सौंपे गए चालू कार्य",
+  "overview.summaryPublished": "प्रकाशित",
+  "overview.summaryScheduled": "निर्धारित",
+  "overview.summaryMagazines": "पत्रिकाएँ",
+  "overview.summaryTeam": "संपादकीय टीम",
+
+  // CMS 2.1 Magazine Studio
+  "mag.newIssue": "नया अंक",
+  "mag.stepDetails": "अंक विवरण",
+  "mag.stepFiles": "कवर एवं PDF",
+  "mag.stepPreview": "पूर्वावलोकन",
+  "mag.stepReview": "समीक्षा",
+  "mag.stepPublish": "प्रकाशन",
+  "mag.tabAll": "सभी अंक",
+  "mag.tabPublished": "प्रकाशित",
+  "mag.tabDraft": "प्रारूप",
+  "mag.tabScheduled": "निर्धारित",
+  "mag.tabAnalytics": "पठन आँकड़े",
 } as const;
 
 export type AdminTranslationKey = keyof typeof HI_DICT;
@@ -256,9 +304,9 @@ const EN_DICT: Record<AdminTranslationKey, string> = {
 
   // Navigation Groups
   "nav.group.workspace": "Workspace",
-  "nav.group.publications": "Publications",
+  "nav.group.publications": "Publishing",
   "nav.group.community": "Community",
-  "nav.group.website": "Website Management",
+  "nav.group.website": "Website",
   "nav.group.administration": "Administration",
 
   // Navigation Items
@@ -269,19 +317,19 @@ const EN_DICT: Record<AdminTranslationKey, string> = {
   "nav.editorialPicks": "Editorial Picks",
   "nav.magazineStudio": "Magazine Studio",
   "nav.mediaLibrary": "Media Library",
-  "nav.chaupalModeration": "Chaupal Moderation",
+  "nav.chaupalModeration": "Chaupal",
   "nav.contactMessages": "Contact Messages",
   "nav.notifications": "Notifications",
-  "nav.homepage": "Homepage Management",
-  "nav.categories": "Categories & Tags",
-  "nav.navigation": "Navigation Management",
-  "nav.banners": "Banners & Featured",
-  "nav.seo": "SEO Management",
-  "nav.users": "Users & Roles",
+  "nav.homepage": "Homepage",
+  "nav.categories": "Categories",
+  "nav.navigation": "Navigation",
+  "nav.banners": "Banners",
+  "nav.seo": "SEO",
+  "nav.users": "Users & Access",
   "nav.analytics": "Analytics",
-  "nav.auditLogs": "Audit Logs",
-  "nav.sessions": "Session Management",
-  "nav.settings": "System Settings",
+  "nav.auditLogs": "Audit Log",
+  "nav.sessions": "Sessions",
+  "nav.settings": "Settings",
 
   // Roles
   "role.Founder": "Founder",
@@ -368,20 +416,21 @@ const EN_DICT: Record<AdminTranslationKey, string> = {
   "dashboard.metric.securityEvents": "Security Events",
   "dashboard.metric.myDrafts": "My Drafts",
 
-  // Editorial Desk / Kanban / Calendar
+  // Editorial Desk / Board / Calendar
   "editorial.title": "Editorial Desk",
-  "editorial.subtitle": "Unified list, Kanban board, and calendar powered by live article records",
+  "editorial.subtitle": "List, workflow board, and publishing calendar in one calm workspace",
   "editorial.viewList": "List",
-  "editorial.viewKanban": "Kanban",
+  "editorial.viewKanban": "Board",
   "editorial.viewCalendar": "Calendar",
-  "editorial.moveTo": "Move to",
+  "editorial.viewPicks": "Editorial Picks",
+  "editorial.moveTo": "Move to stage",
   "editorial.includeClosed": "Show Rejected & Archived",
   "editorial.reschedule": "Reschedule",
   "editorial.monthView": "Month",
   "editorial.weekView": "Week",
   "editorial.today": "Today",
   "editorial.conflictError": "This article was updated by someone else. Please refresh to continue.",
-  "editorial.scheduleNote": "Timestamps are stored in UTC and displayed in IST. With migration 060, pg_cron publishes due scheduled articles every 1 minute (with daily 08:30 IST Vercel Cron backup).",
+  "editorial.scheduleNote": "Times are displayed in IST and saved in UTC. Scheduled stories publish automatically every minute.",
   "editorial.noScheduled": "No scheduled or published articles in this range.",
 
   // Media Library
@@ -399,14 +448,14 @@ const EN_DICT: Record<AdminTranslationKey, string> = {
   "media.storageUsed": "Tracked Storage Size",
 
   // Audit & Sessions
-  "audit.title": "Audit Logs",
+  "audit.title": "Audit Log",
   "audit.subtitle": "Immutable trail of administrative, role, editorial, and security events",
-  "sessions.title": "Session Management",
+  "sessions.title": "Sessions & Security",
   "sessions.subtitle": "Current session metadata, MFA status, login history, and device sign-out controls",
   "sessions.limitationNote": "Standard Supabase Auth client APIs do not enumerate other active device refresh tokens. Actual recorded login history is shown below, and global sign-out revokes all active sessions.",
 
   // Analytics
-  "analytics.title": "Analytics Center",
+  "analytics.title": "Analytics",
   "analytics.subtitle": "Live database-backed publishing, readership, and community metrics",
   "analytics.range7d": "7 days",
   "analytics.range30d": "30 days",
@@ -415,12 +464,59 @@ const EN_DICT: Record<AdminTranslationKey, string> = {
   "analytics.noHistoricalData": "Insufficient recorded events yet. Charts populate automatically as real activity is captured.",
 
   // Website CMS
-  "cms.homepage.title": "Homepage Management",
-  "cms.homepage.subtitle": "Manage homepage sections, ordering, visibility, and layout versions",
+  "cms.homepage.title": "Homepage Visual Editor",
+  "cms.homepage.subtitle": "Click any homepage section to adjust its content, visibility, and order",
   "cms.seo.title": "SEO Management",
   "cms.seo.subtitle": "Route metadata, descriptions, canonical URLs, and slug redirects",
-  "cms.settings.title": "System Settings",
-  "cms.settings.subtitle": "Platform configuration, branding, and feature flags",
+  "cms.settings.title": "Settings",
+  "cms.settings.subtitle": "Branding, editorial defaults, navigation links, and feature toggles",
+
+  // CMS 2.1 Simplified Nav & Workspace Labels
+  "nav.chaupal": "Chaupal",
+  "nav.website": "Website",
+  "nav.usersAccess": "Users and Access",
+  "nav.ads": "Ads",
+  "nav.roles": "Roles & Permissions",
+  "nav.team": "Team",
+  "nav.communityTab": "Community",
+  "nav.reports": "Reports",
+  "nav.posts": "Posts",
+  "nav.appeals": "Appeals & Support",
+  "nav.messages": "Messages",
+  "nav.groups": "Rooms & Groups",
+  "nav.history": "History",
+  "nav.broadcast": "Broadcast",
+
+  // CMS 2.1 Overview Briefing
+  "overview.needsAttention": "What needs my attention today",
+  "overview.allClear": "All clear — no urgent items waiting right now.",
+  "overview.upcomingTitle": "Upcoming Publishing Schedule",
+  "overview.autoPublishHint": "Auto-publishing runs every 1 minute",
+  "overview.reviewQueueTitle": "Stories awaiting review",
+  "overview.reviewQueueDesc": "Submitted, in review, or needing revision",
+  "overview.reportsQueueTitle": "Open Chaupal reports",
+  "overview.reportsQueueDesc": "Flagged posts or comments waiting for a decision",
+  "overview.messagesQueueTitle": "Unread contact messages",
+  "overview.messagesQueueDesc": "Reader and partner inquiries waiting for a reply",
+  "overview.assignmentsTitle": "Active assignments",
+  "overview.assignmentsDesc": "Stories currently assigned to editors",
+  "overview.summaryPublished": "Published",
+  "overview.summaryScheduled": "Scheduled",
+  "overview.summaryMagazines": "Issues",
+  "overview.summaryTeam": "Editorial Team",
+
+  // CMS 2.1 Magazine Studio
+  "mag.newIssue": "New Issue",
+  "mag.stepDetails": "Issue details",
+  "mag.stepFiles": "Cover & PDF",
+  "mag.stepPreview": "Preview",
+  "mag.stepReview": "Review",
+  "mag.stepPublish": "Publish",
+  "mag.tabAll": "All Issues",
+  "mag.tabPublished": "Published",
+  "mag.tabDraft": "Drafts",
+  "mag.tabScheduled": "Scheduled",
+  "mag.tabAnalytics": "Readership",
 };
 
 export const ADMIN_TRANSLATIONS: Record<AdminLocale, Record<AdminTranslationKey, string>> = {

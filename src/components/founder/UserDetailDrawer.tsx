@@ -1,13 +1,12 @@
 "use client";
-import Image from "next/image";
-
 
 import React, { useEffect, useState } from "react";
-import { Drawer } from "@/components/ui/Drawer";
-import { RoleBadge } from "@/components/ui/RoleBadge";
-import { Calendar, Mail, Shield, User } from "lucide-react";
-import { AdminUserRecord } from "@/lib/actions/userManagementActions";
+import { Calendar, Mail, Shield } from "lucide-react";
+import type { AdminUserRecord } from "@/lib/actions/userManagementActions";
 import { getAuditLogsForUser } from "@/lib/actions/auditActions";
+import { useAdmin } from "@/components/admin/providers/AdminProviders";
+import { AdminBadge, AdminSlideOver } from "@/components/admin/ui/primitives";
+import { formatAdminDate } from "@/lib/admin/i18n";
 import Avatar from "@/components/shared/Avatar";
 
 interface Props {
@@ -17,115 +16,97 @@ interface Props {
 }
 
 export function UserDetailDrawer({ open, onOpenChange, user }: Props) {
-  const [logs, setLogs] = useState<any[]>([]);
+  const { locale } = useAdmin();
+  const [logs, setLogs] = useState<Array<{ id: string; action: string; performed_at: string; notes?: string | null; roles?: Array<{ name?: string }> | { name?: string } | null }>>([]);
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
     if (open && user?.id) {
-      const fetchLogs = async () => {
-        setLoading(true);
-        try {
-          const res = await getAuditLogsForUser(user.id);
-          setLogs(res);
-        } catch (e) {
-          console.error("Failed to fetch audit logs");
-        } finally {
-          setLoading(false);
-        }
-      };
-      fetchLogs();
+      setLoading(true);
+      getAuditLogsForUser(user.id)
+        .then((res) => setLogs((res || []) as typeof logs))
+        .catch(() => setLogs([]))
+        .finally(() => setLoading(false));
     }
   }, [open, user?.id]);
 
-  if (!user) return null;
-
   return (
-    <Drawer open={open} onOpenChange={onOpenChange} title="User Details">
-      <div className="space-y-8">
-        
-        {/* Header Profile */}
-        <div className="flex items-center space-x-4">
-          <div className="w-16 h-16 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden shrink-0">
-            <Avatar url={user.avatar_url} alt={user.name} name={user.name} className="w-full h-full" />
-          </div>
-          <div>
-            <h3 className="font-bold text-lg text-slate-900 dark:text-slate-100">{user.name}</h3>
-            <p className="text-sm text-slate-500">@{user.username}</p>
-          </div>
-        </div>
-
-        {/* Info Cards */}
-        <div className="grid grid-cols-1 gap-3">
-          <div className="flex items-center space-x-3 bg-slate-50 dark:bg-[#1E293B] p-3 rounded-xl border border-slate-100 dark:border-slate-800">
-            <Mail className="w-5 h-5 text-slate-400 shrink-0" />
-            <div className="flex flex-col">
-              <span className="text-[10px] uppercase font-bold text-slate-500 tracking-wider">Email Address</span>
-              <span className="text-sm font-medium">{user.email}</span>
+    <AdminSlideOver
+      open={open && Boolean(user)}
+      title={user?.name || ""}
+      description={user ? `@${user.username}` : undefined}
+      onClose={() => onOpenChange(false)}
+    >
+      {user && (
+        <div className="space-y-6">
+          <div className="flex items-center gap-3.5">
+            <div className="h-14 w-14 overflow-hidden rounded-full border border-[var(--admin-border)] shrink-0">
+              <Avatar url={user.avatar_url} alt={user.name} name={user.name} className="h-full w-full" />
             </div>
-          </div>
-          
-          <div className="flex items-center space-x-3 bg-slate-50 dark:bg-[#1E293B] p-3 rounded-xl border border-slate-100 dark:border-slate-800">
-            <Calendar className="w-5 h-5 text-slate-400 shrink-0" />
-            <div className="flex flex-col">
-              <span className="text-[10px] uppercase font-bold text-slate-500 tracking-wider">Joined Date</span>
-              <span className="text-sm font-medium">{new Date(user.created_at).toLocaleDateString('en-IN', { year: 'numeric', month: 'long', day: 'numeric' })}</span>
-            </div>
-          </div>
-        </div>
-
-        {/* Roles */}
-        <div className="space-y-3">
-          <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500 flex items-center">
-            <Shield className="w-4 h-4 mr-2" />
-            Current Roles
-          </h4>
-          <div className="flex flex-wrap gap-2">
-            {user.roles.length > 0 ? (
-              user.roles?.map(r => (
-                <RoleBadge key={r.id} role={r as any} />
-              ))
-            ) : (
-              <span className="text-sm text-slate-500 italic">No roles assigned</span>
-            )}
-          </div>
-        </div>
-
-        {/* Audit History */}
-        <div className="space-y-3">
-          <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500">Recent Audit History</h4>
-          <div className="bg-slate-50 dark:bg-[#1E293B] rounded-xl border border-slate-100 dark:border-slate-800 overflow-hidden">
-            {loading ? (
-              <div className="p-4 text-center text-sm text-slate-500">Loading audit logs...</div>
-            ) : logs.length > 0 ? (
-              <div className="divide-y divide-slate-100 dark:divide-slate-800">
-                {logs?.map((log) => (
-                  <div key={log.id} className="p-3">
-                    <div className="flex justify-between items-start mb-1">
-                      <span className={`text-[10px] font-bold uppercase tracking-wide px-2 py-0.5 rounded-full ${
-                        log.action === 'assign' ? 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400' :
-                        log.action === 'remove' ? 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400' :
-                        'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400'
-                      }`}>
-                        {log.action}
-                      </span>
-                      <span className="text-[10px] text-slate-400">
-                        {new Date(log.created_at).toLocaleDateString()}
-                      </span>
-                    </div>
-                    <p className="text-sm text-slate-700 dark:text-slate-300">
-                      {log.roles?.name ? `Role: ${log.roles.name}` : 'Unknown Role'}
-                    </p>
-                    <p className="text-xs text-slate-500 mt-1">Note: {log.notes || 'None'}</p>
-                  </div>
-                ))}
+            <div className="min-w-0 space-y-1">
+              <p className="truncate font-serif text-lg font-semibold text-[var(--admin-text)]">{user.name}</p>
+              <div className="flex flex-wrap items-center gap-1.5">
+                {user.roles.length > 0 ? (
+                  user.roles.map((r) => <AdminBadge key={r.id} status={r.name} dot label={r.name} />)
+                ) : (
+                  <AdminBadge status="Member" dot label={locale === "hi" ? "सदस्य" : "Member"} />
+                )}
+                <AdminBadge status={user.status === "suspended" ? "suspended" : "active"} />
               </div>
-            ) : (
-              <div className="p-4 text-center text-sm text-slate-500">No audit logs found for this user.</div>
-            )}
+            </div>
           </div>
-        </div>
 
-      </div>
-    </Drawer>
+          <dl className="divide-y divide-[var(--admin-border)] border-y border-[var(--admin-border)] text-xs">
+            <div className="flex items-center justify-between gap-3 py-3">
+              <dt className="inline-flex items-center gap-1.5 text-[var(--admin-text-muted)]">
+                <Mail className="h-3.5 w-3.5" aria-hidden="true" />
+                {locale === "hi" ? "ईमेल" : "Email"}
+              </dt>
+              <dd className="truncate font-medium text-[var(--admin-text)]">{user.email}</dd>
+            </div>
+            <div className="flex items-center justify-between gap-3 py-3">
+              <dt className="inline-flex items-center gap-1.5 text-[var(--admin-text-muted)]">
+                <Calendar className="h-3.5 w-3.5" aria-hidden="true" />
+                {locale === "hi" ? "शामिल तिथि" : "Joined"}
+              </dt>
+              <dd className="tabular-nums text-[var(--admin-text)]">{formatAdminDate(user.created_at, locale)}</dd>
+            </div>
+          </dl>
+
+          <section className="space-y-2.5">
+            <h3 className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--admin-text)]">
+              <Shield className="h-3.5 w-3.5 text-[var(--admin-accent)]" aria-hidden="true" />
+              {locale === "hi" ? "भूमिका परिवर्तन इतिहास" : "Role history"}
+            </h3>
+            {loading ? (
+              <p className="text-xs text-[var(--admin-text-muted)]">…</p>
+            ) : logs.length === 0 ? (
+              <p className="text-xs text-[var(--admin-text-muted)]">
+                {locale === "hi" ? "कोई भूमिका परिवर्तन दर्ज नहीं।" : "No role changes recorded."}
+              </p>
+            ) : (
+              <div className="divide-y divide-[var(--admin-border)] border-t border-[var(--admin-border)]">
+                {logs.map((log) => {
+                  const roleName = Array.isArray(log.roles) ? log.roles[0]?.name : log.roles?.name;
+                  return (
+                    <div key={log.id} className="py-2.5 text-xs space-y-0.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-medium text-[var(--admin-text)] capitalize">
+                          {log.action} · {roleName || "—"}
+                        </span>
+                        <span className="tabular-nums text-[var(--admin-text-muted)]">
+                          {formatAdminDate(log.performed_at, locale)}
+                        </span>
+                      </div>
+                      {log.notes && <p className="text-[var(--admin-text-muted)]">{log.notes}</p>}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </section>
+        </div>
+      )}
+    </AdminSlideOver>
   );
 }

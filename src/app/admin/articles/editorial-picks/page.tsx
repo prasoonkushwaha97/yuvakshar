@@ -7,7 +7,7 @@ import EditorialPicksManager from "@/components/admin/EditorialPicksManager";
 export const dynamic = "force-dynamic";
 
 export const metadata = {
-  title: "Editorial Picks Management | Yuvakshar Admin",
+  title: "Editorial Picks | Yuvakshar Admin",
   description: "Manage, reorder, and feature articles in the homepage Editorial Picks section",
 };
 
@@ -19,9 +19,5 @@ export default async function EditorialPicksAdminPage() {
 
   const picks = await getEditorialPicks(50);
 
-  return (
-    <div className="p-4 md:p-6 max-w-[1400px] mx-auto">
-      <EditorialPicksManager initialPicks={picks} />
-    </div>
-  );
+  return <EditorialPicksManager initialPicks={picks} />;
 }

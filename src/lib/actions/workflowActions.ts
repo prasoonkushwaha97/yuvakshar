@@ -34,6 +34,7 @@ export interface EditorialDeskArticle {
   author_id: string | null;
   author_name: string;
   scheduled_for: string | null;
+  cover_image: string | null;
   featured: boolean;
   is_editor_pick: boolean;
   views: number;
@@ -75,7 +76,7 @@ export async function getEditorialDeskData(filters?: {
   let query = supabaseAdmin
     .from("articles")
     .select(
-      "id, title, english_title, slug, status, category_id, author_id, scheduled_for, featured, is_editor_pick, views, created_at, updated_at, categories(id, name), profiles!articles_author_id_fkey(id, name, username)"
+      "id, title, english_title, slug, status, category_id, author_id, scheduled_for, cover_image, featured, is_editor_pick, views, created_at, updated_at, categories(id, name), profiles!articles_author_id_fkey(id, name, username)"
     )
     .order("updated_at", { ascending: false })
     .limit(safeLimit);
@@ -130,6 +131,7 @@ export async function getEditorialDeskData(filters?: {
           ? String((prof as { name?: string; username?: string }).name || (prof as { username?: string }).username || "—")
           : "—",
       scheduled_for: row.scheduled_for ? String(row.scheduled_for) : null,
+      cover_image: row.cover_image ? String(row.cover_image) : null,
       featured: Boolean(row.featured),
       is_editor_pick: Boolean(row.is_editor_pick),
       views: Number(row.views || 0),

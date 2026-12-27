@@ -3,6 +3,7 @@ import { getMagazineIssueById } from "@/lib/actions/magazineActions";
 import { hasPermission } from "@/lib/rbacService";
 import { redirect } from "next/navigation";
 import Link from "next/link";
+import { ArrowLeft } from "lucide-react";
 import IssueBuilder from "@/components/founder/magazine/IssueBuilder";
 
 export const dynamic = "force-dynamic";
@@ -16,21 +17,26 @@ export default async function MagazineBuilderPage({ params }: { params: Promise<
   if (!issue) redirect("/admin/magazine");
 
   return (
-    <div className="p-6">
-      <div className="mb-6 flex justify-between items-start">
-        <div>
-          <Link href="/admin/magazine" className="text-sm text-blue-500 hover:underline mb-2 inline-block">&larr; Back to Issues</Link>
-          <h1 className="text-2xl font-bold text-slate-900 dark:text-white">Issue Builder: {issue.title}</h1>
-          <p className="text-slate-500 text-sm mt-1">Organize sections, add articles, and prepare the Table of Contents.</p>
+    <div className="space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3 border-b border-[var(--admin-border)] pb-5">
+        <div className="space-y-1.5">
+          <Link
+            href="/admin/magazine"
+            className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--admin-text-muted)] hover:text-[var(--admin-text)]"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>पत्रिका स्टूडियो / Magazine Studio</span>
+          </Link>
+          <h1 className="font-serif text-2xl font-semibold text-[var(--admin-text)]">
+            {issue.title}
+          </h1>
+          <p className="text-sm text-[var(--admin-text-muted)]">
+            अनुभाग व्यवस्थित करें और विषय-सूची तैयार करें।
+          </p>
         </div>
-        <div className="flex space-x-2">
-          <span className={`px-3 py-1 rounded-full text-sm font-semibold border ${
-            issue.status === 'published' ? 'bg-green-100 text-green-800 border-green-200' :
-            'bg-gray-100 text-gray-800 border-gray-200'
-          }`}>
-            Status: {issue.status.replace('_', ' ').toUpperCase()}
-          </span>
-        </div>
+        <span className="inline-flex w-fit items-center rounded-full border border-[var(--admin-border)] bg-[var(--admin-surface-subtle)] px-3 py-1 text-xs font-medium text-[var(--admin-text)] capitalize">
+          {issue.status.replace("_", " ")}
+        </span>
       </div>
 
       <IssueBuilder initialIssue={issue} />

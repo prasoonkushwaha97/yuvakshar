@@ -37,16 +37,45 @@ test("IST timezone greeting and formatting helpers operate deterministically in 
   assert.match(formatted, /9:00|09:00/);
 });
 
-test("centralized adminNav config contains zero duplicate hrefs and maps every link to an implemented route", () => {
+test("centralized adminNav config enforces simplified 9-item sidebar and maps every link & shortcut to real routes", () => {
   const navSrc = fs.readFileSync(path.resolve("src/config/adminNav.ts"), "utf8");
-  const hrefMatches = [...navSrc.matchAll(/href:\s*"(\/admin[^"]*)"/g)].map((m) => m[1]);
-  assert.ok(hrefMatches.length >= 18, `Expected at least 18 admin nav destinations, found ${hrefMatches.length}`);
-  assert.equal(new Set(hrefMatches).size, hrefMatches.length, "Duplicate href found in adminNav.ts");
+  const primarySection = navSrc.split("export const ADMIN_COMMAND_SHORTCUTS")[0];
+  const primaryHrefs = [...primarySection.matchAll(/href:\s*"(\/admin[^"]*)"/g)].map((m) => m[1]);
+  assert.equal(primaryHrefs.length, 9, `Expected exact 9 primary sidebar items, found ${primaryHrefs.length}: ${primaryHrefs.join(", ")}`);
+  assert.equal(new Set(primaryHrefs).size, primaryHrefs.length, "Duplicate primary href found in adminNav.ts");
 
-  for (const href of hrefMatches) {
+  const shortcutSection = navSrc.split("export const ADMIN_COMMAND_SHORTCUTS")[1]?.split("export const ADMIN_SECONDARY_BREADCRUMBS")[0] || "";
+  const shortcutHrefs = [...shortcutSection.matchAll(/href:\s*"(\/admin[^"]*)"/g)].map((m) => m[1]);
+  assert.ok(shortcutHrefs.length >= 10, `Expected secondary ⌘K shortcuts, found ${shortcutHrefs.length}`);
+
+  for (const href of [...primaryHrefs, ...shortcutHrefs]) {
     const rel = href === "/admin" ? "" : href.replace(/^\/admin\//, "");
     const pagePath = path.resolve("src/app/admin", rel, "page.tsx");
     assert.ok(fs.existsSync(pagePath), `Nav link ${href} is missing page file ${pagePath}`);
+  }
+});
+
+test("CMS 2.1 rebuilt legacy pages remove window.confirm/alert/reload and fix live DB column mismatches", () => {
+  const navPage = fs.readFileSync(path.resolve("src/app/admin/cms/navigation/page.tsx"), "utf8");
+  const adsPage = fs.readFileSync(path.resolve("src/app/admin/cms/ads/page.tsx"), "utf8");
+  const catMgr = fs.readFileSync(path.resolve("src/components/founder/categories/CategoryManager.tsx"), "utf8");
+  const usersPage = fs.readFileSync(path.resolve("src/app/admin/users/page.tsx"), "utf8");
+  const bannersPage = fs.readFileSync(path.resolve("src/app/admin/media/banners/page.tsx"), "utf8");
+
+  assert.doesNotMatch(navPage, /\.location\b/);
+  assert.match(navPage, /\.slug\b/);
+  assert.match(adsPage, /getAllAdvertisementsForAdmin/);
+  assert.doesNotMatch(adsPage, /ad\.location|ad\.image_url|ad\.title\b/);
+
+  for (const [name, src] of [
+    ["navigation", navPage],
+    ["categories", catMgr],
+    ["users", usersPage],
+    ["banners", bannersPage],
+  ]) {
+    assert.doesNotMatch(src, /\bconfirm\(/, `${name} should use AdminConfirmDialog instead of confirm()`);
+    assert.doesNotMatch(src, /\balert\(/, `${name} should use toast instead of alert()`);
+    assert.doesNotMatch(src, /window\.location\.reload\(/, `${name} should refresh state instead of reloading`);
   }
 });
 

@@ -5,299 +5,227 @@ import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { ContentRenderer } from "@/components/content/ContentRenderer";
-import { 
-  DndContext, 
-  DragOverlay, 
-  closestCenter, 
-  KeyboardSensor, 
-  PointerSensor, 
-  useSensor, 
-  useSensors, 
-  DragEndEvent,
-  DragStartEvent 
+import {
+  DndContext,
+  DragOverlay,
+  closestCenter,
+  KeyboardSensor,
+  PointerSensor,
+  useSensor,
+  useSensors,
+  type DragEndEvent,
+  type DragStartEvent,
 } from "@dnd-kit/core";
-import { 
-  SortableContext, 
-  verticalListSortingStrategy, 
-  useSortable, 
-  arrayMove 
+import {
+  SortableContext,
+  verticalListSortingStrategy,
+  useSortable,
+  arrayMove,
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { 
-  Star, 
-  Search, 
-  Plus, 
-  Trash2, 
-  GripVertical, 
-  Eye, 
-  ArrowLeft, 
-  X, 
-  CheckCircle, 
-  Calendar, 
-  User, 
-  Award, 
+import {
+  Award,
+  Edit2,
   ExternalLink,
-  Edit2
+  Eye,
+  GripVertical,
+  Plus,
+  Search,
+  Trash2,
 } from "lucide-react";
 import { toast } from "sonner";
-import { Article } from "@/types/content";
-import { 
-  toggleEditorialPick, 
-  updateEditorialPickOrders, 
-  getArticles 
+import type { Article } from "@/types/content";
+import {
+  toggleEditorialPick,
+  updateEditorialPickOrders,
+  getArticles,
 } from "@/lib/actions/articleActions";
 import { getArticleImage, handleImageError } from "@/utils/imageHelper";
-import Avatar from "@/components/shared/Avatar";
+import { useAdmin } from "@/components/admin/providers/AdminProviders";
+import { EDITORIAL_WORKSPACE_TABS } from "@/config/adminNav";
+import {
+  AdminButton,
+  AdminConfirmDialog,
+  AdminEmptyState,
+  AdminInput,
+  AdminMenu,
+  AdminModal,
+  AdminPageHeader,
+  AdminWorkspaceNav,
+} from "@/components/admin/ui/primitives";
+import { formatAdminDate } from "@/lib/admin/i18n";
 
 interface EditorialPicksManagerProps {
   initialPicks: Article[];
 }
 
-function SortableItem({ 
-  article, 
-  index, 
-  onRemove, 
-  onOrderChange, 
-  onPreview 
-}: { 
-  article: Article; 
-  index: number; 
-  onRemove: (id: string) => void;
-  onOrderChange: (id: string, newOrder: number) => void;
+function SortablePickRow({
+  article,
+  index,
+  onRemove,
+  onPreview,
+}: {
+  article: Article;
+  index: number;
+  onRemove: (article: Article) => void;
   onPreview: (article: Article) => void;
 }) {
-  const {
-    attributes,
-    listeners,
-    setNodeRef,
-    transform,
-    transition,
-    isDragging
-  } = useSortable({ id: article.id });
-
-  const style = {
-    transform: CSS.Transform.toString(transform),
-    transition,
-    zIndex: isDragging ? 50 : 1,
-    opacity: isDragging ? 0.6 : 1
-  };
+  const router = useRouter();
+  const { t, locale } = useAdmin();
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
+    id: article.id,
+  });
 
   const title = article.title_hi || article.title_en || "Untitled";
-  const summary = article.summary_hi || article.summary_en || article.content || "";
   const imageUrl = getArticleImage(article);
 
   return (
     <div
       ref={setNodeRef}
-      style={style}
-      className={`bg-white dark:bg-slate-900 border ${
-        isDragging 
-          ? "border-amber-500 shadow-xl bg-amber-50/50 dark:bg-amber-950/20" 
-          : "border-slate-200 dark:border-slate-800 hover:border-amber-500/50 shadow-sm"
-      } rounded-xl p-4 transition-all duration-200 group relative flex flex-col md:flex-row md:items-center gap-4`}
+      style={{
+        transform: CSS.Transform.toString(transform),
+        transition,
+        zIndex: isDragging ? 40 : 1,
+        opacity: isDragging ? 0.55 : 1,
+      }}
+      className="flex items-center gap-3 px-2 py-3 hover:bg-[var(--admin-surface-subtle)]/50 transition-colors"
     >
-      {/* Drag Handle */}
-      <div 
-        {...attributes} 
-        {...listeners} 
-        className="cursor-grab active:cursor-grabbing p-2 text-slate-400 hover:text-amber-500 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors shrink-0 flex items-center justify-center"
-        title="Drag to reorder"
+      <button
+        type="button"
+        {...attributes}
+        {...listeners}
+        title={locale === "hi" ? "क्रम बदलने के लिए खींचें" : "Drag to reorder"}
+        aria-label={locale === "hi" ? "क्रम बदलें" : "Reorder"}
+        className="inline-flex h-8 w-8 shrink-0 cursor-grab active:cursor-grabbing items-center justify-center rounded-md text-[var(--admin-text-muted)] hover:bg-[var(--admin-surface-subtle)] hover:text-[var(--admin-text)]"
       >
-        <GripVertical className="w-5 h-5" />
+        <GripVertical className="h-4 w-4" aria-hidden="true" />
+      </button>
+
+      <span className="w-6 shrink-0 text-center text-xs font-medium tabular-nums text-[var(--admin-text-muted)]">
+        {index + 1}
+      </span>
+
+      <div className="relative h-11 w-16 shrink-0 overflow-hidden rounded-md bg-[var(--admin-surface-subtle)] border border-[var(--admin-border)]">
+        <Image src={imageUrl} alt={title} fill onError={handleImageError} className="object-cover" />
       </div>
 
-      {/* Index Position Badge */}
-      <div className="shrink-0 w-8 h-8 rounded-full bg-amber-500/10 text-amber-600 dark:text-amber-400 font-bold text-sm flex items-center justify-center border border-amber-500/20">
-        #{index + 1}
-      </div>
-
-      {/* Thumbnail */}
-      <div className="relative w-full md:w-28 h-20 bg-slate-100 dark:bg-slate-800 rounded-lg overflow-hidden shrink-0 border border-slate-100 dark:border-slate-800">
-        <Image 
-          src={imageUrl} 
-          alt={title} 
-          fill 
-          onError={handleImageError}
-          className="object-cover"
-        />
-      </div>
-
-      {/* Article Details */}
-      <div className="flex-1 min-w-0 space-y-1">
-        <div className="flex items-center gap-2 flex-wrap">
-          <span className="px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-300 rounded">
-            {article.categories?.name_hi || article.category || "संपादकीय"}
-          </span>
-          {article.is_featured && (
-            <span className="px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider bg-purple-100 text-purple-800 dark:bg-purple-500/20 dark:text-purple-300 rounded">
-              Featured
-            </span>
-          )}
-        </div>
-        <h3 className="font-serif font-bold text-base md:text-lg text-slate-900 dark:text-white truncate">
-          {title}
-        </h3>
-        <p className="text-xs text-slate-500 dark:text-slate-400 line-clamp-1">
-          {summary.replace(/<[^>]*>?/gm, '')}
-        </p>
-        <div className="text-[11px] text-slate-400 dark:text-slate-500 flex items-center gap-3 pt-1">
-          <span>लेखक: {article.profiles?.name || article.author || "युवाक्षर डेस्क"}</span>
-          {article.editor_pick_at && (
-            <span>चयन: {new Date(article.editor_pick_at).toLocaleDateString("hi-IN")}</span>
-          )}
-        </div>
-      </div>
-
-      {/* Controls: Order input + Actions */}
-      <div className="flex items-center gap-3 justify-end shrink-0 pt-2 md:pt-0 border-t md:border-t-0 border-slate-100 dark:border-slate-800">
-        {/* Numeric Order Input */}
-        <div className="flex items-center gap-1.5" title="Direct order number">
-          <span className="text-xs text-slate-400 font-medium">Order:</span>
-          <input
-            type="number"
-            min={0}
-            value={article.editor_pick_order ?? index}
-            onChange={(e) => onOrderChange(article.id, parseInt(e.target.value) || 0)}
-            className="w-16 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-2 py-1 text-xs text-center font-bold text-slate-900 dark:text-white outline-none focus:border-amber-500"
-          />
-        </div>
-
-        {/* Action Buttons */}
-        <button
-          onClick={() => onPreview(article)}
-          className="p-2 text-slate-500 hover:text-primary hover:bg-primary/10 rounded-lg transition-colors"
-          title="Preview Article"
-        >
-          <Eye className="w-4 h-4" />
-        </button>
-
+      <div className="min-w-0 flex-1">
         <Link
           href={`/admin/articles/${article.id}`}
-          className="p-2 text-slate-500 hover:text-blue-500 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded-lg transition-colors"
-          title="Edit Article"
+          className="block truncate text-[13px] font-medium text-[var(--admin-text)] hover:text-[var(--admin-accent)]"
         >
-          <Edit2 className="w-4 h-4" />
+          {title}
         </Link>
-
-        <button
-          onClick={() => onRemove(article.id)}
-          className="p-2 text-slate-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-lg transition-colors"
-          title="Remove from Editorial Picks"
-        >
-          <Trash2 className="w-4 h-4" />
-        </button>
+        <p className="mt-0.5 truncate text-xs text-[var(--admin-text-muted)]">
+          {article.categories?.name_hi || article.category || (locale === "hi" ? "विविध" : "General")}
+          {article.profiles?.name ? ` · ${article.profiles.name}` : ""}
+          {article.editor_pick_at ? ` · ${formatAdminDate(article.editor_pick_at, locale)}` : ""}
+        </p>
       </div>
+
+      <AdminMenu
+        label={t("common.actions")}
+        items={[
+          {
+            label: t("common.preview"),
+            icon: Eye,
+            onSelect: () => onPreview(article),
+          },
+          {
+            label: t("common.edit"),
+            icon: Edit2,
+            onSelect: () => router.push(`/admin/articles/${article.id}`),
+          },
+          {
+            label: locale === "hi" ? "चयन से हटाएँ" : "Remove pick",
+            icon: Trash2,
+            danger: true,
+            dividerBefore: true,
+            onSelect: () => onRemove(article),
+          },
+        ]}
+      />
     </div>
   );
 }
 
 export default function EditorialPicksManager({ initialPicks }: EditorialPicksManagerProps) {
   const router = useRouter();
-  const [isPending, startTransition] = useTransition();
+  const { t, locale } = useAdmin();
+  const [, startTransition] = useTransition();
 
   const [picks, setPicks] = useState<Article[]>(initialPicks);
   const [searchQuery, setSearchQuery] = useState("");
   const [activeId, setActiveId] = useState<string | null>(null);
-  
-  // Preview Modal state
   const [previewArticle, setPreviewArticle] = useState<Article | null>(null);
+  const [removeTarget, setRemoveTarget] = useState<Article | null>(null);
 
-  // Add Article Modal state
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [allArticles, setAllArticles] = useState<Article[]>([]);
   const [addSearchQuery, setAddSearchQuery] = useState("");
   const [loadingAllArticles, setLoadingAllArticles] = useState(false);
 
-  const sensors = useSensors(
-    useSensor(PointerSensor),
-    useSensor(KeyboardSensor)
-  );
+  const sensors = useSensors(useSensor(PointerSensor), useSensor(KeyboardSensor));
 
-  // Filtered picks based on search query
   const filteredPicks = picks.filter((art) => {
     const term = searchQuery.toLowerCase();
+    if (!term) return true;
     const title = (art.title_hi || art.title_en || "").toLowerCase();
     const cat = (art.categories?.name_hi || art.category || "").toLowerCase();
     return title.includes(term) || cat.includes(term);
   });
 
-  const handleDragStart = (event: DragStartEvent) => {
-    setActiveId(event.active.id as string);
-  };
+  const handleDragStart = (event: DragStartEvent) => setActiveId(String(event.active.id));
 
-  const handleDragEnd = async (event: DragEndEvent) => {
+  const handleDragEnd = (event: DragEndEvent) => {
     setActiveId(null);
     const { active, over } = event;
-
     if (!over || active.id === over.id) return;
 
     const oldIndex = picks.findIndex((item) => item.id === active.id);
     const newIndex = picks.findIndex((item) => item.id === over.id);
-
     if (oldIndex === -1 || newIndex === -1) return;
 
-    const newArray = arrayMove(picks, oldIndex, newIndex);
-    // Update order numbers sequentially
-    const updatedWithOrder = newArray.map((item, idx) => ({
+    const snapshot = picks;
+    const reordered = arrayMove(picks, oldIndex, newIndex).map((item, idx) => ({
       ...item,
-      editor_pick_order: idx
+      editor_pick_order: idx,
     }));
+    setPicks(reordered);
 
-    setPicks(updatedWithOrder);
-
-    // Save to database
     startTransition(async () => {
       try {
         await updateEditorialPickOrders(
-          updatedWithOrder.map((item) => ({
-            id: item.id,
-            editor_pick_order: item.editor_pick_order!
-          }))
+          reordered.map((item) => ({ id: item.id, editor_pick_order: item.editor_pick_order ?? 0 }))
         );
-        toast.success("Order updated successfully");
+        toast.success(locale === "hi" ? "क्रम सहेजा गया" : "Order updated");
         router.refresh();
-      } catch (err: any) {
-        toast.error(err?.message || String(err));
-        setPicks(picks); // revert
+      } catch (err) {
+        setPicks(snapshot);
+        toast.error(err instanceof Error ? err.message : String(err));
       }
     });
   };
 
-  const handleRemove = async (id: string) => {
-    if (!confirm("Are you sure you want to remove this article from Editorial Picks?")) return;
-
-    const previousPicks = [...picks];
+  const confirmRemove = () => {
+    if (!removeTarget) return;
+    const id = removeTarget.id;
+    const snapshot = picks;
     setPicks(picks.filter((p) => p.id !== id));
+    setRemoveTarget(null);
 
     startTransition(async () => {
       try {
         await toggleEditorialPick(id, false);
-        toast.success("Removed from Editorial Picks");
+        toast.success(locale === "hi" ? "चयन से हटाया गया" : "Removed from Editorial Picks");
         router.refresh();
-      } catch (err: any) {
-        setPicks(previousPicks);
-        toast.error(err?.message || String(err));
+      } catch (err) {
+        setPicks(snapshot);
+        toast.error(err instanceof Error ? err.message : String(err));
       }
     });
   };
 
-  const handleOrderChange = async (id: string, newOrder: number) => {
-    const updated = picks.map((p) => (p.id === id ? { ...p, editor_pick_order: newOrder } : p));
-    updated.sort((a, b) => (a.editor_pick_order ?? 0) - (b.editor_pick_order ?? 0));
-    setPicks(updated);
-
-    startTransition(async () => {
-      try {
-        await updateEditorialPickOrders([{ id, editor_pick_order: newOrder }]);
-        toast.success("Order updated");
-        router.refresh();
-      } catch (err: any) {
-        toast.error(err?.message || String(err));
-      }
-    });
-  };
-
-  // Open Add Modal & Load articles
   const handleOpenAddModal = async () => {
     setIsAddModalOpen(true);
     if (allArticles.length === 0) {
@@ -305,134 +233,116 @@ export default function EditorialPicksManager({ initialPicks }: EditorialPicksMa
       try {
         const res = await getArticles({}, { limit: 100 });
         setAllArticles(res.data || []);
-      } catch (err: any) {
-        toast.error(err?.message || String(err));
+      } catch (err) {
+        toast.error(err instanceof Error ? err.message : String(err));
       } finally {
         setLoadingAllArticles(false);
       }
     }
   };
 
-  const handleAddPick = async (article: Article) => {
-    const existingIndex = picks.findIndex((p) => p.id === article.id);
-    if (existingIndex !== -1) {
-      toast.info("Article is already in Editorial Picks");
-      return;
-    }
-
+  const handleAddPick = (article: Article) => {
+    if (picks.some((p) => p.id === article.id)) return;
     const nextOrder = picks.length;
-    const updatedArticle = {
-      ...article,
-      is_editor_pick: true,
-      editor_pick_order: nextOrder,
-      editor_pick_at: new Date().toISOString()
-    };
-
-    setPicks([...picks, updatedArticle]);
+    const snapshot = picks;
+    setPicks([
+      ...picks,
+      {
+        ...article,
+        is_editor_pick: true,
+        editor_pick_order: nextOrder,
+        editor_pick_at: new Date().toISOString(),
+      },
+    ]);
 
     startTransition(async () => {
       try {
         await toggleEditorialPick(article.id, true, nextOrder);
-        toast.success("Article added to Editorial Picks!");
+        toast.success(locale === "hi" ? "संपादकीय चयन में जोड़ा गया" : "Added to Editorial Picks");
         router.refresh();
-      } catch (err: any) {
-        toast.error(err?.message || String(err));
-        setPicks(picks);
+      } catch (err) {
+        setPicks(snapshot);
+        toast.error(err instanceof Error ? err.message : String(err));
       }
     });
   };
 
   const activeArticle = picks.find((p) => p.id === activeId);
-
-  // Available candidate articles for adding
   const filteredCandidates = allArticles.filter((art) => {
-    const isPick = picks.some((p) => p.id === art.id);
-    if (isPick) return false;
+    if (picks.some((p) => p.id === art.id)) return false;
     const term = addSearchQuery.toLowerCase();
-    const title = (art.title_hi || art.title_en || "").toLowerCase();
-    return title.includes(term);
+    return (art.title_hi || art.title_en || "").toLowerCase().includes(term);
   });
 
   return (
-    <div className="space-y-6 max-w-6xl mx-auto pb-12">
-      {/* Header Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-4">
-        <div>
-          <div className="flex items-center gap-3">
-            <Link 
-              href="/admin/articles" 
-              className="p-1.5 text-slate-400 hover:text-slate-900 dark:hover:text-white rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
-            >
-              <ArrowLeft className="w-5 h-5" />
-            </Link>
-            <h1 className="text-2xl md:text-3xl font-serif font-bold text-slate-900 dark:text-white flex items-center gap-2">
-              <Award className="w-7 h-7 text-amber-500" />
-              Editorial Picks (संपादकीय चयन)
-            </h1>
-          </div>
-          <p className="text-sm text-slate-500 mt-1 pl-9">
-            Manage, reorder, and feature top articles on the homepage Editorial Picks section (Max 8 articles).
-          </p>
-        </div>
+    <div className="space-y-5">
+      <AdminPageHeader
+        title={t("nav.editorialPicks")}
+        subtitle={
+          locale === "hi"
+            ? "होमपेज पर प्रमुख रूप से दिखने वाले चुनिंदा लेखों का क्रम व्यवस्थित करें (अधिकतम 8)।"
+            : "Curate and reorder featured stories displayed in the homepage Editorial Picks strip (up to 8)."
+        }
+        actions={
+          <AdminButton variant="primary" onClick={handleOpenAddModal}>
+            <Plus className="h-4 w-4" aria-hidden="true" />
+            {locale === "hi" ? "लेख जोड़ें" : "Add Pick"}
+          </AdminButton>
+        }
+      />
 
-        <button
-          onClick={handleOpenAddModal}
-          className="bg-amber-500 hover:bg-amber-600 text-white px-4 py-2.5 rounded-xl font-medium shadow-sm transition-all flex items-center justify-center gap-2"
-        >
-          <Plus className="w-5 h-5" />
-          <span>Add Article to Picks</span>
-        </button>
-      </div>
+      <AdminWorkspaceNav tabs={EDITORIAL_WORKSPACE_TABS} />
 
-      {/* Toolbar & Search */}
-      <div className="flex flex-col sm:flex-row items-center justify-between gap-4 bg-white dark:bg-slate-900 p-3 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
-        <div className="relative w-full sm:w-80">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-          <input
-            type="text"
-            placeholder="Search Editorial Picks..."
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div className="relative max-w-sm flex-1">
+          <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-[var(--admin-text-muted)]" aria-hidden="true" />
+          <AdminInput
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full pl-9 pr-4 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl outline-none text-sm text-slate-900 dark:text-white focus:border-amber-500 transition-all"
+            placeholder={locale === "hi" ? "चयनित लेख खोजें..." : "Search picks..."}
+            className="pl-9"
           />
-          {searchQuery && (
-            <button 
-              onClick={() => setSearchQuery("")}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
-            >
-              <X className="w-4 h-4" />
-            </button>
-          )}
         </div>
-
-        <div className="flex items-center gap-3 text-xs text-slate-500 dark:text-slate-400">
-          <span className="font-semibold text-slate-900 dark:text-white bg-amber-500/10 text-amber-600 dark:text-amber-400 px-2.5 py-1 rounded-lg border border-amber-500/20">
-            {picks.length} / 8 Selected
-          </span>
-          <span>(Drag handles to change order)</span>
-        </div>
+        <span className="text-xs text-[var(--admin-text-muted)] tabular-nums">
+          {picks.length} / 8 {locale === "hi" ? "चयनित · खींचकर क्रम बदलें" : "selected · drag to reorder"}
+        </span>
       </div>
 
-      {/* Drag & Drop Sortable List */}
-      {filteredPicks.length > 0 ? (
+      {filteredPicks.length === 0 ? (
+        <AdminEmptyState
+          icon={Award}
+          title={locale === "hi" ? "कोई संपादकीय चयन नहीं मिला" : "No editorial picks yet"}
+          description={
+            searchQuery
+              ? locale === "hi"
+                ? "खोज से मेल खाता कोई लेख नहीं मिला।"
+                : "No picks match your search."
+              : locale === "hi"
+                ? "होमपेज के लिए प्रमुख लेख चुनने हेतु 'लेख जोड़ें' पर क्लिक करें।"
+                : "Select stories to highlight on the public homepage."
+          }
+          action={
+            <AdminButton variant="primary" onClick={handleOpenAddModal}>
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              {locale === "hi" ? "पहला लेख जोड़ें" : "Add first pick"}
+            </AdminButton>
+          }
+        />
+      ) : (
         <DndContext
           sensors={sensors}
           collisionDetection={closestCenter}
           onDragStart={handleDragStart}
           onDragEnd={handleDragEnd}
         >
-          <SortableContext
-            items={filteredPicks.map((p) => p.id)}
-            strategy={verticalListSortingStrategy}
-          >
-            <div className="space-y-3">
+          <SortableContext items={filteredPicks.map((p) => p.id)} strategy={verticalListSortingStrategy}>
+            <div className="divide-y divide-[var(--admin-border)] border-y border-[var(--admin-border)]">
               {filteredPicks.map((article, index) => (
-                <SortableItem
+                <SortablePickRow
                   key={article.id}
                   article={article}
                   index={index}
-                  onRemove={handleRemove}
-                  onOrderChange={handleOrderChange}
+                  onRemove={setRemoveTarget}
                   onPreview={setPreviewArticle}
                 />
               ))}
@@ -441,196 +351,136 @@ export default function EditorialPicksManager({ initialPicks }: EditorialPicksMa
 
           <DragOverlay>
             {activeArticle ? (
-              <div className="bg-white dark:bg-slate-900 border border-amber-500 shadow-2xl rounded-xl p-4 flex items-center gap-4 opacity-90">
-                <GripVertical className="w-5 h-5 text-amber-500" />
-                <h3 className="font-serif font-bold text-base text-slate-900 dark:text-white">
+              <div className="flex items-center gap-3 rounded-xl border border-[var(--admin-accent)] bg-[var(--admin-surface)] px-3 py-2.5 shadow-lg">
+                <GripVertical className="h-4 w-4 text-[var(--admin-accent)]" aria-hidden="true" />
+                <span className="text-[13px] font-medium text-[var(--admin-text)] truncate">
                   {activeArticle.title_hi || activeArticle.title_en}
-                </h3>
+                </span>
               </div>
             ) : null}
           </DragOverlay>
         </DndContext>
-      ) : (
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-12 text-center space-y-4">
-          <Award className="w-12 h-12 text-slate-300 dark:text-slate-700 mx-auto" />
-          <h3 className="text-lg font-bold text-slate-800 dark:text-slate-200">No Editorial Picks Found</h3>
-          <p className="text-sm text-slate-500 max-w-md mx-auto">
-            {searchQuery
-              ? "No editorial picks match your search query."
-              : "No articles are currently added to Editorial Picks. Click 'Add Article to Picks' to include articles."}
-          </p>
-          <button
-            onClick={handleOpenAddModal}
-            className="bg-amber-500 hover:bg-amber-600 text-white px-4 py-2 rounded-xl text-sm font-medium transition-colors"
-          >
-            + Add First Article
-          </button>
-        </div>
       )}
 
-      {/* Modal 1: Article Preview Modal */}
-      {previewArticle && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-in fade-in">
-          <div className="bg-white dark:bg-slate-900 rounded-2xl max-w-2xl w-full max-h-[85vh] flex flex-col shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden">
-            {/* Modal Header */}
-            <div className="px-6 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
-              <h2 className="font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                <Eye className="w-5 h-5 text-primary" /> Preview Editorial Pick
-              </h2>
-              <button 
-                onClick={() => setPreviewArticle(null)}
-                className="p-1 text-slate-400 hover:text-slate-600 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800"
-              >
-                <X className="w-5 h-5" />
-              </button>
+      {/* Preview Modal */}
+      <AdminModal
+        open={Boolean(previewArticle)}
+        title={previewArticle?.title_hi || previewArticle?.title_en || t("common.preview")}
+        onClose={() => setPreviewArticle(null)}
+        maxWidth="max-w-2xl"
+      >
+        {previewArticle && (
+          <div className="space-y-4">
+            <div className="relative aspect-[16/9] w-full overflow-hidden rounded-lg bg-[var(--admin-surface-subtle)]">
+              <Image
+                src={getArticleImage(previewArticle)}
+                alt={previewArticle.title_hi || ""}
+                fill
+                onError={handleImageError}
+                className="object-cover"
+              />
             </div>
-
-            {/* Modal Body */}
-            <div className="p-6 overflow-y-auto space-y-4 flex-1 font-sans">
-              <div className="relative aspect-[16/9] w-full rounded-xl overflow-hidden bg-slate-100 dark:bg-slate-800">
-                <Image 
-                  src={getArticleImage(previewArticle)} 
-                  alt={previewArticle.title_hi || ""} 
-                  fill 
-                  onError={handleImageError}
-                  className="object-cover" 
-                />
-              </div>
-
-              <div className="flex items-center gap-2 text-xs text-amber-600 font-semibold uppercase tracking-wider">
-                <span>{previewArticle.categories?.name_hi || previewArticle.category}</span>
-                <span>•</span>
-                <span>Order #{previewArticle.editor_pick_order ?? 0}</span>
-              </div>
-
-              <h1 className="font-serif font-bold text-2xl text-slate-900 dark:text-white leading-tight">
-                {previewArticle.title_hi || previewArticle.title_en}
-              </h1>
-
-              {previewArticle.summary_hi && (
-                <p className="text-slate-600 dark:text-slate-300 font-serif italic text-base leading-relaxed border-l-2 border-amber-500 pl-3">
-                  {previewArticle.summary_hi}
-                </p>
-              )}
-
-              <div className="text-sm text-slate-700 dark:text-slate-300 leading-relaxed font-serif pt-2 space-y-3">
-                {previewArticle.content ? (
-                  <ContentRenderer content={previewArticle.content} />
-                ) : (
-                  <p className="text-slate-400 italic">No content available.</p>
-                )}
-              </div>
-            </div>
-
-            {/* Modal Footer */}
-            <div className="px-6 py-4 bg-slate-50 dark:bg-slate-800/50 border-t border-slate-100 dark:border-slate-800 flex justify-between items-center">
-              <Link 
-                href={`/articles/${previewArticle.slug}`} 
-                target="_blank" 
-                className="text-xs font-semibold text-primary hover:underline flex items-center gap-1"
-              >
-                View Live Page <ExternalLink className="w-3.5 h-3.5" />
-              </Link>
-              <button
-                onClick={() => setPreviewArticle(null)}
-                className="px-4 py-2 bg-slate-200 dark:bg-slate-700 text-slate-800 dark:text-slate-200 rounded-xl text-sm font-medium"
-              >
-                Close Preview
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Modal 2: Add Article Modal */}
-      {isAddModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-in fade-in">
-          <div className="bg-white dark:bg-slate-900 rounded-2xl max-w-xl w-full max-h-[85vh] flex flex-col shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden">
-            {/* Header */}
-            <div className="px-6 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
-              <h2 className="font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                <Star className="w-5 h-5 text-amber-500 fill-amber-500" />
-                Add Article to Editorial Picks
-              </h2>
-              <button
-                onClick={() => setIsAddModalOpen(false)}
-                className="p-1 text-slate-400 hover:text-slate-600 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            {/* Search Input */}
-            <div className="p-4 border-b border-slate-100 dark:border-slate-800">
-              <div className="relative">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-                <input
-                  type="text"
-                  placeholder="Search articles to add..."
-                  value={addSearchQuery}
-                  onChange={(e) => setAddSearchQuery(e.target.value)}
-                  className="w-full pl-9 pr-4 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl outline-none text-sm text-slate-900 dark:text-white focus:border-amber-500"
-                />
-              </div>
-            </div>
-
-            {/* Candidates List */}
-            <div className="p-4 overflow-y-auto flex-1 space-y-2 max-h-[50vh]">
-              {loadingAllArticles ? (
-                <div className="py-8 text-center text-slate-400 text-sm">Loading articles...</div>
-              ) : filteredCandidates.length > 0 ? (
-                filteredCandidates.map((art) => (
-                  <div
-                    key={art.id}
-                    className="p-3 bg-slate-50 dark:bg-slate-800/60 rounded-xl hover:bg-amber-50 dark:hover:bg-amber-950/20 border border-slate-100 dark:border-slate-700/50 flex items-center justify-between gap-3 transition-colors"
-                  >
-                    <div className="flex items-center gap-3 min-w-0">
-                      <div className="relative w-12 h-12 rounded-lg bg-slate-200 dark:bg-slate-700 overflow-hidden shrink-0">
-                        <Image
-                          src={getArticleImage(art)}
-                          alt={art.title_hi || ""}
-                          fill
-                          onError={handleImageError}
-                          className="object-cover"
-                        />
-                      </div>
-                      <div className="min-w-0">
-                        <h4 className="font-bold text-sm text-slate-900 dark:text-white truncate">
-                          {art.title_hi || art.title_en}
-                        </h4>
-                        <span className="text-xs text-slate-500 dark:text-slate-400">
-                          {art.categories?.name_hi || art.category || "विविध"}
-                        </span>
-                      </div>
-                    </div>
-
-                    <button
-                      onClick={() => handleAddPick(art)}
-                      className="px-3 py-1.5 bg-amber-500 hover:bg-amber-600 text-white rounded-lg text-xs font-semibold shrink-0 transition-colors flex items-center gap-1"
-                    >
-                      <Plus className="w-3.5 h-3.5" /> Add
-                    </button>
-                  </div>
-                ))
+            {previewArticle.summary_hi && (
+              <p className="border-l-2 border-[var(--admin-accent)] pl-3 font-serif text-sm text-[var(--admin-text-muted)]">
+                {previewArticle.summary_hi}
+              </p>
+            )}
+            <div className="max-h-72 overflow-y-auto text-sm text-[var(--admin-text)] leading-relaxed">
+              {previewArticle.content ? (
+                <ContentRenderer content={previewArticle.content} />
               ) : (
-                <div className="py-8 text-center text-slate-400 text-sm">
-                  {addSearchQuery ? "No matching articles found." : "All eligible articles are already added."}
-                </div>
+                <p className="text-xs text-[var(--admin-text-muted)]">—</p>
               )}
             </div>
-
-            {/* Footer */}
-            <div className="px-6 py-3 bg-slate-50 dark:bg-slate-800/50 border-t border-slate-100 dark:border-slate-800 flex justify-end">
-              <button
-                onClick={() => setIsAddModalOpen(false)}
-                className="px-4 py-2 bg-slate-200 dark:bg-slate-700 text-slate-800 dark:text-slate-200 rounded-xl text-sm font-medium"
-              >
-                Done
-              </button>
+            <div className="flex items-center justify-between pt-3 border-t border-[var(--admin-border)]">
+              {previewArticle.slug ? (
+                <Link
+                  href={`/articles/${encodeURIComponent(previewArticle.slug)}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 text-xs font-medium text-[var(--admin-accent)] hover:underline"
+                >
+                  {t("shell.viewSite")}
+                  <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                </Link>
+              ) : (
+                <span />
+              )}
+              <AdminButton variant="secondary" size="sm" onClick={() => setPreviewArticle(null)}>
+                {t("common.close")}
+              </AdminButton>
             </div>
           </div>
+        )}
+      </AdminModal>
+
+      {/* Add Pick Modal */}
+      <AdminModal
+        open={isAddModalOpen}
+        title={locale === "hi" ? "संपादकीय चयन में लेख जोड़ें" : "Add to Editorial Picks"}
+        onClose={() => setIsAddModalOpen(false)}
+        maxWidth="max-w-lg"
+      >
+        <div className="space-y-4">
+          <div className="relative">
+            <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-[var(--admin-text-muted)]" aria-hidden="true" />
+            <AdminInput
+              value={addSearchQuery}
+              onChange={(e) => setAddSearchQuery(e.target.value)}
+              placeholder={locale === "hi" ? "लेख खोजें..." : "Search published stories..."}
+              className="pl-9"
+            />
+          </div>
+
+          <div className="max-h-80 overflow-y-auto divide-y divide-[var(--admin-border)]">
+            {loadingAllArticles ? (
+              <p className="py-8 text-center text-xs text-[var(--admin-text-muted)]">{t("common.loading")}</p>
+            ) : filteredCandidates.length === 0 ? (
+              <p className="py-8 text-center text-xs text-[var(--admin-text-muted)]">{t("common.emptyDefault")}</p>
+            ) : (
+              filteredCandidates.map((art) => (
+                <div key={art.id} className="flex items-center gap-3 py-2.5">
+                  <div className="relative h-10 w-14 shrink-0 overflow-hidden rounded-md bg-[var(--admin-surface-subtle)]">
+                    <Image
+                      src={getArticleImage(art)}
+                      alt={art.title_hi || ""}
+                      fill
+                      onError={handleImageError}
+                      className="object-cover"
+                    />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-[13px] font-medium text-[var(--admin-text)]">
+                      {art.title_hi || art.title_en}
+                    </p>
+                    <p className="text-xs text-[var(--admin-text-muted)] truncate">
+                      {art.categories?.name_hi || art.category || "—"}
+                    </p>
+                  </div>
+                  <AdminButton size="sm" variant="secondary" onClick={() => handleAddPick(art)}>
+                    <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                    {locale === "hi" ? "जोड़ें" : "Add"}
+                  </AdminButton>
+                </div>
+              ))
+            )}
+          </div>
         </div>
-      )}
+      </AdminModal>
+
+      <AdminConfirmDialog
+        open={Boolean(removeTarget)}
+        title={locale === "hi" ? "चयन से हटाएँ?" : "Remove from Editorial Picks?"}
+        description={
+          locale === "hi"
+            ? `"${removeTarget?.title_hi || removeTarget?.title_en || ""}" होमपेज संपादकीय चयन से हट जाएगा।`
+            : `"${removeTarget?.title_hi || removeTarget?.title_en || ""}" will be removed from the homepage picks strip.`
+        }
+        confirmLabel={locale === "hi" ? "हटाएँ" : "Remove"}
+        danger
+        onConfirm={confirmRemove}
+        onCancel={() => setRemoveTarget(null)}
+      />
     </div>
   );
 }

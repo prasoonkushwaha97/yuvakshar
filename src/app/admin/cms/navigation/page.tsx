@@ -1,32 +1,69 @@
-'use client';
-export const dynamic = "force-dynamic";
+"use client";
 
-import React, {  useEffect, useState , useCallback } from "react";
-import { getNavigationMenus, createNavigationItem, deleteNavigationItem } from '@/lib/actions/globalSettingsActions';
-import { toast } from 'sonner';
-import { Network, Plus, Trash2, Loader2, Link as LinkIcon } from 'lucide-react';
+import React, { useCallback, useEffect, useState } from "react";
+import { Link as LinkIcon, Plus, Trash2 } from "lucide-react";
+import {
+  createNavigationItem,
+  deleteNavigationItem,
+  getNavigationMenus,
+} from "@/lib/actions/globalSettingsActions";
+import { useAdmin } from "@/components/admin/providers/AdminProviders";
+import { WEBSITE_WORKSPACE_TABS } from "@/config/adminNav";
+import {
+  AdminButton,
+  AdminConfirmDialog,
+  AdminEmptyState,
+  AdminInput,
+  AdminLoadingSkeleton,
+  AdminMenu,
+  AdminModal,
+  AdminPageHeader,
+  AdminSelect,
+  AdminWorkspaceNav,
+} from "@/components/admin/ui/primitives";
+import { toast } from "sonner";
+
+interface NavItemRow {
+  id: string;
+  label: string;
+  url: string;
+  sort_order: number;
+  is_active?: boolean;
+}
+
+interface NavMenuRow {
+  id: string;
+  name: string;
+  slug: string;
+  description: string | null;
+  navigation_items: NavItemRow[];
+}
 
 export default function GlobalNavigationPage() {
-  const [menus, setMenus] = useState<any[]>([]);
+  const { t, locale } = useAdmin();
+  const [menus, setMenus] = useState<NavMenuRow[]>([]);
   const [loading, setLoading] = useState(true);
-  
-  // New item form state
-  const [newItem, setNewItem] = useState({ menu_id: '', label: '', url: '', sort_order: 0 });
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [addOpen, setAddOpen] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<NavItemRow | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+
+  const [newItem, setNewItem] = useState({ menu_id: "", label: "", url: "", sort_order: 0 });
 
   const fetchMenus = useCallback(async () => {
+    setLoading(true);
     try {
-      const data = await getNavigationMenus();
-      setMenus(data);
-      if (data.length > 0 && !newItem.menu_id) {
-        setNewItem(prev => ({ ...prev, menu_id: data[0].id }));
-      }
-    } catch (error) {
-      toast.error('Failed to load navigation menus');
+      const data = (await getNavigationMenus()) as NavMenuRow[];
+      setMenus(data || []);
+      setNewItem((prev) => ({
+        ...prev,
+        menu_id: prev.menu_id || data?.[0]?.id || "",
+      }));
+    } catch {
+      toast.error(locale === "hi" ? "मेनू लोड नहीं हो सके।" : "Failed to load menus.");
     } finally {
       setLoading(false);
     }
-  }, [newItem.menu_id]);
+  }, [locale]);
 
   useEffect(() => {
     fetchMenus();
@@ -34,170 +71,191 @@ export default function GlobalNavigationPage() {
 
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newItem.label || !newItem.url) {
-      toast.error('Label and URL are required');
-      return;
-    }
-
-    setIsSubmitting(true);
+    if (!newItem.menu_id || !newItem.label.trim() || !newItem.url.trim()) return;
+    setSubmitting(true);
     try {
-      const res = await createNavigationItem(newItem.menu_id, newItem.label, newItem.url, Number(newItem.sort_order));
+      const res = await createNavigationItem(
+        newItem.menu_id,
+        newItem.label.trim(),
+        newItem.url.trim(),
+        Number(newItem.sort_order) || 0
+      );
       if (res.success) {
-        toast.success('Navigation link added');
-        setNewItem(prev => ({ ...prev, label: '', url: '', sort_order: prev.sort_order + 1 }));
+        toast.success(t("common.saved"));
+        setAddOpen(false);
+        setNewItem((prev) => ({ ...prev, label: "", url: "", sort_order: prev.sort_order + 1 }));
         await fetchMenus();
       } else {
-        toast.error(`Error: ${res.error}`);
+        toast.error(res.error || "Could not add link");
       }
-    } catch (err) {
-      toast.error('Failed to create item');
     } finally {
-      setIsSubmitting(false);
+      setSubmitting(false);
     }
   };
 
-  const handleDelete = async (id: string) => {
-    if (!confirm('Are you sure you want to delete this link?')) return;
-    
+  const handleDelete = async () => {
+    if (!deleteTarget) return;
+    setSubmitting(true);
     try {
-      const res = await deleteNavigationItem(id);
+      const res = await deleteNavigationItem(deleteTarget.id);
       if (res.success) {
-        toast.success('Link deleted');
+        toast.success(locale === "hi" ? "लिंक हटाया गया।" : "Link removed.");
+        setDeleteTarget(null);
         await fetchMenus();
       } else {
-        toast.error(`Error: ${res.error}`);
+        toast.error(res.error || "Delete failed");
       }
-    } catch (err) {
-      toast.error('Failed to delete item');
+    } finally {
+      setSubmitting(false);
     }
   };
-
-  if (loading) {
-    return (
-      <div className="flex justify-center py-12">
-        <Loader2 className="w-8 h-8 animate-spin text-primary" />
-      </div>
-    );
-  }
 
   return (
-    <div className="space-y-6 max-w-5xl">
-      <div>
-        <h1 className="text-2xl font-bold font-serif text-slate-900 dark:text-white flex items-center">
-          <Network className="w-6 h-6 mr-3 text-primary" />
-          Navigation Management
-        </h1>
-        <p className="text-sm text-slate-500 mt-1">
-          Configure headers, footers, and sidebar navigation menus platform-wide.
-        </p>
-      </div>
+    <div className="space-y-5">
+      <AdminPageHeader
+        title={t("nav.navigation")}
+        subtitle={
+          locale === "hi"
+            ? "वेबसाइट के हेडर और फ़ुटर मेनू लिंक व्यवस्थित करें।"
+            : "Manage public header and footer navigation links."
+        }
+        actions={
+          <AdminButton variant="primary" onClick={() => setAddOpen(true)} disabled={menus.length === 0}>
+            <Plus className="h-4 w-4" aria-hidden="true" />
+            {locale === "hi" ? "लिंक जोड़ें" : "Add Link"}
+          </AdminButton>
+        }
+      />
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <div className="md:col-span-1 space-y-6">
-          <div className="bg-white dark:bg-[#0F172A] rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm p-6">
-            <h3 className="text-lg font-bold mb-4 flex items-center">
-              <Plus className="w-5 h-5 mr-2 text-primary" />
-              Add New Link
-            </h3>
-            <form onSubmit={handleCreate} className="space-y-4">
-              <div>
-                <label className="block text-sm font-medium mb-1">Select Menu</label>
-                <select 
-                  value={newItem.menu_id}
-                  onChange={(e) => setNewItem({...newItem, menu_id: e.target.value})}
-                  className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg text-sm"
-                >
-                  {menus?.map(m => (
-                    <option key={m.id} value={m.id}>{m.name} ({m.location})</option>
-                  ))}
-                </select>
-              </div>
-              
-              <div>
-                <label className="block text-sm font-medium mb-1">Display Label</label>
-                <input 
-                  type="text"
-                  placeholder="उदा. करेंट अफेयर्स"
-                  value={newItem.label}
-                  onChange={(e) => setNewItem({...newItem, label: e.target.value})}
-                  className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg text-sm"
-                />
-              </div>
+      <AdminWorkspaceNav tabs={WEBSITE_WORKSPACE_TABS} />
 
-              <div>
-                <label className="block text-sm font-medium mb-1">URL / Path</label>
-                <input 
-                  type="text"
-                  placeholder="उदा. /current-affairs"
-                  value={newItem.url}
-                  onChange={(e) => setNewItem({...newItem, url: e.target.value})}
-                  className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg text-sm"
-                />
-              </div>
+      {loading ? (
+        <AdminLoadingSkeleton rows={4} />
+      ) : menus.length === 0 ? (
+        <AdminEmptyState icon={LinkIcon} title={t("common.emptyDefault")} />
+      ) : (
+        <div className="space-y-8">
+          {menus.map((menu) => {
+            const items = [...(menu.navigation_items || [])].sort(
+              (a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0)
+            );
+            return (
+              <section key={menu.id} className="space-y-2">
+                <div className="flex items-baseline justify-between gap-2 border-b border-[var(--admin-border)] pb-2">
+                  <h2 className="font-serif text-base font-semibold text-[var(--admin-text)]">{menu.name}</h2>
+                  <span className="text-xs text-[var(--admin-text-muted)] font-mono">{menu.slug}</span>
+                </div>
 
-              <div>
-                <label className="block text-sm font-medium mb-1">Sort Order (0-99)</label>
-                <input 
-                  type="number"
-                  min="0"
-                  value={newItem.sort_order}
-                  onChange={(e) => setNewItem({...newItem, sort_order: parseInt(e.target.value) || 0})}
-                  className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg text-sm"
-                />
-              </div>
-
-              <button 
-                type="submit" 
-                disabled={isSubmitting}
-                className="w-full py-2 bg-primary text-white rounded-lg font-medium hover:bg-primary/90 flex justify-center items-center"
-              >
-                {isSubmitting ? <Loader2 className="w-5 h-5 animate-spin" /> : 'Add Link'}
-              </button>
-            </form>
-          </div>
-        </div>
-
-        <div className="md:col-span-2 space-y-6">
-          {menus?.map((menu) => (
-            <div key={menu.id} className="bg-white dark:bg-[#0F172A] rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
-              <div className="px-6 py-4 border-b border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/50">
-                <h3 className="font-bold text-lg">{menu.name}</h3>
-                <p className="text-xs text-slate-500 uppercase tracking-wider">{menu.location}</p>
-              </div>
-              <div className="p-4">
-                {menu.navigation_items && menu.navigation_items.length > 0 ? (
-                  <div className="space-y-2">
-                    {menu.navigation_items.sort((a: any, b: any) => a.sort_order - b.sort_order)?.map((item: any) => (
-                      <div key={item.id} className="flex items-center justify-between p-3 rounded-lg border border-slate-200 dark:border-slate-800 hover:border-primary/50 transition-colors">
-                        <div className="flex items-center">
-                          <LinkIcon className="w-4 h-4 text-slate-400 mr-3" />
-                          <div>
-                            <p className="font-medium text-sm">{item.label}</p>
-                            <p className="text-xs text-slate-500">{item.url}</p>
+                {items.length === 0 ? (
+                  <p className="py-5 text-xs text-[var(--admin-text-muted)]">
+                    {locale === "hi" ? "इस मेनू में अभी कोई लिंक नहीं है।" : "No links in this menu yet."}
+                  </p>
+                ) : (
+                  <div className="divide-y divide-[var(--admin-border)]">
+                    {items.map((item) => (
+                      <div key={item.id} className="flex items-center justify-between gap-3 py-3">
+                        <div className="min-w-0 flex items-center gap-3">
+                          <LinkIcon className="h-3.5 w-3.5 shrink-0 text-[var(--admin-text-muted)]" aria-hidden="true" />
+                          <div className="min-w-0">
+                            <p className="truncate text-[13px] font-medium text-[var(--admin-text)]">{item.label}</p>
+                            <p className="truncate text-xs font-mono text-[var(--admin-text-muted)]">{item.url}</p>
                           </div>
                         </div>
-                        <div className="flex items-center gap-4">
-                          <span className="text-xs font-mono text-slate-400">Order: {item.sort_order}</span>
-                          <button 
-                            onClick={() => handleDelete(item.id)}
-                            className="p-1.5 text-red-500 hover:bg-red-50 dark:hover:bg-red-500/10 rounded-md transition-colors"
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </button>
+                        <div className="flex items-center gap-2 shrink-0">
+                          <span className="text-[11px] tabular-nums text-[var(--admin-text-muted)]">
+                            #{item.sort_order}
+                          </span>
+                          <AdminMenu
+                            label={t("common.actions")}
+                            items={[
+                              {
+                                label: t("common.delete"),
+                                icon: Trash2,
+                                danger: true,
+                                onSelect: () => setDeleteTarget(item),
+                              },
+                            ]}
+                          />
                         </div>
                       </div>
                     ))}
                   </div>
-                ) : (
-                  <div className="text-center py-6 text-slate-500 text-sm">
-                    No links in this menu yet.
-                  </div>
                 )}
-              </div>
-            </div>
-          ))}
+              </section>
+            );
+          })}
         </div>
-      </div>
+      )}
+
+      <AdminModal
+        open={addOpen}
+        title={locale === "hi" ? "नया नेविगेशन लिंक जोड़ें" : "Add navigation link"}
+        onClose={() => setAddOpen(false)}
+        maxWidth="max-w-md"
+      >
+        <form onSubmit={handleCreate} className="space-y-4">
+          <div className="space-y-1">
+            <label className="text-xs font-medium text-[var(--admin-text-muted)]">{locale === "hi" ? "मेनू" : "Menu"}</label>
+            <AdminSelect
+              className="w-full"
+              value={newItem.menu_id}
+              onChange={(e) => setNewItem({ ...newItem, menu_id: e.target.value })}
+            >
+              {menus.map((m) => (
+                <option key={m.id} value={m.id}>
+                  {m.name} ({m.slug})
+                </option>
+              ))}
+            </AdminSelect>
+          </div>
+          <div className="space-y-1">
+            <label className="text-xs font-medium text-[var(--admin-text-muted)]">{locale === "hi" ? "नाम" : "Label"}</label>
+            <AdminInput
+              required
+              placeholder={locale === "hi" ? "जैसे: करेंट अफेयर्स" : "e.g., Magazine"}
+              value={newItem.label}
+              onChange={(e) => setNewItem({ ...newItem, label: e.target.value })}
+            />
+          </div>
+          <div className="space-y-1">
+            <label className="text-xs font-medium text-[var(--admin-text-muted)]">URL / Path</label>
+            <AdminInput
+              required
+              placeholder="/magazine"
+              value={newItem.url}
+              onChange={(e) => setNewItem({ ...newItem, url: e.target.value })}
+            />
+          </div>
+          <div className="space-y-1">
+            <label className="text-xs font-medium text-[var(--admin-text-muted)]">{locale === "hi" ? "क्रम" : "Order"}</label>
+            <AdminInput
+              type="number"
+              min={0}
+              value={newItem.sort_order}
+              onChange={(e) => setNewItem({ ...newItem, sort_order: parseInt(e.target.value, 10) || 0 })}
+            />
+          </div>
+          <div className="flex justify-end gap-2 pt-2">
+            <AdminButton variant="secondary" onClick={() => setAddOpen(false)}>{t("common.cancel")}</AdminButton>
+            <AdminButton variant="primary" type="submit" disabled={submitting}>{t("common.save")}</AdminButton>
+          </div>
+        </form>
+      </AdminModal>
+
+      <AdminConfirmDialog
+        open={Boolean(deleteTarget)}
+        title={t("common.delete")}
+        description={
+          locale === "hi"
+            ? `"${deleteTarget?.label || ""}" लिंक मेनू से हटाया जाएगा।`
+            : `Remove "${deleteTarget?.label || ""}" from navigation?`
+        }
+        confirmLabel={t("common.delete")}
+        danger
+        busy={submitting}
+        onConfirm={handleDelete}
+        onCancel={() => setDeleteTarget(null)}
+      />
     </div>
   );
 }

@@ -29,6 +29,7 @@ import {
 import {
   ADMIN_NAV_GROUPS,
   ADMIN_SECONDARY_BREADCRUMBS,
+  getVisibleCommandShortcuts,
   getVisibleNavItems,
   isNavItemActive,
   type AdminBadgeKey,
@@ -184,14 +185,15 @@ function SidebarContent({
         })}
       </nav>
 
-      {/* Footer role strip */}
-      <div className={cn("shrink-0 border-t border-[var(--admin-border)] p-3", collapsed && "flex justify-center")}>
+      {/* Footer role strip + mobile language/theme controls */}
+      <div className={cn("shrink-0 border-t border-[var(--admin-border)] p-3 space-y-2", collapsed && "flex justify-center")}>
+        {onNavigate && <MobileDrawerPreferences />}
         {!collapsed ? (
           <Link
             href="/"
             target="_blank"
             rel="noopener noreferrer"
-            className="flex items-center justify-between rounded-md border border-[var(--admin-border)] bg-[var(--admin-surface-subtle)] px-3 py-2 text-xs font-medium text-[var(--admin-text)] hover:border-[var(--admin-border-strong)] transition-colors"
+            className="flex items-center justify-between rounded-lg border border-[var(--admin-border)] bg-[var(--admin-surface-subtle)]/70 px-3 py-2 text-xs font-medium text-[var(--admin-text)] hover:border-[var(--admin-border-strong)] transition-colors"
           >
             <span>{t("shell.viewSite")}</span>
             <ExternalLink className="h-3.5 w-3.5 text-[var(--admin-text-muted)]" aria-hidden="true" />
@@ -203,12 +205,44 @@ function SidebarContent({
             rel="noopener noreferrer"
             title={t("shell.viewSite")}
             aria-label={t("shell.viewSite")}
-            className="inline-flex h-8 w-8 items-center justify-center rounded-md text-[var(--admin-text-muted)] hover:bg-[var(--admin-surface-subtle)] hover:text-[var(--admin-text)]"
+            className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[var(--admin-text-muted)] hover:bg-[var(--admin-surface-subtle)] hover:text-[var(--admin-text)]"
           >
             <ExternalLink className="h-4 w-4" aria-hidden="true" />
           </Link>
         )}
       </div>
+    </div>
+  );
+}
+
+function MobileDrawerPreferences() {
+  const { locale, setLocale, themeMode, setThemeMode, t } = useAdmin();
+  const cycleTheme = () => {
+    const order: AdminThemeMode[] = ["light", "dark", "system"];
+    setThemeMode(order[(order.indexOf(themeMode) + 1) % order.length]);
+  };
+  const ThemeIcon = themeMode === "light" ? Sun : themeMode === "dark" ? Moon : Monitor;
+  const themeLabel =
+    themeMode === "light" ? t("shell.themeLight") : themeMode === "dark" ? t("shell.themeDark") : t("shell.themeSystem");
+
+  return (
+    <div className="flex items-center gap-2 sm:hidden">
+      <button
+        type="button"
+        onClick={() => setLocale(locale === "hi" ? "en" : "hi")}
+        className="inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-lg border border-[var(--admin-border)] bg-[var(--admin-surface)] px-2.5 text-xs font-medium text-[var(--admin-text)] cursor-pointer"
+      >
+        <Globe className="h-3.5 w-3.5 text-[var(--admin-text-muted)]" aria-hidden="true" />
+        <span>{locale === "hi" ? "हिंदी" : "English"}</span>
+      </button>
+      <button
+        type="button"
+        onClick={cycleTheme}
+        className="inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-lg border border-[var(--admin-border)] bg-[var(--admin-surface)] px-2.5 text-xs font-medium text-[var(--admin-text)] cursor-pointer"
+      >
+        <ThemeIcon className="h-3.5 w-3.5 text-[var(--admin-text-muted)]" aria-hidden="true" />
+        <span>{themeLabel}</span>
+      </button>
     </div>
   );
 }
@@ -782,44 +816,65 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
             />
           </div>
 
-          <div className="flex items-center gap-1 sm:gap-2">
+          <div className="flex items-center gap-1 sm:gap-1.5">
             <AdminCommandSearch />
 
-            {/* Language toggle (preserves route) */}
+            {/* Language toggle (header on sm+, inside drawer on 360px mobile) */}
             <button
               type="button"
               onClick={() => setLocale(locale === "hi" ? "en" : "hi")}
               title={t("shell.languageLabel")}
               aria-label={t("shell.languageLabel")}
-              className="inline-flex h-9 items-center gap-1 rounded-md border border-[var(--admin-border)] bg-[var(--admin-surface)] px-2 text-xs font-medium text-[var(--admin-text)] hover:bg-[var(--admin-surface-subtle)] cursor-pointer"
+              className="hidden sm:inline-flex h-9 items-center gap-1 rounded-lg border border-transparent px-2 text-xs font-medium text-[var(--admin-text-muted)] hover:border-[var(--admin-border)] hover:bg-[var(--admin-surface-subtle)] hover:text-[var(--admin-text)] cursor-pointer"
             >
-              <Globe className="h-3.5 w-3.5 text-[var(--admin-text-muted)]" aria-hidden="true" />
+              <Globe className="h-3.5 w-3.5" aria-hidden="true" />
               <span>{locale === "hi" ? "हिं" : "EN"}</span>
             </button>
 
-            {/* Theme switcher (Light / Dark / System) */}
+            {/* Theme switcher (header on sm+, inside drawer on 360px mobile) */}
             <button
               type="button"
               onClick={cycleTheme}
               title={`${t("shell.themeLabel")}: ${themeLabel}`}
               aria-label={`${t("shell.themeLabel")}: ${themeLabel}`}
-              className="inline-flex h-9 items-center gap-1 rounded-md border border-[var(--admin-border)] bg-[var(--admin-surface)] px-2 text-xs font-medium text-[var(--admin-text)] hover:bg-[var(--admin-surface-subtle)] cursor-pointer"
+              className="hidden sm:inline-flex h-9 w-9 items-center justify-center rounded-lg border border-transparent text-[var(--admin-text-muted)] hover:border-[var(--admin-border)] hover:bg-[var(--admin-surface-subtle)] hover:text-[var(--admin-text)] cursor-pointer"
             >
-              <ThemeIcon className="h-3.5 w-3.5 text-[var(--admin-text-muted)]" aria-hidden="true" />
-              <span className="hidden lg:inline">{themeLabel}</span>
+              <ThemeIcon className="h-4 w-4" aria-hidden="true" />
             </button>
+
+            {/* Contact Messages inbox button for Founder & Admin */}
+            {(user.roleSlug === "founder" || user.roleSlug === "admin") && <AdminMessagesHeaderButton />}
 
             <AdminNotificationBell />
             <AdminProfileMenu />
           </div>
         </header>
 
-        <main className="flex-1 overflow-y-auto overflow-x-hidden px-3 py-4 sm:px-6 sm:py-6">
-          <div className="mx-auto w-full max-w-[1440px]">
+        <main className="flex-1 overflow-y-auto overflow-x-hidden px-3.5 py-5 sm:px-7 sm:py-7">
+          <div className="mx-auto w-full max-w-[1360px]">
             {children}
           </div>
         </main>
       </div>
     </div>
+  );
+}
+
+function AdminMessagesHeaderButton() {
+  const { badges, locale, t } = useAdmin();
+  return (
+    <Link
+      href="/admin/contact-messages"
+      title={t("nav.contactMessages")}
+      aria-label={t("nav.contactMessages")}
+      className="relative inline-flex h-9 w-9 items-center justify-center rounded-lg border border-transparent text-[var(--admin-text-muted)] hover:border-[var(--admin-border)] hover:bg-[var(--admin-surface-subtle)] hover:text-[var(--admin-text)]"
+    >
+      <Mail className="h-4 w-4" aria-hidden="true" />
+      {badges.contactMessages > 0 && (
+        <span className="absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-[var(--admin-accent)] px-1 text-[10px] font-semibold text-white tabular-nums">
+          {badges.contactMessages > 99 ? "99+" : formatAdminNumber(badges.contactMessages, locale)}
+        </span>
+      )}
+    </Link>
   );
 }

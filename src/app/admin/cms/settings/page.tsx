@@ -1,42 +1,72 @@
 "use client";
-export const dynamic = "force-dynamic";
 
 import React, { useEffect, useState } from "react";
-import { getSiteSettings, updateSiteSetting } from "@/lib/actions/globalSettingsActions";
-import { getFeatureFlagsList, toggleFeatureFlag, type FeatureFlagRecord } from "@/lib/actions/cmsWebsiteActions";
-import { toast } from "sonner";
-import { Settings, Loader2, Save, Flag } from "lucide-react";
 import Link from "next/link";
+import { Save } from "lucide-react";
+import { getSiteSettings, updateSiteSetting } from "@/lib/actions/globalSettingsActions";
+import {
+  getFeatureFlagsList,
+  toggleFeatureFlag,
+  type FeatureFlagRecord,
+} from "@/lib/actions/cmsWebsiteActions";
+import { useAdmin } from "@/components/admin/providers/AdminProviders";
+import {
+  AdminButton,
+  AdminDisclosure,
+  AdminInput,
+  AdminLoadingSkeleton,
+  AdminPageHeader,
+  AdminTextarea,
+} from "@/components/admin/ui/primitives";
+import { toast } from "sonner";
+import { cn } from "@/lib/utils";
 
-type TabId = "general" | "branding" | "navigation" | "footer" | "features" | "editorial";
+type TabId = "general" | "branding" | "editorial" | "features" | "navigation" | "footer";
+
+const DEFAULT_BRANDING_SETTINGS = [
+  { key: "brand_logo", value: "/yuvakshar_logo_official.png", description: "Official Yuvakshar logo URL" },
+  { key: "brand_favicon", value: "/favicon.ico", description: "Browser favicon URL" },
+  { key: "brand_app_icon", value: "/favicon-192x192.png", description: "Mobile app icon URL (192x192)" },
+  { key: "brand_default_thumbnail", value: "/yuvakshar_logo_official.png", description: "Fallback article thumbnail URL" },
+  { key: "brand_og_image", value: "/favicon-512x512.png", description: "Default social preview image URL" },
+];
+
+function serializeSettingValue(val: unknown): { text: string; isObj: boolean } {
+  if (val !== null && typeof val === "object") {
+    return { text: JSON.stringify(val, null, 2), isObj: true };
+  }
+  return { text: val === null || val === undefined ? "" : String(val), isObj: false };
+}
+
+function getTabForKey(key: string): TabId {
+  const k = key.toLowerCase();
+  if (
+    k.startsWith("brand_") ||
+    k.startsWith("logo") ||
+    k.startsWith("favicon") ||
+    k.startsWith("icon") ||
+    k.startsWith("og_") ||
+    k.startsWith("thumbnail") ||
+    k.includes("appearance")
+  ) {
+    return "branding";
+  }
+  if (k.startsWith("nav_")) return "navigation";
+  if (k.startsWith("footer_")) return "footer";
+  if (k.startsWith("feature_") || k.startsWith("features_")) return "features";
+  if (k.startsWith("editorial_") || k.startsWith("editor_")) return "editorial";
+  return "general";
+}
 
 export default function GlobalSettingsPage() {
-  const [settings, setSettings] = useState<any[]>([]);
+  const { t, locale } = useAdmin();
+  const [settings, setSettings] = useState<Array<{ key: string; value: unknown; description?: string }>>([]);
   const [featureFlags, setFeatureFlags] = useState<FeatureFlagRecord[]>([]);
   const [formData, setFormData] = useState<Record<string, string>>({});
   const [isObjectKey, setIsObjectKey] = useState<Record<string, boolean>>({});
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [activeTab, setActiveTab] = useState<TabId>("general");
-
-  useEffect(() => {
-    fetchSettings();
-  }, []);
-
-  const DEFAULT_BRANDING_SETTINGS = [
-    { key: "brand_logo", value: "/yuvakshar_logo_official.png", description: "Official Yuvakshar Portal Logo URL" },
-    { key: "brand_favicon", value: "/favicon.ico", description: "Website Favicon Icon URL" },
-    { key: "brand_app_icon", value: "/favicon-192x192.png", description: "PWA Mobile App Icon URL (192x192)" },
-    { key: "brand_default_thumbnail", value: "/yuvakshar_logo_official.png", description: "Fallback Thumbnail image URL for articles without a cover image" },
-    { key: "brand_og_image", value: "/favicon-512x512.png", description: "Default Open Graph Social Sharing Image URL" },
-  ];
-
-  const serializeSettingValue = (val: unknown): { text: string; isObj: boolean } => {
-    if (val !== null && typeof val === "object") {
-      return { text: JSON.stringify(val, null, 2), isObj: true };
-    }
-    return { text: val === null || val === undefined ? "" : String(val), isObj: false };
-  };
 
   const fetchSettings = async () => {
     try {
@@ -45,239 +75,249 @@ export default function GlobalSettingsPage() {
         getFeatureFlagsList().catch(() => [] as FeatureFlagRecord[]),
       ]);
       setFeatureFlags(flags);
-      const existingKeys = new Set(data.map((s: any) => s.key));
+      const existingKeys = new Set(data.map((s: { key: string }) => s.key));
       const combined = [...data];
-      DEFAULT_BRANDING_SETTINGS.forEach((b) => {
+      for (const b of DEFAULT_BRANDING_SETTINGS) {
         if (!existingKeys.has(b.key)) {
-          combined.push({
-            ...b,
-            group_name: "branding",
-            is_public: true,
-            updated_at: null,
-          });
+          combined.push({ ...b, group_name: "branding", is_public: true, updated_at: null });
         }
-      });
-
+      }
       setSettings(combined);
       const initialForm: Record<string, string> = {};
       const objFlags: Record<string, boolean> = {};
-      combined.forEach((s: any) => {
-        const serialized = serializeSettingValue(s.value);
-        initialForm[s.key] = serialized.text;
-        objFlags[s.key] = serialized.isObj;
-      });
+      for (const s of combined) {
+        const ser = serializeSettingValue(s.value);
+        initialForm[s.key] = ser.text;
+        objFlags[s.key] = ser.isObj;
+      }
       setFormData(initialForm);
       setIsObjectKey(objFlags);
     } catch {
-      toast.error("Failed to load site settings");
+      toast.error(locale === "hi" ? "सेटिंग्स लोड नहीं हो सकीं।" : "Failed to load settings.");
     } finally {
       setLoading(false);
     }
   };
 
+  useEffect(() => {
+    fetchSettings();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const dirtyCount = settings.filter(
+    (s) => formData[s.key] !== serializeSettingValue(s.value).text
+  ).length;
+
   const handleSave = async () => {
     setSaving(true);
-    let successCount = 0;
-    let errorCount = 0;
-
+    let updated = 0;
+    let errors = 0;
     try {
       for (const setting of settings) {
-        const originalSerialized = serializeSettingValue(setting.value);
-        const currentText = formData[setting.key];
-        if (currentText !== originalSerialized.text) {
-          let payloadValue: unknown = currentText;
-          if (isObjectKey[setting.key]) {
-            try {
-              payloadValue = JSON.parse(currentText);
-            } catch {
-              toast.error(`Invalid JSON for setting "${setting.key}"`);
-              errorCount++;
-              continue;
-            }
+        const orig = serializeSettingValue(setting.value).text;
+        const curr = formData[setting.key];
+        if (curr === orig) continue;
+        let payload: unknown = curr;
+        if (isObjectKey[setting.key]) {
+          try {
+            payload = JSON.parse(curr);
+          } catch {
+            toast.error(`Invalid JSON: ${setting.key}`);
+            errors += 1;
+            continue;
           }
-          const res = await updateSiteSetting(setting.key, payloadValue);
-          if (res.success) successCount++;
-          else errorCount++;
         }
+        const res = await updateSiteSetting(setting.key, payload);
+        if (res.success) updated += 1;
+        else errors += 1;
       }
-
-      if (errorCount > 0) toast.error(`Failed to update ${errorCount} settings`);
-      if (successCount > 0) toast.success(`Successfully updated ${successCount} settings`);
-      else if (errorCount === 0) toast.info("No changes to save");
-
+      if (errors > 0) toast.error(`${errors} setting(s) failed`);
+      if (updated > 0) toast.success(t("common.saved"));
       await fetchSettings();
-    } catch {
-      toast.error("An error occurred while saving settings");
     } finally {
       setSaving(false);
     }
   };
 
-  const tabs: { id: TabId; label: string }[] = [
-    { id: "general", label: "General" },
-    { id: "branding", label: "Branding & Shared Assets" },
-    { id: "navigation", label: "Navigation" },
-    { id: "footer", label: "Footer" },
-    { id: "features", label: "Features" },
-    { id: "editorial", label: "Editorial" },
+  const navItems: Array<{ id: TabId; label: string }> = [
+    { id: "general", label: locale === "hi" ? "सामान्य" : "General" },
+    { id: "branding", label: locale === "hi" ? "ब्रांडिंग एवं चित्र" : "Branding" },
+    { id: "editorial", label: locale === "hi" ? "संपादकीय" : "Editorial" },
+    { id: "features", label: locale === "hi" ? "फ़ीचर विकल्प" : "Features" },
+    { id: "navigation", label: t("nav.navigation") },
+    { id: "footer", label: locale === "hi" ? "फ़ुटर" : "Footer" },
   ];
 
-  const getTabForKey = (key: string): TabId => {
-    const k = key.toLowerCase();
-    if (k.startsWith("brand_") || k.startsWith("logo") || k.startsWith("favicon") || k.startsWith("icon") || k.startsWith("og_") || k.startsWith("thumbnail") || k.includes("appearance")) return "branding";
-    if (k.startsWith("nav_")) return "navigation";
-    if (k.startsWith("footer_")) return "footer";
-    if (k.startsWith("feature_") || k.startsWith("features_")) return "features";
-    if (k.startsWith("editorial_") || k.startsWith("editor_")) return "editorial";
-    return "general";
-  };
-
-  const filteredSettings = settings.filter((s) => getTabForKey(s.key) === activeTab);
-
-  if (loading) {
-    return (
-      <div className="flex justify-center py-12">
-        <Loader2 className="w-8 h-8 animate-spin text-primary" />
-      </div>
-    );
-  }
+  const currentItems = settings.filter((s) => getTabForKey(s.key) === activeTab);
+  const simpleItems = currentItems.filter((s) => !isObjectKey[s.key]);
+  const advancedItems = currentItems.filter((s) => isObjectKey[s.key]);
 
   return (
-    <div className="space-y-6 max-w-4xl pb-20">
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-        <div>
-          <h1 className="text-2xl font-bold font-serif text-slate-900 dark:text-white flex items-center">
-            <Settings className="w-6 h-6 mr-3 text-primary" />
-            Global Site Settings
-          </h1>
-          <p className="text-sm text-slate-500 mt-1">
-            Manage core configuration variables for the entire platform.
-          </p>
-        </div>
-        <button
-          onClick={handleSave}
-          disabled={saving}
-          className="flex items-center gap-2 px-4 py-2 bg-primary text-white rounded-lg hover:bg-primary/90 transition-colors disabled:opacity-50"
-        >
-          {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
-          Save Changes
-        </button>
-      </div>
+    <div className="space-y-6 pb-16">
+      <AdminPageHeader
+        title={t("cms.settings.title")}
+        subtitle={t("cms.settings.subtitle")}
+        actions={
+          <AdminButton variant="primary" onClick={handleSave} disabled={saving || dirtyCount === 0}>
+            <Save className="h-4 w-4" aria-hidden="true" />
+            {saving ? t("common.saving") : dirtyCount > 0 ? `${t("common.save")} (${dirtyCount})` : t("common.saved")}
+          </AdminButton>
+        }
+      />
 
-      <div className="flex border-b border-slate-200 dark:border-slate-800 overflow-x-auto scrollbar-hide">
-        {tabs.map((tab) => (
-          <button
-            key={tab.id}
-            onClick={() => setActiveTab(tab.id)}
-            className={`px-6 py-3 text-sm font-medium whitespace-nowrap transition-colors ${
-              activeTab === tab.id
-                ? "border-b-2 border-primary text-primary"
-                : "text-slate-500 hover:text-slate-700 dark:hover:text-slate-300"
-            }`}
+      {loading ? (
+        <AdminLoadingSkeleton rows={5} />
+      ) : (
+        <div className="grid grid-cols-1 gap-8 md:grid-cols-12">
+          {/* Left Vertical Settings Rail */}
+          <nav
+            aria-label="Settings categories"
+            className="md:col-span-3 flex md:flex-col gap-1 overflow-x-auto scrollbar-none pb-2 md:pb-0"
           >
-            {tab.label}
-          </button>
-        ))}
-      </div>
-
-      <div className="bg-white dark:bg-[#0F172A] rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
-        <div className="p-6">
-          <div className="space-y-6">
-            {filteredSettings.map((setting) => (
-              <div
-                key={setting.key}
-                className="flex flex-col gap-3 p-4 bg-slate-50 dark:bg-slate-900 rounded-lg border border-slate-100 dark:border-slate-800"
-              >
-                <div>
-                  <label htmlFor={`setting-${setting.key}`} className="font-medium text-slate-900 dark:text-white font-mono text-sm">
-                    {setting.key}
-                  </label>
-                  {setting.description && (
-                    <p className="text-sm text-slate-500 mt-1">{setting.description}</p>
+            {navItems.map((item) => {
+              const active = activeTab === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => setActiveTab(item.id)}
+                  className={cn(
+                    "whitespace-nowrap rounded-lg px-3 py-2 text-left text-[13px] font-medium transition-colors cursor-pointer",
+                    active
+                      ? "bg-[var(--admin-accent-soft)] text-[var(--admin-accent)]"
+                      : "text-[var(--admin-text-muted)] hover:bg-[var(--admin-surface-subtle)] hover:text-[var(--admin-text)]"
                   )}
-                </div>
-                {isObjectKey[setting.key] ? (
-                  <textarea
-                    id={`setting-${setting.key}`}
-                    rows={6}
-                    value={formData[setting.key] ?? ""}
-                    onChange={(e) => setFormData((prev) => ({ ...prev, [setting.key]: e.target.value }))}
-                    className="w-full px-3 py-2 font-mono text-xs bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg focus:ring-2 focus:ring-primary focus:border-primary"
-                  />
-                ) : (
-                  <input
-                    id={`setting-${setting.key}`}
-                    type="text"
-                    value={formData[setting.key] ?? ""}
-                    onChange={(e) => setFormData((prev) => ({ ...prev, [setting.key]: e.target.value }))}
-                    className="w-full sm:w-80 px-3 py-2 bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg text-sm focus:ring-2 focus:ring-primary focus:border-primary"
-                  />
-                )}
-              </div>
-            ))}
+                >
+                  {item.label}
+                </button>
+              );
+            })}
+          </nav>
 
-            {activeTab === "features" && featureFlags.length > 0 && (
-              <div className="space-y-3 pb-4 border-b border-slate-200 dark:border-slate-800">
-                <h2 className="text-sm font-semibold text-slate-900 dark:text-white flex items-center gap-2">
-                  <Flag className="w-4 h-4 text-primary" />
-                  Feature Flags
-                </h2>
-                {featureFlags.map((flag) => (
-                  <div
-                    key={flag.id}
-                    className="flex items-center justify-between gap-4 p-4 bg-slate-50 dark:bg-slate-900 rounded-lg border border-slate-100 dark:border-slate-800"
-                  >
-                    <div className="min-w-0">
-                      <p className="text-sm font-medium text-slate-900 dark:text-white">{flag.name}</p>
-                      <p className="text-xs font-mono text-slate-500">{flag.flag_key}</p>
-                      {flag.description && <p className="text-xs text-slate-500 mt-1">{flag.description}</p>}
+          {/* Right Content Column */}
+          <div className="md:col-span-9 space-y-6">
+            {activeTab === "features" && (
+              <section className="divide-y divide-[var(--admin-border)] border-y border-[var(--admin-border)]">
+                {featureFlags.length === 0 ? (
+                  <p className="py-6 text-xs text-[var(--admin-text-muted)]">{t("common.emptyDefault")}</p>
+                ) : (
+                  featureFlags.map((flag) => (
+                    <div key={flag.id} className="flex items-center justify-between gap-4 py-3.5">
+                      <div className="min-w-0">
+                        <p className="text-[13px] font-medium text-[var(--admin-text)]">{flag.name}</p>
+                        {flag.description && (
+                          <p className="mt-0.5 text-xs text-[var(--admin-text-muted)]">{flag.description}</p>
+                        )}
+                      </div>
+                      <button
+                        type="button"
+                        role="switch"
+                        aria-checked={flag.is_enabled}
+                        onClick={async () => {
+                          const next = !flag.is_enabled;
+                          setFeatureFlags((prev) =>
+                            prev.map((f) => (f.id === flag.id ? { ...f, is_enabled: next } : f))
+                          );
+                          const res = await toggleFeatureFlag(flag.id, next);
+                          if (!res.success) {
+                            setFeatureFlags((prev) =>
+                              prev.map((f) => (f.id === flag.id ? { ...f, is_enabled: !next } : f))
+                            );
+                            toast.error(res.error || "Update failed");
+                          } else {
+                            toast.success(t("common.saved"));
+                          }
+                        }}
+                        className={cn(
+                          "relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors cursor-pointer",
+                          flag.is_enabled ? "bg-[var(--admin-accent)]" : "bg-[var(--admin-border-strong)]"
+                        )}
+                      >
+                        <span
+                          className={cn(
+                            "inline-block h-4 w-4 transform rounded-full bg-white transition-transform",
+                            flag.is_enabled ? "translate-x-6" : "translate-x-1"
+                          )}
+                        />
+                      </button>
                     </div>
-                    <button
-                      type="button"
-                      onClick={async () => {
-                        const next = !flag.is_enabled;
-                        setFeatureFlags((prev) => prev.map((f) => (f.id === flag.id ? { ...f, is_enabled: next } : f)));
-                        const res = await toggleFeatureFlag(flag.id, next);
-                        if (!res.success) {
-                          setFeatureFlags((prev) => prev.map((f) => (f.id === flag.id ? { ...f, is_enabled: !next } : f)));
-                          toast.error(res.error || "Failed to toggle feature flag");
-                        } else {
-                          toast.success(`${flag.flag_key} ${next ? "enabled" : "disabled"}`);
+                  ))
+                )}
+              </section>
+            )}
+
+            {simpleItems.length > 0 && (
+              <div className="divide-y divide-[var(--admin-border)] border-t border-[var(--admin-border)]">
+                {simpleItems.map((setting) => (
+                  <div key={setting.key} className="grid grid-cols-1 gap-2 py-4 sm:grid-cols-12 sm:items-center">
+                    <div className="sm:col-span-5 pr-3">
+                      <label htmlFor={`setting-${setting.key}`} className="text-[13px] font-medium text-[var(--admin-text)]">
+                        {setting.key.replaceAll("_", " ")}
+                      </label>
+                      {setting.description && (
+                        <p className="mt-0.5 text-xs text-[var(--admin-text-muted)]">{setting.description}</p>
+                      )}
+                    </div>
+                    <div className="sm:col-span-7">
+                      <AdminInput
+                        id={`setting-${setting.key}`}
+                        value={formData[setting.key] ?? ""}
+                        onChange={(e) =>
+                          setFormData((prev) => ({ ...prev, [setting.key]: e.target.value }))
                         }
-                      }}
-                      className={`px-3 py-1.5 rounded-md text-xs font-semibold cursor-pointer transition-colors ${
-                        flag.is_enabled
-                          ? "bg-emerald-600 text-white hover:bg-emerald-700"
-                          : "bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300"
-                      }`}
-                    >
-                      {flag.is_enabled ? "Enabled" : "Disabled"}
-                    </button>
+                      />
+                    </div>
                   </div>
                 ))}
               </div>
             )}
 
             {activeTab === "general" && (
-              <div className="flex items-center justify-between p-4 bg-slate-50 dark:bg-slate-900 rounded-lg border border-slate-100 dark:border-slate-800">
-                <div>
-                  <p className="text-sm font-medium text-slate-900 dark:text-white">Advertisements & Sponsorships</p>
-                  <p className="text-xs text-slate-500">Manage active ad placements and campaigns.</p>
-                </div>
-                <Link href="/admin/cms/ads" className="text-xs font-semibold text-primary hover:underline">
-                  Open Ads Manager →
+              <div className="flex items-center justify-between gap-4 border-t border-[var(--admin-border)] pt-4 text-xs">
+                <span className="text-[var(--admin-text-muted)]">
+                  {locale === "hi"
+                    ? "होमपेज, नेविगेशन, बैनर, विज्ञापन और SEO वेबसाइट अनुभाग में हैं।"
+                    : "Homepage, navigation, banners, ads, and SEO are managed under Website."}
+                </span>
+                <Link href="/admin/cms/homepage" className="shrink-0 font-medium text-[var(--admin-accent)] hover:underline">
+                  {t("nav.website")} →
                 </Link>
               </div>
             )}
 
-            {filteredSettings.length === 0 && (activeTab !== "features" || featureFlags.length === 0) && (
-              <div className="text-center py-8 text-slate-500">
-                No settings found in this category.
-              </div>
+            {/* Advanced JSON config strictly collapsed by default */}
+            {advancedItems.length > 0 && (
+              <AdminDisclosure
+                title={locale === "hi" ? "उन्नत कॉन्फ़िगरेशन (JSON)" : "Advanced configuration (JSON)"}
+                summary={`${advancedItems.length} ${locale === "hi" ? "तकनीकी कुंजियाँ" : "structured keys"}`}
+              >
+                <div className="space-y-4">
+                  {advancedItems.map((setting) => (
+                    <div key={setting.key} className="space-y-1.5">
+                      <label htmlFor={`setting-${setting.key}`} className="font-mono text-xs text-[var(--admin-text-muted)]">
+                        {setting.key}
+                      </label>
+                      <AdminTextarea
+                        id={`setting-${setting.key}`}
+                        rows={5}
+                        className="font-mono text-xs"
+                        value={formData[setting.key] ?? ""}
+                        onChange={(e) =>
+                          setFormData((prev) => ({ ...prev, [setting.key]: e.target.value }))
+                        }
+                      />
+                    </div>
+                  ))}
+                </div>
+              </AdminDisclosure>
+            )}
+
+            {currentItems.length === 0 && activeTab !== "features" && activeTab !== "general" && (
+              <p className="py-6 text-xs text-[var(--admin-text-muted)]">{t("common.emptyDefault")}</p>
             )}
           </div>
         </div>
-      </div>
+      )}
     </div>
   );
 }

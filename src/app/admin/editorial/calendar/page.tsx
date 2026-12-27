@@ -13,6 +13,7 @@ export default async function AdminEditorialCalendarPage() {
       categories={data.categories}
       authors={data.authors}
       canPublishDirect={data.canPublishDirect}
+      canDelete={data.canDelete}
     />
   );
 }

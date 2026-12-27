@@ -1,6 +1,4 @@
 import {
-  Activity,
-  Award,
   BarChart3,
   Bell,
   BookOpen,
@@ -9,16 +7,18 @@ import {
   FolderTree,
   Globe,
   Image as ImageIcon,
-  KanbanSquare,
   KeyRound,
   LayoutDashboard,
   LayoutTemplate,
   Link2,
   Mail,
+  Megaphone,
   MessageSquareWarning,
+  Newspaper,
   Settings,
   ShieldCheck,
   Sparkles,
+  Star,
   Users,
   type LucideIcon,
 } from "lucide-react";
@@ -45,6 +45,8 @@ export interface AdminNavItem {
   allowedRoles?: Array<"founder" | "admin" | "editor">;
   badgeKey?: AdminBadgeKey;
   exact?: boolean;
+  /** Additional route prefixes that keep this primary sidebar destination highlighted */
+  matchPrefixes?: string[];
 }
 
 export interface AdminNavGroup {
@@ -61,12 +63,11 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
 ];
 
 /**
- * Single authoritative, permission-aware navigation configuration shared by
- * the Desktop Sidebar, Mobile Navigation Drawer, Breadcrumbs, and Command Palette.
- * Every route below corresponds to a real, authorized, implemented page.
+ * Simplified 9-item primary sidebar mandated by Newsroom CMS 2.1.
+ * Notifications, search, contact inbox, and account/session controls live in the global header;
+ * secondary screens are unified inside workspace tabs and indexed by ⌘K command search.
  */
 export const ADMIN_NAV_ITEMS: AdminNavItem[] = [
-  // WORKSPACE
   {
     id: "overview",
     labelKey: "nav.overview",
@@ -80,42 +81,12 @@ export const ADMIN_NAV_ITEMS: AdminNavItem[] = [
     id: "editorial-desk",
     labelKey: "nav.editorialDesk",
     href: "/admin/editorial",
-    icon: KanbanSquare,
+    icon: Newspaper,
     group: "workspace",
     requiredPermission: "manage_workflow",
     allowedRoles: ["founder", "admin", "editor"],
     badgeKey: "pendingReviews",
-    exact: true,
-  },
-  {
-    id: "editorial-calendar",
-    labelKey: "nav.editorialCalendar",
-    href: "/admin/editorial/calendar",
-    icon: CalendarDays,
-    group: "workspace",
-    requiredPermission: "manage_workflow",
-    allowedRoles: ["founder", "admin", "editor"],
-  },
-
-  // PUBLICATIONS
-  {
-    id: "articles",
-    labelKey: "nav.articles",
-    href: "/admin/articles",
-    icon: FileText,
-    group: "publications",
-    requiredPermission: "create_article",
-    allowedRoles: ["founder", "admin", "editor"],
-    exact: true,
-  },
-  {
-    id: "editorial-picks",
-    labelKey: "nav.editorialPicks",
-    href: "/admin/articles/editorial-picks",
-    icon: Award,
-    group: "publications",
-    requiredPermission: "review_article",
-    allowedRoles: ["founder", "admin", "editor"],
+    matchPrefixes: ["/admin/editorial", "/admin/articles"],
   },
   {
     id: "magazine-studio",
@@ -125,6 +96,7 @@ export const ADMIN_NAV_ITEMS: AdminNavItem[] = [
     group: "publications",
     requiredPermission: "prepare_magazine",
     allowedRoles: ["founder", "admin", "editor"],
+    matchPrefixes: ["/admin/magazine"],
   },
   {
     id: "media-library",
@@ -136,95 +108,43 @@ export const ADMIN_NAV_ITEMS: AdminNavItem[] = [
     allowedRoles: ["founder", "admin", "editor"],
     exact: true,
   },
-
-  // COMMUNITY
   {
-    id: "chaupal-moderation",
-    labelKey: "nav.chaupalModeration",
+    id: "chaupal",
+    labelKey: "nav.chaupal",
     href: "/admin/community",
     icon: MessageSquareWarning,
     group: "community",
     requiredPermission: "manage_users",
     allowedRoles: ["founder", "admin"],
     badgeKey: "moderationReports",
+    matchPrefixes: ["/admin/community", "/admin/contact-messages"],
   },
   {
-    id: "contact-messages",
-    labelKey: "nav.contactMessages",
-    href: "/admin/contact-messages",
-    icon: Mail,
-    group: "community",
-    requiredPermission: "manage_contact_messages",
-    allowedRoles: ["founder", "admin"],
-    badgeKey: "contactMessages",
-  },
-  {
-    id: "notifications",
-    labelKey: "nav.notifications",
-    href: "/admin/notifications",
-    icon: Bell,
-    group: "community",
-    requiredPermission: "review_article",
-    allowedRoles: ["founder", "admin", "editor"],
-    badgeKey: "notifications",
-  },
-
-  // WEBSITE MANAGEMENT
-  {
-    id: "homepage",
-    labelKey: "nav.homepage",
+    id: "website",
+    labelKey: "nav.website",
     href: "/admin/cms/homepage",
     icon: LayoutTemplate,
     group: "website",
     requiredPermission: "manage_settings",
     allowedRoles: ["founder", "admin"],
+    matchPrefixes: [
+      "/admin/cms/homepage",
+      "/admin/cms/navigation",
+      "/admin/cms/ads",
+      "/admin/cms/seo",
+      "/admin/categories",
+      "/admin/media/banners",
+    ],
   },
   {
-    id: "categories",
-    labelKey: "nav.categories",
-    href: "/admin/categories",
-    icon: FolderTree,
-    group: "website",
-    requiredPermission: "review_article",
-    allowedRoles: ["founder", "admin", "editor"],
-  },
-  {
-    id: "navigation",
-    labelKey: "nav.navigation",
-    href: "/admin/cms/navigation",
-    icon: Link2,
-    group: "website",
-    requiredPermission: "manage_settings",
-    allowedRoles: ["founder", "admin"],
-  },
-  {
-    id: "banners",
-    labelKey: "nav.banners",
-    href: "/admin/media/banners",
-    icon: Sparkles,
-    group: "website",
-    requiredPermission: "manage_settings",
-    allowedRoles: ["founder", "admin"],
-  },
-  {
-    id: "seo",
-    labelKey: "nav.seo",
-    href: "/admin/cms/seo",
-    icon: Globe,
-    group: "website",
-    requiredPermission: "manage_settings",
-    allowedRoles: ["founder", "admin"],
-  },
-
-  // ADMINISTRATION
-  {
-    id: "users",
-    labelKey: "nav.users",
+    id: "users-access",
+    labelKey: "nav.usersAccess",
     href: "/admin/users",
     icon: Users,
     group: "administration",
     requiredPermission: "manage_users",
     allowedRoles: ["founder", "admin"],
+    matchPrefixes: ["/admin/users", "/admin/audit-logs", "/admin/sessions"],
   },
   {
     id: "analytics",
@@ -234,23 +154,7 @@ export const ADMIN_NAV_ITEMS: AdminNavItem[] = [
     group: "administration",
     requiredPermission: "review_article",
     allowedRoles: ["founder", "admin", "editor"],
-  },
-  {
-    id: "audit-logs",
-    labelKey: "nav.auditLogs",
-    href: "/admin/audit-logs",
-    icon: ShieldCheck,
-    group: "administration",
-    requiredPermission: "manage_users",
-    allowedRoles: ["founder", "admin"],
-  },
-  {
-    id: "sessions",
-    labelKey: "nav.sessions",
-    href: "/admin/sessions",
-    icon: KeyRound,
-    group: "administration",
-    allowedRoles: ["founder", "admin", "editor"],
+    matchPrefixes: ["/admin/analytics"],
   },
   {
     id: "settings",
@@ -260,18 +164,185 @@ export const ADMIN_NAV_ITEMS: AdminNavItem[] = [
     group: "administration",
     requiredPermission: "manage_settings",
     allowedRoles: ["founder", "admin"],
+    matchPrefixes: ["/admin/cms/settings"],
+  },
+];
+
+/**
+ * Secondary workspace destinations indexed in ⌘K quick search and breadcrumbs
+ * so every existing URL remains directly discoverable without cluttering the sidebar.
+ */
+export interface AdminQuickLink {
+  id: string;
+  labelKey: AdminTranslationKey;
+  href: string;
+  icon: LucideIcon;
+  parentHref: string;
+  requiredPermission?: keyof RolePermissions;
+  allowedRoles?: Array<"founder" | "admin" | "editor">;
+}
+
+export const ADMIN_COMMAND_SHORTCUTS: AdminQuickLink[] = [
+  {
+    id: "shortcut-articles",
+    labelKey: "nav.articles",
+    href: "/admin/articles",
+    icon: FileText,
+    parentHref: "/admin/editorial",
+    requiredPermission: "create_article",
+    allowedRoles: ["founder", "admin", "editor"],
+  },
+  {
+    id: "shortcut-calendar",
+    labelKey: "nav.editorialCalendar",
+    href: "/admin/editorial/calendar",
+    icon: CalendarDays,
+    parentHref: "/admin/editorial",
+    requiredPermission: "manage_workflow",
+    allowedRoles: ["founder", "admin", "editor"],
+  },
+  {
+    id: "shortcut-picks",
+    labelKey: "nav.editorialPicks",
+    href: "/admin/articles/editorial-picks",
+    icon: Star,
+    parentHref: "/admin/editorial",
+    requiredPermission: "review_article",
+    allowedRoles: ["founder", "admin", "editor"],
+  },
+  {
+    id: "shortcut-messages",
+    labelKey: "nav.contactMessages",
+    href: "/admin/contact-messages",
+    icon: Mail,
+    parentHref: "/admin/community",
+    requiredPermission: "manage_contact_messages",
+    allowedRoles: ["founder", "admin"],
+  },
+  {
+    id: "shortcut-notifications",
+    labelKey: "nav.notifications",
+    href: "/admin/notifications",
+    icon: Bell,
+    parentHref: "/admin",
+    requiredPermission: "review_article",
+    allowedRoles: ["founder", "admin", "editor"],
+  },
+  {
+    id: "shortcut-categories",
+    labelKey: "nav.categories",
+    href: "/admin/categories",
+    icon: FolderTree,
+    parentHref: "/admin/cms/homepage",
+    requiredPermission: "review_article",
+    allowedRoles: ["founder", "admin", "editor"],
+  },
+  {
+    id: "shortcut-navigation",
+    labelKey: "nav.navigation",
+    href: "/admin/cms/navigation",
+    icon: Link2,
+    parentHref: "/admin/cms/homepage",
+    requiredPermission: "manage_settings",
+    allowedRoles: ["founder", "admin"],
+  },
+  {
+    id: "shortcut-banners",
+    labelKey: "nav.banners",
+    href: "/admin/media/banners",
+    icon: Sparkles,
+    parentHref: "/admin/cms/homepage",
+    requiredPermission: "manage_settings",
+    allowedRoles: ["founder", "admin"],
+  },
+  {
+    id: "shortcut-ads",
+    labelKey: "nav.ads",
+    href: "/admin/cms/ads",
+    icon: Megaphone,
+    parentHref: "/admin/cms/homepage",
+    requiredPermission: "manage_settings",
+    allowedRoles: ["founder", "admin"],
+  },
+  {
+    id: "shortcut-seo",
+    labelKey: "nav.seo",
+    href: "/admin/cms/seo",
+    icon: Globe,
+    parentHref: "/admin/cms/homepage",
+    requiredPermission: "manage_settings",
+    allowedRoles: ["founder", "admin"],
+  },
+  {
+    id: "shortcut-audit",
+    labelKey: "nav.auditLogs",
+    href: "/admin/audit-logs",
+    icon: ShieldCheck,
+    parentHref: "/admin/users",
+    requiredPermission: "manage_users",
+    allowedRoles: ["founder", "admin"],
+  },
+  {
+    id: "shortcut-sessions",
+    labelKey: "nav.sessions",
+    href: "/admin/sessions",
+    icon: KeyRound,
+    parentHref: "/admin/users",
+    allowedRoles: ["founder", "admin", "editor"],
   },
 ];
 
 export const ADMIN_SECONDARY_BREADCRUMBS: Array<{ match: string; labelKey: AdminTranslationKey; parent?: string }> = [
-  { match: "/admin/articles/", labelKey: "nav.articles", parent: "/admin/articles" },
+  { match: "/admin/articles/editorial-picks", labelKey: "nav.editorialPicks", parent: "/admin/editorial" },
+  { match: "/admin/articles/", labelKey: "nav.articles", parent: "/admin/editorial" },
+  { match: "/admin/editorial/calendar", labelKey: "nav.editorialCalendar", parent: "/admin/editorial" },
   { match: "/admin/magazine/builder/", labelKey: "nav.magazineStudio", parent: "/admin/magazine" },
   { match: "/admin/magazine/preview/", labelKey: "nav.magazineStudio", parent: "/admin/magazine" },
-  { match: "/admin/magazine/analytics", labelKey: "nav.analytics", parent: "/admin/magazine" },
-  { match: "/admin/cms/ads", labelKey: "nav.banners", parent: "/admin/media/banners" },
+  { match: "/admin/magazine/analytics", labelKey: "mag.tabAnalytics", parent: "/admin/magazine" },
+  { match: "/admin/contact-messages", labelKey: "nav.contactMessages", parent: "/admin/community" },
+  { match: "/admin/notifications", labelKey: "nav.notifications", parent: "/admin" },
+  { match: "/admin/categories", labelKey: "nav.categories", parent: "/admin/cms/homepage" },
+  { match: "/admin/cms/navigation", labelKey: "nav.navigation", parent: "/admin/cms/homepage" },
+  { match: "/admin/media/banners", labelKey: "nav.banners", parent: "/admin/cms/homepage" },
+  { match: "/admin/cms/ads", labelKey: "nav.ads", parent: "/admin/cms/homepage" },
+  { match: "/admin/cms/seo", labelKey: "nav.seo", parent: "/admin/cms/homepage" },
+  { match: "/admin/audit-logs", labelKey: "nav.auditLogs", parent: "/admin/users" },
+  { match: "/admin/sessions", labelKey: "nav.sessions", parent: "/admin/users" },
 ];
 
-export function canAccessNavItem(role: string | null | undefined, item: AdminNavItem): boolean {
+export interface AdminWorkspaceTab {
+  href: string;
+  labelKey: AdminTranslationKey;
+  exact?: boolean;
+  allowedRoles?: Array<"founder" | "admin" | "editor">;
+}
+
+export const EDITORIAL_WORKSPACE_TABS: AdminWorkspaceTab[] = [
+  { href: "/admin/articles", labelKey: "editorial.viewList", exact: true },
+  { href: "/admin/editorial", labelKey: "editorial.viewKanban", exact: true },
+  { href: "/admin/editorial/calendar", labelKey: "editorial.viewCalendar" },
+  { href: "/admin/articles/editorial-picks", labelKey: "editorial.viewPicks" },
+];
+
+export const WEBSITE_WORKSPACE_TABS: AdminWorkspaceTab[] = [
+  { href: "/admin/cms/homepage", labelKey: "nav.homepage", allowedRoles: ["founder", "admin"] },
+  { href: "/admin/cms/navigation", labelKey: "nav.navigation", allowedRoles: ["founder", "admin"] },
+  { href: "/admin/categories", labelKey: "nav.categories", allowedRoles: ["founder", "admin", "editor"] },
+  { href: "/admin/media/banners", labelKey: "nav.banners", allowedRoles: ["founder", "admin"] },
+  { href: "/admin/cms/ads", labelKey: "nav.ads", allowedRoles: ["founder", "admin"] },
+  { href: "/admin/cms/seo", labelKey: "nav.seo", allowedRoles: ["founder", "admin"] },
+];
+
+export const ACCESS_WORKSPACE_TABS: AdminWorkspaceTab[] = [
+  { href: "/admin/users", labelKey: "nav.usersAccess", exact: true, allowedRoles: ["founder", "admin"] },
+  { href: "/admin/audit-logs", labelKey: "nav.auditLogs", allowedRoles: ["founder", "admin"] },
+  { href: "/admin/sessions", labelKey: "nav.sessions", allowedRoles: ["founder", "admin", "editor"] },
+];
+
+export function canAccessNavItem(
+  role: string | null | undefined,
+  item: { requiredPermission?: keyof RolePermissions; allowedRoles?: Array<"founder" | "admin" | "editor"> }
+): boolean {
   const slug = normalizeRoleSlug(role);
   if (!slug || (slug !== "founder" && slug !== "admin" && slug !== "editor")) {
     return false;
@@ -289,11 +360,16 @@ export function getVisibleNavItems(role: string | null | undefined): AdminNavIte
   return ADMIN_NAV_ITEMS.filter((item) => canAccessNavItem(role, item));
 }
 
+export function getVisibleCommandShortcuts(role: string | null | undefined): AdminQuickLink[] {
+  return ADMIN_COMMAND_SHORTCUTS.filter((item) => canAccessNavItem(role, item));
+}
+
 export function isNavItemActive(pathname: string, item: AdminNavItem): boolean {
   if (item.exact) {
     return pathname === item.href;
   }
+  if (item.matchPrefixes && item.matchPrefixes.length > 0) {
+    return item.matchPrefixes.some((p) => pathname === p || pathname.startsWith(`${p}/`));
+  }
   return pathname === item.href || pathname.startsWith(`${item.href}/`);
 }
-
-export { Activity };
