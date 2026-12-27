@@ -636,8 +636,8 @@ export function CmsProvider({
           const profile = dbProfile ? mapDbProfileToProfile(dbProfile) : null;
           // Canonical RBAC source (migration 040): read role exclusively from profiles.role
           const dbRole = typeof dbProfile?.role === "string" && dbProfile.role.trim()
-            ? dbProfile.role.trim()
-            : "Subscriber";
+            ? (dbProfile.role.trim().toLowerCase() === "subscriber" ? "Member" : dbProfile.role.trim())
+            : "Member";
           const highestRole = dbRole;
           const rolesArray: string[] = [highestRole];
 
@@ -1283,7 +1283,7 @@ export function CmsProvider({
             name: cleanName,
             username: cleanUsername,
             slug: safeSlug,
-            role: "Subscriber",
+            role: "Member",
             status: "active",
           });
         }

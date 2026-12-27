@@ -1,6 +1,7 @@
 import React from 'react';
 import { cn } from '@/lib/utils';
 import { Role } from '@/lib/rbacService';
+import { getRoleLabelHi } from '@/lib/security/safe';
 
 interface RoleBadgeProps {
   role: Role | { slug: string; name: string };
@@ -22,6 +23,7 @@ const getRoleColorClass = (slug: string) => {
 
 export const RoleBadge: React.FC<RoleBadgeProps> = ({ role, className }) => {
   if (!role || !role.name) return null;
+  const label = getRoleLabelHi(role.slug || role.name);
 
   return (
     <span
@@ -30,9 +32,9 @@ export const RoleBadge: React.FC<RoleBadgeProps> = ({ role, className }) => {
         getRoleColorClass(role.slug),
         className
       )}
-      title={role.name}
+      title={label}
     >
-      {role.name}
+      {label}
     </span>
   );
 };

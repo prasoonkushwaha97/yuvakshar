@@ -157,7 +157,7 @@ test("RBAC helpers enforce case-insensitive canonical hierarchy and block escala
   assert.equal(getCanonicalRoleName("editor"), "Editor");
   assert.equal(getCanonicalRoleName("unknown"), null);
   assert.equal(getRoleRank("Founder"), 0);
-  assert.equal(getRoleRank("Subscriber"), 4);
+  assert.equal(getRoleRank("Subscriber"), 3);
   assert.equal(getRoleRank("Super Admin"), null);
 
   // Escalation regressions

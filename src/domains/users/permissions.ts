@@ -1,9 +1,6 @@
-export type CmsRole = 
-  | "Founder" 
-  | "Editor-in-Chief" 
-  | "Managing Editor" 
-  | "Editor" 
-  | "Normal User";
+import { getCanonicalRoleName, type CanonicalRole } from "@/lib/security/safe";
+
+export type CmsRole = CanonicalRole;
 
 export interface RolePermissions {
   create_article: boolean;
@@ -15,11 +12,22 @@ export interface RolePermissions {
   manage_users: boolean;
   manage_settings: boolean;
   manage_contact_messages: boolean;
+  /** Draft/preview access for magazine issues */
+  prepare_magazine: boolean;
+  /** Only Founder may assign/revoke magazine publisher delegation */
+  assign_magazine_publisher: boolean;
+  /** Only Founder may permanently delete accounts or magazine issues */
+  delete_magazine_issue: boolean;
 }
 
-// Default strict RBAC implementation
+/**
+ * Single documented 4-role permission matrix for Yuvakshar.
+ * Note: Final magazine issue publication (`can_publish_magazine`) is intentionally
+ * NOT derived solely from role rank — it requires active Founder OR the single
+ * active Editor explicitly delegated by a Founder in `magazine_publisher_delegation`.
+ */
 export const DEFAULT_ROLE_PERMISSIONS: Record<CmsRole, RolePermissions> = {
-  "Founder": {
+  Founder: {
     create_article: true,
     review_article: true,
     publish_article: true,
@@ -29,42 +37,40 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<CmsRole, RolePermissions> = {
     manage_users: true,
     manage_settings: true,
     manage_contact_messages: true,
+    prepare_magazine: true,
+    assign_magazine_publisher: true,
+    delete_magazine_issue: true,
   },
-  "Editor-in-Chief": {
+  Admin: {
     create_article: true,
     review_article: true,
     publish_article: true,
     delete_article: true,
     manage_workflow: true,
     assign_articles: true,
-    manage_users: false,
-    manage_settings: false,
-    manage_contact_messages: false,
+    manage_users: true,
+    manage_settings: true,
+    manage_contact_messages: true,
+    prepare_magazine: true,
+    assign_magazine_publisher: false,
+    delete_magazine_issue: false,
   },
-  "Managing Editor": {
+  Editor: {
     create_article: true,
     review_article: true,
-    publish_article: false, // EIC or Founder publishes
+    publish_article: true, // Editors may publish reviewed submissions & own stories directly
     delete_article: false,
     manage_workflow: true,
-    assign_articles: true,
-    manage_users: false,
-    manage_settings: false,
-    manage_contact_messages: false,
-  },
-  "Editor": {
-    create_article: true,
-    review_article: true,
-    publish_article: false,
-    delete_article: false,
-    manage_workflow: false,
     assign_articles: false,
     manage_users: false,
     manage_settings: false,
     manage_contact_messages: false,
+    prepare_magazine: true,
+    assign_magazine_publisher: false,
+    delete_magazine_issue: false,
   },
-  "Normal User": {
-    create_article: true,
+  Member: {
+    create_article: true, // Members may save private drafts and submit for review
     review_article: false,
     publish_article: false,
     delete_article: false,
@@ -73,19 +79,18 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<CmsRole, RolePermissions> = {
     manage_users: false,
     manage_settings: false,
     manage_contact_messages: false,
+    prepare_magazine: false,
+    assign_magazine_publisher: false,
+    delete_magazine_issue: false,
   },
 };
 
-export const hasPermission = (role: string | null | undefined, permission: keyof RolePermissions): boolean => {
-  if (!role) return false;
-  
-  let normalizedRole = role;
-  // Normalize previous admin roles to Founder
-  if (role === "Administrator" || role === "????????" || role === "???????") normalizedRole = "Founder";
-  // Fallback for any unknown user
-  if (!(normalizedRole in DEFAULT_ROLE_PERMISSIONS)) {
-    normalizedRole = "Normal User";
-  }
-
-  return DEFAULT_ROLE_PERMISSIONS[normalizedRole as CmsRole][permission];
+export const hasPermission = (
+  role: string | null | undefined,
+  permission: keyof RolePermissions
+): boolean => {
+  const canonical = getCanonicalRoleName(role);
+  // Unknown / missing roles stay strictly unprivileged (fail-closed)
+  if (!canonical) return false;
+  return DEFAULT_ROLE_PERMISSIONS[canonical][permission];
 };

@@ -118,10 +118,10 @@ const ROLE_PERMISSIONS_MAP: Record<string, Permission[]> = {
   ],
   editor: [
     { id: "manage_articles", name: "Manage Articles", slug: "manage_articles", category: "editorial" },
+    { id: "publish_article", name: "Publish Article", slug: "publish_article", category: "editorial" },
     { id: "manage_categories", name: "Manage Categories", slug: "manage_categories", category: "editorial" },
   ],
   member: [],
-  subscriber: [],
 };
 
 // 4. getCurrentUserPermissions
@@ -164,8 +164,53 @@ export const hasPermission = async (permissionSlug: string): Promise<boolean> =>
   return permissions.some((p) => p.slug === normalizedTarget);
 };
 
+/**
+ * Separate magazine publishing capability:
+ * Only an active Founder OR the single active Editor explicitly delegated by a Founder
+ * in `public.magazine_publisher_delegation`. Admin is ALWAYS denied final issue release.
+ */
+export const canPublishMagazineIssueForUser = async (userId: string): Promise<boolean> => {
+  if (!userId) return false;
+  try {
+    const supabase = await createClient();
+    const { data: profile } = await supabase
+      .from("profiles")
+      .select("role, status")
+      .eq("id", userId)
+      .maybeSingle();
+
+    if (!profile || (profile.status || "active").toLowerCase() !== "active") {
+      return false;
+    }
+
+    const roleSlug = normalizeRoleSlug(profile.role);
+    if (roleSlug === "founder") return true;
+    if (roleSlug !== "editor") return false;
+
+    const { data: delegation } = await supabase
+      .from("magazine_publisher_delegation")
+      .select("editor_id")
+      .eq("id", 1)
+      .maybeSingle();
+
+    return Boolean(delegation?.editor_id && delegation.editor_id === userId);
+  } catch {
+    return false;
+  }
+};
+
+export const canPublishMagazineIssue = cache(async (): Promise<boolean> => {
+  const user = await getCurrentUser();
+  if (!user) return false;
+  return canPublishMagazineIssueForUser(user.id);
+});
+
+export const canAssignMagazinePublisher = cache(async (): Promise<boolean> => {
+  return hasRole("founder");
+});
+
 // 6. Role Resolution Helper
-const ROLE_PRIORITY = ["founder", "admin", "editor", "member", "subscriber"];
+const ROLE_PRIORITY = ["founder", "admin", "editor", "member"];
 
 export const getHighestRole = (roles: { name: string }[]): string | null => {
   if (!roles || roles.length === 0) return null;

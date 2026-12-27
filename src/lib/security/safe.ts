@@ -197,15 +197,23 @@ export const ROLE_RANKS: Record<string, number> = {
   admin: 1,
   editor: 2,
   member: 3,
-  subscriber: 4,
 };
 
-export const VALID_ROLES = ["Founder", "Admin", "Editor", "Member", "Subscriber"] as const;
+export const VALID_ROLES = ["Founder", "Admin", "Editor", "Member"] as const;
 export type CanonicalRole = (typeof VALID_ROLES)[number];
+
+export const ROLE_LABELS_HI: Record<CanonicalRole, string> = {
+  Founder: "संस्थापक",
+  Admin: "प्रशासक",
+  Editor: "संपादक",
+  Member: "सदस्य",
+};
 
 export function normalizeRoleSlug(role: string | null | undefined): string | null {
   if (!role || typeof role !== "string") return null;
   const slug = role.trim().toLowerCase();
+  // Temporary backwards compatibility: legacy Subscriber maps to Member with standard member rights only
+  if (slug === "subscriber") return "member";
   return Object.prototype.hasOwnProperty.call(ROLE_RANKS, slug) ? slug : null;
 }
 
@@ -213,6 +221,11 @@ export function getCanonicalRoleName(role: string | null | undefined): Canonical
   const slug = normalizeRoleSlug(role);
   if (!slug) return null;
   return VALID_ROLES.find((r) => r.toLowerCase() === slug) ?? null;
+}
+
+export function getRoleLabelHi(role: string | null | undefined): string {
+  const canonical = getCanonicalRoleName(role);
+  return canonical ? ROLE_LABELS_HI[canonical] : "सदस्य";
 }
 
 export function getRoleRank(role: string | null | undefined): number | null {
