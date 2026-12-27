@@ -491,12 +491,17 @@ export default function MagazineFlipbook({
         }}
       >
         <div
-          className={`relative flex items-center justify-center transition-opacity duration-150 ${
+          className={`relative flex gap-0 items-center justify-center transition-opacity duration-150 ${
             fadeTransition ? "opacity-40" : "opacity-100"
+          } ${
+            spreadIsDoubleForRender && !flip && currentSpread.length === 2
+              ? "shadow-[0_12px_36px_-12px_rgba(28,25,23,0.28)]"
+              : ""
           }`}
           style={{
             width: spreadIsDoubleForRender ? `${pageDisplayW * 2}px` : `${pageDisplayW}px`,
             height: `${pageDisplayH}px`,
+            gap: "0px",
             transformStyle: "preserve-3d",
           }}
         >
@@ -505,7 +510,7 @@ export default function MagazineFlipbook({
             <>
               {/* LEFT BASE PAGE */}
               <div
-                className="relative shrink-0"
+                className="relative shrink-0 m-0 p-0 border-0"
                 style={{ width: `${pageDisplayW}px`, height: `${pageDisplayH}px` }}
               >
                 {flip?.direction === "prev" && flip.toSpread.length === 2 ? (
@@ -519,8 +524,8 @@ export default function MagazineFlipbook({
                     cache={cache}
                     searchQuery={searchQuery}
                     enableTextLayer={false}
-                    spineSide="left"
-                    className="rounded-l-[3px]"
+                    elevated={false}
+                    className="rounded-none border-0 m-0 p-0"
                   />
                 ) : flip?.direction === "prev" && flip.toSpread.length === 1 ? (
                   <div className="w-full h-full" aria-hidden="true" />
@@ -535,14 +540,14 @@ export default function MagazineFlipbook({
                     cache={cache}
                     searchQuery={searchQuery}
                     onTextLayerAvailability={onTextLayerAvailability}
-                    spineSide="left"
-                    className="rounded-l-[3px]"
+                    elevated={false}
+                    className="rounded-none border-0 m-0 p-0"
                   />
                 ) : (
                   <div className="w-full h-full" aria-hidden="true" />
                 )}
 
-                {/* Underlying drop shadow cast onto left page as leaf turns */}
+                {/* Temporary transition shadow (unmounted completely when flip ends) */}
                 {flip && (
                   <div
                     aria-hidden="true"
@@ -554,7 +559,7 @@ export default function MagazineFlipbook({
 
               {/* RIGHT BASE PAGE */}
               <div
-                className="relative shrink-0"
+                className="relative shrink-0 m-0 p-0 border-0"
                 style={{ width: `${pageDisplayW}px`, height: `${pageDisplayH}px` }}
               >
                 {flip?.direction === "next" && flip.toSpread.length > 0 ? (
@@ -568,8 +573,8 @@ export default function MagazineFlipbook({
                     cache={cache}
                     searchQuery={searchQuery}
                     enableTextLayer={false}
-                    spineSide={flip.toSpread.length === 2 ? "right" : "none"}
-                    className="rounded-r-[3px]"
+                    elevated={false}
+                    className="rounded-none border-0 m-0 p-0"
                   />
                 ) : currentSpread.length === 2 ? (
                   <PdfPageCanvas
@@ -582,8 +587,8 @@ export default function MagazineFlipbook({
                     cache={cache}
                     searchQuery={searchQuery}
                     onTextLayerAvailability={onTextLayerAvailability}
-                    spineSide="right"
-                    className="rounded-r-[3px]"
+                    elevated={false}
+                    className="rounded-none border-0 m-0 p-0"
                   />
                 ) : (
                   <PdfPageCanvas
@@ -596,11 +601,11 @@ export default function MagazineFlipbook({
                     cache={cache}
                     searchQuery={searchQuery}
                     onTextLayerAvailability={onTextLayerAvailability}
-                    spineSide="none"
                     className="rounded-[3px]"
                   />
                 )}
 
+                {/* Temporary transition shadow (unmounted completely when flip ends) */}
                 {flip && (
                   <div
                     aria-hidden="true"
@@ -610,7 +615,7 @@ export default function MagazineFlipbook({
                 )}
               </div>
 
-              {/* 3D TURNING LEAF (Anchored on Center Spine!) */}
+              {/* 3D TURNING LEAF (Anchored on Center Seam — active ONLY during transitions) */}
               {flip && (
                 <div
                   className="mag-flip-leaf pointer-events-none absolute top-0 z-20"
@@ -626,7 +631,7 @@ export default function MagazineFlipbook({
                   }}
                 >
                   {/* FRONT FACE (Right side facing viewer before turn) */}
-                  <div className="mag-flip-face rounded-r-[3px] shadow-[0_14px_38px_-10px_rgba(0,0,0,0.38)]">
+                  <div className="mag-flip-face rounded-none shadow-[0_14px_38px_-10px_rgba(0,0,0,0.38)]">
                     <PdfPageCanvas
                       pdfDoc={pdfDoc}
                       pageNumber={
@@ -641,7 +646,7 @@ export default function MagazineFlipbook({
                       cache={cache}
                       enableTextLayer={false}
                       elevated={false}
-                      spineSide="right"
+                      className="rounded-none border-0 m-0 p-0"
                     />
                     <div
                       aria-hidden="true"
@@ -651,7 +656,7 @@ export default function MagazineFlipbook({
                   </div>
 
                   {/* BACK FACE (Left side revealed after rotating past 90deg) */}
-                  <div className="mag-flip-face mag-flip-face-back rounded-l-[3px] shadow-[0_14px_38px_-10px_rgba(0,0,0,0.38)]">
+                  <div className="mag-flip-face mag-flip-face-back rounded-none shadow-[0_14px_38px_-10px_rgba(0,0,0,0.38)]">
                     <PdfPageCanvas
                       pdfDoc={pdfDoc}
                       pageNumber={
@@ -664,7 +669,7 @@ export default function MagazineFlipbook({
                       cache={cache}
                       enableTextLayer={false}
                       elevated={false}
-                      spineSide="left"
+                      className="rounded-none border-0 m-0 p-0"
                     />
                     <div
                       aria-hidden="true"
@@ -674,12 +679,6 @@ export default function MagazineFlipbook({
                   </div>
                 </div>
               )}
-
-              {/* Subtle center spine seam overlay */}
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-y-0 left-1/2 -translate-x-1/2 w-[1px] bg-black/15 z-10"
-              />
             </>
           ) : (
             /* SINGLE-PAGE FLIPBOOK (Mobile & Single-Page Desktop & Solo Cover) */

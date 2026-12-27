@@ -4,15 +4,13 @@ import {
   BookOpen, 
   MessageSquare, 
   Info, 
-  Mail, 
-  PenTool,
   Bookmark,
   Bell,
-  History,
   Settings,
   LogOut,
   User,
-  Handshake
+  Handshake,
+  LayoutDashboard,
 } from "lucide-react";
 
 export interface NavigationLink {
@@ -69,11 +67,12 @@ export const primaryLinks: NavigationLink[] = [
 ];
 
 export const profileActions = [
-  { labelHi: "मेरी प्रोफ़ाइल", labelEn: "Profile", href: "/u", icon: User },
-  { labelHi: "बुकमार्क सूची", labelEn: "Bookmarks", href: "/bookmarks", icon: Bookmark },
-  { labelHi: "सूचना केंद्र", labelEn: "Notifications", href: "/notifications", icon: Bell },
+  { labelHi: "न्यूज़रूम प्रबंधन", labelEn: "Newsroom CMS", href: "/admin", icon: LayoutDashboard, staffOnly: true },
+  { labelHi: "मेरी प्रोफ़ाइल", labelEn: "My Profile", href: "/u", icon: User },
+  { labelHi: "बुकमार्क", labelEn: "Bookmarks", href: "/bookmarks", icon: Bookmark },
+  { labelHi: "सूचनाएँ", labelEn: "Notifications", href: "/notifications", icon: Bell },
   { labelHi: "सेटिंग्स", labelEn: "Settings", href: "/settings", icon: Settings },
-  { labelHi: "लॉगआउट करें", labelEn: "Logout", href: "#logout", icon: LogOut, isDanger: true }
+  { labelHi: "लॉग आउट", labelEn: "Logout", href: "#logout", icon: LogOut, isDanger: true }
 ];
 
 export const bottomNavLinks = [
