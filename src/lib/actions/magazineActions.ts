@@ -59,7 +59,7 @@ const EDITION_SELECT =
   "id, title, slug, edition_label, month, year, status, cover_image, cover_storage_path, pdf_storage_path, draft_pdf_storage_path, pdf_public_url, pdf_file_size, pdf_revision, page_count, is_featured, published_at, scheduled_at, unpublished_at, official_chaupal_post_id, notification_sent_at, notification_status, upload_status, last_error, created_by, updated_by, created_at, updated_at";
 
 const PUBLIC_EDITION_SELECT =
-  "id, title, slug, edition_label, month, year, cover_image, pdf_public_url, pdf_revision, page_count, is_featured, published_at";
+  "id, title, slug, edition_label, month, year, editorial_note, cover_image, pdf_public_url, pdf_revision, page_count, is_featured, published_at";
 
 async function requireAuthenticatedProfile() {
   const supabase = await createClient();

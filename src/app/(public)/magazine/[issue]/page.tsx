@@ -22,6 +22,7 @@ export async function generateMetadata({
   if (!edition) {
     return {
       title: "पत्रिका अंक उपलब्ध नहीं | युवाक्षर",
+      robots: { index: false, follow: false },
     };
   }
 
@@ -33,6 +34,7 @@ export async function generateMetadata({
   );
   const page = sp.page ? parseInt(sp.page, 10) : 1;
   const quote = (sp.q || "").trim().slice(0, 260);
+  const canonicalUrl = `${CANONICAL_SITE_URL}/magazine/${encodeURIComponent(edition.slug || edition.id)}`;
 
   const ogUrl = new URL(`${CANONICAL_SITE_URL}/api/magazine/og`);
   if (quote) {
@@ -53,9 +55,13 @@ export async function generateMetadata({
   return {
     title: `${label} | युवाक्षर पत्रिका`,
     description: quote ? `“${quote}” — युवाक्षर पत्रिका (${label})` : `युवाक्षर डिजिटल पत्रिका — ${label}।`,
+    alternates: {
+      canonical: canonicalUrl,
+    },
     openGraph: {
       title: `युवाक्षर पत्रिका · ${label}`,
       description: quote ? `“${quote}”` : `युवाक्षर का ${label} डिजिटल अंक पढ़ें।`,
+      url: canonicalUrl,
       images: ogImages,
       type: "article",
     },

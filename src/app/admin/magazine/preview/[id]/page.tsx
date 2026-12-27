@@ -6,7 +6,14 @@ import { getMagazineDraftPreviewData } from "@/lib/actions/magazineActions";
 import { formatEditionMonthYear } from "@/lib/magazine/types";
 import MagazinePdfReader from "@/components/magazine/MagazinePdfReader";
 
+import type { Metadata } from "next";
+
 export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = {
+  title: "पत्रिका पूर्वावलोकन | युवाक्षर",
+  robots: { index: false, follow: false },
+};
 
 export default async function AdminMagazinePreviewPage({
   params,
@@ -59,6 +66,7 @@ export default async function AdminMagazinePreviewPage({
       editionLabel={data.edition.edition_label}
       pdfUrl={data.signedPdfUrl}
       pdfRevision={data.edition.pdf_revision || "draft"}
+      coverImage={data.edition.cover_image}
       isPreview
       backHref="/admin/magazine"
     />

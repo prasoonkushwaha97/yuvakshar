@@ -67,6 +67,7 @@ export interface MagazinePublicEdition {
   edition_label: string | null;
   month: number | null;
   year: number | null;
+  editorial_note?: string | null;
   cover_image: string | null;
   pdf_public_url: string | null;
   pdf_revision: string | null;
@@ -74,6 +75,11 @@ export interface MagazinePublicEdition {
   is_featured: boolean;
   published_at: string | null;
 }
+
+export type MagazineReadingMode = "flipbook" | "scroll";
+export type MagazineReaderTheme = "light" | "dark" | "system";
+export type MagazineSpreadPreference = "auto" | "single" | "double";
+
 
 export interface MagazineBookmarkRow {
   id: string;

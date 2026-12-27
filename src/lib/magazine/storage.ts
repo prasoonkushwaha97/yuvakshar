@@ -1,7 +1,14 @@
 /**
- * Local device storage helpers for Magazine reading position, guest bookmarks,
- * PDF-revision-scoped text highlights, and ephemeral analytics session tokens.
+ * Local device storage helpers for Magazine reading position, recent history,
+ * reader preferences, guest bookmarks, PDF-revision-scoped text highlights,
+ * and ephemeral analytics session tokens.
  */
+
+import type {
+  MagazineReaderTheme,
+  MagazineReadingMode,
+  MagazineSpreadPreference,
+} from "./types";
 
 export interface LocalHighlight {
   id: string;
@@ -17,6 +24,25 @@ export interface LocalBookmark {
   pageNumber: number | null; // null = whole edition
   createdAt: string;
 }
+
+export interface RecentReadingEntry {
+  issueId: string;
+  page: number;
+  totalPages: number | null;
+  updatedAt: string;
+}
+
+export interface MagazineReaderPreferences {
+  readingMode: MagazineReadingMode;
+  readerTheme: MagazineReaderTheme;
+  spreadMode: MagazineSpreadPreference;
+}
+
+const DEFAULT_READER_PREFERENCES: MagazineReaderPreferences = {
+  readingMode: "flipbook",
+  readerTheme: "system",
+  spreadMode: "auto",
+};
 
 function safeReadJson<T>(key: string, fallback: T): T {
   if (typeof window === "undefined") return fallback;
@@ -38,8 +64,18 @@ function safeWriteJson(key: string, value: unknown): void {
   }
 }
 
-// 1. Reading Position (local device only, no auth required)
-const posKey = (issueId: string) => `yuvakshar_mag_pos_${issueId}`;
+function safeRemove(key: string): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.removeItem(key);
+  } catch {
+    // Ignore storage access errors
+  }
+}
+
+// 1. Reading Position & History (local device only, no auth required)
+const POS_PREFIX = "yuvakshar_mag_pos_";
+const posKey = (issueId: string) => `${POS_PREFIX}${issueId}`;
 
 export function loadReadingPosition(issueId: string): number | null {
   const saved = safeReadJson<{ page?: number } | null>(posKey(issueId), null);
@@ -49,9 +85,102 @@ export function loadReadingPosition(issueId: string): number | null {
   return null;
 }
 
-export function saveReadingPosition(issueId: string, page: number): void {
+export function saveReadingPosition(issueId: string, page: number, totalPages?: number | null): void {
   if (!issueId || !Number.isFinite(page) || page < 1) return;
-  safeWriteJson(posKey(issueId), { page: Math.floor(page), updatedAt: new Date().toISOString() });
+  const payload: { page: number; totalPages?: number; updatedAt: string } = {
+    page: Math.floor(page),
+    updatedAt: new Date().toISOString(),
+  };
+  if (typeof totalPages === "number" && Number.isFinite(totalPages) && totalPages >= 1) {
+    payload.totalPages = Math.floor(totalPages);
+  }
+  safeWriteJson(posKey(issueId), payload);
+}
+
+export function clearReadingPosition(issueId: string): void {
+  if (!issueId) return;
+  safeRemove(posKey(issueId));
+}
+
+export function clearAllReadingPositions(): void {
+  if (typeof window === "undefined") return;
+  try {
+    const keys: string[] = [];
+    for (let i = 0; i < window.localStorage.length; i += 1) {
+      const k = window.localStorage.key(i);
+      if (k && k.startsWith(POS_PREFIX)) keys.push(k);
+    }
+    keys.forEach((k) => window.localStorage.removeItem(k));
+  } catch {
+    // Ignore storage access errors
+  }
+}
+
+export function loadRecentReadingPositions(limit = 6): RecentReadingEntry[] {
+  if (typeof window === "undefined") return [];
+  const entries: RecentReadingEntry[] = [];
+  try {
+    for (let i = 0; i < window.localStorage.length; i += 1) {
+      const k = window.localStorage.key(i);
+      if (!k || !k.startsWith(POS_PREFIX)) continue;
+      const issueId = k.slice(POS_PREFIX.length);
+      if (!issueId) continue;
+      const raw = safeReadJson<{ page?: number; totalPages?: number; updatedAt?: string } | null>(k, null);
+      if (!raw || typeof raw.page !== "number" || !Number.isFinite(raw.page) || raw.page < 1) continue;
+      entries.push({
+        issueId,
+        page: Math.floor(raw.page),
+        totalPages:
+          typeof raw.totalPages === "number" && Number.isFinite(raw.totalPages) && raw.totalPages >= 1
+            ? Math.floor(raw.totalPages)
+            : null,
+        updatedAt: typeof raw.updatedAt === "string" ? raw.updatedAt : "",
+      });
+    }
+  } catch {
+    return [];
+  }
+
+  return entries
+    .sort((a, b) => (b.updatedAt || "").localeCompare(a.updatedAt || ""))
+    .slice(0, Math.max(1, limit));
+}
+
+// 1b. Reader Preferences (mode, theme, spread layout)
+const READER_PREFS_KEY = "yuvakshar_mag_prefs_v2";
+
+export function loadReaderPreferences(): MagazineReaderPreferences {
+  const saved = safeReadJson<Partial<MagazineReaderPreferences> | null>(READER_PREFS_KEY, null);
+  const readingMode: MagazineReadingMode =
+    saved?.readingMode === "scroll" ? "scroll" : "flipbook";
+  const readerTheme: MagazineReaderTheme =
+    saved?.readerTheme === "light" || saved?.readerTheme === "dark" || saved?.readerTheme === "system"
+      ? saved.readerTheme
+      : "system";
+  const spreadMode: MagazineSpreadPreference =
+    saved?.spreadMode === "single" || saved?.spreadMode === "double" || saved?.spreadMode === "auto"
+      ? saved.spreadMode
+      : "auto";
+  return { readingMode, readerTheme, spreadMode };
+}
+
+export function saveReaderPreferences(partial: Partial<MagazineReaderPreferences>): MagazineReaderPreferences {
+  const current = typeof window === "undefined" ? DEFAULT_READER_PREFERENCES : loadReaderPreferences();
+  const next: MagazineReaderPreferences = {
+    readingMode: partial.readingMode === "scroll" || partial.readingMode === "flipbook"
+      ? partial.readingMode
+      : current.readingMode,
+    readerTheme:
+      partial.readerTheme === "light" || partial.readerTheme === "dark" || partial.readerTheme === "system"
+        ? partial.readerTheme
+        : current.readerTheme,
+    spreadMode:
+      partial.spreadMode === "single" || partial.spreadMode === "double" || partial.spreadMode === "auto"
+        ? partial.spreadMode
+        : current.spreadMode,
+  };
+  safeWriteJson(READER_PREFS_KEY, next);
+  return next;
 }
 
 // 2. Guest Local Bookmarks
