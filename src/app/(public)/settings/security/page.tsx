@@ -10,6 +10,7 @@ import {
 import { supabase } from "@/lib/supabaseClient";
 import { useCms } from "@/store/CmsContext";
 import { getRoleLabelHi, normalizeRoleSlug } from "@/lib/security/safe";
+import { validateStrongPassword } from "@/lib/security/passwordPolicy";
 import {
   Lock,
   Monitor,
@@ -106,8 +107,9 @@ export default function SecuritySettingsPage() {
       setPasswordError("दोनों पासवर्ड मेल नहीं खाते।");
       return;
     }
-    if (newPassword.length < 8) {
-      setPasswordError("पासवर्ड कम से कम 8 अक्षरों का होना चाहिए।");
+    const pwdCheck = validateStrongPassword(newPassword);
+    if (!pwdCheck.valid) {
+      setPasswordError(pwdCheck.errorsHi[0] || "कृपया एक मजबूत पासवर्ड चुनें।");
       return;
     }
 

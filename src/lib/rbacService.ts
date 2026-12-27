@@ -230,3 +230,44 @@ export const getHighestRole = (roles: { name: string }[]): string | null => {
 
   return highestRole;
 };
+
+/**
+ * Reads the current session's Authenticator Assurance Level from Supabase Auth.
+ * When `nextLevel === "aal2"`, the user has a verified MFA factor enrolled and
+ * MUST satisfy AAL2 before executing sensitive privileged operations.
+ */
+export const getAuthAssuranceLevel = cache(async (): Promise<{
+  currentLevel: string | null;
+  nextLevel: string | null;
+}> => {
+  try {
+    const supabase = await createClient();
+    const { data, error } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+    if (error || !data) {
+      return { currentLevel: null, nextLevel: null };
+    }
+    return {
+      currentLevel: data.currentLevel || null,
+      nextLevel: data.nextLevel || null,
+    };
+  } catch {
+    return { currentLevel: null, nextLevel: null };
+  }
+});
+
+/**
+ * Enforces step-up MFA (AAL2) on sensitive server actions whenever the signed-in
+ * user has a verified MFA factor enrolled.
+ */
+export async function requireStepUpMfaIfEnrolled(): Promise<{ ok: boolean; errorHi?: string }> {
+  const { currentLevel, nextLevel } = await getAuthAssuranceLevel();
+  if (nextLevel === "aal2" && currentLevel !== "aal2") {
+    return {
+      ok: false,
+      errorHi:
+        "यह संवेदनशील कार्रवाई करने से पहले कृपया अपना टू-फैक्टर ऑथेंटिकेशन (MFA / AAL2) सत्यापित करें।",
+    };
+  }
+  return { ok: true };
+}
+

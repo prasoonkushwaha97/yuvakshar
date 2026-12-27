@@ -4,7 +4,12 @@ import { revalidatePath } from "next/cache";
 import { invalidatePublicContent } from "@/lib/cache/revalidatePublic";
 import { createClient } from "@/utils/supabase/server";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
-import { canPublishMagazineIssueForUser, hasAnyRole, hasPermission } from "@/lib/rbacService";
+import {
+  canPublishMagazineIssueForUser,
+  hasAnyRole,
+  hasPermission,
+  requireStepUpMfaIfEnrolled,
+} from "@/lib/rbacService";
 import { CANONICAL_SITE_URL, isUuid, normalizeRoleSlug, safeUrl } from "@/lib/security/safe";
 import { logGovernanceAction } from "./governanceAuditActions";
 import {
@@ -1204,7 +1209,11 @@ export async function triggerMagazineUpdateNotification(
 export async function deleteMagazineEditionPermanently(issueId: string): Promise<{ ok: boolean }> {
   const { user, profile } = await requireAuthenticatedProfile();
   if (!canDeleteMagazineRole(profile.role)) {
-    throw new Error("स्थायी रूप से हटाने की अनुमति केवल Founder को है।");
+    throw new Error("केवल संस्थापक (Founder) ही पत्रिका अंक को स्थायी रूप से हटा सकते हैं।");
+  }
+  const mfa = await requireStepUpMfaIfEnrolled();
+  if (!mfa.ok) {
+    throw new Error(mfa.errorHi || "कृपया MFA सत्यापित करें।");
   }
   if (!isUuid(issueId)) throw new Error("अमान्य अंक ID।");
 
@@ -1766,6 +1775,14 @@ export async function setMagazinePublisherDelegation(
       return {
         ok: false,
         error: "पत्रिका प्रकाशन अधिकार केवल सक्रिय संस्थापक (Founder) ही सौंप या हटा सकते हैं।",
+      };
+    }
+
+    const mfa = await requireStepUpMfaIfEnrolled();
+    if (!mfa.ok) {
+      return {
+        ok: false,
+        error: mfa.errorHi || "कृपया टू-फैक्टर ऑथेंटिकेशन (MFA) सत्यापित करें।",
       };
     }
 
