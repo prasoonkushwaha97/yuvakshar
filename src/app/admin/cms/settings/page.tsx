@@ -3,13 +3,16 @@ export const dynamic = "force-dynamic";
 
 import React, { useEffect, useState } from "react";
 import { getSiteSettings, updateSiteSetting } from "@/lib/actions/globalSettingsActions";
+import { getFeatureFlagsList, toggleFeatureFlag, type FeatureFlagRecord } from "@/lib/actions/cmsWebsiteActions";
 import { toast } from "sonner";
-import { Settings, Loader2, Save } from "lucide-react";
+import { Settings, Loader2, Save, Flag } from "lucide-react";
+import Link from "next/link";
 
 type TabId = "general" | "branding" | "navigation" | "footer" | "features" | "editorial";
 
 export default function GlobalSettingsPage() {
   const [settings, setSettings] = useState<any[]>([]);
+  const [featureFlags, setFeatureFlags] = useState<FeatureFlagRecord[]>([]);
   const [formData, setFormData] = useState<Record<string, string>>({});
   const [isObjectKey, setIsObjectKey] = useState<Record<string, boolean>>({});
   const [loading, setLoading] = useState(true);
@@ -37,7 +40,11 @@ export default function GlobalSettingsPage() {
 
   const fetchSettings = async () => {
     try {
-      const data = await getSiteSettings();
+      const [data, flags] = await Promise.all([
+        getSiteSettings(),
+        getFeatureFlagsList().catch(() => [] as FeatureFlagRecord[]),
+      ]);
+      setFeatureFlags(flags);
       const existingKeys = new Set(data.map((s: any) => s.key));
       const combined = [...data];
       DEFAULT_BRANDING_SETTINGS.forEach((b) => {
@@ -209,7 +216,61 @@ export default function GlobalSettingsPage() {
               </div>
             ))}
 
-            {filteredSettings.length === 0 && (
+            {activeTab === "features" && featureFlags.length > 0 && (
+              <div className="space-y-3 pb-4 border-b border-slate-200 dark:border-slate-800">
+                <h2 className="text-sm font-semibold text-slate-900 dark:text-white flex items-center gap-2">
+                  <Flag className="w-4 h-4 text-primary" />
+                  Feature Flags
+                </h2>
+                {featureFlags.map((flag) => (
+                  <div
+                    key={flag.id}
+                    className="flex items-center justify-between gap-4 p-4 bg-slate-50 dark:bg-slate-900 rounded-lg border border-slate-100 dark:border-slate-800"
+                  >
+                    <div className="min-w-0">
+                      <p className="text-sm font-medium text-slate-900 dark:text-white">{flag.name}</p>
+                      <p className="text-xs font-mono text-slate-500">{flag.flag_key}</p>
+                      {flag.description && <p className="text-xs text-slate-500 mt-1">{flag.description}</p>}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        const next = !flag.is_enabled;
+                        setFeatureFlags((prev) => prev.map((f) => (f.id === flag.id ? { ...f, is_enabled: next } : f)));
+                        const res = await toggleFeatureFlag(flag.id, next);
+                        if (!res.success) {
+                          setFeatureFlags((prev) => prev.map((f) => (f.id === flag.id ? { ...f, is_enabled: !next } : f)));
+                          toast.error(res.error || "Failed to toggle feature flag");
+                        } else {
+                          toast.success(`${flag.flag_key} ${next ? "enabled" : "disabled"}`);
+                        }
+                      }}
+                      className={`px-3 py-1.5 rounded-md text-xs font-semibold cursor-pointer transition-colors ${
+                        flag.is_enabled
+                          ? "bg-emerald-600 text-white hover:bg-emerald-700"
+                          : "bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300"
+                      }`}
+                    >
+                      {flag.is_enabled ? "Enabled" : "Disabled"}
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {activeTab === "general" && (
+              <div className="flex items-center justify-between p-4 bg-slate-50 dark:bg-slate-900 rounded-lg border border-slate-100 dark:border-slate-800">
+                <div>
+                  <p className="text-sm font-medium text-slate-900 dark:text-white">Advertisements & Sponsorships</p>
+                  <p className="text-xs text-slate-500">Manage active ad placements and campaigns.</p>
+                </div>
+                <Link href="/admin/cms/ads" className="text-xs font-semibold text-primary hover:underline">
+                  Open Ads Manager →
+                </Link>
+              </div>
+            )}
+
+            {filteredSettings.length === 0 && (activeTab !== "features" || featureFlags.length === 0) && (
               <div className="text-center py-8 text-slate-500">
                 No settings found in this category.
               </div>

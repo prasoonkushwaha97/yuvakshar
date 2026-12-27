@@ -1,462 +1,328 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
-import { useCms } from "@/store/CmsContext";
-import { hasPermission } from "@/domains/users/permissions";
-import { 
-  getContactMessages, 
-  updateContactMessageStatus, 
-  deleteContactMessage,
-  ContactMessageRecord 
-} from "@/lib/actions/contactActions";
-import { 
-  Search, 
-  Mail, 
-  Phone, 
-  User, 
-  Calendar, 
-  Tag, 
-  CheckCircle, 
-  Clock, 
-  Archive, 
-  Trash2, 
-  Eye, 
-  Filter,
-  ShieldAlert,
-  RefreshCw
+import React, { useCallback, useEffect, useState } from "react";
+import {
+  Archive,
+  CheckCircle2,
+  Eye,
+  Mail,
+  RefreshCw,
+  Search,
+  Trash2,
 } from "lucide-react";
-import { formatDisplayDate } from "@/utils/date";
+import {
+  deleteContactMessage,
+  getContactMessages,
+  updateContactMessageStatus,
+  type ContactMessageRecord,
+} from "@/lib/actions/contactActions";
+import { useAdmin } from "@/components/admin/providers/AdminProviders";
+import {
+  AdminButton,
+  AdminCard,
+  AdminConfirmDialog,
+  AdminEmptyState,
+  AdminErrorState,
+  AdminInput,
+  AdminLoadingSkeleton,
+  AdminModal,
+  AdminPageHeader,
+  AdminPagination,
+  AdminStatusText,
+  AdminTabs,
+} from "@/components/admin/ui/primitives";
+import { formatAdminDateTime } from "@/lib/admin/i18n";
+import { toast } from "sonner";
+import { cn } from "@/lib/utils";
+
+type MsgStatusTab = "ALL" | "New" | "Open" | "In Progress" | "Resolved" | "Archived";
 
 export default function AdminContactMessagesPage() {
-  const { currentUser, submissions } = useCms();
-  const role = currentUser?.role || "";
-
-  // Check RBAC permission (fail closed when unauthenticated or loading)
-  const isAuthorized = Boolean(role) && hasPermission(role, "manage_contact_messages");
-
+  const { t, locale, refreshBadges } = useAdmin();
   const [messages, setMessages] = useState<ContactMessageRecord[]>([]);
+  const [total, setTotal] = useState(0);
+  const [page, setPage] = useState(1);
+  const pageSize = 25;
+  const [statusFilter, setStatusFilter] = useState<MsgStatusTab>("ALL");
+  const [search, setSearch] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
+
   const [loading, setLoading] = useState(true);
-  const [statusFilter, setStatusFilter] = useState<string>("ALL");
-  const [searchQuery, setSearchQuery] = useState<string>("");
-  const [selectedMessage, setSelectedMessage] = useState<ContactMessageRecord | null>(null);
-  const [actionLoading, setActionLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [selected, setSelected] = useState<ContactMessageRecord | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState<ContactMessageRecord | null>(null);
+  const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    if (!isAuthorized) {
-      setLoading(false);
-      return;
-    }
-    fetchMessages();
-  }, [statusFilter, isAuthorized]);
+    const id = setTimeout(() => {
+      setDebouncedSearch(search);
+      setPage(1);
+    }, 300);
+    return () => clearTimeout(id);
+  }, [search]);
 
-  const fetchMessages = async () => {
-    if (!isAuthorized) return;
+  const load = useCallback(async () => {
     setLoading(true);
+    setError(null);
     const res = await getContactMessages({
       status: statusFilter,
-      search: searchQuery,
+      search: debouncedSearch,
+      page,
+      pageSize,
     });
-
-    if (res.success && res.data && res.data.length > 0) {
-      setMessages(res.data);
-    } else if (res.success && submissions && submissions.length > 0) {
-      const mapped: ContactMessageRecord[] = submissions.map(s => ({
-        id: s.id,
-        type: s.type || "contact",
-        category: s.category || "General",
-        name: s.name,
-        email: s.email,
-        mobile: s.mobile || null,
-        subject: s.subject || s.title || "संपर्क संदेश",
-        content: s.content,
-        status: s.status || "New",
-        created_at: s.created_at || new Date().toISOString(),
-      }));
-      setMessages(mapped);
-    } else {
+    if (!res.success) {
+      setError(res.error || "Failed to load contact messages");
       setMessages([]);
+      setTotal(0);
+    } else {
+      setMessages(res.data);
+      setTotal(res.total);
     }
     setLoading(false);
-  };
+  }, [statusFilter, debouncedSearch, page]);
 
-  const handleSearchSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    fetchMessages();
-  };
+  useEffect(() => {
+    load();
+  }, [load]);
 
-  const handleStatusChange = async (id: string, newStatus: "NEW" | "READ" | "ARCHIVED") => {
-    setActionLoading(true);
-    const formattedStatus = newStatus === "NEW" ? "New" : newStatus === "READ" ? "Read" : "Archived";
-    
-    // Optimistic UI update for immediate response
-    setMessages((prev) =>
-      prev.map((m) => (m.id === id ? { ...m, status: formattedStatus } : m))
-    );
-
-    const res = await updateContactMessageStatus(id, newStatus);
-    if (res.success && res.data) {
-      setMessages((prev) =>
-        prev.map((m) => (m.id === id ? (res.data as ContactMessageRecord) : m))
-      );
-      if (selectedMessage?.id === id) {
-        setSelectedMessage(res.data as ContactMessageRecord);
+  const handleStatusChange = async (id: string, nextStatus: "New" | "Open" | "In Progress" | "Resolved" | "Archived") => {
+    setBusy(true);
+    const prev = messages;
+    setMessages((curr) => curr.map((m) => (m.id === id ? { ...m, status: nextStatus } : m)));
+    try {
+      const res = await updateContactMessageStatus(id, nextStatus);
+      if (!res.success || !res.data) {
+        setMessages(prev);
+        toast.error(res.error || "Update failed");
+        return;
       }
-    } else if (!res.success) {
-      console.error("[AdminPage Audit] updateStatus failed:", res.error);
-      alert(res.error || "स्थिति अद्यतन विफल रहा।");
-      fetchMessages(); // Re-sync state from server
+      setMessages((curr) => curr.map((m) => (m.id === id ? res.data! : m)));
+      if (selected?.id === id) setSelected(res.data);
+      await refreshBadges();
+      toast.success(t("common.saved"));
+    } finally {
+      setBusy(false);
     }
-    setActionLoading(false);
   };
 
-  const handleDelete = async (id: string) => {
-    if (!confirm("क्या आप निश्चित रूप से इस संदेश को हटाना चाहते हैं?")) return;
-    setActionLoading(true);
-
-    // Optimistic UI update
-    setMessages((prev) => prev.filter((m) => m.id !== id));
-    if (selectedMessage?.id === id) {
-      setSelectedMessage(null);
+  const handleDelete = async () => {
+    if (!confirmDelete) return;
+    setBusy(true);
+    try {
+      const res = await deleteContactMessage(confirmDelete.id);
+      if (!res.success) {
+        toast.error(res.error || "Delete failed");
+        return;
+      }
+      if (selected?.id === confirmDelete.id) setSelected(null);
+      setConfirmDelete(null);
+      await Promise.all([load(), refreshBadges()]);
+      toast.success(locale === "hi" ? "संदेश हटाया गया।" : "Message deleted.");
+    } finally {
+      setBusy(false);
     }
-
-    const res = await deleteContactMessage(id);
-    if (!res.success) {
-      console.error("[AdminPage Audit] deleteMessage failed:", res.error);
-      alert(res.error || "संदेश हटाना विफल रहा।");
-      fetchMessages(); // Re-sync state from server
-    }
-    setActionLoading(false);
   };
 
-  // Unauthorized fallback for Editor / Readers
-  if (!isAuthorized) {
-    return (
-      <div className="flex flex-col items-center justify-center min-h-[60vh] text-center p-6 space-y-4">
-        <div className="p-4 bg-red-500/10 text-red-500 rounded-full">
-          <ShieldAlert className="w-12 h-12" />
-        </div>
-        <h2 className="text-2xl font-bold text-slate-900 dark:text-white">अनुमति अस्वीकृत (Access Denied)</h2>
-        <p className="text-sm text-slate-500 max-w-md">
-          केवल Founder और Admin ही संपर्क संदेशों को देख और प्रबंधित कर सकते हैं। संपादकों के पास इस अनुभाग तक पहुँच नहीं है।
-        </p>
-      </div>
-    );
-  }
+  const tabs: Array<{ id: MsgStatusTab; label: string }> = [
+    { id: "ALL", label: t("common.all") },
+    { id: "New", label: locale === "hi" ? "नए" : "New" },
+    { id: "Open", label: locale === "hi" ? "खुले / पढ़े" : "Open" },
+    { id: "In Progress", label: locale === "hi" ? "प्रगति में" : "In Progress" },
+    { id: "Resolved", label: locale === "hi" ? "हल" : "Resolved" },
+    { id: "Archived", label: locale === "hi" ? "संग्रहीत" : "Archived" },
+  ];
 
   return (
-    <div className="space-y-6">
-      {/* HEADER SECTION */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl md:text-3xl font-bold text-slate-900 dark:text-white flex items-center gap-3">
-            <Mail className="w-8 h-8 text-[#EA580C]" />
-            <span>संपर्क संदेश प्रबंधन</span>
-          </h1>
-          <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
-            युवाक्षर पोर्टल पर पाठकों और उपयोगकर्ताओं द्वारा भेजे गए संदेशों का प्रबंधन करें।
-          </p>
-        </div>
-        <button
-          onClick={fetchMessages}
-          className="inline-flex items-center gap-2 px-4 py-2 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-sm font-medium rounded-xl transition-all self-start md:self-auto cursor-pointer"
-        >
-          <RefreshCw className={`w-4 h-4 ${loading ? "animate-spin" : ""}`} />
-          <span>रिफ्रेश</span>
-        </button>
+    <div className="space-y-5">
+      <AdminPageHeader
+        title={t("nav.contactMessages")}
+        subtitle={
+          locale === "hi"
+            ? "पाठकों और उपयोगकर्ताओं द्वारा भेजे गए सामान्य संपर्क संदेशों का सुरक्षित इनबॉक्स।"
+            : "Authorized inbox for reader inquiries and editorial contact submissions."
+        }
+        actions={
+          <AdminButton variant="secondary" onClick={load} disabled={loading}>
+            <RefreshCw className={cn("h-4 w-4", loading && "animate-spin")} aria-hidden="true" />
+            {t("common.refresh")}
+          </AdminButton>
+        }
+      />
+
+      <AdminTabs<MsgStatusTab>
+        active={statusFilter}
+        onChange={(next) => {
+          setStatusFilter(next);
+          setPage(1);
+        }}
+        tabs={tabs}
+      />
+
+      <div className="relative max-w-md">
+        <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-[var(--admin-text-muted)]" aria-hidden="true" />
+        <AdminInput
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder={locale === "hi" ? "नाम, ईमेल या विषय से खोजें..." : "Search name, email, or subject..."}
+          className="pl-9"
+        />
       </div>
 
-      {/* FILTER & SEARCH BAR */}
-      <div className="bg-white dark:bg-[#0F172A] border border-slate-200 dark:border-slate-800 rounded-2xl p-4 md:p-6 space-y-4 shadow-sm">
-        <div className="flex flex-col md:flex-row items-center justify-between gap-4">
-          
-          {/* Status Tabs */}
-          <div className="flex items-center gap-1.5 p-1 bg-slate-100 dark:bg-slate-900 rounded-xl w-full md:w-auto overflow-x-auto">
-            {[
-              { id: "ALL", label: "सभी संदेश" },
-              { id: "NEW", label: "नए संदेश" },
-              { id: "READ", label: "पढ़े गए" },
-              { id: "ARCHIVED", label: "पुरालेख (Archived)" },
-            ].map((tab) => (
-              <button
-                key={tab.id}
-                onClick={() => setStatusFilter(tab.id)}
-                className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all whitespace-nowrap cursor-pointer ${
-                  statusFilter === tab.id
-                    ? "bg-white dark:bg-slate-800 text-[#EA580C] shadow-sm"
-                    : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
-                }`}
-              >
-                {tab.label}
-              </button>
-            ))}
-          </div>
-
-          {/* Search Form */}
-          <form onSubmit={handleSearchSubmit} className="relative w-full md:w-80">
-            <input
-              type="text"
-              placeholder="नाम, ईमेल या विषय से खोजें..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-10 pr-4 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl text-xs focus:outline-none focus:border-[#EA580C] focus:ring-1 focus:ring-[#EA580C]/20 text-slate-900 dark:text-white"
-            />
-            <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-2.5" />
-          </form>
-        </div>
-      </div>
-
-      {/* MESSAGES LIST TABLE */}
-      <div className="bg-white dark:bg-[#0F172A] border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden shadow-sm">
-        {loading ? (
-          <div className="p-12 text-center text-slate-400 text-sm">लोड हो रहा है...</div>
-        ) : messages.length === 0 ? (
-          <div className="p-12 text-center text-slate-500 space-y-2">
-            <Mail className="w-10 h-10 mx-auto text-slate-300 dark:text-slate-700" />
-            <p className="font-bold text-base text-slate-700 dark:text-slate-300">कोई संदेश नहीं मिला</p>
-            <p className="text-xs text-slate-400">चयनित फ़िल्टर के लिए कोई रिकॉर्ड उपलब्ध नहीं है।</p>
-          </div>
-        ) : (
+      {error ? (
+        <AdminErrorState message={error} onRetry={load} />
+      ) : loading ? (
+        <AdminLoadingSkeleton rows={6} />
+      ) : messages.length === 0 ? (
+        <AdminEmptyState icon={Mail} title={t("common.emptyDefault")} />
+      ) : (
+        <AdminCard padded={false}>
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs font-sans">
-              <thead className="bg-slate-50 dark:bg-slate-900/50 border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 font-bold uppercase tracking-wider">
+            <table className="w-full text-left text-sm">
+              <thead className="border-b border-[var(--admin-border)] bg-[var(--admin-surface-subtle)] text-xs font-medium text-[var(--admin-text-muted)]">
                 <tr>
-                  <th className="py-3.5 px-4">स्थिति</th>
-                  <th className="py-3.5 px-4">नाम एवं संपर्क</th>
-                  <th className="py-3.5 px-4">श्रेणी (Category)</th>
-                  <th className="py-3.5 px-4">संदेश विवरण</th>
-                  <th className="py-3.5 px-4">तिथि</th>
-                  <th className="py-3.5 px-4 text-right">कार्रवाई</th>
+                  <th className="px-4 py-3">{t("common.status")}</th>
+                  <th className="px-4 py-3">{locale === "hi" ? "प्रेषक" : "Sender"}</th>
+                  <th className="px-4 py-3">{t("common.category")}</th>
+                  <th className="px-4 py-3">{locale === "hi" ? "विषय / संदेश" : "Subject / Preview"}</th>
+                  <th className="px-4 py-3">{t("common.date")}</th>
+                  <th className="px-4 py-3 text-right">{t("common.actions")}</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60">
+              <tbody className="divide-y divide-[var(--admin-border)]">
                 {messages.map((msg) => {
-                  const isNew = msg.status === "NEW" || msg.status === "New" || msg.status?.toUpperCase() === "NEW";
-                  const isRead = msg.status === "READ" || msg.status === "Read" || msg.status?.toUpperCase() === "READ";
-                  const isArchived = msg.status === "ARCHIVED" || msg.status === "Archived" || msg.status?.toUpperCase() === "ARCHIVED";
-
+                  const isNew = String(msg.status).toUpperCase() === "NEW";
                   return (
                     <tr
                       key={msg.id}
-                      className={`hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition-colors ${
-                        isNew ? "bg-orange-500/5 font-semibold" : ""
-                      }`}
+                      className={cn(
+                        "hover:bg-[var(--admin-surface-subtle)]/60 transition-colors",
+                        isNew && "bg-[var(--admin-accent-soft)]/30"
+                      )}
                     >
-                      {/* Status Badge */}
-                      <td className="py-4 px-4 whitespace-nowrap">
-                        {isNew && (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold bg-orange-500/10 text-orange-600 dark:bg-orange-500/20 dark:text-orange-400 border border-orange-500/20">
-                            <span className="w-1.5 h-1.5 rounded-full bg-orange-500 animate-ping"></span>
-                            नया (New)
-                          </span>
-                        )}
-                        {isRead && (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-500/10 text-emerald-600 dark:bg-emerald-500/20 dark:text-emerald-400 border border-emerald-500/20">
-                            <CheckCircle className="w-3 h-3" />
-                            पढ़ा गया
-                          </span>
-                        )}
-                        {isArchived && (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold bg-slate-500/10 text-slate-500 dark:bg-slate-500/20 dark:text-slate-400 border border-slate-500/20">
-                            <Archive className="w-3 h-3" />
-                            पुरालेख
-                          </span>
-                        )}
-                        {!isNew && !isRead && !isArchived && (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300">
-                            {msg.status}
-                          </span>
-                        )}
+                      <td className="px-4 py-3 whitespace-nowrap">
+                        <AdminStatusText status={msg.status} />
                       </td>
-
-                    {/* Name & Contact */}
-                    <td className="py-4 px-4">
-                      <div className="space-y-0.5">
-                        <p className="font-bold text-slate-900 dark:text-white text-sm">{msg.name}</p>
-                        <p className="text-slate-500 dark:text-slate-400 text-xs font-mono">{msg.email}</p>
-                        {msg.mobile && (
-                          <p className="text-slate-400 text-[11px] font-mono">📱 {msg.mobile}</p>
-                        )}
-                      </div>
-                    </td>
-
-                    {/* Category */}
-                    <td className="py-4 px-4 whitespace-nowrap">
-                      <span className="px-2.5 py-1 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 rounded-lg text-xs font-medium">
-                        {msg.category}
-                      </span>
-                    </td>
-
-                    {/* Message Preview */}
-                    <td className="py-4 px-4 max-w-xs">
-                      <p className="text-slate-700 dark:text-slate-300 truncate">
-                        {msg.content}
-                      </p>
-                    </td>
-
-                    {/* Date */}
-                    <td className="py-4 px-4 whitespace-nowrap text-slate-500 dark:text-slate-400 text-xs">
-                      {msg.created_at
-                        ? new Date(msg.created_at).toLocaleDateString("hi-IN", {
-                            day: "numeric",
-                            month: "short",
-                            year: "numeric",
-                            hour: "2-digit",
-                            minute: "2-digit",
-                          })
-                        : "-"}
-                    </td>
-
-                    {/* Actions */}
-                    <td className="py-4 px-4 whitespace-nowrap text-right">
-                      <div className="flex items-center justify-end gap-2">
-                        <button
-                          onClick={() => {
-                            setSelectedMessage(msg);
-                            if (msg.status === "NEW") {
-                              handleStatusChange(msg.id, "READ");
-                            }
-                          }}
-                          className="p-1.5 text-slate-600 dark:text-slate-300 hover:text-[#EA580C] hover:bg-orange-500/10 rounded-lg transition-colors cursor-pointer"
-                          title="देखें"
-                        >
-                          <Eye className="w-4 h-4" />
-                        </button>
-                        <button
-                          onClick={() => handleDelete(msg.id)}
-                          className="p-1.5 text-slate-400 hover:text-red-500 hover:bg-red-500/10 rounded-lg transition-colors cursor-pointer"
-                          title="हटाएं"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
+                      <td className="px-4 py-3">
+                        <div className="text-xs font-medium text-[var(--admin-text)]">{msg.name}</div>
+                        <div className="text-[11px] font-mono text-[var(--admin-text-muted)]">{msg.email}</div>
+                      </td>
+                      <td className="px-4 py-3 whitespace-nowrap text-xs text-[var(--admin-text-muted)]">
+                        {msg.category || "—"}
+                      </td>
+                      <td className="px-4 py-3 max-w-xs">
+                        <div className="text-xs font-medium text-[var(--admin-text)] truncate">{msg.subject || "—"}</div>
+                        <div className="text-[11px] text-[var(--admin-text-muted)] truncate">{msg.content}</div>
+                      </td>
+                      <td className="px-4 py-3 whitespace-nowrap text-xs tabular-nums text-[var(--admin-text-muted)]">
+                        {formatAdminDateTime(msg.created_at, locale)}
+                      </td>
+                      <td className="px-4 py-3 whitespace-nowrap text-right">
+                        <div className="inline-flex items-center gap-1">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setSelected(msg);
+                              if (isNew) handleStatusChange(msg.id, "Open");
+                            }}
+                            title={t("common.preview")}
+                            className="inline-flex h-8 w-8 items-center justify-center rounded-md text-[var(--admin-text-muted)] hover:bg-[var(--admin-surface-subtle)] hover:text-[var(--admin-text)] cursor-pointer"
+                          >
+                            <Eye className="h-4 w-4" aria-hidden="true" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setConfirmDelete(msg)}
+                            title={t("common.delete")}
+                            className="inline-flex h-8 w-8 items-center justify-center rounded-md text-[var(--admin-text-muted)] hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950/30 cursor-pointer"
+                          >
+                            <Trash2 className="h-4 w-4" aria-hidden="true" />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
                   );
                 })}
               </tbody>
             </table>
           </div>
-        )}
-      </div>
+          <div className="px-4 pb-3">
+            <AdminPagination page={page} total={total} pageSize={pageSize} onPageChange={setPage} />
+          </div>
+        </AdminCard>
+      )}
 
-      {/* MESSAGE DETAIL MODAL */}
-      {selectedMessage && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-[#0F172A] border border-slate-200 dark:border-slate-800 rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-6 md:p-8 space-y-6 shadow-2xl animate-in fade-in zoom-in duration-200">
-            
-            {/* Modal Header */}
-            <div className="flex items-start justify-between border-b border-slate-100 dark:border-slate-800 pb-4">
-              <div className="space-y-1">
-                <span className="px-2.5 py-1 bg-orange-500/10 text-orange-600 dark:bg-orange-500/20 dark:text-orange-400 rounded-md text-xs font-bold">
-                  {selectedMessage.category}
-                </span>
-                <h3 className="text-xl font-bold text-slate-900 dark:text-white pt-2">
-                  {selectedMessage.name} का संदेश
-                </h3>
-              </div>
-              <button
-                onClick={() => setSelectedMessage(null)}
-                className="text-slate-400 hover:text-slate-600 dark:hover:text-white p-1 rounded-lg"
-              >
-                ✕
-              </button>
-            </div>
-
-            {/* User Meta Information Grid */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 bg-slate-50 dark:bg-slate-900/60 p-4 rounded-xl text-xs font-sans">
-              <div className="flex items-center gap-2">
-                <User className="w-4 h-4 text-slate-400" />
-                <span className="text-slate-500 font-medium">नाम:</span>
-                <span className="font-bold text-slate-800 dark:text-slate-200">{selectedMessage.name}</span>
-              </div>
-
-              <div className="flex items-center gap-2">
-                <Mail className="w-4 h-4 text-slate-400" />
-                <span className="text-slate-500 font-medium">ईमेल:</span>
-                <a href={`mailto:${selectedMessage.email}`} className="font-bold text-[#EA580C] hover:underline">
-                  {selectedMessage.email}
+      <AdminModal
+        open={Boolean(selected)}
+        title={selected?.subject || selected?.name || ""}
+        description={selected ? `${selected.name} · ${selected.email} · ${formatAdminDateTime(selected.created_at, locale)}` : undefined}
+        onClose={() => setSelected(null)}
+        maxWidth="max-w-2xl"
+      >
+        {selected && (
+          <div className="space-y-4">
+            <div className="grid grid-cols-1 gap-2 rounded-md border border-[var(--admin-border)] bg-[var(--admin-surface-subtle)] p-3 text-xs sm:grid-cols-2">
+              <div>
+                <span className="text-[var(--admin-text-muted)]">{locale === "hi" ? "ईमेल" : "Email"}: </span>
+                <a href={`mailto:${selected.email}`} className="font-medium text-[var(--admin-accent)] hover:underline">
+                  {selected.email}
                 </a>
               </div>
-
-              {selectedMessage.mobile && (
-                <div className="flex items-center gap-2">
-                  <Phone className="w-4 h-4 text-slate-400" />
-                  <span className="text-slate-500 font-medium">मोबाइल:</span>
-                  <a href={`tel:${selectedMessage.mobile}`} className="font-bold text-slate-800 dark:text-slate-200">
-                    {selectedMessage.mobile}
+              {selected.mobile && (
+                <div>
+                  <span className="text-[var(--admin-text-muted)]">{locale === "hi" ? "मोबाइल" : "Mobile"}: </span>
+                  <a href={`tel:${selected.mobile}`} className="font-medium text-[var(--admin-text)]">
+                    {selected.mobile}
                   </a>
                 </div>
               )}
-
-              <div className="flex items-center gap-2">
-                <Calendar className="w-4 h-4 text-slate-400" />
-                <span className="text-slate-500 font-medium">प्राप्ति तिथि:</span>
-                <span className="font-bold text-slate-800 dark:text-slate-200">
-                  {selectedMessage.created_at
-                    ? new Date(selectedMessage.created_at).toLocaleString("hi-IN")
-                    : "-"}
-                </span>
+              <div>
+                <span className="text-[var(--admin-text-muted)]">{t("common.category")}: </span>
+                <span className="font-medium text-[var(--admin-text)]">{selected.category || "—"}</span>
+              </div>
+              <div>
+                <span className="text-[var(--admin-text-muted)]">{t("common.status")}: </span>
+                <AdminStatusText status={selected.status} />
               </div>
             </div>
-
-            {/* Full Message Text */}
-            <div className="space-y-2">
-              <h4 className="text-xs font-bold text-slate-500 uppercase tracking-wider">संदेश विवरण (Full Message):</h4>
-              <div className="p-4 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl text-sm leading-relaxed text-slate-800 dark:text-slate-200 whitespace-pre-wrap font-serif">
-                {selectedMessage.content}
-              </div>
+            <div className="whitespace-pre-wrap rounded-md border border-[var(--admin-border)] bg-[var(--admin-surface)] p-4 text-sm leading-relaxed text-[var(--admin-text)]">
+              {selected.content}
             </div>
-
-            {/* Action Bar */}
-            <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-slate-100 dark:border-slate-800 font-sans">
-              <div className="flex items-center gap-2">
-                <button
-                  disabled={actionLoading}
-                  onClick={() => handleStatusChange(selectedMessage.id, "READ")}
-                  className={`px-3 py-1.5 text-xs font-bold rounded-lg border transition-all cursor-pointer ${
-                    selectedMessage.status === "READ"
-                      ? "bg-emerald-500/20 text-emerald-600 border-emerald-500/30"
-                      : "bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-emerald-500/10 hover:text-emerald-600"
-                  }`}
-                >
-                  Mark as Read
-                </button>
-                <button
-                  disabled={actionLoading}
-                  onClick={() => handleStatusChange(selectedMessage.id, "NEW")}
-                  className={`px-3 py-1.5 text-xs font-bold rounded-lg border transition-all cursor-pointer ${
-                    selectedMessage.status === "NEW"
-                      ? "bg-orange-500/20 text-orange-600 border-orange-500/30"
-                      : "bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-orange-500/10 hover:text-orange-600"
-                  }`}
-                >
-                  Mark as New
-                </button>
-                <button
-                  disabled={actionLoading}
-                  onClick={() => handleStatusChange(selectedMessage.id, "ARCHIVED")}
-                  className={`px-3 py-1.5 text-xs font-bold rounded-lg border transition-all cursor-pointer ${
-                    selectedMessage.status === "ARCHIVED"
-                      ? "bg-slate-500/20 text-slate-600 border-slate-500/30"
-                      : "bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-500/10"
-                  }`}
-                >
-                  Archive
-                </button>
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--admin-border)] pt-3">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <AdminButton size="sm" variant="secondary" disabled={busy} onClick={() => handleStatusChange(selected.id, "Open")}>
+                  {locale === "hi" ? "खुला चिह्नित करें" : "Mark Open"}
+                </AdminButton>
+                <AdminButton size="sm" variant="secondary" disabled={busy} onClick={() => handleStatusChange(selected.id, "Resolved")}>
+                  <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                  {locale === "hi" ? "हल हुआ" : "Resolve"}
+                </AdminButton>
+                <AdminButton size="sm" variant="secondary" disabled={busy} onClick={() => handleStatusChange(selected.id, "Archived")}>
+                  <Archive className="h-3.5 w-3.5" aria-hidden="true" />
+                  {locale === "hi" ? "संग्रह करें" : "Archive"}
+                </AdminButton>
               </div>
-
-              <button
-                disabled={actionLoading}
-                onClick={() => handleDelete(selectedMessage.id)}
-                className="px-3.5 py-1.5 bg-red-500/10 text-red-500 hover:bg-red-500 hover:text-white rounded-lg text-xs font-bold transition-all cursor-pointer"
-              >
-                Delete Message
-              </button>
+              <AdminButton size="sm" variant="danger" disabled={busy} onClick={() => setConfirmDelete(selected)}>
+                <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                {t("common.delete")}
+              </AdminButton>
             </div>
-
           </div>
-        </div>
-      )}
+        )}
+      </AdminModal>
+
+      <AdminConfirmDialog
+        open={Boolean(confirmDelete)}
+        title={t("common.delete")}
+        description={
+          locale === "hi"
+            ? "क्या आप इस संपर्क संदेश को स्थायी रूप से हटाना चाहते हैं?"
+            : "Permanently delete this contact message?"
+        }
+        danger
+        busy={busy}
+        onCancel={() => setConfirmDelete(null)}
+        onConfirm={handleDelete}
+      />
     </div>
   );
 }

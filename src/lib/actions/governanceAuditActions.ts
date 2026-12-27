@@ -28,18 +28,22 @@ export async function logGovernanceAction(
       .eq("id", user.id)
       .maybeSingle();
 
-    const safeMetadata: Record<string, unknown> = {
-      ...metadata,
-      user_name: profile?.name || "Unknown User",
+    const REDACTED_KEYS = new Set(["password", "token", "access_token", "refresh_token", "secret", "api_key", "authorization", "cookie"]);
+    const sanitizedEntries = Object.entries(metadata || {}).filter(
+      ([key]) => !REDACTED_KEYS.has(key.toLowerCase())
+    );
+    const safeDetails: Record<string, unknown> = {
+      ...Object.fromEntries(sanitizedEntries),
+      actor_name: profile?.name || "Unknown User",
     };
 
     const { error } = await supabaseAdmin.from("governance_audit_logs").insert([
       {
-        action: String(action).slice(0, 100),
+        actor_id: user.id,
+        action_type: String(action).slice(0, 100),
         entity_type: String(entity_type).slice(0, 100),
         entity_id,
-        performed_by: user.id,
-        metadata: safeMetadata,
+        details: safeDetails,
       },
     ]);
 
