@@ -14,8 +14,10 @@ import {
   PUBLICATION_TYPES,
   adaptMagazineToPublicationSummary,
   canTransitionPublicationStatus,
+  isMissingColumnError,
   isPublicationTableMissingError,
   isValidPublicationSlug,
+  normalizeMagazineStatusToPublicationStatus,
   sanitizePublicationSlug,
   validatePublicationForPublish,
   type DocumentPrivacyReviewStatus,
@@ -156,15 +158,31 @@ export async function getPublicPublicationsHub(filters?: {
   const pageSize = Math.min(Math.max(filters?.pageSize || 12, 1), 48);
   const page = Math.max(filters?.page || 1, 1);
 
-  const [magRes, pubRes] = await Promise.all([
-    supabaseAdmin
+  const fetchPublishedMagazines = async () => {
+    const withType = await supabaseAdmin
       .from("magazine_issues")
       .select(
-        "id, slug, title, editorial_note, edition_label, volume, issue_number, month, year, cover_image, published_at, created_at, is_featured, status"
+        "id, slug, title, publication_type, editorial_note, edition_label, volume, issue_number, month, year, cover_image, published_at, created_at, is_featured, status"
       )
       .in("status", ["published", "Published"])
       .order("published_at", { ascending: false, nullsFirst: false })
-      .limit(200),
+      .limit(200);
+
+    if (withType.error && isMissingColumnError(withType.error, "publication_type")) {
+      return supabaseAdmin
+        .from("magazine_issues")
+        .select(
+          "id, slug, title, editorial_note, edition_label, volume, issue_number, month, year, cover_image, published_at, created_at, is_featured, status"
+        )
+        .in("status", ["published", "Published"])
+        .order("published_at", { ascending: false, nullsFirst: false })
+        .limit(200);
+    }
+    return withType;
+  };
+
+  const [magRes, pubRes] = await Promise.all([
+    fetchPublishedMagazines(),
     supabaseAdmin
       .from("publications")
       .select(
@@ -189,11 +207,12 @@ export async function getPublicPublicationsHub(filters?: {
 
   const magItems: UnifiedPublicationSummary[] = magError
     ? []
-    : (magRes.data || []).map((m) =>
+    : ((magRes.data || []) as Array<Record<string, unknown>>).map((m) =>
         adaptMagazineToPublicationSummary({
           id: String(m.id),
           slug: (m.slug as string | null) || null,
           title: String(m.title),
+          publication_type: (m.publication_type as string | null) || "magazine",
           editorial_note: (m.editorial_note as string | null) || null,
           edition_label: (m.edition_label as string | null) || null,
           volume: typeof m.volume === "number" ? m.volume : null,
@@ -369,13 +388,60 @@ export async function getPublicPublicationBySlug(slug: string): Promise<{
   };
 }
 
+export interface UnifiedAdminPublicationItem {
+  id: string;
+  compositeId: string;
+  source: "publication" | "magazine";
+  slug: string;
+  title: string;
+  subtitle: string | null;
+  summary: string | null;
+  publication_type: PublicationType;
+  format: PublicationFormat;
+  status: PublicationStatus;
+  cover_url: string | null;
+  pdf_url: string | null;
+  web_content: string | null;
+  subject: string | null;
+  institutional_credit: string | null;
+  download_policy: PublicationDownloadPolicy;
+  issuing_authority: string | null;
+  document_date: string | null;
+  reference_number: string | null;
+  is_featured: boolean;
+  published_at: string | null;
+  updated_at: string;
+  reader_href: string;
+}
+
+function computeUnifiedCounts(items: UnifiedAdminPublicationItem[]): Record<string, number> {
+  const counts: Record<string, number> = {
+    total: items.length,
+    published: 0,
+    draft: 0,
+    review: 0,
+    scheduled: 0,
+    archived: 0,
+  };
+  for (const item of items) {
+    if (item.status === "published") counts.published += 1;
+    else if (item.status === "draft") counts.draft += 1;
+    else if (item.status === "scheduled") counts.scheduled += 1;
+    else if (item.status === "archived" || item.status === "unpublished") counts.archived += 1;
+    else counts.review += 1;
+  }
+  return counts;
+}
+
 export async function getAdminPublicationsOverview(): Promise<
   ActionResult<{
+    items: UnifiedAdminPublicationItem[];
     publications: PublicationRecord[];
     counts: Record<string, number>;
     magazineCount: number;
     publishedMagazineCount: number;
     migrationPending: boolean;
+    categoryMigrationPending: boolean;
   }>
 > {
   const { user, role } = await getCaller();
@@ -384,12 +450,31 @@ export async function getAdminPublicationsOverview(): Promise<
     return { ok: false, code: "FORBIDDEN", error: "अनुमति नहीं है।", errorEn: "Forbidden." };
   }
 
-  const [magCountRes, pubMagCountRes, pubRes] = await Promise.all([
-    supabaseAdmin.from("magazine_issues").select("id", { count: "exact", head: true }),
-    supabaseAdmin
+  let categoryMigrationPending = false;
+  const fetchAllMagazines = async () => {
+    const withType = await supabaseAdmin
       .from("magazine_issues")
-      .select("id", { count: "exact", head: true })
-      .eq("status", "published"),
+      .select(
+        "id, slug, title, publication_type, editorial_note, edition_label, volume, issue_number, month, year, cover_image, pdf_public_url, pdf_storage_path, status, is_featured, published_at, created_at, updated_at"
+      )
+      .order("updated_at", { ascending: false })
+      .limit(200);
+
+    if (withType.error && isMissingColumnError(withType.error, "publication_type")) {
+      categoryMigrationPending = true;
+      return supabaseAdmin
+        .from("magazine_issues")
+        .select(
+          "id, slug, title, editorial_note, edition_label, volume, issue_number, month, year, cover_image, pdf_public_url, pdf_storage_path, status, is_featured, published_at, created_at, updated_at"
+        )
+        .order("updated_at", { ascending: false })
+        .limit(200);
+    }
+    return withType;
+  };
+
+  const [magRes, pubRes] = await Promise.all([
+    fetchAllMagazines(),
     supabaseAdmin
       .from("publications")
       .select("*")
@@ -397,50 +482,95 @@ export async function getAdminPublicationsOverview(): Promise<
       .limit(200),
   ]);
 
-  if (pubRes.error && isPublicationTableMissingError(pubRes.error)) {
-    return {
-      ok: true,
-      data: {
-        publications: [],
-        counts: { total: 0, published: 0, draft: 0, review: 0, scheduled: 0, archived: 0 },
-        magazineCount: magCountRes.count || 0,
-        publishedMagazineCount: pubMagCountRes.count || 0,
-        migrationPending: true,
-      },
-    };
-  }
+  const migrationPending = Boolean(pubRes.error && isPublicationTableMissingError(pubRes.error));
+  const publications = migrationPending ? [] : ((pubRes.data || []) as PublicationRecord[]);
 
-  const publications = (pubRes.data || []) as PublicationRecord[];
-  const counts: Record<string, number> = {
-    total: publications.length,
-    published: 0,
-    draft: 0,
-    review: 0,
-    scheduled: 0,
-    archived: 0,
-  };
-  for (const p of publications) {
-    if (p.status === "published") counts.published += 1;
-    else if (p.status === "draft") counts.draft += 1;
-    else if (p.status === "scheduled") counts.scheduled += 1;
-    else if (p.status === "archived" || p.status === "unpublished") counts.archived += 1;
-    else counts.review += 1;
-  }
+  const magRows = (magRes.data || []) as Array<Record<string, unknown>>;
+  const magItems: UnifiedAdminPublicationItem[] = magRows.map((m) => {
+    const slugOrId = String(m.slug || m.id).trim();
+    const rawType = typeof m.publication_type === "string" ? m.publication_type : "magazine";
+    const resolvedType: PublicationType = (PUBLICATION_TYPES as readonly string[]).includes(rawType)
+      ? (rawType as PublicationType)
+      : "magazine";
+    return {
+      id: String(m.id),
+      compositeId: `mag:${String(m.id)}`,
+      source: "magazine",
+      slug: slugOrId,
+      title: String(m.title),
+      subtitle: (m.edition_label as string | null) || null,
+      summary: (m.editorial_note as string | null) || null,
+      publication_type: resolvedType,
+      format: "pdf",
+      status: normalizeMagazineStatusToPublicationStatus(m.status as string | null),
+      cover_url: (m.cover_image as string | null) || null,
+      pdf_url: (m.pdf_public_url as string | null) || null,
+      web_content: null,
+      subject: null,
+      institutional_credit: "युवाक्षर",
+      download_policy: "allow_download",
+      issuing_authority: null,
+      document_date: null,
+      reference_number: null,
+      is_featured: Boolean(m.is_featured),
+      published_at: (m.published_at as string | null) || null,
+      updated_at: String(m.updated_at || m.published_at || m.created_at || new Date().toISOString()),
+      reader_href: `/magazine/read/${encodeURIComponent(slugOrId)}`,
+    };
+  });
+
+  const pubItems: UnifiedAdminPublicationItem[] = publications.map((p) => ({
+    id: p.id,
+    compositeId: `pub:${p.id}`,
+    source: "publication",
+    slug: p.slug,
+    title: p.title,
+    subtitle: p.subtitle,
+    summary: p.summary,
+    publication_type: p.publication_type,
+    format: p.format,
+    status: p.status,
+    cover_url: p.cover_url,
+    pdf_url: p.pdf_url,
+    web_content: p.web_content,
+    subject: p.subject,
+    institutional_credit: p.institutional_credit,
+    download_policy: p.download_policy,
+    issuing_authority: p.issuing_authority,
+    document_date: p.document_date,
+    reference_number: p.reference_number,
+    is_featured: p.is_featured,
+    published_at: p.published_at,
+    updated_at: p.updated_at,
+    reader_href: `/publications/${encodeURIComponent(p.slug)}`,
+  }));
+
+  const items = [...pubItems, ...magItems].sort((a, b) => {
+    const ta = new Date(a.updated_at).getTime();
+    const tb = new Date(b.updated_at).getTime();
+    return (Number.isNaN(tb) ? 0 : tb) - (Number.isNaN(ta) ? 0 : ta);
+  });
+
+  const counts = computeUnifiedCounts(items);
+  const publishedMagazineCount = magItems.filter((m) => m.status === "published").length;
 
   return {
     ok: true,
     data: {
+      items,
       publications,
       counts,
-      magazineCount: magCountRes.count || 0,
-      publishedMagazineCount: pubMagCountRes.count || 0,
-      migrationPending: false,
+      magazineCount: magItems.length,
+      publishedMagazineCount,
+      migrationPending,
+      categoryMigrationPending,
     },
   };
 }
 
 export async function createOrUpdatePublication(input: {
   id?: string;
+  source?: "publication" | "magazine";
   title: string;
   subtitle?: string;
   slug?: string;
@@ -490,6 +620,62 @@ export async function createOrUpdatePublication(input: {
   const slug = sanitizePublicationSlug(input.slug || title);
   if (!isValidPublicationSlug(slug)) {
     return { ok: false, error: "कृपया मान्य URL स्लग दर्ज करें।", errorEn: "Please enter a valid URL slug." };
+  }
+
+  // Update existing magazine_issues record IN PLACE (zero duplication, preserves PDF storage & reader URLs)
+  if (input.source === "magazine" && input.id) {
+    if (!isUuid(input.id)) return { ok: false, error: "अमान्य ID।", errorEn: "Invalid ID." };
+    const { data: existingMag, error: loadErr } = await supabaseAdmin
+      .from("magazine_issues")
+      .select("id, slug, is_featured")
+      .eq("id", input.id)
+      .maybeSingle();
+
+    if (loadErr || !existingMag) {
+      return { ok: false, error: "प्रकाशन रिकॉर्ड नहीं मिला।", errorEn: "Publication record not found." };
+    }
+
+    const magPatch: Record<string, unknown> = {
+      title,
+      edition_label: input.subtitle?.trim().slice(0, 260) || null,
+      editorial_note: input.summary?.trim().slice(0, 2000) || null,
+      publication_type: input.publicationType,
+      cover_image: input.coverUrl?.trim() ? safeUrl(input.coverUrl.trim(), "") || null : null,
+      updated_by: user.id,
+      updated_at: new Date().toISOString(),
+    };
+    if (role === "founder" || role === "admin") {
+      magPatch.is_featured = Boolean(input.isFeatured ?? existingMag.is_featured);
+    }
+
+    const { data, error } = await supabaseAdmin
+      .from("magazine_issues")
+      .update(magPatch)
+      .eq("id", input.id)
+      .select("id, slug")
+      .single();
+
+    if (error) {
+      if (isMissingColumnError(error, "publication_type")) {
+        return {
+          ok: false,
+          code: "MIGRATION_PENDING",
+          error: "श्रेणी बदलने के लिए Migration 065 की स्वीकृति और स्थापना आवश्यक है।",
+          errorEn: "Migration 065 must be applied to change categories on existing magazine issues.",
+        };
+      }
+      return { ok: false, error: error.message || "सहेजने में त्रुटि।", errorEn: error.message || "Save failed." };
+    }
+
+    revalidatePath("/publications");
+    revalidatePath("/magazine");
+    if (data.slug) {
+      revalidatePath(`/magazine/${data.slug}`);
+      revalidatePath(`/magazine/read/${data.slug}`);
+    }
+    revalidatePath("/admin/publications");
+    revalidatePath("/sitemap.xml");
+    return { ok: true, data: { id: data.id, slug: String(data.slug || data.id) } };
   }
 
   const payload: Record<string, unknown> = {
@@ -572,6 +758,7 @@ export async function createOrUpdatePublication(input: {
 
 export async function transitionPublicationStatus(input: {
   id: string;
+  source?: "publication" | "magazine";
   nextStatus: PublicationStatus;
   scheduledFor?: string | null;
   revisionNote?: string | null;
@@ -606,6 +793,71 @@ export async function transitionPublicationStatus(input: {
         errorEn: mfa.errorEn || "MFA verification required.",
       };
     }
+  }
+
+  // Shared status workflow for existing magazine_issues records
+  if (input.source === "magazine") {
+    const { data: mag, error: magErr } = await supabaseAdmin
+      .from("magazine_issues")
+      .select("id, slug, status, published_at, pdf_public_url, pdf_storage_path")
+      .eq("id", input.id)
+      .maybeSingle();
+
+    if (magErr || !mag) {
+      return { ok: false, error: "प्रकाशन रिकॉर्ड नहीं मिला।", errorEn: "Publication record not found." };
+    }
+
+    const currentStatus = normalizeMagazineStatusToPublicationStatus(mag.status as string | null);
+    if (!canTransitionPublicationStatus(currentStatus, input.nextStatus)) {
+      return {
+        ok: false,
+        error: "यह स्थिति परिवर्तन मान्य नहीं है।",
+        errorEn: `Invalid transition from ${currentStatus} to ${input.nextStatus}.`,
+      };
+    }
+
+    if (
+      (input.nextStatus === "published" || input.nextStatus === "scheduled") &&
+      !mag.pdf_public_url &&
+      !mag.pdf_storage_path
+    ) {
+      return {
+        ok: false,
+        error: "प्रकाशन से पहले मान्य PDF फ़ाइल आवश्यक है।",
+        errorEn: "A valid PDF file is required before publishing.",
+      };
+    }
+
+    const now = new Date().toISOString();
+    const patch: Record<string, unknown> = {
+      status: input.nextStatus,
+      updated_by: user.id,
+      updated_at: now,
+    };
+    if (input.nextStatus === "published") patch.published_at = mag.published_at || now;
+    if (input.nextStatus === "scheduled") {
+      if (!input.scheduledFor) {
+        return { ok: false, error: "प्रकाशन समय चुनें।", errorEn: "Select a scheduled time." };
+      }
+      patch.scheduled_at = new Date(input.scheduledFor).toISOString();
+    }
+    if (input.nextStatus === "unpublished") patch.unpublished_at = now;
+
+    const { error: updErr } = await supabaseAdmin
+      .from("magazine_issues")
+      .update(patch)
+      .eq("id", input.id);
+    if (updErr) return { ok: false, error: "स्थिति अद्यतन नहीं हुई।", errorEn: "Status update failed." };
+
+    revalidatePath("/publications");
+    revalidatePath("/magazine");
+    if (mag.slug) {
+      revalidatePath(`/magazine/${mag.slug}`);
+      revalidatePath(`/magazine/read/${mag.slug}`);
+    }
+    revalidatePath("/admin/publications");
+    revalidatePath("/sitemap.xml");
+    return { ok: true };
   }
 
   const { data: pub, error } = await supabaseAdmin
