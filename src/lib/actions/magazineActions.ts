@@ -1206,14 +1206,21 @@ export async function triggerMagazineUpdateNotification(
   return { ok: status !== "failed", status };
 }
 
-export async function deleteMagazineEditionPermanently(issueId: string): Promise<{ ok: boolean }> {
+export async function deleteMagazineEditionPermanently(
+  issueId: string
+): Promise<{ ok: boolean; code?: "MFA_REQUIRED"; error?: string; errorEn?: string }> {
   const { user, profile } = await requireAuthenticatedProfile();
   if (!canDeleteMagazineRole(profile.role)) {
     throw new Error("केवल संस्थापक (Founder) ही पत्रिका अंक को स्थायी रूप से हटा सकते हैं।");
   }
   const mfa = await requireStepUpMfaIfEnrolled();
   if (!mfa.ok) {
-    throw new Error(mfa.errorHi || "कृपया MFA सत्यापित करें।");
+    return {
+      ok: false,
+      code: "MFA_REQUIRED",
+      error: mfa.errorHi || "कृपया MFA सत्यापित करें।",
+      errorEn: mfa.errorEn || "Please verify MFA to continue.",
+    };
   }
   if (!isUuid(issueId)) throw new Error("अमान्य अंक ID।");
 
@@ -1768,13 +1775,14 @@ export async function getMagazineDelegationState(): Promise<MagazineDelegationSt
 export async function setMagazinePublisherDelegation(
   editorId: string | null,
   reason?: string
-): Promise<{ ok: boolean; error?: string }> {
+): Promise<{ ok: boolean; code?: "MFA_REQUIRED"; error?: string; errorEn?: string }> {
   try {
     const { profile, supabase } = await requireAuthenticatedProfile();
     if (!canAssignMagazinePublisherRole(profile.role)) {
       return {
         ok: false,
         error: "पत्रिका प्रकाशन अधिकार केवल सक्रिय संस्थापक (Founder) ही सौंप या हटा सकते हैं।",
+        errorEn: "Only an active Founder can delegate or revoke magazine publishing authority.",
       };
     }
 
@@ -1782,7 +1790,9 @@ export async function setMagazinePublisherDelegation(
     if (!mfa.ok) {
       return {
         ok: false,
+        code: "MFA_REQUIRED",
         error: mfa.errorHi || "कृपया टू-फैक्टर ऑथेंटिकेशन (MFA) सत्यापित करें।",
+        errorEn: mfa.errorEn || "Please verify your two-factor authentication (MFA) before continuing.",
       };
     }
 

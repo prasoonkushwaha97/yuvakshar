@@ -50,6 +50,7 @@ import {
   updateMagazineEditionMeta,
 } from "@/lib/actions/magazineActions";
 import { useAdmin } from "@/components/admin/providers/AdminProviders";
+import { useMfaStepUp } from "@/components/admin/security/MfaStepUpProvider";
 import {
   AdminBadge,
   AdminButton,
@@ -106,6 +107,7 @@ export default function MagazineManagementClient({
 }: Props) {
   const router = useRouter();
   const { t, locale } = useAdmin();
+  const { runWithMfaRetry } = useMfaStepUp();
 
   const [editions, setEditions] = useState<MagazineEdition[]>(initialEditions);
   const [storage, setStorage] = useState(initialStorage);
@@ -514,7 +516,25 @@ export default function MagazineManagementClient({
     if (!deleteTarget || deleteConfirmText !== "DELETE") return;
     setBusyId(deleteTarget.id);
     try {
-      await deleteMagazineEditionPermanently(deleteTarget.id);
+      const res = await runWithMfaRetry(
+        {
+          actionLabel:
+            locale === "hi"
+              ? "पत्रिका अंक स्थायी रूप से हटाएँ"
+              : "Permanently delete magazine issue",
+          targetName: deleteTarget.title,
+        },
+        () => deleteMagazineEditionPermanently(deleteTarget.id)
+      );
+      if ("cancelled" in res && res.cancelled) return;
+      if (!res.ok) {
+        const msg =
+          locale === "hi"
+            ? res.error
+            : ("errorEn" in res && typeof res.errorEn === "string" && res.errorEn) || res.error;
+        toast.error(msg || (locale === "hi" ? "पत्रिका अंक हटाया नहीं जा सका।" : "Delete failed."));
+        return;
+      }
       toast.success(locale === "hi" ? "पत्रिका अंक हटाया गया।" : "Issue permanently deleted.");
       setDeleteTarget(null);
       setDeleteConfirmText("");

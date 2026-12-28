@@ -255,19 +255,33 @@ export const getAuthAssuranceLevel = cache(async (): Promise<{
   }
 });
 
+import { MFA_REQUIRED_CODE } from "@/lib/security/mfaError";
+
 /**
  * Enforces step-up MFA (AAL2) on sensitive server actions whenever the signed-in
  * user has a verified MFA factor enrolled.
  */
-export async function requireStepUpMfaIfEnrolled(): Promise<{ ok: boolean; errorHi?: string }> {
+export async function requireStepUpMfaIfEnrolled(): Promise<{
+  ok: boolean;
+  code?: typeof MFA_REQUIRED_CODE;
+  currentLevel?: string | null;
+  nextLevel?: string | null;
+  errorHi?: string;
+  errorEn?: string;
+}> {
   const { currentLevel, nextLevel } = await getAuthAssuranceLevel();
   if (nextLevel === "aal2" && currentLevel !== "aal2") {
     return {
       ok: false,
+      code: MFA_REQUIRED_CODE,
+      currentLevel,
+      nextLevel,
       errorHi:
         "यह संवेदनशील कार्रवाई करने से पहले कृपया अपना टू-फैक्टर ऑथेंटिकेशन (MFA / AAL2) सत्यापित करें।",
+      errorEn:
+        "Please verify your two-factor authentication (MFA / AAL2) before completing this sensitive action.",
     };
   }
-  return { ok: true };
+  return { ok: true, currentLevel, nextLevel };
 }
 

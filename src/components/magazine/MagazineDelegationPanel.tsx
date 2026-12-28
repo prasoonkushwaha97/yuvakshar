@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import { Loader2, XCircle } from "lucide-react";
 import { setMagazinePublisherDelegation } from "@/lib/actions/magazineActions";
 import { useAdmin } from "@/components/admin/providers/AdminProviders";
+import { useMfaStepUp } from "@/components/admin/security/MfaStepUpProvider";
 import { AdminButton, AdminDisclosure, AdminInput, AdminSelect } from "@/components/admin/ui/primitives";
 import { toast } from "sonner";
 
@@ -25,6 +26,7 @@ export default function MagazineDelegationPanel({
   activeEditors,
 }: Props) {
   const { locale } = useAdmin();
+  const { runWithMfaRetry } = useMfaStepUp();
   const [currentId, setCurrentId] = useState<string>(initialDelegatedEditorId || "");
   const [selectedId, setSelectedId] = useState<string>(initialDelegatedEditorId || "");
   const [reason, setReason] = useState<string>("");
@@ -33,11 +35,33 @@ export default function MagazineDelegationPanel({
   const currentEditor = activeEditors.find((e) => e.id === currentId);
 
   const handleSave = async (nextEditorId: string | null) => {
+    const nextEditor = nextEditorId ? activeEditors.find((e) => e.id === nextEditorId) : null;
     setSaving(true);
     try {
-      const res = await setMagazinePublisherDelegation(nextEditorId, reason || undefined);
+      const res = await runWithMfaRetry(
+        {
+          actionLabel: nextEditorId
+            ? locale === "hi"
+              ? "पत्रिका प्रकाशन अधिकार सौंपें"
+              : "Delegate magazine publishing"
+            : locale === "hi"
+              ? "पत्रिका प्रकाशन अधिकार वापस लें"
+              : "Revoke magazine publishing delegation",
+          targetName: nextEditor
+            ? `${nextEditor.name} (@${nextEditor.username})`
+            : currentEditor
+              ? `${currentEditor.name} (@${currentEditor.username})`
+              : undefined,
+        },
+        () => setMagazinePublisherDelegation(nextEditorId, reason || undefined)
+      );
+      if ("cancelled" in res && res.cancelled) return;
       if (!res.ok) {
-        toast.error(res.error || (locale === "hi" ? "अधिकार अपडेट नहीं हो सका।" : "Could not update delegation."));
+        const msg =
+          locale === "hi"
+            ? res.error
+            : ("errorEn" in res && typeof res.errorEn === "string" && res.errorEn) || res.error;
+        toast.error(msg || (locale === "hi" ? "अधिकार अपडेट नहीं हो सका।" : "Could not update delegation."));
         return;
       }
       setCurrentId(nextEditorId || "");
