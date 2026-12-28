@@ -137,7 +137,7 @@ export default function Footer() {
               <nav className="flex flex-col space-y-3 text-[14px] text-slate-500 dark:text-slate-400 font-medium pt-2">
                 <Link href="/" className="hover:text-primary transition-colors w-fit">समाचार</Link>
                 <Link href="/current-affairs" className="hover:text-primary transition-colors w-fit">समसामयिकी</Link>
-                <Link href="/magazine" className="hover:text-primary transition-colors w-fit">पत्रिका</Link>
+                <Link href="/publications" className="hover:text-primary transition-colors w-fit">प्रकाशन</Link>
                 <Link href="/community" className="hover:text-primary transition-colors w-fit">चौपाल</Link>
               </nav>
             </div>

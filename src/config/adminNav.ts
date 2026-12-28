@@ -91,12 +91,12 @@ export const ADMIN_NAV_ITEMS: AdminNavItem[] = [
   {
     id: "magazine-studio",
     labelKey: "nav.magazineStudio",
-    href: "/admin/magazine",
+    href: "/admin/publications",
     icon: BookOpen,
     group: "publications",
     requiredPermission: "prepare_magazine",
     allowedRoles: ["founder", "admin", "editor"],
-    matchPrefixes: ["/admin/magazine"],
+    matchPrefixes: ["/admin/publications", "/admin/magazine"],
   },
   {
     id: "media-library",
