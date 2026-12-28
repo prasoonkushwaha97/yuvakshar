@@ -4,7 +4,7 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { CheckCircle2, Info, KeyRound, LogOut, Shield, ShieldAlert } from "lucide-react";
-import { type CurrentSessionInfo, type LoginHistoryRow } from "@/lib/actions/sessionActions";
+import { type CurrentSessionInfo } from "@/lib/actions/sessionActions";
 import { useAdmin } from "@/components/admin/providers/AdminProviders";
 import { ACCESS_WORKSPACE_TABS } from "@/config/adminNav";
 import {
@@ -12,7 +12,6 @@ import {
   AdminButton,
   AdminCard,
   AdminConfirmDialog,
-  AdminEmptyState,
   AdminPageHeader,
   AdminWorkspaceNav,
 } from "@/components/admin/ui/primitives";
@@ -22,10 +21,8 @@ import { toast } from "sonner";
 
 export default function SessionManagerClient({
   session,
-  loginHistory,
 }: {
   session: CurrentSessionInfo | null;
-  loginHistory: LoginHistoryRow[];
 }) {
   const router = useRouter();
   const { t, locale } = useAdmin();
@@ -146,55 +143,6 @@ export default function SessionManagerClient({
       <div className="flex items-start gap-2.5 rounded-lg border border-[var(--admin-border)] bg-[var(--admin-surface-subtle)] p-4 text-xs text-[var(--admin-text-muted)]">
         <Info className="h-4 w-4 shrink-0 mt-0.5 text-[var(--admin-text-muted)]" aria-hidden="true" />
         <p className="leading-relaxed">{t("sessions.limitationNote")}</p>
-      </div>
-
-      <div className="space-y-3">
-        <h2 className="font-serif text-base font-semibold text-[var(--admin-text)]">
-          {locale === "hi" ? "दर्ज लॉगिन इतिहास" : "Recorded Login History"}
-        </h2>
-        {loginHistory.length === 0 ? (
-          <AdminEmptyState
-            icon={KeyRound}
-            title={locale === "hi" ? "अभी कोई लॉगिन इतिहास दर्ज नहीं है" : "No login history recorded yet"}
-            description={
-              locale === "hi"
-                ? "लॉगिन प्रविष्टियाँ जैसे-जैसे दर्ज होंगी, यहाँ दिखाई देंगी।"
-                : "Sign-in events will appear here as they are recorded."
-            }
-          />
-        ) : (
-          <AdminCard padded={false}>
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-sm">
-                <thead className="border-b border-[var(--admin-border)] bg-[var(--admin-surface-subtle)] text-xs font-medium text-[var(--admin-text-muted)]">
-                  <tr>
-                    <th className="px-4 py-3">{t("common.date")}</th>
-                    <th className="px-4 py-3">{t("common.status")}</th>
-                    <th className="px-4 py-3">{locale === "hi" ? "डिवाइस" : "Device"}</th>
-                    <th className="px-4 py-3">{locale === "hi" ? "स्थान" : "Location"}</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[var(--admin-border)]">
-                  {loginHistory.map((row) => (
-                    <tr key={row.id}>
-                      <td className="whitespace-nowrap px-4 py-3 text-xs tabular-nums text-[var(--admin-text-muted)]">
-                        {formatAdminDateTime(row.loginTime, locale)}
-                      </td>
-                      <td className="whitespace-nowrap px-4 py-3">
-                        <AdminBadge
-                          status={row.success ? "Published" : "Rejected"}
-                          label={row.success ? (locale === "hi" ? "सफल" : "Success") : (locale === "hi" ? "विफल" : "Failed")}
-                        />
-                      </td>
-                      <td className="px-4 py-3 text-xs text-[var(--admin-text)] truncate max-w-xs">{row.deviceInfo}</td>
-                      <td className="px-4 py-3 text-xs text-[var(--admin-text-muted)]">{row.location}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </AdminCard>
-        )}
       </div>
 
       <AdminConfirmDialog

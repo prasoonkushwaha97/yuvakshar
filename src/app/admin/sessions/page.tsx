@@ -5,6 +5,6 @@ import SessionManagerClient from "@/components/admin/sessions/SessionManagerClie
 export const dynamic = "force-dynamic";
 
 export default async function AdminSessionsPage() {
-  const { session, loginHistory } = await getMySessionOverview();
-  return <SessionManagerClient session={session} loginHistory={loginHistory} />;
+  const { session } = await getMySessionOverview();
+  return <SessionManagerClient session={session} />;
 }
