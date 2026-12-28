@@ -16,6 +16,7 @@ import {
   normalizeRoleSlug,
   sanitizePostgrestSearch,
 } from "@/lib/security/safe";
+import { MFA_REQUIRED_CODE, ROLE_CONFLICT_CODE } from "@/lib/security/mfaError";
 import {
   notifyUserPromotedEditor,
   notifyUserPromotedAdmin,
@@ -127,38 +128,49 @@ export async function getAdminUsersList(): Promise<AdminUserRecord[]> {
 
 export async function changeEditorialRole(
   userId: string,
-  newRole: string
-): Promise<{ success: boolean; error?: string }> {
+  newRole: string,
+  expectedCurrentRole?: string
+): Promise<{
+  success: boolean;
+  code?: typeof MFA_REQUIRED_CODE | typeof ROLE_CONFLICT_CODE;
+  error?: string;
+  errorEn?: string;
+}> {
   const actor = await getActorPrimaryRole();
   if (!actor || !["founder", "admin"].includes(actor.roleSlug)) {
-    return { success: false, error: "Unauthorized to change roles." };
+    return { success: false, error: "भूमिका बदलने का अधिकार नहीं है।", errorEn: "Unauthorized to change roles." };
   }
   const mfa = await requireStepUpMfaIfEnrolled();
   if (!mfa.ok) {
-    return { success: false, error: mfa.errorHi || "कृपया टू-फैक्टर ऑथेंटिकेशन (MFA) सत्यापित करें।" };
+    return {
+      success: false,
+      code: MFA_REQUIRED_CODE,
+      error: mfa.errorHi || "कृपया टू-फैक्टर ऑथेंटिकेशन (MFA) सत्यापित करें।",
+      errorEn: mfa.errorEn || "Please verify your two-factor authentication (MFA) before continuing.",
+    };
   }
   if (!isUuid(userId)) {
-    return { success: false, error: "Invalid user ID." };
+    return { success: false, error: "अमान्य उपयोगकर्ता ID।", errorEn: "Invalid user ID." };
   }
   if (actor.id === userId) {
-    return { success: false, error: "You cannot modify your own role." };
+    return { success: false, error: "आप अपनी स्वयं की भूमिका नहीं बदल सकते।", errorEn: "You cannot modify your own role." };
   }
 
   // Strictly normalize and allowlist target role (prevents 'Founder' case-bypass)
   const targetRoleSlug = normalizeRoleSlug(newRole);
   const canonicalTargetRole = getCanonicalRoleName(newRole);
   if (!targetRoleSlug || !canonicalTargetRole) {
-    return { success: false, error: "Invalid role specified." };
+    return { success: false, error: "अमान्य भूमिका निर्दिष्ट की गई है।", errorEn: "Invalid role specified." };
   }
 
   // Only Founder can assign Founder role
   if (targetRoleSlug === "founder" && actor.roleSlug !== "founder") {
-    return { success: false, error: "Only Founders can assign the Founder role." };
+    return { success: false, error: "केवल संस्थापक (Founder) ही यह भूमिका सौंप सकते हैं।", errorEn: "Only Founders can assign the Founder role." };
   }
 
   // Admins cannot promote peers to Admin (only Founder can assign Admin)
   if (!canManageRole(actor.roleSlug, targetRoleSlug) && actor.roleSlug !== "founder") {
-    return { success: false, error: "Hierarchy violation: cannot assign an equal or higher role." };
+    return { success: false, error: "आप समान या उच्च भूमिका नहीं सौंप सकते।", errorEn: "Hierarchy violation: cannot assign an equal or higher role." };
   }
 
   const { data: targetProfile, error: fetchError } = await supabaseAdmin
@@ -168,16 +180,29 @@ export async function changeEditorialRole(
     .single();
 
   if (fetchError || !targetProfile) {
-    return { success: false, error: "Target user not found." };
+    return { success: false, error: "लक्षित उपयोगकर्ता नहीं मिला।", errorEn: "Target user not found." };
   }
 
   const currentTargetSlug = normalizeRoleSlug(targetProfile.role);
   if (currentTargetSlug === "founder") {
-    return { success: false, error: "Cannot change the role of a Founder." };
+    return { success: false, error: "संस्थापक (Founder) की भूमिका नहीं बदली जा सकती।", errorEn: "Cannot change the role of a Founder." };
+  }
+
+  // Guard against stale role changes while the MFA dialog was open
+  if (expectedCurrentRole) {
+    const expectedSlug = normalizeRoleSlug(expectedCurrentRole);
+    if (expectedSlug && currentTargetSlug && expectedSlug !== currentTargetSlug) {
+      return {
+        success: false,
+        code: ROLE_CONFLICT_CODE,
+        error: "सत्यापन के दौरान इस उपयोगकर्ता की भूमिका बदल गई है। कृपया पृष्ठ रीफ़्रेश कर पुनः पुष्टि करें।",
+        errorEn: "This user's role changed during verification. Please refresh and confirm again.",
+      };
+    }
   }
 
   if (currentTargetSlug && !canManageRole(actor.roleSlug, currentTargetSlug)) {
-    return { success: false, error: "Hierarchy violation: cannot modify an equal or higher ranked user." };
+    return { success: false, error: "आप समान या उच्च पद वाले उपयोगकर्ता को संशोधित नहीं कर सकते।", errorEn: "Hierarchy violation: cannot modify an equal or higher ranked user." };
   }
 
   const { data: updated, error: updateError } = await supabaseAdmin
@@ -206,26 +231,42 @@ export async function changeEditorialRole(
   return { success: true };
 }
 
-export async function promoteUserToEditor(userId: string): Promise<{ success: boolean; error?: string }> {
-  return changeEditorialRole(userId, "Editor");
+export async function promoteUserToEditor(
+  userId: string,
+  expectedCurrentRole?: string
+): Promise<{ success: boolean; code?: typeof MFA_REQUIRED_CODE | typeof ROLE_CONFLICT_CODE; error?: string; errorEn?: string }> {
+  return changeEditorialRole(userId, "Editor", expectedCurrentRole);
 }
 
-export async function promoteUserToAdmin(userId: string): Promise<{ success: boolean; error?: string }> {
-  return changeEditorialRole(userId, "Admin");
+export async function promoteUserToAdmin(
+  userId: string,
+  expectedCurrentRole?: string
+): Promise<{ success: boolean; code?: typeof MFA_REQUIRED_CODE | typeof ROLE_CONFLICT_CODE; error?: string; errorEn?: string }> {
+  return changeEditorialRole(userId, "Admin", expectedCurrentRole);
 }
 
-export async function removeEditorialRole(userId: string): Promise<{ success: boolean; error?: string }> {
-  return changeEditorialRole(userId, "Member");
+export async function removeEditorialRole(
+  userId: string,
+  expectedCurrentRole?: string
+): Promise<{ success: boolean; code?: typeof MFA_REQUIRED_CODE | typeof ROLE_CONFLICT_CODE; error?: string; errorEn?: string }> {
+  return changeEditorialRole(userId, "Member", expectedCurrentRole);
 }
 
-export async function suspendUser(userId: string): Promise<{ success: boolean; error?: string }> {
+export async function suspendUser(
+  userId: string
+): Promise<{ success: boolean; code?: typeof MFA_REQUIRED_CODE; error?: string; errorEn?: string }> {
   const actor = await getActorPrimaryRole();
   if (!actor || !["founder", "admin"].includes(actor.roleSlug)) {
-    return { success: false, error: "Unauthorized" };
+    return { success: false, error: "अनधिकृत कार्रवाई।", errorEn: "Unauthorized" };
   }
   const mfa = await requireStepUpMfaIfEnrolled();
   if (!mfa.ok) {
-    return { success: false, error: mfa.errorHi || "कृपया टू-फैक्टर ऑथेंटिकेशन (MFA) सत्यापित करें।" };
+    return {
+      success: false,
+      code: MFA_REQUIRED_CODE,
+      error: mfa.errorHi || "कृपया टू-फैक्टर ऑथेंटिकेशन (MFA) सत्यापित करें।",
+      errorEn: mfa.errorEn || "Please verify your two-factor authentication (MFA) before continuing.",
+    };
   }
   if (!isUuid(userId)) return { success: false, error: "Invalid user ID." };
   if (actor.id === userId) return { success: false, error: "Cannot suspend your own account." };

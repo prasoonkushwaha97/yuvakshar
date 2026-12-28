@@ -31,6 +31,8 @@ import {
 import { UserDetailDrawer } from "@/components/founder/UserDetailDrawer";
 import { AddMemberModal } from "@/components/founder/AddMemberModal";
 import { useAdmin } from "@/components/admin/providers/AdminProviders";
+import { useMfaStepUp } from "@/components/admin/security/MfaStepUpProvider";
+import { isRoleConflictResult } from "@/lib/security/mfaError";
 import { ACCESS_WORKSPACE_TABS } from "@/config/adminNav";
 import {
   AdminBadge,
@@ -73,6 +75,7 @@ const ROLE_MATRIX: Array<{ capabilityHi: string; capabilityEn: string; Founder: 
 
 export default function UsersManagementPage() {
   const { t, locale } = useAdmin();
+  const { runWithMfaRetry } = useMfaStepUp();
   const [tab, setTab] = useState<UserTab>("team");
   const [users, setUsers] = useState<AdminUserRecord[]>([]);
   const [communityUsers, setCommunityUsers] = useState<AdminUserRecord[]>([]);
@@ -182,10 +185,15 @@ export default function UsersManagementPage() {
     }
   };
 
+  const formatActionError = (res: { error?: string; errorEn?: string }) =>
+    (locale === "hi" ? res.error : res.errorEn || res.error) || (locale === "hi" ? "कार्रवाई विफल हुई।" : "Action failed.");
+
   const buildRowActions = (u: AdminUserRecord): AdminMenuItem[] => {
     const isTargetFounder = u.roles?.some((r) => r.slug === "founder");
     const isTargetAdmin = u.roles?.some((r) => r.slug === "admin");
     const isTargetEditor = u.roles?.some((r) => r.slug === "editor");
+    const currentRoleSlug = u.roles?.[0]?.slug || "member";
+    const currentRoleLabel = isTargetAdmin ? "Admin" : isTargetEditor ? "Editor" : "Member";
 
     const items: AdminMenuItem[] = [
       {
@@ -210,9 +218,24 @@ export default function UsersManagementPage() {
             title: locale === "hi" ? "संपादक बनाएँ?" : "Promote to Editor?",
             description: `${u.name}`,
             onConfirm: async () => {
-              const res = await promoteUserToEditor(u.id);
-              if (!res.success) toast.error(res.error || "Failed");
-              else {
+              const res = await runWithMfaRetry(
+                {
+                  actionLabel: locale === "hi" ? "संपादक भूमिका प्रदान करें" : "Promote to Editor",
+                  targetName: u.name,
+                  currentRole: currentRoleLabel,
+                  proposedRole: "Editor",
+                },
+                () => promoteUserToEditor(u.id, currentRoleSlug)
+              );
+              if ("cancelled" in res && res.cancelled) return;
+              if (!res.success) {
+                if (isRoleConflictResult(res)) {
+                  toast.warning(formatActionError(res));
+                  await Promise.all([fetchTeam(), fetchCommunity()]);
+                  return;
+                }
+                toast.error(formatActionError(res));
+              } else {
                 toast.success(t("common.saved"));
                 setCommunityUsers((prev) => prev.filter((x) => x.id !== u.id));
                 await fetchTeam();
@@ -229,9 +252,24 @@ export default function UsersManagementPage() {
               title: locale === "hi" ? "प्रशासक बनाएँ?" : "Promote to Admin?",
               description: `${u.name}`,
               onConfirm: async () => {
-                const res = await promoteUserToAdmin(u.id);
-                if (!res.success) toast.error(res.error || "Failed");
-                else {
+                const res = await runWithMfaRetry(
+                  {
+                    actionLabel: locale === "hi" ? "प्रशासक भूमिका प्रदान करें" : "Promote to Admin",
+                    targetName: u.name,
+                    currentRole: currentRoleLabel,
+                    proposedRole: "Admin",
+                  },
+                  () => promoteUserToAdmin(u.id, currentRoleSlug)
+                );
+                if ("cancelled" in res && res.cancelled) return;
+                if (!res.success) {
+                  if (isRoleConflictResult(res)) {
+                    toast.warning(formatActionError(res));
+                    await Promise.all([fetchTeam(), fetchCommunity()]);
+                    return;
+                  }
+                  toast.error(formatActionError(res));
+                } else {
                   toast.success(t("common.saved"));
                   setCommunityUsers((prev) => prev.filter((x) => x.id !== u.id));
                   await fetchTeam();
@@ -251,9 +289,24 @@ export default function UsersManagementPage() {
               title: locale === "hi" ? "भूमिका बदलें?" : "Change role to Admin?",
               description: `${u.name}`,
               onConfirm: async () => {
-                const res = await changeEditorialRole(u.id, "admin");
-                if (!res.success) toast.error(res.error || "Failed");
-                else {
+                const res = await runWithMfaRetry(
+                  {
+                    actionLabel: locale === "hi" ? "प्रशासक में भूमिका बदलें" : "Change role to Admin",
+                    targetName: u.name,
+                    currentRole: "Editor",
+                    proposedRole: "Admin",
+                  },
+                  () => changeEditorialRole(u.id, "admin", currentRoleSlug)
+                );
+                if ("cancelled" in res && res.cancelled) return;
+                if (!res.success) {
+                  if (isRoleConflictResult(res)) {
+                    toast.warning(formatActionError(res));
+                    await fetchTeam();
+                    return;
+                  }
+                  toast.error(formatActionError(res));
+                } else {
                   toast.success(t("common.saved"));
                   await fetchTeam();
                 }
@@ -271,9 +324,24 @@ export default function UsersManagementPage() {
               title: locale === "hi" ? "भूमिका बदलें?" : "Change role to Editor?",
               description: `${u.name}`,
               onConfirm: async () => {
-                const res = await changeEditorialRole(u.id, "editor");
-                if (!res.success) toast.error(res.error || "Failed");
-                else {
+                const res = await runWithMfaRetry(
+                  {
+                    actionLabel: locale === "hi" ? "संपादक में भूमिका बदलें" : "Change role to Editor",
+                    targetName: u.name,
+                    currentRole: "Admin",
+                    proposedRole: "Editor",
+                  },
+                  () => changeEditorialRole(u.id, "editor", currentRoleSlug)
+                );
+                if ("cancelled" in res && res.cancelled) return;
+                if (!res.success) {
+                  if (isRoleConflictResult(res)) {
+                    toast.warning(formatActionError(res));
+                    await fetchTeam();
+                    return;
+                  }
+                  toast.error(formatActionError(res));
+                } else {
                   toast.success(t("common.saved"));
                   await fetchTeam();
                 }
@@ -290,9 +358,24 @@ export default function UsersManagementPage() {
             description: locale === "hi" ? `${u.name} सामान्य सदस्य बन जाएंगे।` : `${u.name} will become a Member.`,
             danger: true,
             onConfirm: async () => {
-              const res = await removeEditorialRole(u.id);
-              if (!res.success) toast.error(res.error || "Failed");
-              else {
+              const res = await runWithMfaRetry(
+                {
+                  actionLabel: locale === "hi" ? "संपादकीय भूमिका हटाएँ" : "Remove editorial role",
+                  targetName: u.name,
+                  currentRole: currentRoleLabel,
+                  proposedRole: "Member",
+                },
+                () => removeEditorialRole(u.id, currentRoleSlug)
+              );
+              if ("cancelled" in res && res.cancelled) return;
+              if (!res.success) {
+                if (isRoleConflictResult(res)) {
+                  toast.warning(formatActionError(res));
+                  await fetchTeam();
+                  return;
+                }
+                toast.error(formatActionError(res));
+              } else {
                 toast.success(t("common.saved"));
                 await fetchTeam();
               }
@@ -312,8 +395,18 @@ export default function UsersManagementPage() {
           description: `${u.name}`,
           danger: !isSuspended,
           onConfirm: async () => {
-            const res = isSuspended ? await activateUser(u.id) : await suspendUser(u.id);
-            if (!res.success) toast.error(res.error || "Failed");
+            const res = isSuspended
+              ? await activateUser(u.id)
+              : await runWithMfaRetry(
+                  {
+                    actionLabel: locale === "hi" ? "उपयोगकर्ता खाता निलंबित करें" : "Suspend user account",
+                    targetName: u.name,
+                    currentRole: currentRoleLabel,
+                  },
+                  () => suspendUser(u.id)
+                );
+            if ("cancelled" in res && res.cancelled) return;
+            if (!res.success) toast.error(formatActionError(res));
             else {
               toast.success(t("common.saved"));
               if (tab === "team") await fetchTeam();

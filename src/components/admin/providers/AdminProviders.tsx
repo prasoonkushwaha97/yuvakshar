@@ -12,6 +12,7 @@ import {
 } from "@/lib/admin/i18n";
 import { getAdminShellBadges, type AdminShellBadges } from "@/lib/actions/adminShellActions";
 import { supabase } from "@/lib/supabaseClient";
+import { MfaStepUpProvider } from "@/components/admin/security/MfaStepUpProvider";
 
 export interface AdminSessionUser {
   id: string;
@@ -239,7 +240,11 @@ export function AdminProviders({
     ]
   );
 
-  return <AdminContext.Provider value={value}>{children}</AdminContext.Provider>;
+  return (
+    <AdminContext.Provider value={value}>
+      <MfaStepUpProvider locale={locale}>{children}</MfaStepUpProvider>
+    </AdminContext.Provider>
+  );
 }
 
 export function useAdmin(): AdminContextValue {
