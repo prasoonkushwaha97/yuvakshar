@@ -100,6 +100,13 @@ export interface PublicRenderableAd {
   destinationUrl: string;
   label: string;
   priority: number;
+  deviceTarget: AdDeviceTarget;
+}
+
+export interface PublicAdSlotVariant {
+  slotId: AdSlotId;
+  desktop: PublicRenderableAd | null;
+  mobile: PublicRenderableAd | null;
 }
 
 export interface AdEligibilityDiagnostics {
@@ -489,6 +496,7 @@ export function evaluatePageAds(
       destinationUrl,
       label: (picked.label || DEFAULT_AD_LABEL).trim() || DEFAULT_AD_LABEL,
       priority: picked.priority,
+      deviceTarget: picked.deviceTarget,
     });
     diagnostics.push({
       slotId: slot.id,
@@ -499,6 +507,35 @@ export function evaluatePageAds(
   }
 
   return { ads, diagnostics };
+}
+
+/**
+ * Evaluates a page independently for desktop and mobile viewports so device-only
+ * campaigns, fallback selection, and page caps are enforced accurately without
+ * busting server-side ISR caching on User-Agent.
+ */
+export function evaluatePageAdVariants(
+  config: AdCenterConfig,
+  opts: Omit<EvaluateAdsOptions, "device">
+): PublicAdSlotVariant[] {
+  if (EXCLUDED_AD_PAGE_TYPES.has(opts.pageType) || !config.globalEnabled) {
+    return [];
+  }
+  const desktopRes = evaluatePageAds(config, { ...opts, device: "desktop" });
+  const mobileRes = evaluatePageAds(config, { ...opts, device: "mobile" });
+
+  const desktopBySlot = new Map(desktopRes.ads.map((a) => [a.slotId, a]));
+  const mobileBySlot = new Map(mobileRes.ads.map((a) => [a.slotId, a]));
+  const slotIds = new Set<AdSlotId>([
+    ...Array.from(desktopBySlot.keys()),
+    ...Array.from(mobileBySlot.keys()),
+  ]);
+
+  return Array.from(slotIds).map((slotId) => ({
+    slotId,
+    desktop: desktopBySlot.get(slotId) || null,
+    mobile: mobileBySlot.get(slotId) || null,
+  }));
 }
 
 /**

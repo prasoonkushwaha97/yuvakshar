@@ -1,19 +1,24 @@
 # Yuvakshar Transformation 2.0 — Final Delivery & Honest Status Report
 
-## What Is Live & Verified
-- Intermediate release PR #32 (`a41302a`) deployed live to `https://www.yuvakshar.tech`.
-- Phase 0 historical author attribution repair retained cleanly (`101` `@yuvakshar`, `5` other authors, `0` null). Rollback: `supabase/rollbacks/061_author_attribution_rollback.sql`.
-- Phase 0 Media Library size metadata backfilled in production DB (`13/13` legacy `media_assets` rows now carry exact byte sizes from `storage.objects`: `5,234,846` bytes total).
-- Follow-up hardening release (this PR):
-  - `AD03` wired on homepage feed between Editorial Picks and Latest News.
-  - `AD05` wired inside eligible published non-preview long-form articles at a safe paragraph boundary; `AD06` strictly separated (zero substitution fallback).
-  - Atomic concurrency-safe ad analytics migration `062` (`ad_metric_daily`, `ad_event_dedup`, `record_ad_event_atomic`) tested & verified on **staging** (`cfddnlpvhxvjdkpquzzm`).
-  - `recordAdEventServer` no longer writes to `site_settings` or calls `revalidatePath`.
-  - `POST /api/ads/event` hardened with per-IP `BoundedRateLimiter`, `slotId` validation, full eligibility checks, and deduplication.
-  - `uploadAdCreative` verifies actual JPEG/PNG/WebP magic bytes; `saveAdCampaign` validates ISO scheduling bounds.
-  - Global advertising and all slots `AD01–AD08` remain **OFF** in production.
+## Live Production State (`fbvffiotmlxypxmtlrsz` & `https://www.yuvakshar.tech`)
+- **Migration History Verified**:
+  - `060_pg_cron_scheduled_publishing` (applied), `059_cms_v2_realtime_and_rls_hardening` (applied).
+  - Optional Migration `061` (`ad_center_advertisers`, `ad_center_campaigns`): **NOT applied** (by design; not needed unless dedicated campaign tables are requested).
+  - **Migration `062` (`062_ad_analytics_atomic`)**: **APPLIED & VERIFIED IN PRODUCTION** (`fbvffiotmlxypxmtlrsz`):
+    - `public.ad_metric_daily`: RLS enabled, `ad_metric_daily_admin_read:SELECT` only (Founder/Admin read, zero client writes).
+    - `public.ad_event_dedup`: RLS enabled, zero client policies (`service_role` only).
+    - `public.record_ad_event_atomic(...)`: `EXECUTE` granted strictly to `service_role` and `postgres`.
+    - Live production RPC verification: `first_impr: true`, `dup_impr_false: false`, `viewable_ok: true`, `click_ok: true`, `bad_slot_false: false` (synthetic row cleaned up immediately).
+- **Global Advertising Safe State Verified**:
+  - Detected `site_settings.ad_center_config` had `globalEnabled: true` and `AD01` enabled (`0` campaigns) — immediately reset to **`globalEnabled: false`** and **all slots OFF (`enabled_slots: null`)** in production.
+- **Historical Author Attribution Repair**: Retained untouched (`101` `@yuvakshar`, `5` other authors, `0` null).
+- **Media Library Size Metadata Repair**: All `13/13` legacy `media_assets` rows backfilled from `storage.objects` (`5,234,846` bytes total).
+- **True Device-Only Ad Targeting (This PR)**:
+  - Added `evaluatePageAdVariants()` so `desktop` and `mobile` are evaluated **independently** for device eligibility, priority fallback, and page caps without busting SSR/ISR caches on `User-Agent`.
+  - Upgraded `PublicAdSlot` to resolve the exact viewport variant via `matchMedia("(max-width: 767px)")` **before** rendering or emitting any impression/viewable/click analytics event.
+  - Upgraded `POST /api/ads/event` and `recordAdEventServer` to accept and validate `device` against campaign eligibility.
 
-## Remaining Items Requiring Owner Action / Credentials
-1. **Production Approval for Migration 062**: Apply `supabase/migrations/20261227160000_062_ad_analytics_atomic.sql` to production `fbvffiotmlxypxmtlrsz` (already tested on staging `cfddnlpvhxvjdkpquzzm`). Until applied, `recordAdEventServer` safely returns `false` without mutating `ad_center_config` or invalidating caches.
-2. **Authenticated Desktop/Mobile CMS Browser QA**: Requires authorized Founder/Admin/Editor test session or staging test credentials (auth checks are never bypassed).
-3. **Owner Legal Review**: Review draft copy on `/advertising-policy` before turning global advertising ON.
+## Honestly Reported Remaining Blockers (Not Claimed Complete)
+1. **Real browser-based staging test of all 8 rendered placements with eligible campaigns**: Not executed in this session because no running Next.js server wired to staging Supabase (`cfddnlpvhxvjdkpquzzm`) credentials is configured inside this VM.
+2. **Authenticated desktop/mobile CMS QA**: Blocked without Founder/Admin/Editor credentials or an authorized authenticated browser session (authentication is never bypassed).
+3. **Owner/Legal Review of `/advertising-policy`**: Required before enabling global advertising in production.

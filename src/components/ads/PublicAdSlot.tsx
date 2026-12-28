@@ -1,7 +1,7 @@
 "use client";
 
-import React, { useEffect, useRef } from "react";
-import type { PublicRenderableAd } from "@/lib/ads/adEngine";
+import React, { useEffect, useRef, useState } from "react";
+import type { PublicAdSlotVariant, PublicRenderableAd } from "@/lib/ads/adEngine";
 
 function createNonce(): string {
   try {
@@ -18,10 +18,11 @@ function sendAdEvent(
   campaignId: string,
   slotId: string,
   eventType: "impression" | "viewable" | "click",
+  device: "desktop" | "mobile",
   nonce: string
 ) {
   try {
-    const payload = JSON.stringify({ campaignId, slotId, eventType, nonce });
+    const payload = JSON.stringify({ campaignId, slotId, eventType, device, nonce });
     if (typeof navigator !== "undefined" && typeof navigator.sendBeacon === "function") {
       const blob = new Blob([payload], { type: "application/json" });
       navigator.sendBeacon("/api/ads/event", blob);
@@ -39,33 +40,62 @@ function sendAdEvent(
 }
 
 /**
- * Zero-footprint first-party public ad slot.
- * Renders literally `null` (zero DOM wrapper, zero height, zero margins) whenever `ad` is null/undefined.
+ * Zero-footprint, device-aware first-party public ad slot.
+ * Evaluates true desktop vs mobile eligibility (including fallback & page caps computed server-side)
+ * before rendering or firing any analytics event. Renders literally `null` when ineligible.
  */
 export default function PublicAdSlot({
   ad,
+  variant,
   className = "",
 }: {
-  ad: PublicRenderableAd | null | undefined;
+  ad?: PublicRenderableAd | null;
+  variant?: PublicAdSlotVariant | null;
   className?: string;
 }) {
+  const [viewport, setViewport] = useState<"desktop" | "mobile" | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
+  const trackedKeyRef = useRef<string>("");
   const viewNonceRef = useRef<string>("");
-  const impressionSent = useRef(false);
-  const viewableSent = useRef(false);
+  const viewableSentRef = useRef<string>("");
 
   useEffect(() => {
-    if (!ad) return;
-    if (!viewNonceRef.current) {
-      viewNonceRef.current = createNonce();
+    if (typeof window === "undefined" || typeof window.matchMedia !== "function") return;
+    const mq = window.matchMedia("(max-width: 767px)");
+    const update = () => setViewport(mq.matches ? "mobile" : "desktop");
+    update();
+    if (typeof mq.addEventListener === "function") {
+      mq.addEventListener("change", update);
+      return () => mq.removeEventListener("change", update);
     }
-    if (!impressionSent.current) {
-      impressionSent.current = true;
-      sendAdEvent(ad.campaignId, ad.slotId, "impression", viewNonceRef.current);
+    return undefined;
+  }, []);
+
+  const resolvedAd: PublicRenderableAd | null = (() => {
+    if (variant) {
+      if (!viewport) return null;
+      return viewport === "mobile" ? variant.mobile : variant.desktop;
+    }
+    if (!ad) return null;
+    if (viewport && ad.deviceTarget && ad.deviceTarget !== "all" && ad.deviceTarget !== viewport) {
+      return null;
+    }
+    return ad;
+  })();
+
+  const activeDevice: "desktop" | "mobile" = viewport || "desktop";
+
+  useEffect(() => {
+    if (!resolvedAd || !viewport) return;
+    const key = `${resolvedAd.campaignId}:${resolvedAd.slotId}:${viewport}`;
+    if (trackedKeyRef.current !== key) {
+      trackedKeyRef.current = key;
+      viewNonceRef.current = createNonce();
+      sendAdEvent(resolvedAd.campaignId, resolvedAd.slotId, "impression", viewport, viewNonceRef.current);
     }
 
     const node = containerRef.current;
-    if (!node || typeof IntersectionObserver === "undefined" || viewableSent.current) return;
+    if (!node || typeof IntersectionObserver === "undefined" || viewableSentRef.current === key) return;
 
     let timer: ReturnType<typeof setTimeout> | null = null;
     const observer = new IntersectionObserver(
@@ -75,9 +105,9 @@ export default function PublicAdSlot({
         if (entry.isIntersecting && entry.intersectionRatio >= 0.5) {
           if (!timer) {
             timer = setTimeout(() => {
-              if (!viewableSent.current) {
-                viewableSent.current = true;
-                sendAdEvent(ad.campaignId, ad.slotId, "viewable", viewNonceRef.current);
+              if (viewableSentRef.current !== key) {
+                viewableSentRef.current = key;
+                sendAdEvent(resolvedAd.campaignId, resolvedAd.slotId, "viewable", viewport, viewNonceRef.current);
               }
             }, 1000);
           }
@@ -94,38 +124,48 @@ export default function PublicAdSlot({
       if (timer) clearTimeout(timer);
       observer.disconnect();
     };
-  }, [ad]);
+  }, [resolvedAd, viewport]);
 
-  if (!ad) return null;
+  if (!resolvedAd) return null;
+
+  const imgSrc =
+    activeDevice === "mobile" && resolvedAd.mobileImageUrl
+      ? resolvedAd.mobileImageUrl
+      : resolvedAd.desktopImageUrl;
 
   return (
     <div
       ref={containerRef}
-      data-ad-slot={ad.slotId}
+      data-ad-slot={resolvedAd.slotId}
+      data-ad-campaign={resolvedAd.campaignId}
+      data-ad-device={activeDevice}
       className={`my-6 flex flex-col items-center justify-center ${className}`}
     >
       <span className="mb-1 text-[10px] font-medium tracking-wider uppercase text-zinc-500 dark:text-zinc-400">
-        {ad.label || "विज्ञापन"}
+        {resolvedAd.label || "विज्ञापन"}
       </span>
       <a
-        href={ad.destinationUrl}
+        href={resolvedAd.destinationUrl}
         target="_blank"
         rel="sponsored noopener noreferrer"
-        onClick={() => sendAdEvent(ad.campaignId, ad.slotId, "click", viewNonceRef.current || createNonce())}
+        onClick={() =>
+          sendAdEvent(
+            resolvedAd.campaignId,
+            resolvedAd.slotId,
+            "click",
+            activeDevice,
+            viewNonceRef.current || createNonce()
+          )
+        }
         className="block max-w-full overflow-hidden rounded-lg border border-zinc-200/80 dark:border-zinc-800 bg-white dark:bg-zinc-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#c2410c]"
       >
-        <picture>
-          {ad.mobileImageUrl && (
-            <source media="(max-width: 767px)" srcSet={ad.mobileImageUrl} />
-          )}
-          <img
-            src={ad.desktopImageUrl}
-            alt={ad.altText || "विज्ञापन"}
-            loading="lazy"
-            decoding="async"
-            className="block h-auto max-h-[250px] w-auto max-w-full object-contain"
-          />
-        </picture>
+        <img
+          src={imgSrc}
+          alt={resolvedAd.altText || "विज्ञापन"}
+          loading="lazy"
+          decoding="async"
+          className="block h-auto max-h-[250px] w-auto max-w-full object-contain"
+        />
       </a>
     </div>
   );

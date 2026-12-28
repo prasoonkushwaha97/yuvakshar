@@ -15,7 +15,7 @@ import { formatDisplayDate } from "@/utils/date";
 import HeroSliderClient from "@/components/homepage/blocks/HeroSliderClient";
 import InfiniteArticleFeed from "@/components/homepage/blocks/InfiniteArticleFeed";
 import PublicAdSlot from "@/components/ads/PublicAdSlot";
-import { getPublicEligibleAds } from "@/lib/actions/adCenterActions";
+import { getPublicEligibleAdVariants } from "@/lib/actions/adCenterActions";
 
 export const revalidate = 60;
 
@@ -25,7 +25,7 @@ export default async function HomePage() {
     getCachedPublishedArticles(60),
     getCachedEditorialPicks(8),
     getCachedPublishedMagazines(),
-    getPublicEligibleAds("homepage"),
+    getPublicEligibleAdVariants("homepage"),
   ]);
   const adBySlot = new Map(homepageAds.map((a) => [a.slotId, a]));
 
@@ -105,7 +105,7 @@ export default async function HomePage() {
 
       {/* 1. HERO (Immediate SSR with semantic <h1> and high-priority LCP image) */}
       <HeroSliderClient slides={heroSlides} editorialStack={editorialStack} />
-      <PublicAdSlot ad={adBySlot.get("AD01")} className="max-w-[1400px] mx-auto px-4 md:px-8" />
+      <PublicAdSlot variant={adBySlot.get("AD01")} className="max-w-[1400px] mx-auto px-4 md:px-8" />
 
       {/* 2. EDITORIAL PICKS */}
       {picks.length > 0 && (
@@ -174,7 +174,7 @@ export default async function HomePage() {
         </section>
       )}
 
-      <PublicAdSlot ad={adBySlot.get("AD03")} className="max-w-[1400px] mx-auto px-4 md:px-8" />
+      <PublicAdSlot variant={adBySlot.get("AD03")} className="max-w-[1400px] mx-auto px-4 md:px-8" />
 
       {/* 3. LATEST NEWS */}
       {latestNews.length > 0 && (
@@ -303,9 +303,9 @@ export default async function HomePage() {
       )}
 
       {/* 5. INFINITE ARTICLE FEED */}
-      <PublicAdSlot ad={adBySlot.get("AD02")} className="max-w-[1400px] mx-auto px-4 md:px-8" />
+      <PublicAdSlot variant={adBySlot.get("AD02")} className="max-w-[1400px] mx-auto px-4 md:px-8" />
       <InfiniteArticleFeed allArticles={publishedArticles} excludeIds={excludeIdsForFeed} />
-      <PublicAdSlot ad={adBySlot.get("AD04")} className="max-w-[1400px] mx-auto px-4 md:px-8" />
+      <PublicAdSlot variant={adBySlot.get("AD04")} className="max-w-[1400px] mx-auto px-4 md:px-8" />
     </div>
   );
 }

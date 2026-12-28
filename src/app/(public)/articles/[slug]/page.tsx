@@ -7,7 +7,7 @@ import { stripMarkdown } from "@/lib/markdown";
 import ArticleContent from "@/components/articles/ArticleContent";
 import RelatedArticles from "@/components/articles/RelatedArticles";
 import PublicAdSlot from "@/components/ads/PublicAdSlot";
-import { getPublicEligibleAds } from "@/lib/actions/adCenterActions";
+import { getPublicEligibleAdVariants } from "@/lib/actions/adCenterActions";
 import { getArticleImage } from "@/utils/imageHelper";
 import { CANONICAL_SITE_URL, safeJsonLd } from "@/lib/security/safe";
 
@@ -173,7 +173,7 @@ export default async function ArticleDetailPage({ params }: ArticlePageProps) {
     .filter(Boolean).length;
   const articleAds =
     article.status === "Published"
-      ? await getPublicEligibleAds("article", {
+      ? await getPublicEligibleAdVariants("article", {
           categorySlug: (article.categories as { slug?: string } | null)?.slug || null,
           wordCount,
         })
@@ -192,7 +192,7 @@ export default async function ArticleDetailPage({ params }: ArticlePageProps) {
         dangerouslySetInnerHTML={{ __html: safeJsonLd(breadcrumbJsonLd) }}
       />
       <ArticleContent article={article as any} inlineAd={inlineAd} />
-      <PublicAdSlot ad={endAd} className="max-w-3xl mx-auto px-4" />
+      <PublicAdSlot variant={endAd} className="max-w-3xl mx-auto px-4" />
       <RelatedArticles articles={relatedArticles as any} />
     </div>
   );

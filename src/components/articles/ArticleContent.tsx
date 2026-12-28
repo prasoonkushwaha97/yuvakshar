@@ -9,14 +9,14 @@ import ArticleActions from "@/components/articles/ArticleActions";
 import CommentSection from "@/components/articles/CommentSection";
 import RelatedChaupalDiscussions from "@/components/chaupal/v2/RelatedChaupalDiscussions";
 import PublicAdSlot from "@/components/ads/PublicAdSlot";
-import { splitArticleMarkdownForInlineAd, type PublicRenderableAd } from "@/lib/ads/adEngine";
+import { splitArticleMarkdownForInlineAd, type PublicAdSlotVariant } from "@/lib/ads/adEngine";
 import { Article } from "@/types/content";
 import { getArticleImage, handleImageError } from "@/utils/imageHelper";
 
 interface ArticleContentProps {
   article: Article;
   isPreview?: boolean;
-  inlineAd?: PublicRenderableAd | null;
+  inlineAd?: PublicAdSlotVariant | null;
 }
 
 export default function ArticleContent({ article, isPreview = false, inlineAd = null }: ArticleContentProps) {
@@ -82,7 +82,7 @@ export default function ArticleContent({ article, isPreview = false, inlineAd = 
           {splitContent && inlineAd ? (
             <>
               <ContentRenderer content={splitContent[0]} />
-              <PublicAdSlot ad={inlineAd} className="my-8" />
+              <PublicAdSlot variant={inlineAd} className="my-8" />
               <ContentRenderer content={splitContent[1]} />
             </>
           ) : (
