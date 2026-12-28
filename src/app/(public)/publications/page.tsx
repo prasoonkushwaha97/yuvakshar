@@ -203,17 +203,14 @@ export default async function PublicationsHubPage({
 
   return (
     <div className="w-full min-h-[70vh] bg-[#FAFAF9] dark:bg-[#1C1917] text-[#292524] dark:text-[#E7E5E4] transition-colors duration-300">
-      <main className="mx-auto max-w-[1400px] px-4 md:px-8 py-8 md:py-12">
-        {/* Header */}
-        <header className="border-b border-stone-200 dark:border-stone-800 pb-6 mb-6">
-          <p className="text-[11px] font-sans font-bold uppercase tracking-[0.22em] text-[#c2410c] dark:text-[#fb923c] mb-1.5">
-            युवाक्षर प्रकाशन
-          </p>
-          <h1 className="text-3xl md:text-4xl font-serif font-bold tracking-tight text-stone-900 dark:text-stone-100">
+      <main className="mx-auto max-w-[1400px] px-4 md:px-8 pt-4 pb-8 md:pt-7 md:pb-10">
+        {/* Compact Header */}
+        <header className="border-b border-stone-200 dark:border-stone-800 pb-3 mb-3.5">
+          <h1 className="text-2xl md:text-3xl font-serif font-bold tracking-tight text-stone-900 dark:text-stone-100 leading-tight">
             प्रकाशन
           </h1>
-          <p className="mt-2 max-w-2xl text-sm md:text-base font-serif text-stone-600 dark:text-stone-400 leading-relaxed">
-            मासिक पत्रिकाएँ, विशेषांक, शोध रिपोर्ट, साहित्यिक संग्रह, पुस्तकें एवं सार्वजनिक दस्तावेज — एक ही स्थान पर।
+          <p className="mt-1 max-w-2xl text-[13px] md:text-sm font-serif text-stone-600 dark:text-stone-400 leading-snug">
+            पत्रिकाएँ, विशेषांक, शोध रिपोर्ट, पुस्तकें और सार्वजनिक दस्तावेज।
           </p>
         </header>
 
@@ -221,12 +218,12 @@ export default async function PublicationsHubPage({
         {hasSourceError && (
           <div
             role="alert"
-            className="mb-6 flex items-start gap-3 rounded-xl border border-amber-300/80 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/40 px-4 py-3 text-sm text-amber-900 dark:text-amber-200"
+            className="mb-3.5 flex items-start gap-2.5 rounded-xl border border-amber-300/80 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/40 px-3.5 py-2.5 text-sm text-amber-900 dark:text-amber-200"
           >
-            <AlertCircle className="w-5 h-5 shrink-0 mt-0.5" aria-hidden="true" />
+            <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
             <div>
-              <p className="font-semibold">कुछ प्रकाशन अभी लोड नहीं हो सके।</p>
-              <p className="text-xs mt-0.5 opacity-90">
+              <p className="font-semibold text-[13px]">कुछ प्रकाशन अभी लोड नहीं हो सके।</p>
+              <p className="text-xs opacity-90">
                 कृपया थोड़ी देर बाद पृष्ठ को पुनः लोड करें।
               </p>
             </div>
@@ -236,11 +233,11 @@ export default async function PublicationsHubPage({
         {/* Category Filter Pills (Mobile scrollable) */}
         <nav
           aria-label="प्रकाशन श्रेणियाँ"
-          className="mb-5 flex items-center gap-2 overflow-x-auto pb-2 -mx-4 px-4 md:mx-0 md:px-0 scrollbar-none"
+          className="mb-2.5 flex items-center gap-1.5 overflow-x-auto pb-1 -mx-4 px-4 md:mx-0 md:px-0 scrollbar-none"
         >
           <Link
             href={buildPublicationsHref({ year: activeYear, subject: activeSubject, q })}
-            className={`shrink-0 rounded-full px-4 py-1.5 text-sm font-sans font-medium transition-colors border ${
+            className={`shrink-0 rounded-full px-3.5 py-1 text-[13px] font-sans font-medium transition-colors border ${
               activeCategory === "all"
                 ? "bg-[#c2410c] border-[#c2410c] text-white"
                 : "bg-white dark:bg-zinc-900 border-stone-200 dark:border-zinc-700 text-stone-700 dark:text-stone-300 hover:border-[#c2410c]/50"
@@ -261,7 +258,7 @@ export default async function PublicationsHubPage({
                   subject: activeSubject,
                   q,
                 })}
-                className={`shrink-0 rounded-full px-4 py-1.5 text-sm font-sans font-medium transition-colors border ${
+                className={`shrink-0 rounded-full px-3.5 py-1 text-[13px] font-sans font-medium transition-colors border ${
                   isActive
                     ? "bg-[#c2410c] border-[#c2410c] text-white"
                     : "bg-white dark:bg-zinc-900 border-stone-200 dark:border-zinc-700 text-stone-700 dark:text-stone-300 hover:border-[#c2410c]/50"
@@ -273,37 +270,39 @@ export default async function PublicationsHubPage({
           })}
         </nav>
 
-        {/* Search & Secondary Filters */}
+        {/* Compact Search & Secondary Filters */}
         <form
           method="GET"
           action="/publications"
-          className="mb-8 flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-3 pb-6 border-b border-stone-200 dark:border-stone-800"
+          className="mb-4 flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2 pb-3 border-b border-stone-200 dark:border-stone-800"
         >
           {activeCategory !== "all" && (
             <input type="hidden" name="category" value={activeCategory} />
           )}
           <div className="relative flex-1 min-w-[200px] sm:max-w-md">
             <Search
-              className="w-4 h-4 text-stone-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+              className="w-4 h-4 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
               aria-hidden="true"
             />
             <input
+              key={q}
               type="search"
               name="q"
               defaultValue={q}
               placeholder="शीर्षक, विषय या लेखक खोजें..."
               aria-label="प्रकाशन खोजें"
-              className="w-full rounded-xl border border-stone-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 pl-10 pr-4 py-2 text-sm text-stone-900 dark:text-stone-100 focus:outline-none focus:ring-2 focus:ring-[#c2410c]/30 focus:border-[#c2410c]"
+              className="w-full rounded-lg border border-stone-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 pl-9 pr-3 py-1.5 text-sm text-stone-900 dark:text-stone-100 focus:outline-none focus:ring-2 focus:ring-[#c2410c]/30 focus:border-[#c2410c]"
             />
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5">
+          <div className="flex flex-wrap items-center gap-2">
             {hub.years.length > 0 && (
               <select
+                key={activeYear}
                 name="year"
                 defaultValue={activeYear}
                 aria-label="वर्ष"
-                className="rounded-xl border border-stone-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-3 py-2 text-sm text-stone-900 dark:text-stone-100"
+                className="rounded-lg border border-stone-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-2.5 py-1.5 text-sm text-stone-900 dark:text-stone-100"
               >
                 <option value="">सभी वर्ष</option>
                 {hub.years.map((y) => (
@@ -315,10 +314,11 @@ export default async function PublicationsHubPage({
             )}
             {hub.subjects.length > 0 && (
               <select
+                key={activeSubject}
                 name="subject"
                 defaultValue={activeSubject}
                 aria-label="विषय"
-                className="rounded-xl border border-stone-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-3 py-2 text-sm text-stone-900 dark:text-stone-100"
+                className="rounded-lg border border-stone-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-2.5 py-1.5 text-sm text-stone-900 dark:text-stone-100"
               >
                 <option value="all">सभी विषय</option>
                 {hub.subjects.map((s) => (
@@ -330,14 +330,14 @@ export default async function PublicationsHubPage({
             )}
             <button
               type="submit"
-              className="rounded-xl bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900 px-4 py-2 text-sm font-sans font-semibold hover:opacity-90 transition-opacity"
+              className="rounded-lg bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900 px-3.5 py-1.5 text-sm font-sans font-semibold hover:opacity-90 transition-opacity"
             >
               खोजें
             </button>
             {hasActiveFilters && (
               <Link
                 href="/publications"
-                className="inline-flex items-center gap-1 rounded-xl border border-stone-300 dark:border-zinc-700 px-3 py-2 text-sm text-stone-600 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-zinc-800 transition-colors"
+                className="inline-flex items-center gap-1 rounded-lg border border-stone-300 dark:border-zinc-700 px-2.5 py-1.5 text-xs font-sans font-medium text-stone-600 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-zinc-800 transition-colors"
               >
                 <X className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>फ़िल्टर हटाएँ</span>
@@ -348,11 +348,11 @@ export default async function PublicationsHubPage({
 
         {/* Featured (when viewing All with no search/filter) */}
         {!hasActiveFilters && page === 1 && hub.featured.length > 0 && (
-          <section className="mb-10" aria-label="प्रमुख प्रकाशन">
-            <h2 className="text-lg md:text-xl font-serif font-semibold text-stone-900 dark:text-stone-100 mb-4">
+          <section className="mb-7" aria-label="प्रमुख प्रकाशन">
+            <h2 className="text-lg md:text-xl font-serif font-semibold text-stone-900 dark:text-stone-100 mb-3">
               प्रमुख प्रकाशन
             </h2>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
               {hub.featured.map((item) => (
                 <PublicationCard key={`featured:${item.id}`} item={item} priority />
               ))}
@@ -362,7 +362,7 @@ export default async function PublicationsHubPage({
 
         {/* Result Count */}
         {hub.items.length > 0 && (
-          <div className="mb-4 flex items-center justify-between text-xs font-sans text-stone-500 dark:text-stone-400">
+          <div className="mb-2.5 flex items-center justify-between text-xs font-sans text-stone-500 dark:text-stone-400">
             <span>
               {activeCategory === "all"
                 ? `कुल ${hub.total} प्रकाशित सामग्री`
@@ -371,21 +371,16 @@ export default async function PublicationsHubPage({
           </div>
         )}
 
-        {/* Listing Grid or Empty State */}
+        {/* Listing Grid or Compact Empty State */}
         {hub.items.length === 0 ? (
-          <div className="py-16 px-4 text-center rounded-2xl border border-dashed border-stone-300 dark:border-zinc-700 bg-white/60 dark:bg-zinc-900/40">
-            <BookOpen
-              className="w-9 h-9 mx-auto text-stone-400 dark:text-stone-600 mb-3"
-              strokeWidth={1.5}
-              aria-hidden="true"
-            />
+          <div className="py-7 px-4 text-center rounded-xl border border-stone-200 dark:border-zinc-800 bg-white/70 dark:bg-zinc-900/40">
             {hub.totalAllPublished === 0 && !hasActiveFilters && !hasSourceError ? (
-              <p className="text-base font-serif font-semibold text-stone-700 dark:text-stone-300">
+              <p className="text-sm font-serif font-medium text-stone-700 dark:text-stone-300">
                 कोई प्रकाशित सामग्री उपलब्ध नहीं है।
               </p>
             ) : (
-              <>
-                <p className="text-base font-serif font-semibold text-stone-700 dark:text-stone-300">
+              <div className="flex flex-col items-center gap-3">
+                <p className="text-sm font-serif font-medium text-stone-700 dark:text-stone-300">
                   {hasSourceError && hub.totalAllPublished === 0
                     ? "प्रकाशन सूची अभी लोड नहीं हो सकी।"
                     : "चयनित फ़िल्टर या खोज के अनुसार कोई प्रकाशित सामग्री नहीं मिली।"}
@@ -393,17 +388,17 @@ export default async function PublicationsHubPage({
                 {hasActiveFilters && (
                   <Link
                     href="/publications"
-                    className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-[#c2410c] text-white px-5 py-2 text-sm font-sans font-semibold hover:opacity-90 transition-opacity"
+                    className="inline-flex items-center gap-1 rounded-full bg-[#c2410c] text-white px-4 py-1.5 text-xs font-sans font-semibold hover:opacity-90 transition-opacity"
                   >
-                    <X className="w-4 h-4" aria-hidden="true" />
+                    <X className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>फ़िल्टर हटाएँ</span>
                   </Link>
                 )}
-              </>
+              </div>
             )}
           </div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5 sm:gap-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-5">
             {hub.items.map((item, idx) => (
               <PublicationCard key={item.id} item={item} priority={idx < 2 && page === 1} />
             ))}
