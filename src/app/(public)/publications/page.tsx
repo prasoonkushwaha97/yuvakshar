@@ -203,16 +203,8 @@ export default async function PublicationsHubPage({
 
   return (
     <div className="w-full min-h-[70vh] bg-[#FAFAF9] dark:bg-[#1C1917] text-[#292524] dark:text-[#E7E5E4] transition-colors duration-300">
-      <main className="mx-auto max-w-[1400px] px-4 md:px-8 pt-4 pb-8 md:pt-7 md:pb-10">
-        {/* Compact Header */}
-        <header className="border-b border-stone-200 dark:border-stone-800 pb-3 mb-3.5">
-          <h1 className="text-2xl md:text-3xl font-serif font-bold tracking-tight text-stone-900 dark:text-stone-100 leading-tight">
-            प्रकाशन
-          </h1>
-          <p className="mt-1 max-w-2xl text-[13px] md:text-sm font-serif text-stone-600 dark:text-stone-400 leading-snug">
-            पत्रिकाएँ, विशेषांक, शोध रिपोर्ट, पुस्तकें और सार्वजनिक दस्तावेज।
-          </p>
-        </header>
+      <main className="mx-auto max-w-[1400px] px-4 md:px-8 pt-2.5 pb-8 md:pt-4 md:pb-10">
+        <h1 className="sr-only">प्रकाशन</h1>
 
         {/* Source Error Notice */}
         {hasSourceError && (
