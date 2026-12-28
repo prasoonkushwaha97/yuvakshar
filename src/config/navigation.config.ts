@@ -38,14 +38,14 @@ export const primaryLinks: NavigationLink[] = [
     ]
   },
   { 
-    labelHi: "पत्रिका", 
-    labelEn: "Magazine", 
-    href: "/magazine", 
+    labelHi: "प्रकाशन", 
+    labelEn: "Publications", 
+    href: "/publications", 
     icon: BookOpen,
     subLinks: [
-      { labelHi: "नवीनतम अंक", labelEn: "Latest Issue", href: "/magazine" },
-      { labelHi: "सभी अंक", labelEn: "All Issues", href: "/magazine" },
-      { labelHi: "विशेषांक", labelEn: "Special Editions", href: "/magazine/special" }
+      { labelHi: "सभी प्रकाशन", labelEn: "All Publications", href: "/publications" },
+      { labelHi: "डिजिटल पत्रिका", labelEn: "Digital Magazine", href: "/magazine" },
+      { labelHi: "विशेषांक", labelEn: "Special Issues", href: "/publications?type=special_issue" }
     ]
   },
   { 
@@ -78,6 +78,6 @@ export const profileActions = [
 export const bottomNavLinks = [
   { labelHi: "मुख्य", labelEn: "Home", href: "/", icon: Home },
   { labelHi: "समाचार", labelEn: "Samachar", href: "/current-affairs", icon: Newspaper },
-  { labelHi: "पत्रिका", labelEn: "Magazine", href: "/magazine", icon: BookOpen },
+  { labelHi: "प्रकाशन", labelEn: "Publications", href: "/publications", icon: BookOpen },
   { labelHi: "चौपाल", labelEn: "Chaupaal", href: "/community", icon: MessageSquare }
 ];

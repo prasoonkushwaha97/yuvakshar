@@ -1,0 +1,629 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { createClient } from "@/utils/supabase/server";
+import { supabaseAdmin } from "@/lib/supabaseAdmin";
+import { hasPermission } from "@/domains/users/permissions";
+import { requireStepUpMfaIfEnrolled } from "@/lib/rbacService";
+import { MFA_REQUIRED_CODE } from "@/lib/security/mfaError";
+import { isUuid, normalizeRoleSlug, safeUrl } from "@/lib/security/safe";
+import {
+  PUBLICATION_DOWNLOAD_POLICIES,
+  PUBLICATION_FORMATS,
+  PUBLICATION_STATUSES,
+  PUBLICATION_TYPES,
+  adaptMagazineToPublicationSummary,
+  canTransitionPublicationStatus,
+  isPublicationTableMissingError,
+  isValidPublicationSlug,
+  sanitizePublicationSlug,
+  validatePublicationForPublish,
+  type DocumentPrivacyReviewStatus,
+  type DocumentRole,
+  type PublicationDownloadPolicy,
+  type PublicationFormat,
+  type PublicationStatus,
+  type PublicationType,
+  type UnifiedPublicationSummary,
+} from "@/lib/publications/publicationsCore";
+
+export interface PublicationRecord {
+  id: string;
+  slug: string;
+  title: string;
+  subtitle: string | null;
+  summary: string | null;
+  publication_type: PublicationType;
+  format: PublicationFormat;
+  status: PublicationStatus;
+  language: "hi" | "en" | "bilingual";
+  cover_url: string | null;
+  pdf_url: string | null;
+  pdf_storage_path: string | null;
+  web_content: string | null;
+  table_of_contents: Array<{ label: string; anchor?: string }>;
+  references_list: Array<{ title: string; url?: string }>;
+  citation_text: string | null;
+  download_policy: PublicationDownloadPolicy;
+  author_id: string | null;
+  institutional_credit: string | null;
+  subject: string | null;
+  tags: string[];
+  is_featured: boolean;
+  featured_order: number;
+  issuing_authority: string | null;
+  document_date: string | null;
+  reference_number: string | null;
+  source_url: string | null;
+  page_count: number | null;
+  seo_title: string | null;
+  seo_description: string | null;
+  revision_note: string | null;
+  scheduled_for: string | null;
+  published_at: string | null;
+  last_revised_at: string | null;
+  view_count: number;
+  reader_open_count: number;
+  download_count: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface PublicationDocumentRecord {
+  id: string;
+  publication_id: string;
+  title: string;
+  document_type: string | null;
+  document_role: DocumentRole;
+  issuing_authority: string | null;
+  department: string | null;
+  document_date: string | null;
+  reference_number: string | null;
+  source_url: string | null;
+  language: string;
+  page_count: number | null;
+  description: string | null;
+  public_url: string | null;
+  download_policy: PublicationDownloadPolicy;
+  privacy_review_status: DocumentPrivacyReviewStatus;
+  redaction_verified: boolean;
+  document_version: string;
+  sort_order: number;
+}
+
+export interface PublicationContributorRecord {
+  id: string;
+  display_name: string;
+  role_label: string;
+  profile_id: string | null;
+}
+
+export interface PublicationRevisionRecord {
+  id: string;
+  version_number: string;
+  revision_type: string;
+  public_note: string | null;
+  created_at: string;
+}
+
+type ActionResult<T = undefined> = {
+  ok: boolean;
+  data?: T;
+  code?: typeof MFA_REQUIRED_CODE | "MIGRATION_PENDING" | "FORBIDDEN" | "UNAUTHORIZED";
+  error?: string;
+  errorEn?: string;
+};
+
+async function getCaller() {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser().catch(() => ({ data: { user: null } }));
+  if (!user) return { user: null, role: null };
+
+  const { data: profile } = await supabaseAdmin
+    .from("profiles")
+    .select("role")
+    .eq("id", user.id)
+    .maybeSingle();
+
+  return { user, role: normalizeRoleSlug(profile?.role || "member") };
+}
+
+/**
+ * Unified public read model combining published `magazine_issues` (preserving canonical `/magazine/[slug]` links)
+ * and published independent `publications` (gracefully returning magazines only if Migration 064 is pending).
+ */
+export async function getPublicPublicationsHub(filters?: {
+  type?: string;
+  subject?: string;
+  year?: string;
+  q?: string;
+  page?: number;
+  pageSize?: number;
+}): Promise<{
+  items: UnifiedPublicationSummary[];
+  featured: UnifiedPublicationSummary[];
+  total: number;
+  years: string[];
+  subjects: string[];
+  page: number;
+  pageSize: number;
+}> {
+  const pageSize = Math.min(Math.max(filters?.pageSize || 12, 1), 48);
+  const page = Math.max(filters?.page || 1, 1);
+
+  const [magRes, pubRes] = await Promise.all([
+    supabaseAdmin
+      .from("magazine_issues")
+      .select("id, slug, title, description, cover_image, published_at, created_at, is_featured, issue_label, status")
+      .eq("status", "published")
+      .order("published_at", { ascending: false, nullsFirst: false })
+      .limit(200),
+    supabaseAdmin
+      .from("publications")
+      .select(
+        "id, slug, title, subtitle, summary, publication_type, format, cover_url, institutional_credit, subject, published_at, created_at, is_featured, status, download_policy"
+      )
+      .eq("status", "published")
+      .neq("download_policy", "private_editorial")
+      .order("published_at", { ascending: false, nullsFirst: false })
+      .limit(200),
+  ]);
+
+  const magItems: UnifiedPublicationSummary[] = (magRes.data || []).map((m) =>
+    adaptMagazineToPublicationSummary({
+      id: String(m.id),
+      slug: (m.slug as string | null) || null,
+      title: String(m.title),
+      description: (m.description as string | null) || null,
+      cover_image: (m.cover_image as string | null) || null,
+      published_at: (m.published_at as string | null) || null,
+      created_at: (m.created_at as string | null) || null,
+      is_featured: Boolean(m.is_featured),
+      issue_label: (m.issue_label as string | null) || null,
+    })
+  );
+
+  const pubItems: UnifiedPublicationSummary[] =
+    pubRes.error && isPublicationTableMissingError(pubRes.error)
+      ? []
+      : (pubRes.data || []).map((p) => {
+          const slug = String(p.slug);
+          const format = (p.format as PublicationFormat) || "pdf";
+          return {
+            id: `pub:${p.id}`,
+            source: "publication" as const,
+            slug,
+            title: String(p.title),
+            subtitle: (p.subtitle as string | null) || null,
+            summary: (p.summary as string | null) || null,
+            publicationType: (p.publication_type as PublicationType) || "report",
+            format,
+            coverUrl: (p.cover_url as string | null) || null,
+            creditName: (p.institutional_credit as string | null) || "युवाक्षर प्रकाशन",
+            subject: (p.subject as string | null) || null,
+            publishedAt: (p.published_at as string | null) || (p.created_at as string | null) || null,
+            isFeatured: Boolean(p.is_featured),
+            href: `/publications/${encodeURIComponent(slug)}`,
+            readHref:
+              format === "pdf" || format === "hybrid"
+                ? `/publications/${encodeURIComponent(slug)}/read`
+                : null,
+          };
+        });
+
+  const combined = [...pubItems, ...magItems].sort((a, b) => {
+    const ta = a.publishedAt ? new Date(a.publishedAt).getTime() : 0;
+    const tb = b.publishedAt ? new Date(b.publishedAt).getTime() : 0;
+    return tb - ta;
+  });
+
+  const years = Array.from(
+    new Set(
+      combined
+        .map((i) => (i.publishedAt ? String(new Date(i.publishedAt).getFullYear()) : ""))
+        .filter((y) => /^\d{4}$/.test(y))
+    )
+  ).sort((a, b) => Number(b) - Number(a));
+
+  const subjects = Array.from(
+    new Set(combined.map((i) => i.subject || "").filter(Boolean))
+  ).sort();
+
+  const featured = combined.filter((i) => i.isFeatured).slice(0, 3);
+
+  let filtered = combined;
+  if (filters?.type && filters.type !== "all") {
+    filtered = filtered.filter((i) => i.publicationType === filters.type);
+  }
+  if (filters?.subject && filters.subject !== "all") {
+    filtered = filtered.filter((i) => i.subject === filters.subject);
+  }
+  if (filters?.year && /^\d{4}$/.test(filters.year)) {
+    filtered = filtered.filter(
+      (i) => i.publishedAt && String(new Date(i.publishedAt).getFullYear()) === filters.year
+    );
+  }
+  if (filters?.q && filters.q.trim()) {
+    const q = filters.q.trim().toLowerCase().normalize("NFC");
+    filtered = filtered.filter(
+      (i) =>
+        i.title.toLowerCase().normalize("NFC").includes(q) ||
+        (i.summary || "").toLowerCase().normalize("NFC").includes(q) ||
+        (i.creditName || "").toLowerCase().normalize("NFC").includes(q) ||
+        (i.subject || "").toLowerCase().normalize("NFC").includes(q)
+    );
+  }
+
+  const start = (page - 1) * pageSize;
+  return {
+    items: filtered.slice(start, start + pageSize),
+    featured,
+    total: filtered.length,
+    years,
+    subjects,
+    page,
+    pageSize,
+  };
+}
+
+/**
+ * Loads a single published independent publication by slug, with approved-public supporting documents,
+ * contributors, and public revision history. Never returns drafts, private files, or unreviewed docs.
+ */
+export async function getPublicPublicationBySlug(slug: string): Promise<{
+  publication: PublicationRecord;
+  documents: PublicationDocumentRecord[];
+  contributors: PublicationContributorRecord[];
+  revisions: PublicationRevisionRecord[];
+} | null> {
+  const decoded = decodeURIComponent(slug || "").trim();
+  if (!decoded) return null;
+
+  const { data: pub, error } = await supabaseAdmin
+    .from("publications")
+    .select("*")
+    .eq("slug", decoded)
+    .eq("status", "published")
+    .neq("download_policy", "private_editorial")
+    .maybeSingle();
+
+  if (error || !pub) return null;
+
+  const [docsRes, contribRes, revRes] = await Promise.all([
+    supabaseAdmin
+      .from("publication_documents")
+      .select(
+        "id, publication_id, title, document_type, document_role, issuing_authority, department, document_date, reference_number, source_url, language, page_count, description, public_url, download_policy, privacy_review_status, redaction_verified, document_version, sort_order"
+      )
+      .eq("publication_id", pub.id)
+      .eq("privacy_review_status", "approved_public")
+      .neq("download_policy", "private_editorial")
+      .order("sort_order", { ascending: true }),
+    supabaseAdmin
+      .from("publication_contributors")
+      .select("id, display_name, role_label, profile_id")
+      .eq("publication_id", pub.id)
+      .order("sort_order", { ascending: true }),
+    supabaseAdmin
+      .from("publication_revisions")
+      .select("id, version_number, revision_type, public_note, created_at")
+      .eq("publication_id", pub.id)
+      .order("created_at", { ascending: false })
+      .limit(20),
+  ]);
+
+  return {
+    publication: pub as PublicationRecord,
+    documents: (docsRes.data || []) as PublicationDocumentRecord[],
+    contributors: (contribRes.data || []) as PublicationContributorRecord[],
+    revisions: (revRes.data || []) as PublicationRevisionRecord[],
+  };
+}
+
+export async function getAdminPublicationsOverview(): Promise<
+  ActionResult<{
+    publications: PublicationRecord[];
+    counts: Record<string, number>;
+    magazineCount: number;
+    publishedMagazineCount: number;
+    migrationPending: boolean;
+  }>
+> {
+  const { user, role } = await getCaller();
+  if (!user) return { ok: false, code: "UNAUTHORIZED", error: "लॉगिन आवश्यक है।", errorEn: "Sign in required." };
+  if (!hasPermission(role, "prepare_magazine")) {
+    return { ok: false, code: "FORBIDDEN", error: "अनुमति नहीं है।", errorEn: "Forbidden." };
+  }
+
+  const [magCountRes, pubMagCountRes, pubRes] = await Promise.all([
+    supabaseAdmin.from("magazine_issues").select("id", { count: "exact", head: true }),
+    supabaseAdmin
+      .from("magazine_issues")
+      .select("id", { count: "exact", head: true })
+      .eq("status", "published"),
+    supabaseAdmin
+      .from("publications")
+      .select("*")
+      .order("updated_at", { ascending: false })
+      .limit(200),
+  ]);
+
+  if (pubRes.error && isPublicationTableMissingError(pubRes.error)) {
+    return {
+      ok: true,
+      data: {
+        publications: [],
+        counts: { total: 0, published: 0, draft: 0, review: 0, scheduled: 0, archived: 0 },
+        magazineCount: magCountRes.count || 0,
+        publishedMagazineCount: pubMagCountRes.count || 0,
+        migrationPending: true,
+      },
+    };
+  }
+
+  const publications = (pubRes.data || []) as PublicationRecord[];
+  const counts: Record<string, number> = {
+    total: publications.length,
+    published: 0,
+    draft: 0,
+    review: 0,
+    scheduled: 0,
+    archived: 0,
+  };
+  for (const p of publications) {
+    if (p.status === "published") counts.published += 1;
+    else if (p.status === "draft") counts.draft += 1;
+    else if (p.status === "scheduled") counts.scheduled += 1;
+    else if (p.status === "archived" || p.status === "unpublished") counts.archived += 1;
+    else counts.review += 1;
+  }
+
+  return {
+    ok: true,
+    data: {
+      publications,
+      counts,
+      magazineCount: magCountRes.count || 0,
+      publishedMagazineCount: pubMagCountRes.count || 0,
+      migrationPending: false,
+    },
+  };
+}
+
+export async function createOrUpdatePublication(input: {
+  id?: string;
+  title: string;
+  subtitle?: string;
+  slug?: string;
+  summary?: string;
+  publicationType: PublicationType;
+  format: PublicationFormat;
+  language?: "hi" | "en" | "bilingual";
+  coverUrl?: string;
+  pdfUrl?: string;
+  webContent?: string;
+  institutionalCredit?: string;
+  subject?: string;
+  tags?: string[];
+  downloadPolicy?: PublicationDownloadPolicy;
+  isFeatured?: boolean;
+  issuingAuthority?: string;
+  documentDate?: string;
+  referenceNumber?: string;
+  sourceUrl?: string;
+  citationText?: string;
+  seoTitle?: string;
+  seoDescription?: string;
+  revisionNote?: string;
+}): Promise<ActionResult<{ id: string; slug: string }>> {
+  const { user, role } = await getCaller();
+  if (!user) return { ok: false, code: "UNAUTHORIZED", error: "लॉगिन आवश्यक है।", errorEn: "Sign in required." };
+  if (!hasPermission(role, "prepare_magazine")) {
+    return { ok: false, code: "FORBIDDEN", error: "अनुमति नहीं है।", errorEn: "Forbidden." };
+  }
+
+  if (!PUBLICATION_TYPES.includes(input.publicationType)) {
+    return { ok: false, error: "अमान्य प्रकाशन प्रकार।", errorEn: "Invalid publication type." };
+  }
+  if (!PUBLICATION_FORMATS.includes(input.format)) {
+    return { ok: false, error: "अमान्य प्रकाशन प्रारूप।", errorEn: "Invalid publication format." };
+  }
+  const downloadPolicy = input.downloadPolicy || "allow_download";
+  if (!PUBLICATION_DOWNLOAD_POLICIES.includes(downloadPolicy)) {
+    return { ok: false, error: "अमान्य डाउनलोड नीति।", errorEn: "Invalid download policy." };
+  }
+
+  const title = (input.title || "").trim().slice(0, 220);
+  if (title.length < 2) {
+    return { ok: false, error: "प्रकाशन शीर्षक आवश्यक है।", errorEn: "Publication title is required." };
+  }
+
+  const slug = sanitizePublicationSlug(input.slug || title);
+  if (!isValidPublicationSlug(slug)) {
+    return { ok: false, error: "कृपया मान्य URL स्लग दर्ज करें।", errorEn: "Please enter a valid URL slug." };
+  }
+
+  const payload: Record<string, unknown> = {
+    title,
+    slug,
+    subtitle: input.subtitle?.trim().slice(0, 260) || null,
+    summary: input.summary?.trim().slice(0, 1000) || null,
+    publication_type: input.publicationType,
+    format: input.format,
+    language: input.language || "hi",
+    cover_url: input.coverUrl?.trim() ? safeUrl(input.coverUrl.trim(), "") || null : null,
+    pdf_url: input.pdfUrl?.trim() ? safeUrl(input.pdfUrl.trim(), "") || null : null,
+    web_content: input.webContent || null,
+    institutional_credit: input.institutionalCredit?.trim().slice(0, 160) || "युवाक्षर प्रकाशन",
+    subject: input.subject?.trim().slice(0, 120) || null,
+    tags: Array.isArray(input.tags) ? input.tags.map((t) => t.trim()).filter(Boolean).slice(0, 12) : [],
+    download_policy: downloadPolicy,
+    is_featured: Boolean(input.isFeatured) && (role === "founder" || role === "admin"),
+    issuing_authority: input.issuingAuthority?.trim().slice(0, 200) || null,
+    document_date: input.documentDate?.trim() || null,
+    reference_number: input.referenceNumber?.trim().slice(0, 120) || null,
+    source_url: input.sourceUrl?.trim() ? safeUrl(input.sourceUrl.trim(), "") || null : null,
+    citation_text: input.citationText?.trim().slice(0, 600) || null,
+    seo_title: input.seoTitle?.trim().slice(0, 160) || null,
+    seo_description: input.seoDescription?.trim().slice(0, 320) || null,
+    revision_note: input.revisionNote?.trim().slice(0, 500) || null,
+    updated_by: user.id,
+    updated_at: new Date().toISOString(),
+  };
+
+  if (input.id) {
+    if (!isUuid(input.id)) return { ok: false, error: "अमान्य ID।", errorEn: "Invalid ID." };
+    const { data, error } = await supabaseAdmin
+      .from("publications")
+      .update(payload)
+      .eq("id", input.id)
+      .select("id, slug")
+      .single();
+
+    if (error) {
+      if (isPublicationTableMissingError(error)) {
+        return {
+          ok: false,
+          code: "MIGRATION_PENDING",
+          error: "Migration 064 अभी लागू नहीं हुआ है।",
+          errorEn: "Migration 064 is not yet applied.",
+        };
+      }
+      return { ok: false, error: error.message || "सहेजने में त्रुटि।", errorEn: error.message || "Save failed." };
+    }
+    revalidatePath("/publications");
+    revalidatePath(`/publications/${data.slug}`);
+    revalidatePath("/admin/publications");
+    return { ok: true, data: { id: data.id, slug: data.slug } };
+  }
+
+  payload.created_by = user.id;
+  payload.status = "draft";
+  const { data, error } = await supabaseAdmin
+    .from("publications")
+    .insert(payload)
+    .select("id, slug")
+    .single();
+
+  if (error) {
+    if (isPublicationTableMissingError(error)) {
+      return {
+        ok: false,
+        code: "MIGRATION_PENDING",
+        error: "Migration 064 अभी लागू नहीं हुआ है।",
+        errorEn: "Migration 064 is not yet applied.",
+      };
+    }
+    return { ok: false, error: error.message || "प्रकाशन बनाने में त्रुटि।", errorEn: error.message || "Create failed." };
+  }
+
+  revalidatePath("/admin/publications");
+  return { ok: true, data: { id: data.id, slug: data.slug } };
+}
+
+export async function transitionPublicationStatus(input: {
+  id: string;
+  nextStatus: PublicationStatus;
+  scheduledFor?: string | null;
+  revisionNote?: string | null;
+}): Promise<ActionResult> {
+  const { user, role } = await getCaller();
+  if (!user) return { ok: false, code: "UNAUTHORIZED", error: "लॉगिन आवश्यक है।", errorEn: "Sign in required." };
+  if (!hasPermission(role, "prepare_magazine")) {
+    return { ok: false, code: "FORBIDDEN", error: "अनुमति नहीं है।", errorEn: "Forbidden." };
+  }
+  if (!isUuid(input.id) || !PUBLICATION_STATUSES.includes(input.nextStatus)) {
+    return { ok: false, error: "अमान्य अनुरोध।", errorEn: "Invalid request." };
+  }
+
+  // Final publish / unpublish / archive require Founder or Admin
+  const privilegedStatuses: PublicationStatus[] = ["approved", "scheduled", "published", "unpublished", "archived"];
+  if (privilegedStatuses.includes(input.nextStatus) && role !== "founder" && role !== "admin") {
+    return {
+      ok: false,
+      code: "FORBIDDEN",
+      error: "केवल संस्थापक या प्रशासक प्रकाशन स्वीकृत, प्रकाशित या संग्रहित कर सकते हैं।",
+      errorEn: "Only Founder or Admin can approve, schedule, publish, withdraw, or archive publications.",
+    };
+  }
+
+  if (input.nextStatus === "published" || input.nextStatus === "unpublished") {
+    const mfa = await requireStepUpMfaIfEnrolled();
+    if (!mfa.ok) {
+      return {
+        ok: false,
+        code: MFA_REQUIRED_CODE,
+        error: mfa.errorHi || "MFA सत्यापन आवश्यक है।",
+        errorEn: mfa.errorEn || "MFA verification required.",
+      };
+    }
+  }
+
+  const { data: pub, error } = await supabaseAdmin
+    .from("publications")
+    .select("*")
+    .eq("id", input.id)
+    .maybeSingle();
+
+  if (error || !pub) return { ok: false, error: "प्रकाशन नहीं मिला।", errorEn: "Publication not found." };
+
+  if (!canTransitionPublicationStatus(pub.status as PublicationStatus, input.nextStatus)) {
+    return {
+      ok: false,
+      error: "यह स्थिति परिवर्तन मान्य नहीं है।",
+      errorEn: `Invalid transition from ${pub.status} to ${input.nextStatus}.`,
+    };
+  }
+
+  if (input.nextStatus === "published" || input.nextStatus === "scheduled") {
+    const check = validatePublicationForPublish({
+      title: pub.title,
+      slug: pub.slug,
+      format: pub.format as PublicationFormat,
+      webContent: pub.web_content,
+      pdfUrl: pub.pdf_url,
+      pdfStoragePath: pub.pdf_storage_path,
+      downloadPolicy: pub.download_policy as PublicationDownloadPolicy,
+    });
+    if (!check.ok) {
+      return { ok: false, error: check.errors.join(" "), errorEn: check.errors.join(" ") };
+    }
+  }
+
+  const now = new Date().toISOString();
+  const patch: Record<string, unknown> = {
+    status: input.nextStatus,
+    updated_by: user.id,
+    updated_at: now,
+  };
+  if (input.nextStatus === "approved") {
+    patch.approved_by = user.id;
+    patch.approved_at = now;
+  }
+  if (input.nextStatus === "published") {
+    patch.published_at = pub.published_at || now;
+  }
+  if (input.nextStatus === "scheduled") {
+    if (!input.scheduledFor) {
+      return { ok: false, error: "प्रकाशन समय चुनें।", errorEn: "Select a scheduled time." };
+    }
+    patch.scheduled_for = new Date(input.scheduledFor).toISOString();
+  }
+  if (input.nextStatus === "unpublished") patch.withdrawn_at = now;
+  if (input.nextStatus === "archived") patch.archived_at = now;
+  if (input.revisionNote?.trim()) {
+    patch.revision_note = input.revisionNote.trim().slice(0, 500);
+    patch.last_revised_at = now;
+  }
+
+  const { error: updErr } = await supabaseAdmin.from("publications").update(patch).eq("id", input.id);
+  if (updErr) return { ok: false, error: "स्थिति अद्यतन नहीं हुई।", errorEn: "Status update failed." };
+
+  revalidatePath("/publications");
+  revalidatePath(`/publications/${pub.slug}`);
+  revalidatePath("/admin/publications");
+  revalidatePath("/sitemap.xml");
+  return { ok: true };
+}
