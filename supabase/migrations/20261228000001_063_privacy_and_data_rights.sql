@@ -42,7 +42,6 @@ CREATE TABLE IF NOT EXISTS public.privacy_requests (
   identity_verified boolean NOT NULL DEFAULT false,
   identity_verified_at timestamptz,
   public_response text,
-  internal_notes text,
   rejection_reason text,
   assigned_to uuid REFERENCES auth.users(id) ON DELETE SET NULL,
   resolved_by uuid REFERENCES auth.users(id) ON DELETE SET NULL,
@@ -57,6 +56,16 @@ CREATE INDEX IF NOT EXISTS idx_privacy_requests_user_id ON public.privacy_reques
 CREATE INDEX IF NOT EXISTS idx_privacy_requests_status ON public.privacy_requests(status, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_privacy_requests_type ON public.privacy_requests(request_type, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_privacy_requests_email ON public.privacy_requests(lower(requester_email));
+
+-- Dedicated locked-down table for internal administrative notes.
+-- RLS is enabled with ZERO anon/authenticated policies so notes can ONLY be accessed
+-- server-side via service_role after verifying manage_privacy_requests permission.
+CREATE TABLE IF NOT EXISTS public.privacy_request_internal_notes (
+  request_id uuid PRIMARY KEY REFERENCES public.privacy_requests(id) ON DELETE CASCADE,
+  internal_notes text,
+  updated_by uuid REFERENCES auth.users(id) ON DELETE SET NULL,
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
 
 CREATE TABLE IF NOT EXISTS public.privacy_request_events (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -132,6 +141,7 @@ CREATE INDEX IF NOT EXISTS idx_privacy_export_jobs_expires ON public.privacy_exp
 
 -- Enable Row Level Security (strict least-privilege)
 ALTER TABLE public.privacy_requests ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.privacy_request_internal_notes ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.privacy_request_events ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.user_consent_records ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.privacy_export_jobs ENABLE ROW LEVEL SECURITY;

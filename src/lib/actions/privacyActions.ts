@@ -515,25 +515,65 @@ export async function updateMyConsentPreference(
     return { ok: false, error: "सहमति अद्यतन नहीं हो सकी।", errorEn: "Failed to update consent preference." };
   }
 
-  // Sync existing user_settings.notifications.email when optional_email changes
+  // Sync consent state into user_settings so live services respect withdrawals immediately
+  const { data: existingSettings } = await supabaseAdmin
+    .from("user_settings")
+    .select("notifications, privacy")
+    .eq("id", user.id)
+    .maybeSingle();
+
+  const existingNotifs =
+    existingSettings?.notifications && typeof existingSettings.notifications === "object"
+      ? (existingSettings.notifications as Record<string, unknown>)
+      : {};
+  const existingPrivacy =
+    existingSettings?.privacy && typeof existingSettings.privacy === "object"
+      ? (existingSettings.privacy as Record<string, unknown>)
+      : {};
+  const existingConsents =
+    existingPrivacy.consents && typeof existingPrivacy.consents === "object"
+      ? (existingPrivacy.consents as Record<string, unknown>)
+      : {};
+
+  const patch: Record<string, unknown> = {
+    privacy: {
+      ...existingPrivacy,
+      consents: {
+        ...existingConsents,
+        [purposeKey]: Boolean(granted),
+      },
+    },
+    updated_at: new Date().toISOString(),
+  };
+
   if (purposeKey === "optional_email") {
-    const { data: existingSettings } = await supabaseAdmin
-      .from("user_settings")
-      .select("notifications")
-      .eq("id", user.id)
-      .maybeSingle();
-    if (existingSettings?.notifications && typeof existingSettings.notifications === "object") {
+    patch.notifications = { ...existingNotifs, email: Boolean(granted) };
+  } else if (purposeKey === "browser_push") {
+    patch.notifications = { ...existingNotifs, push: Boolean(granted) };
+    if (!granted) {
+      // Deactivate stored browser push subscriptions on withdrawal (best-effort if table exists)
       await supabaseAdmin
-        .from("user_settings")
-        .update({
-          notifications: { ...(existingSettings.notifications as Record<string, unknown>), email: Boolean(granted) },
-          updated_at: new Date().toISOString(),
-        })
-        .eq("id", user.id);
+        .from("push_subscriptions")
+        .update({ is_active: false, updated_at: new Date().toISOString() })
+        .eq("user_id", user.id)
+        .then(
+          () => {},
+          () => {}
+        );
     }
   }
 
+  await supabaseAdmin
+    .from("user_settings")
+    .update(patch)
+    .eq("id", user.id)
+    .then(
+      () => {},
+      () => {}
+    );
+
   revalidatePath("/settings/privacy");
+  revalidatePath("/settings/notifications");
   return { ok: true };
 }
 
@@ -572,50 +612,77 @@ export async function generateMyPersonalDataExport(
 
   const safeFormat: "json" | "csv" = format === "csv" ? "csv" : "json";
 
-  // Gather strictly eligible user-owned records (NEVER secrets, hashes, tokens, or review_notes)
-  const [profileRes, settingsRes, articlesRes, postsRes, commentsRes, bookmarksRes, consentsRes] =
-    await Promise.all([
-      supabaseAdmin
-        .from("profiles")
-        .select("id, name, username, email, bio, avatar_url, cover_url, location, website, role, created_at, updated_at")
-        .eq("id", user.id)
-        .maybeSingle(),
-      supabaseAdmin
-        .from("user_settings")
-        .select("appearance, notifications, privacy, language, updated_at")
-        .eq("id", user.id)
-        .maybeSingle(),
-      supabaseAdmin
-        .from("articles")
-        .select("id, title, slug, status, excerpt, created_at, updated_at")
-        .eq("author_id", user.id)
-        .order("created_at", { ascending: false })
-        .limit(200),
-      supabaseAdmin
-        .from("community_posts")
-        .select("id, title, content, status, created_at")
-        .eq("author_id", user.id)
-        .order("created_at", { ascending: false })
-        .limit(200),
-      supabaseAdmin
-        .from("community_comments")
-        .select("id, post_id, content, created_at")
-        .eq("author_id", user.id)
-        .order("created_at", { ascending: false })
-        .limit(200),
-      supabaseAdmin
-        .from("bookmarks")
-        .select("id, article_id, created_at")
-        .eq("user_id", user.id)
-        .order("created_at", { ascending: false })
-        .limit(200),
-      supabaseAdmin
-        .from("user_consent_records")
-        .select("purpose_key, granted, source, policy_version, created_at")
-        .eq("user_id", user.id)
-        .order("created_at", { ascending: false })
-        .limit(200),
-    ]);
+  // Gather strictly eligible user-owned records (NEVER secrets, hashes, tokens, review_notes, or internal_notes)
+  const [
+    profileRes,
+    settingsRes,
+    articlesRes,
+    postsRes,
+    commentsRes,
+    bookmarksRes,
+    consentsRes,
+    privacyReqsRes,
+    loginHistRes,
+    notifPrefsRes,
+  ] = await Promise.all([
+    supabaseAdmin
+      .from("profiles")
+      .select("id, name, username, email, bio, avatar_url, cover_url, location, website, role, created_at, updated_at")
+      .eq("id", user.id)
+      .maybeSingle(),
+    supabaseAdmin
+      .from("user_settings")
+      .select("appearance, notifications, privacy, language, updated_at")
+      .eq("id", user.id)
+      .maybeSingle(),
+    supabaseAdmin
+      .from("articles")
+      .select("id, title, slug, status, excerpt, created_at, updated_at")
+      .eq("author_id", user.id)
+      .order("created_at", { ascending: false })
+      .limit(200),
+    supabaseAdmin
+      .from("community_posts")
+      .select("id, title, content, status, created_at")
+      .eq("author_id", user.id)
+      .order("created_at", { ascending: false })
+      .limit(200),
+    supabaseAdmin
+      .from("community_comments")
+      .select("id, post_id, content, created_at")
+      .eq("author_id", user.id)
+      .order("created_at", { ascending: false })
+      .limit(200),
+    supabaseAdmin
+      .from("bookmarks")
+      .select("id, article_id, created_at")
+      .eq("user_id", user.id)
+      .order("created_at", { ascending: false })
+      .limit(200),
+    supabaseAdmin
+      .from("user_consent_records")
+      .select("purpose_key, granted, source, policy_version, created_at")
+      .eq("user_id", user.id)
+      .order("created_at", { ascending: false })
+      .limit(200),
+    supabaseAdmin
+      .from("privacy_requests")
+      .select("reference_code, request_type, category, status, subject, description, public_response, rejection_reason, created_at, resolved_at")
+      .eq("user_id", user.id)
+      .order("created_at", { ascending: false })
+      .limit(100),
+    supabaseAdmin
+      .from("user_login_history")
+      .select("device_type, browser, created_at")
+      .eq("user_id", user.id)
+      .order("created_at", { ascending: false })
+      .limit(50),
+    supabaseAdmin
+      .from("notification_preferences")
+      .select("preferences, updated_at")
+      .eq("user_id", user.id)
+      .maybeSingle(),
+  ]);
 
   const rawPayload: Record<string, unknown> = {
     export_metadata: {
@@ -632,11 +699,14 @@ export async function generateMyPersonalDataExport(
     },
     profile: profileRes.data || null,
     settings: settingsRes.data || null,
-    articles: articlesRes.data || [],
-    community_posts: postsRes.data || [],
-    comments: commentsRes.data || [],
-    bookmarks: bookmarksRes.data || [],
-    consent_history: consentsRes.data || [],
+    notification_preferences: notifPrefsRes.error ? null : notifPrefsRes.data || null,
+    articles: articlesRes.error ? [] : articlesRes.data || [],
+    community_posts: postsRes.error ? [] : postsRes.data || [],
+    comments: commentsRes.error ? [] : commentsRes.data || [],
+    bookmarks: bookmarksRes.error ? [] : bookmarksRes.data || [],
+    consent_history: consentsRes.error ? [] : consentsRes.data || [],
+    privacy_requests: privacyReqsRes.error ? [] : privacyReqsRes.data || [],
+    login_activity: loginHistRes.error ? [] : loginHistRes.data || [],
   };
 
   const sanitized = sanitizePrivacyExportPayload(rawPayload);
@@ -646,6 +716,8 @@ export async function generateMyPersonalDataExport(
     comments: Array.isArray(sanitized.comments) ? sanitized.comments.length : 0,
     bookmarks: Array.isArray(sanitized.bookmarks) ? sanitized.bookmarks.length : 0,
     consent_records: Array.isArray(sanitized.consent_history) ? sanitized.consent_history.length : 0,
+    privacy_requests: Array.isArray(sanitized.privacy_requests) ? sanitized.privacy_requests.length : 0,
+    login_activity: Array.isArray(sanitized.login_activity) ? sanitized.login_activity.length : 0,
   };
 
   const fileBody =
@@ -872,7 +944,7 @@ export async function getAdminPrivacyRequests(filters?: {
     let query = supabaseAdmin
       .from("privacy_requests")
       .select(
-        "id, reference_code, user_id, request_type, category, status, requester_name, requester_email, subject, description, target_reference, supporting_notes, identity_verified, identity_verified_at, public_response, internal_notes, rejection_reason, assigned_to, resolved_by, resolved_at, cancelled_at, is_guest_submission, created_at, updated_at"
+        "id, reference_code, user_id, request_type, category, status, requester_name, requester_email, subject, description, target_reference, supporting_notes, identity_verified, identity_verified_at, public_response, rejection_reason, assigned_to, resolved_by, resolved_at, cancelled_at, is_guest_submission, created_at, updated_at"
       )
       .order("created_at", { ascending: false })
       .limit(200);
@@ -896,7 +968,23 @@ export async function getAdminPrivacyRequests(filters?: {
       return { ok: false, error: "अनुरोध सूची लोड नहीं हुई।", errorEn: "Failed to load privacy requests." };
     }
 
-    let requests = (listRes.data || []) as PrivacyRequestAdminDTO[];
+    const rawRequests = listRes.data || [];
+    const reqIds = rawRequests.map((r) => String(r.id));
+    const notesByReqId = new Map<string, string | null>();
+    if (reqIds.length > 0) {
+      const { data: noteRows } = await supabaseAdmin
+        .from("privacy_request_internal_notes")
+        .select("request_id, internal_notes")
+        .in("request_id", reqIds);
+      for (const n of noteRows || []) {
+        notesByReqId.set(String(n.request_id), (n.internal_notes as string | null) || null);
+      }
+    }
+
+    let requests: PrivacyRequestAdminDTO[] = rawRequests.map((r) => ({
+      ...(r as Omit<PrivacyRequestAdminDTO, "internal_notes">),
+      internal_notes: notesByReqId.get(String(r.id)) ?? null,
+    }));
     const q = (filters?.search || "").trim().toLowerCase();
     if (q) {
       requests = requests.filter(
@@ -1022,9 +1110,6 @@ export async function updateAdminPrivacyRequest(input: {
   if (typeof input.publicResponse === "string") {
     updatePayload.public_response = input.publicResponse.trim().slice(0, 3000) || null;
   }
-  if (typeof input.internalNotes === "string") {
-    updatePayload.internal_notes = input.internalNotes.trim().slice(0, 3000) || null;
-  }
   if (typeof input.rejectionReason === "string") {
     updatePayload.rejection_reason = input.rejectionReason.trim().slice(0, 1500) || null;
   }
@@ -1040,6 +1125,21 @@ export async function updateAdminPrivacyRequest(input: {
 
   if (updErr) {
     return { ok: false, error: "अनुरोध अद्यतन नहीं हो सका।", errorEn: "Failed to update request." };
+  }
+
+  if (typeof input.internalNotes === "string") {
+    const cleanNote = input.internalNotes.trim().slice(0, 3000) || null;
+    await supabaseAdmin
+      .from("privacy_request_internal_notes")
+      .upsert(
+        {
+          request_id: input.requestId,
+          internal_notes: cleanNote,
+          updated_by: user.id,
+          updated_at: new Date().toISOString(),
+        },
+        { onConflict: "request_id" }
+      );
   }
 
   if (existing.status !== input.nextStatus) {

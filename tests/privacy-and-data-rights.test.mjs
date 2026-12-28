@@ -121,6 +121,12 @@ test("Migration 063 and rollback enable RLS, private bucket, and preserve existi
   const rollback = read("supabase/rollbacks/063_privacy_and_data_rights_rollback.sql");
 
   assert.match(sql, /CREATE TABLE IF NOT EXISTS public\.privacy_requests/);
+  assert.match(sql, /CREATE TABLE IF NOT EXISTS public\.privacy_request_internal_notes/);
+  assert.match(sql, /ALTER TABLE public\.privacy_request_internal_notes ENABLE ROW LEVEL SECURITY/);
+  assert.doesNotMatch(
+    sql.slice(sql.indexOf("CREATE TABLE IF NOT EXISTS public.privacy_requests"), sql.indexOf("CREATE TABLE IF NOT EXISTS public.privacy_request_internal_notes")),
+    /internal_notes\s+text/
+  );
   assert.match(sql, /CREATE TABLE IF NOT EXISTS public\.privacy_request_events/);
   assert.match(sql, /CREATE TABLE IF NOT EXISTS public\.user_consent_records/);
   assert.match(sql, /CREATE TABLE IF NOT EXISTS public\.privacy_export_jobs/);
@@ -128,7 +134,14 @@ test("Migration 063 and rollback enable RLS, private bucket, and preserve existi
   assert.match(sql, /'privacy-exports'/);
   assert.match(sql, /false,/); // private bucket (public = false)
   assert.doesNotMatch(sql, /DROP TABLE/i);
+  assert.match(rollback, /DROP TABLE IF EXISTS public\.privacy_request_internal_notes/);
   assert.match(rollback, /DROP TABLE IF EXISTS public\.privacy_requests/);
+
+  const cleanup = read("src/app/api/privacy/cleanup-exports/route.ts");
+  assert.match(cleanup, /timingSafeEqual/);
+  assert.match(cleanup, /CRON_SECRET/);
+  assert.match(cleanup, /status:\s*"expired"/);
+  assert.match(cleanup, /storage_path:\s*null/);
 });
 
 test("Privacy centre and CMS page reuse MfaStepUpProvider and separate internal notes", () => {

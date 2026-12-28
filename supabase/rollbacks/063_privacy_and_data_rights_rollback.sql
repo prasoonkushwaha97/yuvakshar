@@ -9,6 +9,7 @@ DROP POLICY IF EXISTS "privacy_requests_select_own" ON public.privacy_requests;
 DROP TABLE IF EXISTS public.privacy_export_jobs;
 DROP TABLE IF EXISTS public.user_consent_records;
 DROP TABLE IF EXISTS public.privacy_request_events;
+DROP TABLE IF EXISTS public.privacy_request_internal_notes;
 DROP TABLE IF EXISTS public.privacy_requests;
 
 -- Note: Does not forcefully delete storage objects; remove privacy-exports objects via Storage API
