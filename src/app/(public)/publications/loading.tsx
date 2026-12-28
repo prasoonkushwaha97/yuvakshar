@@ -3,12 +3,7 @@ import React from "react";
 export default function PublicationsLoading() {
   return (
     <div className="w-full min-h-[70vh] bg-[#FAFAF9] dark:bg-[#1C1917]">
-      <main className="mx-auto max-w-[1400px] px-4 md:px-8 pt-4 pb-8 md:pt-7 md:pb-10 animate-pulse">
-        <div className="border-b border-stone-200 dark:border-stone-800 pb-3 mb-3.5 space-y-2">
-          <div className="h-7 w-36 rounded bg-stone-200 dark:bg-zinc-800" />
-          <div className="h-4 w-full max-w-md rounded bg-stone-200 dark:bg-zinc-800" />
-        </div>
-
+      <main className="mx-auto max-w-[1400px] px-4 md:px-8 pt-2.5 pb-8 md:pt-4 md:pb-10 animate-pulse">
         <div className="mb-2.5 flex gap-1.5 overflow-hidden">
           {Array.from({ length: 6 }).map((_, i) => (
             <div key={i} className="h-7 w-20 shrink-0 rounded-full bg-stone-200 dark:bg-zinc-800" />
