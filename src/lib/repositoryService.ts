@@ -144,6 +144,13 @@ export const signInUser = async (email: string, passwordInput: string): Promise<
         .single();
         
       if (profileError) return { success: false, error: profileError.message };
+      if (typeof window !== "undefined") {
+        fetch("/api/auth/record-login", {
+          method: "POST",
+          credentials: "same-origin",
+          keepalive: true,
+        }).catch(() => {});
+      }
       return { success: true, user: mapDbProfileToProfile(profile) };
     } catch (err: any) {
       return { success: false, error: err.message };

@@ -454,21 +454,38 @@ export default function RoleDashboardClient({ data }: { data: DashboardStats }) 
             </p>
           ) : (
             <div className="divide-y divide-[var(--admin-border)]">
-              {data.recentAudit.map((a) => (
-                <Link
-                  key={a.id}
-                  href="/admin/audit-logs"
-                  className="flex items-center justify-between gap-3 py-3 hover:bg-[var(--admin-surface-subtle)]/50 px-2 -mx-2 rounded-lg transition-colors"
-                >
-                  <div className="min-w-0">
-                    <p className="text-[13px] font-medium text-[var(--admin-text)] truncate">{a.action}</p>
-                    <p className="text-xs text-[var(--admin-text-muted)] truncate">{a.entityType}</p>
-                  </div>
-                  <span className="shrink-0 text-[11px] text-[var(--admin-text-muted)] tabular-nums">
-                    {formatAdminDateTime(a.createdAt, locale)}
-                  </span>
-                </Link>
-              ))}
+              {data.recentAudit.map((a) => {
+                const LABELS: Record<string, { hi: string; en: string }> = {
+                  PUBLISH_MAGAZINE_EDITION: { hi: "पत्रिका का अंक प्रकाशित हुआ", en: "Magazine edition published" },
+                  UNPUBLISH_MAGAZINE_EDITION: { hi: "पत्रिका का अंक अप्रकाशित किया गया", en: "Magazine edition unpublished" },
+                  CHAUPAL_MODERATION: { hi: "चौपाल सामग्री पर मॉडरेशन कार्रवाई हुई", en: "Chaupal moderation action taken" },
+                  AD_GLOBAL_ENABLED: { hi: "वैश्विक विज्ञापन चालू किया गया", en: "Global advertising enabled" },
+                  AD_GLOBAL_DISABLED: { hi: "वैश्विक विज्ञापन बंद किया गया", en: "Global advertising paused" },
+                  AD_SLOT_UPDATED: { hi: "विज्ञापन स्लॉट अद्यतन हुआ", en: "Ad slot updated" },
+                  AD_CAMPAIGN_CREATED: { hi: "नया विज्ञापन अभियान बना", en: "Ad campaign created" },
+                  AD_CAMPAIGN_UPDATED: { hi: "विज्ञापन अभियान अद्यतन हुआ", en: "Ad campaign updated" },
+                  UPDATE_USER_ROLE: { hi: "उपयोगकर्ता भूमिका बदली गई", en: "User role updated" },
+                  SUSPEND_USER: { hi: "खाता निलंबित किया गया", en: "User account suspended" },
+                  DELETE_MEDIA_ASSET: { hi: "मीडिया फ़ाइल हटाई गई", en: "Media asset removed" },
+                };
+                const friendly = LABELS[a.action]?.[locale === "hi" ? "hi" : "en"] || a.action.replace(/_/g, " ");
+                return (
+                  <Link
+                    key={a.id}
+                    href="/admin/audit-logs"
+                    title={a.action}
+                    className="flex items-center justify-between gap-3 py-3 hover:bg-[var(--admin-surface-subtle)]/50 px-2 -mx-2 rounded-lg transition-colors"
+                  >
+                    <div className="min-w-0">
+                      <p className="text-[13px] font-medium text-[var(--admin-text)] truncate">{friendly}</p>
+                      <p className="text-xs text-[var(--admin-text-muted)] truncate">{a.entityType}</p>
+                    </div>
+                    <span className="shrink-0 text-[11px] text-[var(--admin-text-muted)] tabular-nums">
+                      {formatAdminDateTime(a.createdAt, locale)}
+                    </span>
+                  </Link>
+                );
+              })}
             </div>
           )}
         </section>

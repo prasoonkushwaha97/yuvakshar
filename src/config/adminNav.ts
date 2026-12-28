@@ -130,11 +130,20 @@ export const ADMIN_NAV_ITEMS: AdminNavItem[] = [
     matchPrefixes: [
       "/admin/cms/homepage",
       "/admin/cms/navigation",
-      "/admin/cms/ads",
       "/admin/cms/seo",
       "/admin/categories",
       "/admin/media/banners",
     ],
+  },
+  {
+    id: "ad-center",
+    labelKey: "nav.ads",
+    href: "/admin/cms/ads",
+    icon: Megaphone,
+    group: "website",
+    requiredPermission: "manage_settings",
+    allowedRoles: ["founder", "admin"],
+    matchPrefixes: ["/admin/cms/ads"],
   },
   {
     id: "users-access",
