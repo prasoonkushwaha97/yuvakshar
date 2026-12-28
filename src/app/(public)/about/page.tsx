@@ -2,10 +2,11 @@ import React from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { buildSocialMetadata } from "@/lib/seo/socialMetadata";
+import { InstitutionalPageShell } from "@/components/shared/InstitutionalPageShell";
 
 export function generateMetadata(): Metadata {
   return buildSocialMetadata({
-    title: "हमारे बारे में — युवाक्षर",
+    title: "हमारे बारे में",
     description:
       "युवाक्षर एक स्वतंत्र डिजिटल पत्रकारिता, साहित्यिक, सांस्कृतिक एवं वैचारिक मंच है। जानिए हमारा परिचय, स्थापना का उद्देश्य, कार्यक्षेत्र, डिजिटल पत्रिका, चौपाल, संपादकीय दृष्टि और संस्थागत प्रतिबद्धताएँ।",
     canonicalPath: "/about",
@@ -22,21 +23,8 @@ const sectionHeadingClass =
 
 export default function AboutPage() {
   return (
-    <main className="mx-auto max-w-[820px] px-5 sm:px-8 py-12 md:py-16">
-      <article className="font-serif text-stone-800 dark:text-stone-200">
-        <header className="mb-10 border-b border-stone-200 dark:border-stone-800 pb-8">
-          <p className="text-sm font-medium tracking-wide text-stone-500 dark:text-stone-400">
-            हमारे बारे में
-          </p>
-          <h1 className="mt-2 font-serif text-4xl md:text-5xl font-bold tracking-tight text-stone-900 dark:text-stone-100">
-            युवाक्षर
-          </h1>
-          <p className="mt-3 text-lg md:text-xl font-medium text-stone-600 dark:text-stone-300">
-            लेखन, चिंतन और परिवर्तन
-          </p>
-        </header>
-
-        <div className="space-y-10 text-[17px] md:text-[18px] leading-[1.9]">
+    <InstitutionalPageShell title="लेखन, चिंतन और परिवर्तन का राष्ट्रीय अभियान" showBrandFooter>
+      <div className="space-y-10">
           <section className="space-y-5">
             <h2 className={sectionHeadingClass}>हमारा परिचय</h2>
             <p>
@@ -227,14 +215,6 @@ export default function AboutPage() {
             </p>
           </section>
         </div>
-
-        <footer className="mt-12 pt-8 border-t border-stone-200 dark:border-stone-800">
-          <p className="text-xl font-bold text-stone-900 dark:text-stone-100">युवाक्षर</p>
-          <p className="mt-1 text-base text-stone-600 dark:text-stone-400">
-            लेखन, चिंतन और परिवर्तन
-          </p>
-        </footer>
-      </article>
-    </main>
+    </InstitutionalPageShell>
   );
 }

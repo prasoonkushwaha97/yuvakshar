@@ -1,6 +1,7 @@
 import React from "react";
 import type { Metadata } from "next";
 import { buildSocialMetadata } from "@/lib/seo/socialMetadata";
+import { InstitutionalPageShell } from "@/components/shared/InstitutionalPageShell";
 
 export function generateMetadata(): Metadata {
   return buildSocialMetadata({
@@ -17,18 +18,8 @@ const EDITORIAL_EMAIL = "yuvakshar.editor@gmail.com";
 
 export default function EditorialPolicyPage() {
   return (
-    <main className="mx-auto max-w-3xl px-4 sm:px-6 py-12 md:py-16">
-      <article className="space-y-6">
-        <header className="mb-8 border-b border-stone-200 dark:border-stone-800 pb-6">
-          <h1 className="font-serif text-3xl md:text-4xl font-bold tracking-tight text-stone-900 dark:text-stone-100">
-            संपादकीय नीति
-          </h1>
-          <p className="mt-3 text-sm text-stone-500 dark:text-stone-400 font-serif">
-            अंतिम अद्यतन तिथि: 28 दिसंबर 2026
-          </p>
-        </header>
-
-        <div className="space-y-6 font-serif text-[17px] md:text-[18px] leading-[1.85] text-stone-800 dark:text-stone-200">
+    <InstitutionalPageShell title="संपादकीय नीति" lastUpdated="28 दिसंबर 2026" showBrandFooter>
+      <div className="space-y-6">
           <p>
             युवाक्षर एक स्वतंत्र डिजिटल पत्रकारिता, साहित्यिक, सांस्कृतिक एवं वैचारिक मंच है, जिसका उद्देश्य समाज में तथ्यपरक संवाद, स्वतंत्र चिंतन, रचनात्मक अभिव्यक्ति और जनहित आधारित पत्रकारिता को प्रोत्साहित करना है। युवाक्षर का प्रयास पाठकों को ऐसी विश्वसनीय, प्रामाणिक एवं विचारपरक सामग्री उपलब्ध कराना है, जो सामाजिक, राजनीतिक, आर्थिक, वैज्ञानिक, सांस्कृतिक एवं साहित्यिक विषयों की व्यापक समझ विकसित करने में सहायक हो। लोकतांत्रिक मूल्यों, अभिव्यक्ति की स्वतंत्रता, मानवीय गरिमा, सामाजिक उत्तरदायित्व और बौद्धिक विविधता के प्रति प्रतिबद्धता हमारी संपादकीय व्यवस्था का मूल आधार है।
           </p>
@@ -112,14 +103,6 @@ export default function EditorialPolicyPage() {
             युवाक्षर का मूल विश्वास है कि पत्रकारिता केवल सूचना के प्रसार का माध्यम नहीं, बल्कि समाज के प्रति एक उत्तरदायित्व है। स्वतंत्र चिंतन, तथ्यपरक अभिव्यक्ति, रचनात्मकता और जनहित के प्रति हमारी प्रतिबद्धता किसी भी व्यावसायिक या व्यक्तिगत हित से ऊपर रहेगी। पाठकों का विश्वास, लेखकों की रचनात्मक स्वतंत्रता और संपादकीय सत्यनिष्ठा ही युवाक्षर की संस्थागत पहचान के प्रमुख आधार हैं।
           </p>
         </div>
-
-        <footer className="pt-8 mt-10 border-t border-stone-200 dark:border-stone-800 font-serif text-stone-900 dark:text-stone-100">
-          <p className="text-lg font-semibold">युवाक्षर</p>
-          <p className="text-sm text-stone-600 dark:text-stone-400">
-            लेखन, चिंतन और परिवर्तन
-          </p>
-        </footer>
-      </article>
-    </main>
+    </InstitutionalPageShell>
   );
 }
