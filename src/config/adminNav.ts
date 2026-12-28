@@ -299,6 +299,15 @@ export const ADMIN_COMMAND_SHORTCUTS: AdminQuickLink[] = [
     parentHref: "/admin/users",
     allowedRoles: ["founder", "admin", "editor"],
   },
+  {
+    id: "shortcut-privacy-requests",
+    labelKey: "nav.privacyRequests",
+    href: "/admin/users/privacy-requests",
+    icon: ShieldCheck,
+    parentHref: "/admin/users",
+    requiredPermission: "manage_privacy_requests",
+    allowedRoles: ["founder", "admin"],
+  },
 ];
 
 export const ADMIN_SECONDARY_BREADCRUMBS: Array<{ match: string; labelKey: AdminTranslationKey; parent?: string }> = [
@@ -317,6 +326,7 @@ export const ADMIN_SECONDARY_BREADCRUMBS: Array<{ match: string; labelKey: Admin
   { match: "/admin/cms/seo", labelKey: "nav.seo", parent: "/admin/cms/homepage" },
   { match: "/admin/audit-logs", labelKey: "nav.auditLogs", parent: "/admin/users" },
   { match: "/admin/sessions", labelKey: "nav.sessions", parent: "/admin/users" },
+  { match: "/admin/users/privacy-requests", labelKey: "nav.privacyRequests", parent: "/admin/users" },
 ];
 
 export interface AdminWorkspaceTab {
@@ -344,6 +354,7 @@ export const WEBSITE_WORKSPACE_TABS: AdminWorkspaceTab[] = [
 
 export const ACCESS_WORKSPACE_TABS: AdminWorkspaceTab[] = [
   { href: "/admin/users", labelKey: "nav.usersAccess", exact: true, allowedRoles: ["founder", "admin"] },
+  { href: "/admin/users/privacy-requests", labelKey: "nav.privacyRequests", allowedRoles: ["founder", "admin"] },
   { href: "/admin/audit-logs", labelKey: "nav.auditLogs", allowedRoles: ["founder", "admin"] },
   { href: "/admin/sessions", labelKey: "nav.sessions", allowedRoles: ["founder", "admin", "editor"] },
 ];

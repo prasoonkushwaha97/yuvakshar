@@ -72,6 +72,7 @@ const HI_DICT = {
   "nav.analytics": "विश्लेषण",
   "nav.auditLogs": "ऑडिट लॉग",
   "nav.sessions": "सत्र प्रबंधन",
+  "nav.privacyRequests": "गोपनीयता अनुरोध",
   "nav.settings": "सिस्टम सेटिंग्स",
 
   // Roles
@@ -329,6 +330,7 @@ const EN_DICT: Record<AdminTranslationKey, string> = {
   "nav.analytics": "Analytics",
   "nav.auditLogs": "Audit Log",
   "nav.sessions": "Sessions",
+  "nav.privacyRequests": "Privacy Requests",
   "nav.settings": "Settings",
 
   // Roles

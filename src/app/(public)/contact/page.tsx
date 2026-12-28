@@ -29,6 +29,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import Link from "next/link";
 import { ROUTES } from "@/utils/routes";
 import { createContactMessage } from "@/lib/actions/contactActions";
+import { GuestPrivacyComplaintCard } from "@/components/privacy/GuestPrivacyComplaintCard";
 
 const CONTACT_CATEGORIES = [
   { id: "Collaboration", label: "सहयोग", desc: "साझेदारी और सहयोग प्रस्ताव", icon: Zap },
@@ -771,6 +772,8 @@ export default function ContactPage() {
             </div>
           </div>
         </div>
+
+        <GuestPrivacyComplaintCard />
 
       </div>
 

@@ -18,6 +18,8 @@ export interface RolePermissions {
   assign_magazine_publisher: boolean;
   /** Only Founder may permanently delete accounts or magazine issues */
   delete_magazine_issue: boolean;
+  /** Authorized privacy request governance (Founder & Admin only; NOT Editors or Members) */
+  manage_privacy_requests: boolean;
 }
 
 /**
@@ -40,6 +42,7 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<CmsRole, RolePermissions> = {
     prepare_magazine: true,
     assign_magazine_publisher: true,
     delete_magazine_issue: true,
+    manage_privacy_requests: true,
   },
   Admin: {
     create_article: true,
@@ -54,6 +57,7 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<CmsRole, RolePermissions> = {
     prepare_magazine: true,
     assign_magazine_publisher: false,
     delete_magazine_issue: false,
+    manage_privacy_requests: true,
   },
   Editor: {
     create_article: true,
@@ -68,6 +72,7 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<CmsRole, RolePermissions> = {
     prepare_magazine: true,
     assign_magazine_publisher: false,
     delete_magazine_issue: false,
+    manage_privacy_requests: false,
   },
   Member: {
     create_article: true, // Members may save private drafts and submit for review
@@ -82,6 +87,7 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<CmsRole, RolePermissions> = {
     prepare_magazine: false,
     assign_magazine_publisher: false,
     delete_magazine_issue: false,
+    manage_privacy_requests: false,
   },
 };
 
