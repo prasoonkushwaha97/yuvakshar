@@ -162,10 +162,51 @@ test("CSV export neutralizes spreadsheet formula injection", () => {
 import fs from "node:fs";
 import path from "node:path";
 import {
+  evaluatePageAdVariants,
   splitArticleMarkdownForInlineAd,
   validateAdCampaignSchedule,
   verifyAdCreativeMagicBytes,
 } from "../src/lib/ads/adEngine.ts";
+
+test("evaluatePageAdVariants enforces independent desktop/mobile fallback and page caps", () => {
+  const cfg = createDefaultAdCenterConfig();
+  cfg.globalEnabled = true;
+  cfg.pageCaps.homepage = 1;
+  cfg.slots.AD01.enabled = true;
+  cfg.slots.AD02.enabled = true;
+  const now = new Date("2026-12-27T00:00:00Z");
+
+  // AD01 has mobile-only high priority; AD02 has desktop-only lower priority.
+  // With pageCap = 1, mobile MUST get AD01 and desktop MUST get AD02 (NOT blocked by AD01!).
+  cfg.campaigns = [
+    sampleCampaign({ id: "mob-top", slotId: "AD01", priority: 100, deviceTarget: "mobile" }),
+    sampleCampaign({ id: "desk-mid", slotId: "AD02", priority: 80, deviceTarget: "desktop" }),
+  ];
+
+  const variants = evaluatePageAdVariants(cfg, { pageType: "homepage", now });
+  const ad01 = variants.find((v) => v.slotId === "AD01");
+  const ad02 = variants.find((v) => v.slotId === "AD02");
+  assert.equal(ad01?.mobile?.campaignId, "mob-top");
+  assert.equal(ad01?.desktop ?? null, null);
+  assert.equal(ad02?.desktop?.campaignId, "desk-mid");
+  assert.equal(ad02?.mobile ?? null, null);
+
+  // Fallback inside same slot: high priority mobile-only falls back to desktop/all campaign on desktop
+  cfg.campaigns = [
+    sampleCampaign({ id: "mob-only", slotId: "AD01", priority: 100, deviceTarget: "mobile" }),
+    sampleCampaign({ id: "all-fallback", slotId: "AD01", priority: 50, deviceTarget: "all" }),
+  ];
+  const fallback = evaluatePageAdVariants(cfg, { pageType: "homepage", now }).find((v) => v.slotId === "AD01");
+  assert.equal(fallback?.mobile?.campaignId, "mob-only");
+  assert.equal(fallback?.desktop?.campaignId, "all-fallback");
+});
+
+test("PublicAdSlot uses matchMedia before rendering or tracking device-targeted variants", () => {
+  const src = fs.readFileSync(path.resolve("src/components/ads/PublicAdSlot.tsx"), "utf8");
+  assert.match(src, /matchMedia\("\(max-width: 767px\)"\)/);
+  assert.match(src, /data-ad-device=/);
+  assert.match(src, /if \(!resolvedAd \|\| !viewport\) return;/);
+});
 
 test("normalizeAdCenterConfig fails closed on malformed data", () => {
   const cfg = normalizeAdCenterConfig(null);

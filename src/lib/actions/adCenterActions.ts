@@ -9,6 +9,7 @@ import {
   createDefaultAdCenterConfig,
   evaluateCampaignEligibility,
   evaluatePageAds,
+  evaluatePageAdVariants,
   isAllowedAdCreativeMime,
   normalizeAdCenterConfig,
   sanitizeAdDestinationUrl,
@@ -24,6 +25,7 @@ import {
   type AdPageType,
   type AdPrivateAdvertiser,
   type AdSlotId,
+  type PublicAdSlotVariant,
   type PublicRenderableAd,
 } from "@/lib/ads/adEngine";
 
@@ -117,6 +119,27 @@ export async function getPublicEligibleAds(
       device: "all",
     });
     return result.ads;
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * Returns independent desktop/mobile evaluations per slot so device-only targeting,
+ * priority fallbacks, and page caps remain exact without busting ISR caches on User-Agent.
+ */
+export async function getPublicEligibleAdVariants(
+  pageType: AdPageType,
+  opts?: { categorySlug?: string | null; wordCount?: number }
+): Promise<PublicAdSlotVariant[]> {
+  try {
+    const config = await loadRawConfig();
+    if (!config.globalEnabled) return [];
+    return evaluatePageAdVariants(config, {
+      pageType,
+      categorySlug: opts?.categorySlug ?? null,
+      wordCount: opts?.wordCount ?? 0,
+    });
   } catch {
     return [];
   }
@@ -415,7 +438,8 @@ export async function recordAdEventServer(
   campaignId: string,
   slotId: AdSlotId,
   eventType: "impression" | "viewable" | "click",
-  dedupKey?: string
+  dedupKey?: string,
+  device?: "desktop" | "mobile"
 ): Promise<boolean> {
   if (!campaignId || typeof campaignId !== "string") return false;
   try {
@@ -429,7 +453,7 @@ export async function recordAdEventServer(
     const eligibility = evaluateCampaignEligibility(
       campaign,
       slot,
-      { pageType: slot.pageType, device: "all" },
+      { pageType: slot.pageType, device: device || "all" },
       Date.now()
     );
     if (!eligibility.eligible) return false;

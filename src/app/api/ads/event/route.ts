@@ -29,6 +29,7 @@ export async function POST(req: NextRequest) {
       campaignId?: unknown;
       slotId?: unknown;
       eventType?: unknown;
+      device?: unknown;
       nonce?: unknown;
     } | null;
 
@@ -40,6 +41,10 @@ export async function POST(req: NextRequest) {
       body?.eventType === "click"
         ? body.eventType
         : null;
+    const device =
+      body?.device === "desktop" || body?.device === "mobile"
+        ? body.device
+        : undefined;
     const nonce =
       typeof body?.nonce === "string" ? body.nonce.replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 48) : "";
 
@@ -47,8 +52,10 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ ok: false }, { status: 400 });
     }
 
-    const dedupKey = nonce ? `${eventType}:${campaignId}:${slotId}:${nonce}` : `${eventType}:${campaignId}:${slotId}:${ip}`;
-    const ok = await recordAdEventServer(campaignId, slotId, eventType, dedupKey);
+    const dedupKey = nonce
+      ? `${eventType}:${campaignId}:${slotId}:${nonce}`
+      : `${eventType}:${campaignId}:${slotId}:${ip}`;
+    const ok = await recordAdEventServer(campaignId, slotId, eventType, dedupKey, device);
     return NextResponse.json({ ok }, { status: 200 });
   } catch {
     return NextResponse.json({ ok: false }, { status: 200 });
