@@ -238,15 +238,15 @@ VALUES
   )
 ON CONFLICT (id) DO NOTHING;
 
--- Targeted navigation menu update (only touches the magazine entry; preserves all custom menus)
+-- Targeted navigation item update (only touches the magazine entry; preserves all custom menus)
 DO $$
 BEGIN
   IF EXISTS (
     SELECT 1 FROM information_schema.tables
-    WHERE table_schema = 'public' AND table_name = 'navigation_menus'
+    WHERE table_schema = 'public' AND table_name = 'navigation_items'
   ) THEN
-    UPDATE public.navigation_menus
-    SET label = 'प्रकाशन', href = '/publications'
-    WHERE href = '/magazine' AND label IN ('पत्रिका', 'Magazine');
+    UPDATE public.navigation_items
+    SET label = 'प्रकाशन', url = '/publications'
+    WHERE url = '/magazine' AND label IN ('पत्रिका', 'Magazine');
   END IF;
 END $$;

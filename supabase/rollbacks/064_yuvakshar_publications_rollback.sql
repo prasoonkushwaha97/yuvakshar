@@ -5,11 +5,11 @@ DO $$
 BEGIN
   IF EXISTS (
     SELECT 1 FROM information_schema.tables
-    WHERE table_schema = 'public' AND table_name = 'navigation_menus'
+    WHERE table_schema = 'public' AND table_name = 'navigation_items'
   ) THEN
-    UPDATE public.navigation_menus
-    SET label = 'पत्रिका', href = '/magazine'
-    WHERE href = '/publications' AND label = 'प्रकाशन';
+    UPDATE public.navigation_items
+    SET label = 'पत्रिका', url = '/magazine'
+    WHERE url = '/publications' AND label = 'प्रकाशन';
   END IF;
 END $$;
 
