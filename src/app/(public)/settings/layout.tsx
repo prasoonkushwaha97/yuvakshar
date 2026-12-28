@@ -30,7 +30,7 @@ export default function SettingsLayout({ children }: { children: React.ReactNode
     { href: "/settings/account", label: "खाता (Account)", icon: User },
     { href: "/settings/appearance", label: "स्वरूप (Appearance)", icon: Palette },
     { href: "/settings/notifications", label: "सूचनाएं (Notifications)", icon: Bell },
-    { href: "/settings/privacy", label: "गोपनीयता (Privacy)", icon: Shield },
+    { href: "/settings/privacy", label: "गोपनीयता एवं डेटा अधिकार", icon: Shield },
     { href: "/settings/language", label: "भाषा (Language)", icon: Globe },
     { href: "/settings/security", label: "सुरक्षा (Security)", icon: Lock },
   ];
