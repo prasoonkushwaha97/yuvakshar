@@ -94,10 +94,10 @@ export default async function MagazineEditionRedirectPage({
             यह अंक अप्रकाशित किया जा चुका है या इसका लिंक अमान्य है।
           </p>
           <Link
-            href="/magazine"
+            href="/publications?category=magazine"
             className="inline-block px-5 py-2.5 rounded-full bg-[#C2410C] text-white text-xs font-semibold"
           >
-            पत्रिका पुस्तकालय देखें
+            सभी प्रकाशन देखें
           </Link>
         </div>
       </main>

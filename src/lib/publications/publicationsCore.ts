@@ -127,18 +127,70 @@ export interface LegacyMagazineLike {
   id: string;
   slug?: string | null;
   title: string;
+  editorial_note?: string | null;
   description?: string | null;
   cover_image?: string | null;
   published_at?: string | null;
   created_at?: string | null;
   is_featured?: boolean | null;
+  edition_label?: string | null;
   issue_label?: string | null;
+  volume?: number | null;
+  issue_number?: number | null;
+  month?: number | null;
+  year?: number | null;
   editorial_author_name?: string | null;
+}
+
+const HINDI_MONTHS = [
+  "",
+  "जनवरी",
+  "फ़रवरी",
+  "मार्च",
+  "अप्रैल",
+  "मई",
+  "जून",
+  "जुलाई",
+  "अगस्त",
+  "सितंबर",
+  "अक्टूबर",
+  "नवंबर",
+  "दिसंबर",
+];
+
+function buildMagazineSubtitle(mag: LegacyMagazineLike): string | null {
+  if (mag.edition_label && mag.edition_label.trim()) return mag.edition_label.trim();
+  if (mag.issue_label && mag.issue_label.trim()) return mag.issue_label.trim();
+  const parts: string[] = [];
+  if (mag.volume) parts.push(`वर्ष ${mag.volume}`);
+  if (mag.issue_number) parts.push(`अंक ${mag.issue_number}`);
+  if (mag.month && mag.month >= 1 && mag.month <= 12 && mag.year) {
+    parts.push(`${HINDI_MONTHS[mag.month]} ${mag.year}`);
+  } else if (mag.year) {
+    parts.push(String(mag.year));
+  }
+  return parts.length > 0 ? parts.join(" • ") : null;
+}
+
+export function normalizePublicationCategoryParam(raw?: string | null): PublicationType | "all" {
+  if (!raw) return "all";
+  const cleaned = raw.trim().toLowerCase();
+  if (!cleaned || cleaned === "all" || cleaned === "सभी") return "all";
+  if ((PUBLICATION_TYPES as readonly string[]).includes(cleaned)) {
+    return cleaned as PublicationType;
+  }
+  // Friendly aliases for shared links
+  if (cleaned === "magazines" || cleaned === "patrika" || cleaned === "पत्रिका") return "magazine";
+  if (cleaned === "special" || cleaned === "विशेषांक") return "special_issue";
+  if (cleaned === "research" || cleaned === "शोध") return "research_publication";
+  if (cleaned === "books" || cleaned === "book" || cleaned === "पुस्तकें") return "booklet";
+  if (cleaned === "documents" || cleaned === "दस्तावेज") return "document";
+  return "all";
 }
 
 /**
  * Adapts a legacy `magazine_issues` row into the unified public publication read model
- * without duplicating records or changing canonical `/magazine/[slug]` URLs.
+ * without duplicating records or modifying database rows.
  */
 export function adaptMagazineToPublicationSummary(mag: LegacyMagazineLike): UnifiedPublicationSummary {
   const slugOrId = (mag.slug || mag.id).trim();
@@ -147,8 +199,8 @@ export function adaptMagazineToPublicationSummary(mag: LegacyMagazineLike): Unif
     source: "magazine",
     slug: slugOrId,
     title: mag.title,
-    subtitle: mag.issue_label || null,
-    summary: mag.description || null,
+    subtitle: buildMagazineSubtitle(mag),
+    summary: mag.editorial_note?.trim() || mag.description?.trim() || null,
     publicationType: "magazine",
     format: "pdf",
     coverUrl: mag.cover_image || null,

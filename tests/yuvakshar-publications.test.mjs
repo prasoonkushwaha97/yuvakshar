@@ -10,6 +10,7 @@ import {
   DOCUMENT_ROLES,
   DOCUMENT_PRIVACY_REVIEW_STATUSES,
   adaptMagazineToPublicationSummary,
+  normalizePublicationCategoryParam,
   canTransitionPublicationStatus,
   validatePublicationForPublish,
   isValidPublicationSlug,
@@ -29,12 +30,15 @@ test("Classification enums match Yuvakshar Publications specification", () => {
   assert.equal(DOCUMENT_PRIVACY_REVIEW_STATUSES.length, 4);
 });
 
-test("adaptMagazineToPublicationSummary preserves canonical /magazine URLs without duplication", () => {
+test("adaptMagazineToPublicationSummary maps real magazine_issues columns safely", () => {
   const item = adaptMagazineToPublicationSummary({
     id: "abc-123",
     slug: "dec-2026-issue",
     title: "दिसंबर 2026 अंक",
-    description: "मासिक संस्करण",
+    editorial_note: "मासिक संस्करण संपादकीय टिप्पणी",
+    edition_label: "विशेष मासिक अंक",
+    month: 12,
+    year: 2026,
     cover_image: "https://example.com/cover.jpg",
     published_at: "2026-12-01T00:00:00Z",
     is_featured: true,
@@ -42,9 +46,31 @@ test("adaptMagazineToPublicationSummary preserves canonical /magazine URLs witho
   assert.equal(item.source, "magazine");
   assert.equal(item.publicationType, "magazine");
   assert.equal(item.format, "pdf");
+  assert.equal(item.subtitle, "विशेष मासिक अंक");
+  assert.equal(item.summary, "मासिक संस्करण संपादकीय टिप्पणी");
   assert.equal(item.href, "/magazine/dec-2026-issue");
   assert.equal(item.readHref, "/magazine/read/dec-2026-issue");
   assert.equal(item.isFeatured, true);
+
+  // Fallback subtitle built from month/year when edition_label is null
+  const fallback = adaptMagazineToPublicationSummary({
+    id: "def-456",
+    slug: "nov-2026",
+    title: "November 2026",
+    month: 11,
+    year: 2026,
+  });
+  assert.equal(fallback.subtitle, "नवंबर 2026");
+});
+
+test("normalizePublicationCategoryParam supports category values and friendly aliases", () => {
+  assert.equal(normalizePublicationCategoryParam(undefined), "all");
+  assert.equal(normalizePublicationCategoryParam("all"), "all");
+  assert.equal(normalizePublicationCategoryParam("magazine"), "magazine");
+  assert.equal(normalizePublicationCategoryParam("पत्रिका"), "magazine");
+  assert.equal(normalizePublicationCategoryParam("special_issue"), "special_issue");
+  assert.equal(normalizePublicationCategoryParam("books"), "booklet");
+  assert.equal(normalizePublicationCategoryParam("unknown"), "all");
 });
 
 test("validatePublicationForPublish enforces format requirements and blocks private_editorial", () => {
@@ -126,7 +152,20 @@ test("Migration 064 and rollback are strictly additive and enable RLS", () => {
   assert.match(rollback, /DROP TABLE IF EXISTS public\.publications/);
 });
 
-test("Public navigation, About page, sitemap, and ad-free rules are intact", () => {
+test("Unified /publications query selects valid magazine_issues columns only", () => {
+  const actions = read("src/lib/actions/publicationActions.ts");
+  const magBlockStart = actions.indexOf('.from("magazine_issues")');
+  assert.ok(magBlockStart > -1);
+  const magBlock = actions.slice(magBlockStart, magBlockStart + 320);
+  assert.match(magBlock, /editorial_note/);
+  assert.match(magBlock, /edition_label/);
+  assert.doesNotMatch(magBlock, /issue_label/);
+  assert.doesNotMatch(magBlock, /\bdescription\b/);
+  assert.match(actions, /sourceErrors/);
+  assert.match(actions, /totalAllPublished/);
+});
+
+test("Public navigation, About page, sitemap, /magazine redirect, and ad-free rules are intact", () => {
   const navCfg = read("src/config/navigation.config.ts");
   const footer = read("src/components/layout/Footer.tsx");
   const about = read("src/app/(public)/about/page.tsx");
@@ -136,12 +175,12 @@ test("Public navigation, About page, sitemap, and ad-free rules are intact", () 
 
   assert.match(navCfg, /labelHi:\s*"प्रकाशन"/);
   assert.match(navCfg, /href:\s*"\/publications"/);
+  assert.match(navCfg, /href:\s*"\/publications\?category=magazine"/);
   assert.match(footer, /href="\/publications"/);
   assert.match(about, /युवाक्षर प्रकाशन/);
   assert.match(sitemap, /\/publications/);
-  assert.match(sitemap, /\/magazine/);
-  // Existing magazine retains AD07/AD08; /publications remains advertisement-free
-  assert.match(magPage, /AD07/);
-  assert.match(magPage, /AD08/);
+  assert.match(magPage, /redirect\("\/publications\?category=magazine"\)/);
   assert.doesNotMatch(pubPage, /PublicAdSlot|AD07|AD08/);
+  assert.match(pubPage, /फ़िल्टर हटाएँ/);
+  assert.match(pubPage, /कोई प्रकाशित सामग्री उपलब्ध नहीं है/);
 });
