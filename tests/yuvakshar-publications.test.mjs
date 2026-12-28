@@ -184,3 +184,30 @@ test("Public navigation, About page, sitemap, /magazine redirect, and ad-free ru
   assert.match(pubPage, /फ़िल्टर हटाएँ/);
   assert.match(pubPage, /कोई प्रकाशित सामग्री उपलब्ध नहीं है/);
 });
+
+test("Migration 065 and unified admin publication management preserve records and remove duplicate studio button", () => {
+  const mig065 = read("supabase/migrations/20261228000003_065_unified_publication_categories.sql");
+  const rb065 = read("supabase/rollbacks/065_unified_publication_categories_rollback.sql");
+  const adminPub = read("src/app/admin/publications/page.tsx");
+  const adminMag = read("src/app/admin/magazine/page.tsx");
+
+  assert.match(mig065, /ADD COLUMN IF NOT EXISTS publication_type text NOT NULL DEFAULT 'magazine'/);
+  assert.match(mig065, /magazine_issues_publication_type_check/);
+  assert.doesNotMatch(mig065, /DROP TABLE|DELETE FROM/i);
+  assert.match(rb065, /DROP COLUMN IF EXISTS publication_type/);
+
+  // Single create button, no separate पत्रिका स्टूडियो button in /admin/publications
+  assert.doesNotMatch(adminPub, /पत्रिका स्टूडियो/);
+  assert.match(adminPub, /नया प्रकाशन/);
+  assert.match(adminMag, /redirect\("\/admin\/publications"\)/);
+
+  // Category override is honored in the shared adapter without breaking /magazine/read links
+  const special = adaptMagazineToPublicationSummary({
+    id: "mag-special-1",
+    slug: "annual-special",
+    title: "वार्षिक विशेषांक",
+    publication_type: "special_issue",
+  });
+  assert.equal(special.publicationType, "special_issue");
+  assert.equal(special.readHref, "/magazine/read/annual-special");
+});

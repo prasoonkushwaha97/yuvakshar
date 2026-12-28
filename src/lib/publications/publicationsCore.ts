@@ -127,6 +127,7 @@ export interface LegacyMagazineLike {
   id: string;
   slug?: string | null;
   title: string;
+  publication_type?: string | null;
   editorial_note?: string | null;
   description?: string | null;
   cover_image?: string | null;
@@ -188,12 +189,39 @@ export function normalizePublicationCategoryParam(raw?: string | null): Publicat
   return "all";
 }
 
+export function normalizeMagazineStatusToPublicationStatus(raw?: string | null): PublicationStatus {
+  const s = (raw || "draft").trim().toLowerCase();
+  if ((PUBLICATION_STATUSES as readonly string[]).includes(s)) {
+    return s as PublicationStatus;
+  }
+  if (s === "ready") return "approved";
+  if (s === "pending_review" || s === "in_review") return "under_review";
+  return "draft";
+}
+
+export function isMissingColumnError(err: unknown, columnName: string): boolean {
+  if (!err || typeof err !== "object") return false;
+  const code = String((err as { code?: unknown }).code || "");
+  const msg = String((err as { message?: unknown }).message || "").toLowerCase();
+  return (
+    code === "42703" ||
+    code === "PGRST204" ||
+    (msg.includes(columnName.toLowerCase()) && (msg.includes("does not exist") || msg.includes("schema cache")))
+  );
+}
+
 /**
- * Adapts a legacy `magazine_issues` row into the unified public publication read model
- * without duplicating records or modifying database rows.
+ * Adapts a `magazine_issues` row into the unified public publication read model
+ * without duplicating records or breaking `/magazine/read/[slug]` links.
+ * Honors the record's persisted `publication_type` (defaults to `"magazine"`).
  */
 export function adaptMagazineToPublicationSummary(mag: LegacyMagazineLike): UnifiedPublicationSummary {
   const slugOrId = (mag.slug || mag.id).trim();
+  const resolvedType: PublicationType =
+    mag.publication_type && (PUBLICATION_TYPES as readonly string[]).includes(mag.publication_type)
+      ? (mag.publication_type as PublicationType)
+      : "magazine";
+
   return {
     id: `mag:${mag.id}`,
     source: "magazine",
@@ -201,7 +229,7 @@ export function adaptMagazineToPublicationSummary(mag: LegacyMagazineLike): Unif
     title: mag.title,
     subtitle: buildMagazineSubtitle(mag),
     summary: mag.editorial_note?.trim() || mag.description?.trim() || null,
-    publicationType: "magazine",
+    publicationType: resolvedType,
     format: "pdf",
     coverUrl: mag.cover_image || null,
     creditName: mag.editorial_author_name || "युवाक्षर",

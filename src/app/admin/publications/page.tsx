@@ -27,7 +27,7 @@ import {
   createOrUpdatePublication,
   getAdminPublicationsOverview,
   transitionPublicationStatus,
-  type PublicationRecord,
+  type UnifiedAdminPublicationItem,
 } from "@/lib/actions/publicationActions";
 import {
   DOWNLOAD_POLICY_LABELS,
@@ -53,7 +53,7 @@ export default function AdminPublicationsPage() {
   const canPublish = user.roleSlug === "founder" || user.roleSlug === "admin";
 
   const [tab, setTab] = useState<PubTab>("all");
-  const [publications, setPublications] = useState<PublicationRecord[]>([]);
+  const [items, setItems] = useState<UnifiedAdminPublicationItem[]>([]);
   const [counts, setCounts] = useState<Record<string, number>>({
     total: 0,
     published: 0,
@@ -62,23 +62,23 @@ export default function AdminPublicationsPage() {
     scheduled: 0,
     archived: 0,
   });
-  const [magazineCount, setMagazineCount] = useState(0);
-  const [publishedMagazineCount, setPublishedMagazineCount] = useState(0);
   const [migrationPending, setMigrationPending] = useState(false);
+  const [categoryMigrationPending, setCategoryMigrationPending] = useState(false);
   const [loading, setLoading] = useState(true);
 
   const [search, setSearch] = useState("");
   const [typeFilter, setTypeFilter] = useState("all");
   const [formatFilter, setFormatFilter] = useState("all");
 
-  // Composer Drawer
+  // Shared Create/Edit Composer Drawer
   const [composerOpen, setComposerOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | undefined>(undefined);
+  const [editingSource, setEditingSource] = useState<"publication" | "magazine">("publication");
   const [title, setTitle] = useState("");
   const [subtitle, setSubtitle] = useState("");
   const [slug, setSlug] = useState("");
   const [summary, setSummary] = useState("");
-  const [pubType, setPubType] = useState<PublicationType>("report");
+  const [pubType, setPubType] = useState<PublicationType>("magazine");
   const [format, setFormat] = useState<PublicationFormat>("pdf");
   const [coverUrl, setCoverUrl] = useState("");
   const [pdfUrl, setPdfUrl] = useState("");
@@ -89,6 +89,7 @@ export default function AdminPublicationsPage() {
   const [issuingAuthority, setIssuingAuthority] = useState("");
   const [documentDate, setDocumentDate] = useState("");
   const [referenceNumber, setReferenceNumber] = useState("");
+  const [isFeatured, setIsFeatured] = useState(false);
   const [saving, setSaving] = useState(false);
 
   const loadData = useCallback(async () => {
@@ -99,11 +100,10 @@ export default function AdminPublicationsPage() {
         toast.error(hi ? res.error || "लोड विफल" : res.errorEn || "Failed to load");
         return;
       }
-      setPublications(res.data.publications);
+      setItems(res.data.items);
       setCounts(res.data.counts);
-      setMagazineCount(res.data.magazineCount);
-      setPublishedMagazineCount(res.data.publishedMagazineCount);
       setMigrationPending(res.data.migrationPending);
+      setCategoryMigrationPending(res.data.categoryMigrationPending);
     } finally {
       setLoading(false);
     }
@@ -115,11 +115,12 @@ export default function AdminPublicationsPage() {
 
   const openNewComposer = () => {
     setEditingId(undefined);
+    setEditingSource("publication");
     setTitle("");
     setSubtitle("");
     setSlug("");
     setSummary("");
-    setPubType("report");
+    setPubType("magazine");
     setFormat("pdf");
     setCoverUrl("");
     setPdfUrl("");
@@ -130,26 +131,29 @@ export default function AdminPublicationsPage() {
     setIssuingAuthority("");
     setDocumentDate("");
     setReferenceNumber("");
+    setIsFeatured(false);
     setComposerOpen(true);
   };
 
-  const openEditComposer = (p: PublicationRecord) => {
-    setEditingId(p.id);
-    setTitle(p.title);
-    setSubtitle(p.subtitle || "");
-    setSlug(p.slug);
-    setSummary(p.summary || "");
-    setPubType(p.publication_type);
-    setFormat(p.format);
-    setCoverUrl(p.cover_url || "");
-    setPdfUrl(p.pdf_url || "");
-    setWebContent(p.web_content || "");
-    setSubject(p.subject || "");
-    setCredit(p.institutional_credit || "युवाक्षर प्रकाशन");
-    setDownloadPolicy(p.download_policy);
-    setIssuingAuthority(p.issuing_authority || "");
-    setDocumentDate(p.document_date || "");
-    setReferenceNumber(p.reference_number || "");
+  const openEditComposer = (item: UnifiedAdminPublicationItem) => {
+    setEditingId(item.id);
+    setEditingSource(item.source);
+    setTitle(item.title);
+    setSubtitle(item.subtitle || "");
+    setSlug(item.slug);
+    setSummary(item.summary || "");
+    setPubType(item.publication_type);
+    setFormat(item.format);
+    setCoverUrl(item.cover_url || "");
+    setPdfUrl(item.pdf_url || "");
+    setWebContent(item.web_content || "");
+    setSubject(item.subject || "");
+    setCredit(item.institutional_credit || "युवाक्षर प्रकाशन");
+    setDownloadPolicy(item.download_policy);
+    setIssuingAuthority(item.issuing_authority || "");
+    setDocumentDate(item.document_date || "");
+    setReferenceNumber(item.reference_number || "");
+    setIsFeatured(item.is_featured);
     setComposerOpen(true);
   };
 
@@ -158,6 +162,7 @@ export default function AdminPublicationsPage() {
     try {
       const res = await createOrUpdatePublication({
         id: editingId,
+        source: editingId ? editingSource : "publication",
         title,
         subtitle,
         slug,
@@ -173,12 +178,13 @@ export default function AdminPublicationsPage() {
         issuingAuthority,
         documentDate,
         referenceNumber,
+        isFeatured,
       });
       if (!res.ok) {
         toast.error(hi ? res.error || "सहेजने में त्रुटि" : res.errorEn || "Save failed");
         return;
       }
-      toast.success(hi ? "प्रकाशन प्रारूप सहेजा गया।" : "Publication draft saved.");
+      toast.success(hi ? "प्रकाशन सहेजा गया।" : "Publication saved.");
       setComposerOpen(false);
       await loadData();
     } finally {
@@ -186,15 +192,18 @@ export default function AdminPublicationsPage() {
     }
   };
 
-  const handleStatusChange = async (p: PublicationRecord, nextStatus: PublicationStatus) => {
+  const handleStatusChange = async (
+    item: UnifiedAdminPublicationItem,
+    nextStatus: PublicationStatus
+  ) => {
     const res = await runWithMfaRetry(
       {
         actionLabel: hi ? "प्रकाशन स्थिति बदलें" : "Change publication status",
-        targetName: p.title,
-        currentRole: PUBLICATION_STATUS_LABELS[p.status][hi ? "hi" : "en"],
+        targetName: item.title,
+        currentRole: PUBLICATION_STATUS_LABELS[item.status][hi ? "hi" : "en"],
         proposedRole: PUBLICATION_STATUS_LABELS[nextStatus][hi ? "hi" : "en"],
       },
-      () => transitionPublicationStatus({ id: p.id, nextStatus })
+      () => transitionPublicationStatus({ id: item.id, source: item.source, nextStatus })
     );
     if ("cancelled" in res && res.cancelled) return;
     if (!res.ok) {
@@ -207,46 +216,47 @@ export default function AdminPublicationsPage() {
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return publications.filter((p) => {
-      if (tab === "draft" && p.status !== "draft") return false;
-      if (tab === "published" && p.status !== "published") return false;
-      if (tab === "scheduled" && p.status !== "scheduled") return false;
-      if (tab === "archived" && p.status !== "archived" && p.status !== "unpublished") return false;
+    return items.filter((item) => {
+      if (tab === "draft" && item.status !== "draft") return false;
+      if (tab === "published" && item.status !== "published") return false;
+      if (tab === "scheduled" && item.status !== "scheduled") return false;
+      if (tab === "archived" && item.status !== "archived" && item.status !== "unpublished") return false;
       if (
         tab === "review" &&
-        !["submitted_for_review", "under_review", "changes_requested", "approved"].includes(p.status)
+        !["submitted_for_review", "under_review", "changes_requested", "approved"].includes(item.status)
       ) {
         return false;
       }
-      if (typeFilter !== "all" && p.publication_type !== typeFilter) return false;
-      if (formatFilter !== "all" && p.format !== formatFilter) return false;
-      if (q && !p.title.toLowerCase().includes(q) && !p.slug.toLowerCase().includes(q)) return false;
+      if (typeFilter !== "all" && item.publication_type !== typeFilter) return false;
+      if (formatFilter !== "all" && item.format !== formatFilter) return false;
+      if (
+        q &&
+        !item.title.toLowerCase().includes(q) &&
+        !item.slug.toLowerCase().includes(q) &&
+        !(item.subtitle || "").toLowerCase().includes(q)
+      ) {
+        return false;
+      }
       return true;
     });
-  }, [publications, tab, typeFilter, formatFilter, search]);
+  }, [items, tab, typeFilter, formatFilter, search]);
+
+  const isEditingMagazineRecord = Boolean(editingId && editingSource === "magazine");
 
   return (
     <div className="space-y-6">
       <AdminPageHeader
-        title={hi ? "प्रकाशन केंद्र" : "Publication Studio"}
+        title={hi ? "प्रकाशन प्रबंधन" : "Publications"}
         subtitle={
           hi
-            ? "पत्रिकाएँ, विशेषांक, शोध प्रतिवेदन, विशेष स्टोरी, पुस्तिकाएँ एवं दस्तावेज"
-            : "Magazines, special issues, reports, research publications, and documents"
+            ? "पत्रिकाएँ, विशेषांक, शोध रिपोर्ट, विशेष स्टोरी, पुस्तकें और दस्तावेज — एक ही सूची और साझा workflow।"
+            : "Magazines, special issues, reports, special stories, books, and documents in one unified workflow."
         }
         actions={
-          <div className="flex flex-wrap items-center gap-2">
-            <Link href="/admin/magazine">
-              <AdminButton variant="secondary">
-                <BookOpen className="h-4 w-4" />
-                {hi ? "पत्रिका स्टूडियो" : "Magazine Builder"}
-              </AdminButton>
-            </Link>
-            <AdminButton variant="primary" onClick={openNewComposer}>
-              <Plus className="h-4 w-4" />
-              {hi ? "नया प्रकाशन" : "New Publication"}
-            </AdminButton>
-          </div>
+          <AdminButton variant="primary" onClick={openNewComposer}>
+            <Plus className="h-4 w-4" />
+            {hi ? "नया प्रकाशन" : "New Publication"}
+          </AdminButton>
         }
       />
 
@@ -255,31 +265,41 @@ export default function AdminPublicationsPage() {
           <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
           <p>
             {hi
-              ? "Migration 064 अभी डेटाबेस में लागू नहीं हुआ है। मौजूदा सभी पत्रिकाएँ पूरी तरह सुरक्षित और सक्रिय हैं; स्वतंत्र प्रकाशन सहेजने हेतु Migration 064 की स्वीकृति आवश्यक है।"
-              : "Migration 064 is not yet applied. All existing magazines remain active and intact; approve Migration 064 to enable independent publications."}
+              ? "Migration 064 अभी डेटाबेस में लागू नहीं हुआ है। मौजूदा प्रकाशन सुरक्षित हैं; नए स्वतंत्र प्रकाशन जोड़ने हेतु Migration 064 लागू करें।"
+              : "Migration 064 is not yet applied. Existing publications remain safe; apply Migration 064 to create new publications."}
           </p>
         </div>
       )}
 
-      {/* Honest KPI Overview */}
+      {categoryMigrationPending && (
+        <div className="p-3.5 rounded-xl border border-amber-300 bg-amber-50 dark:bg-amber-950/30 dark:border-amber-800 text-xs text-amber-800 dark:text-amber-200 flex items-start gap-2.5">
+          <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+          <p>
+            {hi
+              ? "मौजूदा पत्रिका अंकों की श्रेणी (category) बदलने के लिए Migration 065 को डेटाबेस में लागू करना आवश्यक है। तब तक सभी मौजूदा अंक सुरक्षित रूप से 'पत्रिका' श्रेणी में दिख रहे हैं।"
+              : "Apply Migration 065 to enable category changes on existing magazine issues. All existing issues safely appear under Magazine until then."}
+          </p>
+        </div>
+      )}
+
+      {/* Unified KPI Overview */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         {[
           {
-            label: hi ? "प्रकाशित पत्रिकाएँ" : "Published Magazines",
-            value: `${publishedMagazineCount} / ${magazineCount}`,
-            href: "/admin/magazine",
+            label: hi ? "कुल प्रकाशन" : "Total Publications",
+            value: counts.total || 0,
           },
           {
-            label: hi ? "स्वतंत्र प्रकाशन" : "Independent Publications",
-            value: counts.total,
+            label: hi ? "प्रकाशित" : "Published",
+            value: counts.published || 0,
           },
           {
             label: hi ? "प्रारूप व समीक्षा" : "Drafts & Review",
             value: (counts.draft || 0) + (counts.review || 0),
           },
           {
-            label: hi ? "प्रकाशित (स्वतंत्र)" : "Published (Independent)",
-            value: counts.published || 0,
+            label: hi ? "निर्धारित" : "Scheduled",
+            value: counts.scheduled || 0,
           },
         ].map((card) => (
           <div
@@ -288,26 +308,21 @@ export default function AdminPublicationsPage() {
           >
             <p className="text-xs text-[var(--admin-text-muted)]">{card.label}</p>
             <p className="text-2xl font-bold text-[var(--admin-text)]">{card.value}</p>
-            {card.href && (
-              <Link href={card.href} className="text-[11px] text-[var(--admin-accent)] hover:underline inline-flex items-center gap-1">
-                {hi ? "प्रबंधित करें" : "Manage"} <ExternalLink className="h-3 w-3" />
-              </Link>
-            )}
           </div>
         ))}
       </div>
 
-      {/* Tabs & Filters */}
+      {/* Unified Tabs & Filters */}
       <AdminTabs<PubTab>
         active={tab}
         onChange={setTab}
         tabs={[
-          { id: "all", label: hi ? `सभी (${counts.total})` : `All (${counts.total})` },
-          { id: "draft", label: hi ? `प्रारूप (${counts.draft})` : `Drafts (${counts.draft})` },
-          { id: "review", label: hi ? `समीक्षा (${counts.review})` : `Review (${counts.review})` },
-          { id: "scheduled", label: hi ? `निर्धारित (${counts.scheduled})` : `Scheduled (${counts.scheduled})` },
-          { id: "published", label: hi ? `प्रकाशित (${counts.published})` : `Published (${counts.published})` },
-          { id: "archived", label: hi ? `संग्रहित (${counts.archived})` : `Archived (${counts.archived})` },
+          { id: "all", label: hi ? `सभी (${counts.total || 0})` : `All (${counts.total || 0})` },
+          { id: "draft", label: hi ? `प्रारूप (${counts.draft || 0})` : `Drafts (${counts.draft || 0})` },
+          { id: "review", label: hi ? `समीक्षा (${counts.review || 0})` : `Review (${counts.review || 0})` },
+          { id: "scheduled", label: hi ? `निर्धारित (${counts.scheduled || 0})` : `Scheduled (${counts.scheduled || 0})` },
+          { id: "published", label: hi ? `प्रकाशित (${counts.published || 0})` : `Published (${counts.published || 0})` },
+          { id: "archived", label: hi ? `संग्रहित (${counts.archived || 0})` : `Archived (${counts.archived || 0})` },
         ]}
       />
 
@@ -322,7 +337,7 @@ export default function AdminPublicationsPage() {
           />
         </div>
         <AdminSelect value={typeFilter} onChange={(e) => setTypeFilter(e.target.value)}>
-          <option value="all">{hi ? "सभी प्रकार" : "All types"}</option>
+          <option value="all">{hi ? "सभी श्रेणियाँ" : "All categories"}</option>
           {PUBLICATION_TYPES.map((t) => (
             <option key={t} value={t}>
               {PUBLICATION_TYPE_LABELS[t][hi ? "hi" : "en"]}
@@ -339,17 +354,17 @@ export default function AdminPublicationsPage() {
         </AdminSelect>
       </div>
 
-      {/* Table */}
+      {/* Unified Listing Table */}
       {loading ? (
         <AdminLoadingSkeleton rows={4} />
       ) : filtered.length === 0 ? (
         <AdminEmptyState
           icon={BookOpen}
-          title={hi ? "कोई स्वतंत्र प्रकाशन नहीं" : "No independent publications yet"}
+          title={hi ? "कोई प्रकाशन नहीं मिला" : "No publications found"}
           description={
             hi
-              ? "नया शोध प्रतिवेदन, विशेष स्टोरी, पुस्तिका या दस्तावेज जोड़ने के लिए 'नया प्रकाशन' चुनें। मौजूदा मासिक पत्रिकाएँ 'पत्रिका स्टूडियो' में उपलब्ध हैं।"
-              : "Click 'New Publication' to create a report, special story, booklet, or document. Existing issues remain in Magazine Builder."
+              ? "चयनित फ़िल्टर बदलें या नया रिकॉर्ड जोड़ने के लिए 'नया प्रकाशन' चुनें।"
+              : "Adjust the filters or click 'New Publication' to create one."
           }
         />
       ) : (
@@ -358,7 +373,7 @@ export default function AdminPublicationsPage() {
             <thead className="border-b border-[var(--admin-border)] text-[var(--admin-text-muted)]">
               <tr>
                 <th className="py-3 pr-4">{hi ? "शीर्षक" : "Title"}</th>
-                <th className="py-3 px-3">{hi ? "प्रकार" : "Type"}</th>
+                <th className="py-3 px-3">{hi ? "श्रेणी" : "Category"}</th>
                 <th className="py-3 px-3">{hi ? "प्रारूप" : "Format"}</th>
                 <th className="py-3 px-3">{hi ? "स्थिति" : "Status"}</th>
                 <th className="py-3 px-3">{hi ? "अद्यतन" : "Updated"}</th>
@@ -366,35 +381,81 @@ export default function AdminPublicationsPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-[var(--admin-border)]">
-              {filtered.map((p) => (
-                <tr key={p.id} className="hover:bg-[var(--admin-surface-hover)]">
+              {filtered.map((item) => (
+                <tr key={item.compositeId} className="hover:bg-[var(--admin-surface-hover)]">
                   <td className="py-3 pr-4">
-                    <div className="font-semibold text-[var(--admin-text)]">{p.title}</div>
-                    <div className="text-[11px] font-mono text-[var(--admin-text-muted)]">/publications/{p.slug}</div>
+                    <div className="flex items-center gap-3">
+                      <div className="h-12 w-9 shrink-0 overflow-hidden rounded border border-[var(--admin-border)] bg-[var(--admin-bg)]">
+                        {item.cover_url ? (
+                          <img
+                            src={item.cover_url}
+                            alt={item.title}
+                            className="h-full w-full object-cover"
+                          />
+                        ) : (
+                          <div className="flex h-full w-full items-center justify-center text-[var(--admin-text-muted)]">
+                            <BookOpen className="h-3.5 w-3.5" />
+                          </div>
+                        )}
+                      </div>
+                      <div className="min-w-0">
+                        <div className="font-semibold text-[var(--admin-text)] truncate">
+                          {item.title}
+                        </div>
+                        <Link
+                          href={item.reader_href}
+                          target="_blank"
+                          className="inline-flex items-center gap-1 text-[11px] font-mono text-[var(--admin-text-muted)] hover:text-[var(--admin-accent)]"
+                        >
+                          <span>{item.reader_href}</span>
+                          <ExternalLink className="h-3 w-3" />
+                        </Link>
+                      </div>
+                    </div>
                   </td>
-                  <td className="py-3 px-3">{PUBLICATION_TYPE_LABELS[p.publication_type][hi ? "hi" : "en"]}</td>
-                  <td className="py-3 px-3">{PUBLICATION_FORMAT_LABELS[p.format][hi ? "hi" : "en"]}</td>
-                  <td className="py-3 px-3">
+                  <td className="py-3 px-3 whitespace-nowrap">
+                    {PUBLICATION_TYPE_LABELS[item.publication_type][hi ? "hi" : "en"]}
+                  </td>
+                  <td className="py-3 px-3 whitespace-nowrap">
+                    {PUBLICATION_FORMAT_LABELS[item.format][hi ? "hi" : "en"]}
+                  </td>
+                  <td className="py-3 px-3 whitespace-nowrap">
                     <AdminBadge
-                      status={p.status === "published" ? "published" : p.status === "scheduled" ? "scheduled" : p.status === "archived" ? "archived" : "draft"}
-                      label={PUBLICATION_STATUS_LABELS[p.status][hi ? "hi" : "en"]}
+                      status={
+                        item.status === "published"
+                          ? "published"
+                          : item.status === "scheduled"
+                          ? "scheduled"
+                          : item.status === "archived" || item.status === "unpublished"
+                          ? "archived"
+                          : "draft"
+                      }
+                      label={PUBLICATION_STATUS_LABELS[item.status][hi ? "hi" : "en"]}
                     />
                   </td>
                   <td className="py-3 px-3 text-[var(--admin-text-muted)] whitespace-nowrap">
-                    {formatAdminDateTime(p.updated_at, locale)}
+                    {formatAdminDateTime(item.updated_at, locale)}
                   </td>
-                  <td className="py-3 pl-3 text-right">
+                  <td className="py-3 pl-3 text-right whitespace-nowrap">
                     <div className="inline-flex items-center gap-1.5">
-                      <AdminButton size="sm" variant="secondary" onClick={() => openEditComposer(p)}>
+                      <AdminButton size="sm" variant="secondary" onClick={() => openEditComposer(item)}>
                         {hi ? "संपादित करें" : "Edit"}
                       </AdminButton>
-                      {canPublish && p.status !== "published" && (
-                        <AdminButton size="sm" variant="primary" onClick={() => handleStatusChange(p, "published")}>
+                      {canPublish && item.status !== "published" && (
+                        <AdminButton
+                          size="sm"
+                          variant="primary"
+                          onClick={() => handleStatusChange(item, "published")}
+                        >
                           {hi ? "प्रकाशित करें" : "Publish"}
                         </AdminButton>
                       )}
-                      {canPublish && p.status === "published" && (
-                        <AdminButton size="sm" variant="secondary" onClick={() => handleStatusChange(p, "unpublished")}>
+                      {canPublish && item.status === "published" && (
+                        <AdminButton
+                          size="sm"
+                          variant="secondary"
+                          onClick={() => handleStatusChange(item, "unpublished")}
+                        >
                           {hi ? "वापस लें" : "Withdraw"}
                         </AdminButton>
                       )}
@@ -407,85 +468,146 @@ export default function AdminPublicationsPage() {
         </div>
       )}
 
-      {/* Composer Drawer */}
+      {/* Unified Create / Edit Composer Drawer */}
       {composerOpen && (
         <div className="fixed inset-0 z-[var(--admin-z-modal)] flex justify-end">
           <div className="fixed inset-0 bg-black/45" onClick={() => setComposerOpen(false)} />
           <div className="relative z-10 w-full max-w-xl bg-[var(--admin-surface)] border-l border-[var(--admin-border)] h-full overflow-y-auto admin-scroll p-6 space-y-4 shadow-2xl">
             <div className="flex items-center justify-between border-b border-[var(--admin-border)] pb-3">
               <h2 className="text-base font-bold text-[var(--admin-text)]">
-                {editingId ? (hi ? "प्रकाशन संपादित करें" : "Edit Publication") : hi ? "नया प्रकाशन" : "New Publication"}
+                {editingId
+                  ? hi
+                    ? "प्रकाशन संपादित करें"
+                    : "Edit Publication"
+                  : hi
+                  ? "नया प्रकाशन"
+                  : "New Publication"}
               </h2>
-              <button type="button" onClick={() => setComposerOpen(false)} className="p-1.5 rounded-lg hover:bg-[var(--admin-surface-hover)]">
+              <button
+                type="button"
+                onClick={() => setComposerOpen(false)}
+                className="p-1.5 rounded-lg hover:bg-[var(--admin-surface-hover)]"
+                aria-label={hi ? "बंद करें" : "Close"}
+              >
                 <X className="h-4 w-4" />
               </button>
             </div>
+
+            {isEditingMagazineRecord && (
+              <div className="rounded-lg border border-[var(--admin-border)] bg-[var(--admin-bg)] px-3 py-2 text-[11px] text-[var(--admin-text-muted)]">
+                {hi
+                  ? "श्रेणी बदलने पर भी इस रिकॉर्ड की मौजूदा PDF फ़ाइल और पुराना reader लिंक (/magazine/read/...) पूरी तरह सुरक्षित रहेगा।"
+                  : "Changing the category keeps this record's existing PDF file and legacy reader URL intact."}
+              </div>
+            )}
 
             <div className="space-y-3 text-xs">
               <div>
                 <label className="block font-semibold mb-1">{hi ? "शीर्षक *" : "Title *"}</label>
                 <AdminInput value={title} onChange={(e) => setTitle(e.target.value)} className="w-full" />
               </div>
+
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block font-semibold mb-1">{hi ? "उपशीर्षक" : "Subtitle"}</label>
+                  <label className="block font-semibold mb-1">{hi ? "उपशीर्षक / संस्करण लेबल" : "Subtitle / Edition Label"}</label>
                   <AdminInput value={subtitle} onChange={(e) => setSubtitle(e.target.value)} className="w-full" />
                 </div>
                 <div>
                   <label className="block font-semibold mb-1">{hi ? "URL स्लग" : "Slug"}</label>
-                  <AdminInput value={slug} onChange={(e) => setSlug(e.target.value)} placeholder="auto-from-title" className="w-full font-mono" />
+                  <AdminInput
+                    value={slug}
+                    onChange={(e) => setSlug(e.target.value)}
+                    disabled={isEditingMagazineRecord}
+                    placeholder="auto-from-title"
+                    className="w-full font-mono disabled:opacity-60"
+                  />
                 </div>
               </div>
+
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block font-semibold mb-1">{hi ? "प्रकाशन प्रकार" : "Type"}</label>
-                  <AdminSelect value={pubType} onChange={(e) => setPubType(e.target.value as PublicationType)} className="w-full">
+                  <label className="block font-semibold mb-1">{hi ? "श्रेणी (Category) *" : "Category *"}</label>
+                  <AdminSelect
+                    value={pubType}
+                    onChange={(e) => setPubType(e.target.value as PublicationType)}
+                    className="w-full"
+                  >
                     {PUBLICATION_TYPES.map((t) => (
-                      <option key={t} value={t}>{PUBLICATION_TYPE_LABELS[t][hi ? "hi" : "en"]}</option>
+                      <option key={t} value={t}>
+                        {PUBLICATION_TYPE_LABELS[t][hi ? "hi" : "en"]}
+                      </option>
                     ))}
                   </AdminSelect>
                 </div>
                 <div>
                   <label className="block font-semibold mb-1">{hi ? "प्रारूप" : "Format"}</label>
-                  <AdminSelect value={format} onChange={(e) => setFormat(e.target.value as PublicationFormat)} className="w-full">
+                  <AdminSelect
+                    value={format}
+                    disabled={isEditingMagazineRecord}
+                    onChange={(e) => setFormat(e.target.value as PublicationFormat)}
+                    className="w-full disabled:opacity-60"
+                  >
                     {PUBLICATION_FORMATS.map((f) => (
-                      <option key={f} value={f}>{PUBLICATION_FORMAT_LABELS[f][hi ? "hi" : "en"]}</option>
+                      <option key={f} value={f}>
+                        {PUBLICATION_FORMAT_LABELS[f][hi ? "hi" : "en"]}
+                      </option>
                     ))}
                   </AdminSelect>
                 </div>
               </div>
+
               <div>
-                <label className="block font-semibold mb-1">{hi ? "सारांश" : "Summary"}</label>
+                <label className="block font-semibold mb-1">{hi ? "विवरण / संपादकीय टिप्पणी" : "Summary / Editorial Note"}</label>
                 <textarea
-                  rows={2}
+                  rows={3}
                   value={summary}
                   onChange={(e) => setSummary(e.target.value)}
                   className="w-full rounded-xl border border-[var(--admin-border)] bg-[var(--admin-bg)] px-3 py-2 text-xs"
                 />
               </div>
+
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block font-semibold mb-1">{hi ? "कवर छवि URL" : "Cover URL"}</label>
                   <AdminInput value={coverUrl} onChange={(e) => setCoverUrl(e.target.value)} className="w-full" />
                 </div>
-                <div>
-                  <label className="block font-semibold mb-1">{hi ? "डाउनलोड नीति" : "Download Policy"}</label>
-                  <AdminSelect value={downloadPolicy} onChange={(e) => setDownloadPolicy(e.target.value as PublicationDownloadPolicy)} className="w-full">
-                    {PUBLICATION_DOWNLOAD_POLICIES.map((dp) => (
-                      <option key={dp} value={dp}>{DOWNLOAD_POLICY_LABELS[dp][hi ? "hi" : "en"]}</option>
-                    ))}
-                  </AdminSelect>
-                </div>
+                {!isEditingMagazineRecord && (
+                  <div>
+                    <label className="block font-semibold mb-1">{hi ? "डाउनलोड नीति" : "Download Policy"}</label>
+                    <AdminSelect
+                      value={downloadPolicy}
+                      onChange={(e) => setDownloadPolicy(e.target.value as PublicationDownloadPolicy)}
+                      className="w-full"
+                    >
+                      {PUBLICATION_DOWNLOAD_POLICIES.map((dp) => (
+                        <option key={dp} value={dp}>
+                          {DOWNLOAD_POLICY_LABELS[dp][hi ? "hi" : "en"]}
+                        </option>
+                      ))}
+                    </AdminSelect>
+                  </div>
+                )}
               </div>
+
               {(format === "pdf" || format === "hybrid") && (
                 <div>
                   <label className="block font-semibold mb-1">{hi ? "PDF URL" : "PDF URL"}</label>
-                  <AdminInput value={pdfUrl} onChange={(e) => setPdfUrl(e.target.value)} className="w-full" />
+                  <AdminInput
+                    value={pdfUrl}
+                    disabled={isEditingMagazineRecord}
+                    onChange={(e) => setPdfUrl(e.target.value)}
+                    className="w-full disabled:opacity-60"
+                  />
                 </div>
               )}
-              {(format === "web" || format === "hybrid") && (
+
+              {!isEditingMagazineRecord && (format === "web" || format === "hybrid") && (
                 <div>
-                  <label className="block font-semibold mb-1">{hi ? "वेब सामग्री (अनुच्छेद खाली पंक्ति से अलग करें, ## शीर्षक हेतु)" : "Web Content"}</label>
+                  <label className="block font-semibold mb-1">
+                    {hi
+                      ? "वेब सामग्री (अनुच्छेद खाली पंक्ति से अलग करें, ## शीर्षक हेतु)"
+                      : "Web Content"}
+                  </label>
                   <textarea
                     rows={6}
                     value={webContent}
@@ -494,38 +616,72 @@ export default function AdminPublicationsPage() {
                   />
                 </div>
               )}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label className="block font-semibold mb-1">{hi ? "विषय" : "Subject"}</label>
-                  <AdminInput value={subject} onChange={(e) => setSubject(e.target.value)} className="w-full" />
-                </div>
-                <div>
-                  <label className="block font-semibold mb-1">{hi ? "संस्थागत श्रेय" : "Institutional Credit"}</label>
-                  <AdminInput value={credit} onChange={(e) => setCredit(e.target.value)} className="w-full" />
-                </div>
-              </div>
-              <div className="border-t border-[var(--admin-border)] pt-3 grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <div>
-                  <label className="block font-semibold mb-1">{hi ? "जारीकर्ता संस्था (RTI/दस्तावेज)" : "Issuing Authority"}</label>
-                  <AdminInput value={issuingAuthority} onChange={(e) => setIssuingAuthority(e.target.value)} className="w-full" />
-                </div>
-                <div>
-                  <label className="block font-semibold mb-1">{hi ? "संदर्भ संख्या" : "Ref Number"}</label>
-                  <AdminInput value={referenceNumber} onChange={(e) => setReferenceNumber(e.target.value)} className="w-full" />
-                </div>
-                <div>
-                  <label className="block font-semibold mb-1">{hi ? "दस्तावेज तिथि" : "Document Date"}</label>
-                  <AdminInput type="date" value={documentDate} onChange={(e) => setDocumentDate(e.target.value)} className="w-full" />
-                </div>
-              </div>
+
+              {!isEditingMagazineRecord && (
+                <>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className="block font-semibold mb-1">{hi ? "विषय" : "Subject"}</label>
+                      <AdminInput value={subject} onChange={(e) => setSubject(e.target.value)} className="w-full" />
+                    </div>
+                    <div>
+                      <label className="block font-semibold mb-1">{hi ? "संस्थागत श्रेय" : "Institutional Credit"}</label>
+                      <AdminInput value={credit} onChange={(e) => setCredit(e.target.value)} className="w-full" />
+                    </div>
+                  </div>
+                  <div className="border-t border-[var(--admin-border)] pt-3 grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div>
+                      <label className="block font-semibold mb-1">{hi ? "जारीकर्ता संस्था" : "Issuing Authority"}</label>
+                      <AdminInput
+                        value={issuingAuthority}
+                        onChange={(e) => setIssuingAuthority(e.target.value)}
+                        className="w-full"
+                      />
+                    </div>
+                    <div>
+                      <label className="block font-semibold mb-1">{hi ? "संदर्भ संख्या" : "Ref Number"}</label>
+                      <AdminInput
+                        value={referenceNumber}
+                        onChange={(e) => setReferenceNumber(e.target.value)}
+                        className="w-full"
+                      />
+                    </div>
+                    <div>
+                      <label className="block font-semibold mb-1">{hi ? "दस्तावेज तिथि" : "Document Date"}</label>
+                      <AdminInput
+                        type="date"
+                        value={documentDate}
+                        onChange={(e) => setDocumentDate(e.target.value)}
+                        className="w-full"
+                      />
+                    </div>
+                  </div>
+                </>
+              )}
+
+              {canPublish && (
+                <label className="flex items-center gap-2 pt-1 cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    checked={isFeatured}
+                    onChange={(e) => setIsFeatured(e.target.checked)}
+                    className="rounded border-[var(--admin-border)]"
+                  />
+                  <span>{hi ? "प्रमुख प्रकाशन में दिखाएँ (Featured)" : "Feature this publication"}</span>
+                </label>
+              )}
             </div>
 
             <div className="flex justify-end gap-2 pt-3 border-t border-[var(--admin-border)]">
               <AdminButton variant="secondary" onClick={() => setComposerOpen(false)}>
                 {hi ? "रद्द करें" : "Cancel"}
               </AdminButton>
-              <AdminButton variant="primary" disabled={saving || migrationPending} onClick={handleSave}>
-                {saving ? (hi ? "सहेजा जा रहा है..." : "Saving...") : hi ? "प्रारूप सहेजें" : "Save Draft"}
+              <AdminButton
+                variant="primary"
+                disabled={saving || (!isEditingMagazineRecord && migrationPending)}
+                onClick={handleSave}
+              >
+                {saving ? (hi ? "सहेजा जा रहा है..." : "Saving...") : hi ? "सहेजें" : "Save"}
               </AdminButton>
             </div>
           </div>
