@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -20,6 +21,7 @@ import { useAdmin } from "@/components/admin/providers/AdminProviders";
 import { formatAdminNumber, type AdminTranslationKey } from "@/lib/admin/i18n";
 import type { AdminWorkspaceTab } from "@/config/adminNav";
 import { normalizeRoleSlug } from "@/lib/security/safe";
+import { computeFloatingPosition, type FloatingPositionResult } from "@/lib/admin/floatingPosition";
 
 export function AdminPageHeader({
   title,
@@ -841,8 +843,70 @@ export interface AdminMenuItem {
   dividerBefore?: boolean;
 }
 
+function useFloatingPortal({
+  open,
+  triggerRef,
+  panelRef,
+  align,
+  offset = 6,
+  padding = 12,
+}: {
+  open: boolean;
+  triggerRef: React.RefObject<HTMLElement | null>;
+  panelRef: React.RefObject<HTMLElement | null>;
+  align: "left" | "right";
+  offset?: number;
+  padding?: number;
+}): FloatingPositionResult | null {
+  const [pos, setPos] = useState<FloatingPositionResult | null>(null);
+
+  const update = useCallback(() => {
+    const trigger = triggerRef.current;
+    const panel = panelRef.current;
+    if (!trigger || !panel) return;
+    const anchor = trigger.getBoundingClientRect();
+    const floating = {
+      width: panel.offsetWidth || 180,
+      height: panel.scrollHeight || panel.offsetHeight || 160,
+    };
+    const viewport = {
+      width: window.innerWidth,
+      height: window.innerHeight,
+    };
+    setPos(computeFloatingPosition({ anchor, floating, viewport, align, offset, padding }));
+  }, [triggerRef, panelRef, align, offset, padding]);
+
+  useLayoutEffect(() => {
+    if (!open) {
+      setPos(null);
+      return;
+    }
+    update();
+    const raf = window.requestAnimationFrame(update);
+    const onScrollOrResize = () => update();
+    window.addEventListener("scroll", onScrollOrResize, true);
+    window.addEventListener("resize", onScrollOrResize);
+    let ro: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== "undefined") {
+      ro = new ResizeObserver(update);
+      if (triggerRef.current) ro.observe(triggerRef.current);
+      if (panelRef.current) ro.observe(panelRef.current);
+      ro.observe(document.documentElement);
+    }
+    return () => {
+      window.cancelAnimationFrame(raf);
+      window.removeEventListener("scroll", onScrollOrResize, true);
+      window.removeEventListener("resize", onScrollOrResize);
+      ro?.disconnect();
+    };
+  }, [open, update, triggerRef, panelRef]);
+
+  return pos;
+}
+
 /**
- * Compact three-dot contextual action menu for secondary row/card operations.
+ * Compact three-dot contextual action menu rendered via a body portal so it is
+ * never clipped inside scrollable tables or overflow-hidden containers.
  */
 export function AdminMenu({
   items,
@@ -856,29 +920,68 @@ export function AdminMenu({
   className?: string;
 }) {
   const [open, setOpen] = useState(false);
-  const ref = useRef<HTMLDivElement | null>(null);
+  const triggerRef = useRef<HTMLButtonElement | null>(null);
+  const panelRef = useRef<HTMLDivElement | null>(null);
+  const pos = useFloatingPortal({ open, triggerRef, panelRef, align, offset: 6, padding: 12 });
+
+  const closeMenu = useCallback((restoreFocus = false) => {
+    setOpen(false);
+    if (restoreFocus) {
+      window.requestAnimationFrame(() => triggerRef.current?.focus());
+    }
+  }, []);
 
   useEffect(() => {
     if (!open) return;
-    const onOutside = (e: MouseEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
+    const onOutside = (e: MouseEvent | TouchEvent) => {
+      const target = e.target as Node;
+      if (
+        triggerRef.current?.contains(target) ||
+        panelRef.current?.contains(target)
+      ) {
+        return;
+      }
+      closeMenu(false);
     };
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setOpen(false);
+      if (e.key === "Escape") {
+        e.preventDefault();
+        closeMenu(true);
+        return;
+      }
+      const panel = panelRef.current;
+      if (!panel) return;
+      if (e.key === "ArrowDown" || e.key === "ArrowUp" || e.key === "Home" || e.key === "End") {
+        const focusables = Array.from(
+          panel.querySelectorAll<HTMLButtonElement>('button[role="menuitem"]:not(:disabled)')
+        );
+        if (focusables.length === 0) return;
+        e.preventDefault();
+        const currentIdx = focusables.indexOf(document.activeElement as HTMLButtonElement);
+        let nextIdx = 0;
+        if (e.key === "Home") nextIdx = 0;
+        else if (e.key === "End") nextIdx = focusables.length - 1;
+        else if (e.key === "ArrowDown") nextIdx = currentIdx < 0 ? 0 : (currentIdx + 1) % focusables.length;
+        else nextIdx = currentIdx <= 0 ? focusables.length - 1 : currentIdx - 1;
+        focusables[nextIdx]?.focus();
+      }
     };
     document.addEventListener("mousedown", onOutside);
+    document.addEventListener("touchstart", onOutside);
     window.addEventListener("keydown", onKey);
     return () => {
       document.removeEventListener("mousedown", onOutside);
+      document.removeEventListener("touchstart", onOutside);
       window.removeEventListener("keydown", onKey);
     };
-  }, [open]);
+  }, [open, closeMenu]);
 
   if (items.length === 0) return null;
 
   return (
-    <div ref={ref} className={cn("relative inline-flex", className)}>
+    <div className={cn("relative inline-flex", className)}>
       <button
+        ref={triggerRef}
         type="button"
         aria-label={label}
         aria-haspopup="menu"
@@ -892,49 +995,60 @@ export function AdminMenu({
         <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
       </button>
 
-      {open && (
-        <div
-          role="menu"
-          onClick={(e) => e.stopPropagation()}
-          className={cn(
-            "absolute top-full z-40 mt-1.5 min-w-[180px] rounded-xl border border-[var(--admin-border)] bg-[var(--admin-surface)] p-1 shadow-lg",
-            align === "right" ? "right-0" : "left-0"
-          )}
-        >
-          {items.map((item, idx) => {
-            const Icon = item.icon;
-            return (
-              <React.Fragment key={`${item.label}-${idx}`}>
-                {item.dividerBefore && <div className="my-1 border-t border-[var(--admin-border)]" />}
-                <button
-                  type="button"
-                  role="menuitem"
-                  disabled={item.disabled}
-                  onClick={() => {
-                    setOpen(false);
-                    item.onSelect();
-                  }}
-                  className={cn(
-                    "flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-[13px] transition-colors cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed",
-                    item.danger
-                      ? "text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30"
-                      : "text-[var(--admin-text)] hover:bg-[var(--admin-surface-subtle)]"
-                  )}
-                >
-                  {Icon && <Icon className="h-3.5 w-3.5 shrink-0 opacity-80" aria-hidden="true" />}
-                  <span className="truncate">{item.label}</span>
-                </button>
-              </React.Fragment>
-            );
-          })}
-        </div>
-      )}
+      {open &&
+        typeof document !== "undefined" &&
+        createPortal(
+          <div
+            ref={panelRef}
+            role="menu"
+            data-placement={pos?.placement || "bottom"}
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              position: "fixed",
+              top: pos ? `${pos.top}px` : "-9999px",
+              left: pos ? `${pos.left}px` : "-9999px",
+              maxHeight: pos ? `${pos.maxHeight}px` : undefined,
+              zIndex: "var(--admin-z-dropdown, 70)",
+              visibility: pos ? "visible" : "hidden",
+            }}
+            className="admin-scroll min-w-[188px] max-w-[calc(100vw-24px)] overflow-y-auto rounded-xl border border-[var(--admin-border)] bg-[var(--admin-surface)] p-1 shadow-xl"
+          >
+            {items.map((item, idx) => {
+              const Icon = item.icon;
+              return (
+                <React.Fragment key={`${item.label}-${idx}`}>
+                  {item.dividerBefore && <div className="my-1 border-t border-[var(--admin-border)]" />}
+                  <button
+                    type="button"
+                    role="menuitem"
+                    disabled={item.disabled}
+                    onClick={() => {
+                      closeMenu(false);
+                      item.onSelect();
+                    }}
+                    className={cn(
+                      "flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-[13px] transition-colors cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed focus:outline-none focus-visible:bg-[var(--admin-surface-subtle)]",
+                      item.danger
+                        ? "text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30 focus-visible:bg-red-50 dark:focus-visible:bg-red-950/30"
+                        : "text-[var(--admin-text)] hover:bg-[var(--admin-surface-subtle)]"
+                    )}
+                  >
+                    {Icon && <Icon className="h-3.5 w-3.5 shrink-0 opacity-80" aria-hidden="true" />}
+                    <span className="truncate">{item.label}</span>
+                  </button>
+                </React.Fragment>
+              );
+            })}
+          </div>,
+          document.body
+        )}
     </div>
   );
 }
 
 /**
- * Compact filter / options popover so secondary filters stay hidden until requested.
+ * Compact filter / options popover rendered via a body portal with viewport-aware
+ * flipping and horizontal collision avoidance.
  */
 export function AdminPopover({
   triggerLabel,
@@ -952,27 +1066,49 @@ export function AdminPopover({
   widthClass?: string;
 }) {
   const [open, setOpen] = useState(false);
-  const ref = useRef<HTMLDivElement | null>(null);
+  const triggerRef = useRef<HTMLButtonElement | null>(null);
+  const panelRef = useRef<HTMLDivElement | null>(null);
+  const pos = useFloatingPortal({ open, triggerRef, panelRef, align, offset: 8, padding: 12 });
+
+  const closePopover = useCallback((restoreFocus = false) => {
+    setOpen(false);
+    if (restoreFocus) {
+      window.requestAnimationFrame(() => triggerRef.current?.focus());
+    }
+  }, []);
 
   useEffect(() => {
     if (!open) return;
-    const onOutside = (e: MouseEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
+    const onOutside = (e: MouseEvent | TouchEvent) => {
+      const target = e.target as Node;
+      if (
+        triggerRef.current?.contains(target) ||
+        panelRef.current?.contains(target)
+      ) {
+        return;
+      }
+      closePopover(false);
     };
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setOpen(false);
+      if (e.key === "Escape") {
+        e.preventDefault();
+        closePopover(true);
+      }
     };
     document.addEventListener("mousedown", onOutside);
+    document.addEventListener("touchstart", onOutside);
     window.addEventListener("keydown", onKey);
     return () => {
       document.removeEventListener("mousedown", onOutside);
+      document.removeEventListener("touchstart", onOutside);
       window.removeEventListener("keydown", onKey);
     };
-  }, [open]);
+  }, [open, closePopover]);
 
   return (
-    <div ref={ref} className="relative inline-flex">
+    <div className="relative inline-flex">
       <button
+        ref={triggerRef}
         type="button"
         onClick={() => setOpen((p) => !p)}
         aria-expanded={open}
@@ -992,17 +1128,29 @@ export function AdminPopover({
         )}
       </button>
 
-      {open && (
-        <div
-          className={cn(
-            "absolute top-full z-40 mt-2 max-w-[90vw] rounded-xl border border-[var(--admin-border)] bg-[var(--admin-surface)] p-4 shadow-lg",
-            align === "right" ? "right-0" : "left-0",
-            widthClass
-          )}
-        >
-          {typeof children === "function" ? children(() => setOpen(false)) : children}
-        </div>
-      )}
+      {open &&
+        typeof document !== "undefined" &&
+        createPortal(
+          <div
+            ref={panelRef}
+            data-placement={pos?.placement || "bottom"}
+            style={{
+              position: "fixed",
+              top: pos ? `${pos.top}px` : "-9999px",
+              left: pos ? `${pos.left}px` : "-9999px",
+              maxHeight: pos ? `${pos.maxHeight}px` : undefined,
+              zIndex: "var(--admin-z-popover, 60)",
+              visibility: pos ? "visible" : "hidden",
+            }}
+            className={cn(
+              "admin-scroll max-w-[calc(100vw-24px)] overflow-y-auto rounded-xl border border-[var(--admin-border)] bg-[var(--admin-surface)] p-4 shadow-xl",
+              widthClass
+            )}
+          >
+            {typeof children === "function" ? children(() => setOpen(false)) : children}
+          </div>,
+          document.body
+        )}
     </div>
   );
 }

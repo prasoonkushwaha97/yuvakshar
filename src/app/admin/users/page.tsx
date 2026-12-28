@@ -481,7 +481,7 @@ export default function UsersManagementPage() {
             <AdminEmptyState icon={Users} title={t("common.emptyDefault")} />
           ) : (
             <div>
-              <div className="overflow-x-auto border-t border-[var(--admin-border)]">
+              <div className="admin-scroll overflow-x-auto border-t border-[var(--admin-border)]">
                 <table className="w-full text-left">
                   <thead className="border-b border-[var(--admin-border)] text-[11px] font-medium uppercase tracking-wide text-[var(--admin-text-muted)]">
                     <tr>
