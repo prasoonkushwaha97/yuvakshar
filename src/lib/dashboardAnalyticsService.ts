@@ -197,13 +197,13 @@ export const dashboardAnalyticsService = {
         .from("articles")
         .select("id", { count: "exact", head: true })
         .eq("status", ArticleStatus.Published)
-        .or("featured_image.is.null,featured_image.eq."),
+        .or("cover_image.is.null,cover_image.eq."),
       supabaseAdmin
         .from("articles")
-        .select("published_at, created_at")
+        .select("scheduled_for, created_at")
         .eq("status", ArticleStatus.Published)
-        .order("published_at", { ascending: false })
-        .limit(300),
+        .order("created_at", { ascending: false })
+        .limit(1000),
     ]);
 
     let delegatedEditorName: string | null = null;
@@ -273,7 +273,7 @@ export const dashboardAnalyticsService = {
       })),
       missingImageArticles: missingImageRes.count ?? 0,
       publicationDates: (pubDatesRes.data || [])
-        .map((r) => String(r.published_at || r.created_at || ""))
+        .map((r) => String(r.scheduled_for || r.created_at || ""))
         .filter(Boolean),
     };
   },

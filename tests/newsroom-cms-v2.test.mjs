@@ -37,11 +37,11 @@ test("IST timezone greeting and formatting helpers operate deterministically in 
   assert.match(formatted, /9:00|09:00/);
 });
 
-test("centralized adminNav config enforces simplified 9-item sidebar and maps every link & shortcut to real routes", () => {
+test("centralized adminNav config enforces simplified 10-item sidebar (incl. standalone Ad Center) and maps every link & shortcut to real routes", () => {
   const navSrc = fs.readFileSync(path.resolve("src/config/adminNav.ts"), "utf8");
   const primarySection = navSrc.split("export const ADMIN_COMMAND_SHORTCUTS")[0];
   const primaryHrefs = [...primarySection.matchAll(/href:\s*"(\/admin[^"]*)"/g)].map((m) => m[1]);
-  assert.equal(primaryHrefs.length, 9, `Expected exact 9 primary sidebar items, found ${primaryHrefs.length}: ${primaryHrefs.join(", ")}`);
+  assert.equal(primaryHrefs.length, 10, `Expected exact 10 primary sidebar items, found ${primaryHrefs.length}: ${primaryHrefs.join(", ")}`);
   assert.equal(new Set(primaryHrefs).size, primaryHrefs.length, "Duplicate primary href found in adminNav.ts");
 
   const shortcutSection = navSrc.split("export const ADMIN_COMMAND_SHORTCUTS")[1]?.split("export const ADMIN_SECONDARY_BREADCRUMBS")[0] || "";

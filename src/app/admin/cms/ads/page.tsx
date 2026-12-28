@@ -702,24 +702,43 @@ export default function YuvaksharAdCenterPage() {
               </label>
             </div>
           </div>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="space-y-1">
-              <label className="text-xs font-medium text-[var(--admin-text-muted)]">Start At (ISO)</label>
+              <label className="text-xs font-medium text-[var(--admin-text-muted)]">
+                {hi ? "प्रारंभ तिथि/समय (IST)" : "Start Date/Time (IST)"}
+              </label>
               <AdminInput
-                placeholder="2027-01-01T00:00:00+05:30"
-                value={draft.startAt || ""}
-                onChange={(e) => setDraft({ ...draft, startAt: e.target.value })}
+                type="datetime-local"
+                value={draft.startAt ? draft.startAt.slice(0, 16) : ""}
+                onChange={(e) =>
+                  setDraft({
+                    ...draft,
+                    startAt: e.target.value ? `${e.target.value}:00+05:30` : "",
+                  })
+                }
               />
             </div>
             <div className="space-y-1">
-              <label className="text-xs font-medium text-[var(--admin-text-muted)]">End At (ISO)</label>
+              <label className="text-xs font-medium text-[var(--admin-text-muted)]">
+                {hi ? "समाप्ति तिथि/समय (IST)" : "End Date/Time (IST)"}
+              </label>
               <AdminInput
-                placeholder="2027-01-31T23:59:59+05:30"
-                value={draft.endAt || ""}
-                onChange={(e) => setDraft({ ...draft, endAt: e.target.value })}
+                type="datetime-local"
+                value={draft.endAt ? draft.endAt.slice(0, 16) : ""}
+                onChange={(e) =>
+                  setDraft({
+                    ...draft,
+                    endAt: e.target.value ? `${e.target.value}:00+05:30` : "",
+                  })
+                }
               />
             </div>
           </div>
+          <p className="text-[11px] text-[var(--admin-text-muted)]">
+            {hi
+              ? "सभी समय भारतीय मानक समय (IST, UTC+05:30) में सहेजे जाते हैं। पूर्वावलोकन एनालिटिक्स को प्रभावित नहीं करता।"
+              : "Times are saved normalized to IST (UTC+05:30). Previews never pollute production analytics."}
+          </p>
         </form>
       </AdminSlideOver>
 

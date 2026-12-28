@@ -158,11 +158,11 @@ export function createDefaultSlots(): Record<AdSlotId, AdSlotConfig> {
     AD03: {
       id: "AD03",
       pageType: "homepage",
-      labelHi: "होमपेज साइडबार",
-      labelEn: "Homepage Sidebar",
+      labelHi: "होमपेज इन-फ़ीड (संपादकीय चयन के बाद)",
+      labelEn: "Homepage In-Feed (Between Picks & Latest)",
       enabled: false,
       priority: 60,
-      recommendedDesktop: "300×250",
+      recommendedDesktop: "970×90 / 728×90",
       recommendedMobile: "320×100",
     },
     AD04: {
