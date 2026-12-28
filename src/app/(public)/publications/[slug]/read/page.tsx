@@ -4,6 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getPublicPublicationBySlug } from "@/lib/actions/publicationActions";
 import { PUBLICATION_TYPE_LABELS } from "@/lib/publications/publicationsCore";
+import { safeUrl } from "@/lib/security/safe";
 
 export const revalidate = 60;
 
@@ -31,11 +32,12 @@ export default async function PublicationReaderPage({
 }) {
   const { slug } = await params;
   const data = await getPublicPublicationBySlug(slug);
-  if (!data || !data.publication.pdf_url) notFound();
+  const safePdfUrl = data?.publication.pdf_url ? safeUrl(data.publication.pdf_url, "") : "";
+  if (!data || !safePdfUrl) notFound();
 
   const p = data.publication;
   const canDownload = p.download_policy === "allow_download";
-  const viewerUrl = canDownload ? p.pdf_url! : `${p.pdf_url!}#toolbar=0&navpanes=0`;
+  const viewerUrl = canDownload ? safePdfUrl : `${safePdfUrl}#toolbar=0&navpanes=0`;
 
   return (
     <div className="min-h-screen flex flex-col bg-stone-950 text-stone-100">
@@ -51,7 +53,7 @@ export default async function PublicationReaderPage({
         </div>
         {canDownload && (
           <a
-            href={p.pdf_url!}
+            href={safePdfUrl}
             target="_blank"
             rel="noopener noreferrer"
             className="text-xs font-semibold border border-stone-600 px-3 py-1.5 hover:bg-stone-800"
@@ -64,6 +66,7 @@ export default async function PublicationReaderPage({
         <iframe
           src={viewerUrl}
           title={p.title}
+          sandbox="allow-same-origin allow-scripts allow-downloads"
           className="w-full flex-1 min-h-[calc(100vh-64px)] border-0 bg-stone-900"
         />
       </main>
