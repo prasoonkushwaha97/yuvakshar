@@ -1,6 +1,7 @@
 import React from "react";
 import type { Metadata } from "next";
 import { buildSocialMetadata } from "@/lib/seo/socialMetadata";
+import { InstitutionalPageShell } from "@/components/shared/InstitutionalPageShell";
 
 export function generateMetadata(): Metadata {
   return buildSocialMetadata({
@@ -29,20 +30,12 @@ const PARAGRAPHS = [
 
 export default function AdvertisingPolicyPage() {
   return (
-    <main className="mx-auto max-w-3xl px-4 sm:px-6 py-12 md:py-16">
-      <article className="space-y-6">
-        <header className="mb-8 border-b border-stone-200 dark:border-stone-800 pb-6">
-          <h1 className="font-serif text-3xl md:text-4xl font-bold tracking-tight text-stone-900 dark:text-stone-100">
-            विज्ञापन नीति
-          </h1>
-        </header>
-
-        <div className="space-y-6 font-serif text-[17px] md:text-[18px] leading-[1.85] text-stone-800 dark:text-stone-200">
-          {PARAGRAPHS.map((paragraph, index) => (
-            <p key={index}>{paragraph}</p>
-          ))}
-        </div>
-      </article>
-    </main>
+    <InstitutionalPageShell title="विज्ञापन नीति">
+      <div className="space-y-6">
+        {PARAGRAPHS.map((paragraph, index) => (
+          <p key={index}>{paragraph}</p>
+        ))}
+      </div>
+    </InstitutionalPageShell>
   );
 }
