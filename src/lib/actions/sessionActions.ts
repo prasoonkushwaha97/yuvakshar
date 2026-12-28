@@ -14,33 +14,18 @@ export interface CurrentSessionInfo {
   verifiedMfaCount: number;
 }
 
-export interface LoginHistoryRow {
-  id: string;
-  loginTime: string;
-  success: boolean;
-  deviceInfo: string;
-  location: string;
-}
-
 export async function getMySessionOverview(): Promise<{
   session: CurrentSessionInfo | null;
-  loginHistory: LoginHistoryRow[];
 }> {
   const user = await getCurrentUser();
-  if (!user) return { session: null, loginHistory: [] };
+  if (!user) return { session: null };
   const isStaff = await hasAnyRole(["founder", "admin", "editor"]);
-  if (!isStaff) return { session: null, loginHistory: [] };
+  if (!isStaff) return { session: null };
 
   const supabase = await createClient();
-  const [aal, factorsRes, historyRes] = await Promise.all([
+  const [aal, factorsRes] = await Promise.all([
     getAuthAssuranceLevel(),
     supabase.auth.mfa.listFactors().catch(() => ({ data: { totp: [] } })),
-    supabase
-      .from("user_login_history")
-      .select("id, login_time, success, device_info, location")
-      .eq("user_id", user.id)
-      .order("login_time", { ascending: false })
-      .limit(20),
   ]);
 
   const totpFactors = factorsRes?.data?.totp || [];
@@ -57,12 +42,5 @@ export async function getMySessionOverview(): Promise<{
       nextAal: aal.nextLevel,
       verifiedMfaCount,
     },
-    loginHistory: (historyRes.data || []).map((row) => ({
-      id: String(row.id),
-      loginTime: String(row.login_time || ""),
-      success: Boolean(row.success),
-      deviceInfo: String(row.device_info || "—"),
-      location: String(row.location || "—"),
-    })),
   };
 }

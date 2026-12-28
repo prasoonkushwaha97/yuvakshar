@@ -194,8 +194,8 @@ const HI_DICT = {
   "audit.title": "ऑडिट लॉग",
   "audit.subtitle": "प्रशासनिक, भूमिका, संपादकीय और सुरक्षा घटनाओं का अपरिवर्तनीय रिकॉर्ड",
   "sessions.title": "सत्र एवं सुरक्षा प्रबंधन",
-  "sessions.subtitle": "वर्तमान सत्र, MFA स्थिति, लॉगिन इतिहास और डिवाइस लॉगआउट नियंत्रण",
-  "sessions.limitationNote": "Supabase Auth मानक क्लाइंट API अन्य डिवाइस के सक्रिय रिफ्रेश टोकन की लाइव सूची प्रदान नहीं करता। वास्तविक दर्ज लॉगिन इतिहास नीचे प्रदर्शित है और वैश्विक लॉगआउट सभी सक्रिय सत्रों को निरस्त करता है।",
+  "sessions.subtitle": "वर्तमान सत्र, MFA स्थिति और डिवाइस लॉगआउट नियंत्रण",
+  "sessions.limitationNote": "Supabase Auth मानक क्लाइंट API अन्य डिवाइस के सक्रिय रिफ्रेश टोकन की लाइव सूची प्रदान नहीं करता। वैश्विक लॉगआउट सभी सक्रिय सत्रों को निरस्त करता है।",
 
   // Analytics
   "analytics.title": "विश्लेषण केंद्र",
@@ -451,8 +451,8 @@ const EN_DICT: Record<AdminTranslationKey, string> = {
   "audit.title": "Audit Log",
   "audit.subtitle": "Immutable trail of administrative, role, editorial, and security events",
   "sessions.title": "Sessions & Security",
-  "sessions.subtitle": "Current session metadata, MFA status, login history, and device sign-out controls",
-  "sessions.limitationNote": "Standard Supabase Auth client APIs do not enumerate other active device refresh tokens. Actual recorded login history is shown below, and global sign-out revokes all active sessions.",
+  "sessions.subtitle": "Current session metadata, MFA status, and device sign-out controls",
+  "sessions.limitationNote": "Standard Supabase Auth client APIs do not enumerate other active device refresh tokens. Global sign-out revokes all active sessions.",
 
   // Analytics
   "analytics.title": "Analytics",
