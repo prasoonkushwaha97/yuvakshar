@@ -44,8 +44,8 @@ export const primaryLinks: NavigationLink[] = [
     icon: BookOpen,
     subLinks: [
       { labelHi: "सभी प्रकाशन", labelEn: "All Publications", href: "/publications" },
-      { labelHi: "डिजिटल पत्रिका", labelEn: "Digital Magazine", href: "/magazine" },
-      { labelHi: "विशेषांक", labelEn: "Special Issues", href: "/publications?type=special_issue" }
+      { labelHi: "पत्रिका", labelEn: "Magazines", href: "/publications?category=magazine" },
+      { labelHi: "विशेषांक", labelEn: "Special Issues", href: "/publications?category=special_issue" }
     ]
   },
   { 

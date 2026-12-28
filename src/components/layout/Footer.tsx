@@ -72,6 +72,7 @@ export default function Footer() {
 
           {/* Vertical Links */}
           <nav className="flex flex-col space-y-2 mb-3 text-[13px] text-slate-500 dark:text-slate-400 font-medium">
+            <Link href="/publications" className="hover:text-primary transition-colors">प्रकाशन</Link>
             <Link href="/about" className="hover:text-primary transition-colors">हमारे बारे में</Link>
             <Link href="/advertising-policy" className="hover:text-primary transition-colors">विज्ञापन नीति</Link>
             <Link href="/privacy-policy" className="hover:text-primary transition-colors">गोपनीयता नीति</Link>

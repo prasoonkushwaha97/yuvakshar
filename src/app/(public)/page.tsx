@@ -260,7 +260,7 @@ export default async function HomePage() {
                 </p>
               </div>
               <Link
-                href="/magazine"
+                href="/publications?category=magazine"
                 className="inline-flex items-center gap-1.5 text-xs font-sans font-bold uppercase tracking-widest text-stone-700 dark:text-stone-300 hover:text-[#c2410c]"
               >
                 <span>सभी अंक देखें</span>

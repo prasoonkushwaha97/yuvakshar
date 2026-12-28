@@ -145,10 +145,13 @@ export async function getPublicPublicationsHub(filters?: {
   items: UnifiedPublicationSummary[];
   featured: UnifiedPublicationSummary[];
   total: number;
+  totalAllPublished: number;
+  availableTypes: PublicationType[];
   years: string[];
   subjects: string[];
   page: number;
   pageSize: number;
+  sourceErrors: { magazines: boolean; publications: boolean };
 }> {
   const pageSize = Math.min(Math.max(filters?.pageSize || 12, 1), 48);
   const page = Math.max(filters?.page || 1, 1);
@@ -156,8 +159,10 @@ export async function getPublicPublicationsHub(filters?: {
   const [magRes, pubRes] = await Promise.all([
     supabaseAdmin
       .from("magazine_issues")
-      .select("id, slug, title, description, cover_image, published_at, created_at, is_featured, issue_label, status")
-      .eq("status", "published")
+      .select(
+        "id, slug, title, editorial_note, edition_label, volume, issue_number, month, year, cover_image, published_at, created_at, is_featured, status"
+      )
+      .in("status", ["published", "Published"])
       .order("published_at", { ascending: false, nullsFirst: false })
       .limit(200),
     supabaseAdmin
@@ -171,22 +176,39 @@ export async function getPublicPublicationsHub(filters?: {
       .limit(200),
   ]);
 
-  const magItems: UnifiedPublicationSummary[] = (magRes.data || []).map((m) =>
-    adaptMagazineToPublicationSummary({
-      id: String(m.id),
-      slug: (m.slug as string | null) || null,
-      title: String(m.title),
-      description: (m.description as string | null) || null,
-      cover_image: (m.cover_image as string | null) || null,
-      published_at: (m.published_at as string | null) || null,
-      created_at: (m.created_at as string | null) || null,
-      is_featured: Boolean(m.is_featured),
-      issue_label: (m.issue_label as string | null) || null,
-    })
-  );
+  const magError = Boolean(magRes.error);
+  const pubTableMissing = Boolean(pubRes.error && isPublicationTableMissingError(pubRes.error));
+  const pubError = Boolean(pubRes.error && !pubTableMissing);
+
+  if (magError) {
+    console.error("[getPublicPublicationsHub] magazine_issues query failed:", magRes.error?.message);
+  }
+  if (pubError) {
+    console.error("[getPublicPublicationsHub] publications query failed:", pubRes.error?.message);
+  }
+
+  const magItems: UnifiedPublicationSummary[] = magError
+    ? []
+    : (magRes.data || []).map((m) =>
+        adaptMagazineToPublicationSummary({
+          id: String(m.id),
+          slug: (m.slug as string | null) || null,
+          title: String(m.title),
+          editorial_note: (m.editorial_note as string | null) || null,
+          edition_label: (m.edition_label as string | null) || null,
+          volume: typeof m.volume === "number" ? m.volume : null,
+          issue_number: typeof m.issue_number === "number" ? m.issue_number : null,
+          month: typeof m.month === "number" ? m.month : null,
+          year: typeof m.year === "number" ? m.year : null,
+          cover_image: (m.cover_image as string | null) || null,
+          published_at: (m.published_at as string | null) || null,
+          created_at: (m.created_at as string | null) || null,
+          is_featured: Boolean(m.is_featured),
+        })
+      );
 
   const pubItems: UnifiedPublicationSummary[] =
-    pubRes.error && isPublicationTableMissingError(pubRes.error)
+    pubTableMissing || pubError
       ? []
       : (pubRes.data || []).map((p) => {
           const slug = String(p.slug);
@@ -213,16 +235,31 @@ export async function getPublicPublicationsHub(filters?: {
           };
         });
 
-  const combined = [...pubItems, ...magItems].sort((a, b) => {
+  // Deduplicate safely by composite id (`pub:<id>` / `mag:<id>`)
+  const seenIds = new Set<string>();
+  const combined: UnifiedPublicationSummary[] = [];
+  for (const item of [...pubItems, ...magItems]) {
+    if (seenIds.has(item.id)) continue;
+    seenIds.add(item.id);
+    combined.push(item);
+  }
+
+  combined.sort((a, b) => {
     const ta = a.publishedAt ? new Date(a.publishedAt).getTime() : 0;
     const tb = b.publishedAt ? new Date(b.publishedAt).getTime() : 0;
-    return tb - ta;
+    const safeTa = Number.isNaN(ta) ? 0 : ta;
+    const safeTb = Number.isNaN(tb) ? 0 : tb;
+    return safeTb - safeTa;
   });
 
   const years = Array.from(
     new Set(
       combined
-        .map((i) => (i.publishedAt ? String(new Date(i.publishedAt).getFullYear()) : ""))
+        .map((i) => {
+          if (!i.publishedAt) return "";
+          const y = new Date(i.publishedAt).getFullYear();
+          return Number.isFinite(y) ? String(y) : "";
+        })
         .filter((y) => /^\d{4}$/.test(y))
     )
   ).sort((a, b) => Number(b) - Number(a));
@@ -230,6 +267,10 @@ export async function getPublicPublicationsHub(filters?: {
   const subjects = Array.from(
     new Set(combined.map((i) => i.subject || "").filter(Boolean))
   ).sort();
+
+  const availableTypes = Array.from(
+    new Set(combined.map((i) => i.publicationType))
+  ) as PublicationType[];
 
   const featured = combined.filter((i) => i.isFeatured).slice(0, 3);
 
@@ -241,15 +282,18 @@ export async function getPublicPublicationsHub(filters?: {
     filtered = filtered.filter((i) => i.subject === filters.subject);
   }
   if (filters?.year && /^\d{4}$/.test(filters.year)) {
-    filtered = filtered.filter(
-      (i) => i.publishedAt && String(new Date(i.publishedAt).getFullYear()) === filters.year
-    );
+    filtered = filtered.filter((i) => {
+      if (!i.publishedAt) return false;
+      const y = new Date(i.publishedAt).getFullYear();
+      return Number.isFinite(y) && String(y) === filters.year;
+    });
   }
   if (filters?.q && filters.q.trim()) {
     const q = filters.q.trim().toLowerCase().normalize("NFC");
     filtered = filtered.filter(
       (i) =>
         i.title.toLowerCase().normalize("NFC").includes(q) ||
+        (i.subtitle || "").toLowerCase().normalize("NFC").includes(q) ||
         (i.summary || "").toLowerCase().normalize("NFC").includes(q) ||
         (i.creditName || "").toLowerCase().normalize("NFC").includes(q) ||
         (i.subject || "").toLowerCase().normalize("NFC").includes(q)
@@ -261,10 +305,13 @@ export async function getPublicPublicationsHub(filters?: {
     items: filtered.slice(start, start + pageSize),
     featured,
     total: filtered.length,
+    totalAllPublished: combined.length,
+    availableTypes,
     years,
     subjects,
     page,
     pageSize,
+    sourceErrors: { magazines: magError, publications: pubError },
   };
 }
 
