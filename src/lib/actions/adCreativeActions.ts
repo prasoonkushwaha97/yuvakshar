@@ -20,6 +20,18 @@ import {
   type CreativeFitMode,
   type CreativeUsageRef,
 } from "@/lib/ads/creativeRegistry";
+import {
+  applySharedCreativeToCampaign,
+  buildCompatibleSlotOptions,
+  removeSharedCreativeAssignment,
+  validateMultiSlotTargets,
+  type CompatibleSlotConflict,
+  type MultiSlotSelectionKey,
+} from "@/lib/ads/multiSlotAssignment";
+import type { AdSlotId } from "@/lib/ads/adEngine";
+import type { AdBookingRecord } from "@/lib/ads/adManagerTypes";
+
+const BOOKINGS_KEY = "ad_manager_bookings";
 
 const CREATIVES_KEY = "ad_manager_creatives";
 const CONFIG_KEY = "ad_center_config";
@@ -448,3 +460,166 @@ export async function deleteAdCreativeAsset(
   logGovernanceAction("AD_CREATIVE_DELETED", "ad_creative", id, { sizeKey: target.sizeKey }).catch(() => {});
   return { success: true };
 }
+
+/**
+ * Atomically assigns ONE existing creative asset to multiple exact-dimension-compatible
+ * advertisement slots inside a single campaign without uploading duplicate files or
+ * duplicating the campaign/creative record.
+ */
+export async function assignCreativeToMultipleSlots(input: {
+  creativeId: string;
+  campaignId: string;
+  targets: MultiSlotSelectionKey[];
+  confirmConflicts?: boolean;
+}): Promise<{
+  success: boolean;
+  assignedCount?: number;
+  requiresConfirmation?: boolean;
+  conflicts?: CompatibleSlotConflict[];
+  error?: string;
+}> {
+  await requireAdAdmin();
+
+  const { data: rows, error: loadErr } = await supabaseAdmin
+    .from("site_settings")
+    .select("key, value")
+    .in("key", [CREATIVES_KEY, CONFIG_KEY, BOOKINGS_KEY]);
+
+  if (loadErr) {
+    return { success: false, error: loadErr.message };
+  }
+
+  const byKey = new Map<string, unknown>();
+  for (const r of rows || []) {
+    if (r && typeof r.key === "string") byKey.set(r.key, r.value);
+  }
+
+  const creatives = Array.isArray(byKey.get(CREATIVES_KEY))
+    ? (byKey.get(CREATIVES_KEY) as AdCreativeAsset[])
+    : [];
+  const rawConfig = byKey.get(CONFIG_KEY);
+  const config = rawConfig ? normalizeAdCenterConfig(rawConfig) : createDefaultAdCenterConfig();
+  const bookings = Array.isArray(byKey.get(BOOKINGS_KEY))
+    ? (byKey.get(BOOKINGS_KEY) as AdBookingRecord[])
+    : [];
+
+  const creative = creatives.find((c) => c.id === input.creativeId);
+  if (!creative) {
+    return { success: false, error: "चयनित क्रिएटिव नहीं मिला।" };
+  }
+
+  const validation = validateMultiSlotTargets(creative, input.targets);
+  if (!validation.valid) {
+    return { success: false, error: validation.errorHi || validation.errorEn };
+  }
+
+  const campIdx = config.campaigns.findIndex((c) => c.id === input.campaignId);
+  if (campIdx < 0) {
+    return { success: false, error: "चयनित अभियान नहीं मिला।" };
+  }
+  const campaign = config.campaigns[campIdx];
+
+  // Server-side booking & active-campaign conflict check
+  const options = buildCompatibleSlotOptions(creative, {
+    config,
+    bookings,
+    currentCampaignId: campaign.id,
+    startAt: campaign.startAt,
+    endAt: campaign.endAt,
+  });
+
+  const detectedConflicts: CompatibleSlotConflict[] = [];
+  for (const target of validation.deduped) {
+    const opt = options.find((o) => o.slotId === target.slotId && o.device === target.device);
+    if (opt && opt.conflicts.length > 0) {
+      detectedConflicts.push(...opt.conflicts);
+    }
+  }
+
+  if (detectedConflicts.length > 0 && !input.confirmConflicts) {
+    return {
+      success: false,
+      requiresConfirmation: true,
+      conflicts: detectedConflicts,
+      error: "कुछ चयनित स्लॉट में सक्रिय अभियान या बुकिंग ओवरलैप मौजूद है। कृपया स्पष्ट रूप से पुष्टि करें।",
+    };
+  }
+
+  const nextCampaign = applySharedCreativeToCampaign(campaign, creative, validation.deduped);
+  config.campaigns[campIdx] = nextCampaign;
+  const now = new Date().toISOString();
+
+  const { error: saveErr } = await supabaseAdmin.from("site_settings").upsert(
+    {
+      key: CONFIG_KEY,
+      value: { ...config, updatedAt: now },
+      description: "Yuvakshar Ad Center runtime configuration (non-private)",
+      group_name: "ads",
+      is_public: false,
+      updated_at: now,
+    },
+    { onConflict: "key" }
+  );
+
+  if (saveErr) {
+    return { success: false, error: `असाइनमेंट सहेजा नहीं जा सका — कोई बदलाव लागू नहीं हुआ: ${saveErr.message}` };
+  }
+
+  revalidatePath("/", "layout");
+  revalidatePath("/magazine");
+  revalidatePath("/admin/cms/ads");
+
+  logGovernanceAction("AD_CREATIVE_MULTI_SLOT_ASSIGNED", "ad_creative", creative.id, {
+    campaignId: campaign.id,
+    slots: validation.deduped.map((t) => `${t.slotId}:${t.device}`),
+    confirmConflicts: Boolean(input.confirmConflicts),
+  }).catch(() => {});
+
+  return { success: true, assignedCount: validation.deduped.length };
+}
+
+/**
+ * Removes ONLY one slot/device assignment from a campaign.
+ * Never deletes the shared creative or affects any other assigned slots.
+ */
+export async function removeCreativeSlotAssignment(input: {
+  campaignId: string;
+  slotId: AdSlotId;
+  device: CreativeDevice;
+}): Promise<{ success: boolean; error?: string }> {
+  await requireAdAdmin();
+
+  const config = await loadConfigRaw();
+  const campIdx = config.campaigns.findIndex((c) => c.id === input.campaignId);
+  if (campIdx < 0) return { success: false, error: "अभियान नहीं मिला।" };
+
+  const updated = removeSharedCreativeAssignment(config.campaigns[campIdx], input.slotId, input.device);
+  config.campaigns[campIdx] = updated;
+  const now = new Date().toISOString();
+
+  const { error } = await supabaseAdmin.from("site_settings").upsert(
+    {
+      key: CONFIG_KEY,
+      value: { ...config, updatedAt: now },
+      description: "Yuvakshar Ad Center runtime configuration (non-private)",
+      group_name: "ads",
+      is_public: false,
+      updated_at: now,
+    },
+    { onConflict: "key" }
+  );
+
+  if (error) return { success: false, error: error.message };
+
+  revalidatePath("/", "layout");
+  revalidatePath("/magazine");
+  revalidatePath("/admin/cms/ads");
+
+  logGovernanceAction("AD_SLOT_ASSIGNMENT_REMOVED", "ad_campaign", input.campaignId, {
+    slotId: input.slotId,
+    device: input.device,
+  }).catch(() => {});
+
+  return { success: true };
+}
+

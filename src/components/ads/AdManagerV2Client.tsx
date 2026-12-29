@@ -65,11 +65,13 @@ import { AdminWorkspaceNav } from "@/components/admin/ui/primitives";
 import dynamic from "next/dynamic";
 import { AdsCentreSkeleton, ModuleWorkspaceSkeleton } from "@/components/admin/ui/NolaSkeletons";
 import {
+  getCompatibleSlotsForDimensions,
   getSlotRequiredDimensions,
   isCreativeCompatibleWithSlot,
   type AdCreativeAsset,
   type CreativeDevice,
 } from "@/lib/ads/creativeRegistry";
+import type { MultiSlotSelectionKey } from "@/lib/ads/multiSlotAssignment";
 
 const AdCreativeStudio = dynamic(() => import("./AdCreativeStudio"), {
   loading: () => <ModuleWorkspaceSkeleton cards={0} rows={4} />,
@@ -81,6 +83,7 @@ const AdAnalyticsCharts = dynamic(() => import("./AdAnalyticsCharts"), {
   loading: () => <ModuleWorkspaceSkeleton cards={2} rows={4} />,
 });
 const AdCreativeEditorModal = dynamic(() => import("./AdCreativeEditorModal"), { ssr: false });
+const MultiSlotAssignPanel = dynamic(() => import("./MultiSlotAssignPanel"), { ssr: false });
 
 type ModuleTab =
   | "overview"
@@ -151,6 +154,11 @@ export default function AdManagerV2Client({
   const [creativeModalTarget, setCreativeModalTarget] = useState<{
     mode: "editor" | "picker";
     slotId: AdSlotId;
+    device: CreativeDevice;
+  } | null>(null);
+  const [multiSlotDraft, setMultiSlotDraft] = useState<{
+    creative: AdCreativeAsset;
+    currentSlotId: AdSlotId;
     device: CreativeDevice;
   } | null>(null);
 
@@ -255,31 +263,68 @@ export default function AdManagerV2Client({
     setTab("campaigns");
   };
 
-  const assignCreativeToSlot = (slotId: AdSlotId, device: CreativeDevice, creative: AdCreativeAsset) => {
+  const applyCreativeToTargets = (
+    creative: AdCreativeAsset,
+    targets: MultiSlotSelectionKey[]
+  ) => {
+    const validTargets = targets.filter((t) =>
+      isCreativeCompatibleWithSlot(creative, t.slotId, t.device).compatible
+    );
+    if (validTargets.length === 0) return;
+
+    setCampSlots((prev) => {
+      const next = new Set(prev);
+      for (const t of validTargets) next.add(t.slotId);
+      return Array.from(next);
+    });
+
+    setSlotMedia((prev) => {
+      const next = { ...prev };
+      for (const t of validTargets) {
+        const cur = next[t.slotId] || {
+          desktopImageUrl: "",
+          desktopCreativeId: null,
+          desktopEnabled: true,
+          mobileImageUrl: "",
+          mobileCreativeId: null,
+          mobileEnabled: false,
+        };
+        next[t.slotId] =
+          t.device === "desktop"
+            ? { ...cur, desktopImageUrl: creative.publicUrl, desktopCreativeId: creative.id, desktopEnabled: true }
+            : { ...cur, mobileImageUrl: creative.publicUrl, mobileCreativeId: creative.id, mobileEnabled: true };
+      }
+      return next;
+    });
+
+    if (validTargets.some((t) => t.device === "desktop") && !campDesktopUrl) {
+      setCampDesktopUrl(creative.publicUrl);
+    }
+    if (validTargets.some((t) => t.device === "mobile") && !campMobileUrl) {
+      setCampMobileUrl(creative.publicUrl);
+    }
+  };
+
+  const assignCreativeToSlot = (
+    slotId: AdSlotId,
+    device: CreativeDevice,
+    creative: AdCreativeAsset,
+    promptMultiSlot = true
+  ) => {
     const check = isCreativeCompatibleWithSlot(creative, slotId, device);
     if (!check.compatible) {
       toast.error(hi ? check.reasonHi || "आयाम मेल नहीं खाते" : check.reasonEn || "Dimension mismatch");
       return;
     }
-    setSlotMedia((prev) => {
-      const cur = prev[slotId] || {
-        desktopImageUrl: "",
-        desktopCreativeId: null,
-        desktopEnabled: true,
-        mobileImageUrl: "",
-        mobileCreativeId: null,
-        mobileEnabled: false,
-      };
-      return {
-        ...prev,
-        [slotId]:
-          device === "desktop"
-            ? { ...cur, desktopImageUrl: creative.publicUrl, desktopCreativeId: creative.id, desktopEnabled: true }
-            : { ...cur, mobileImageUrl: creative.publicUrl, mobileCreativeId: creative.id, mobileEnabled: true },
-      };
-    });
-    if (device === "desktop" && !campDesktopUrl) setCampDesktopUrl(creative.publicUrl);
-    if (device === "mobile" && !campMobileUrl) setCampMobileUrl(creative.publicUrl);
+    applyCreativeToTargets(creative, [{ slotId, device }]);
+
+    // Automatically offer compatible slot reuse when more than 1 slot accepts this exact size
+    if (promptMultiSlot) {
+      const compatible = getCompatibleSlotsForDimensions(creative.width, creative.height, device);
+      if (compatible.length > 1) {
+        setMultiSlotDraft({ creative, currentSlotId: slotId, device });
+      }
+    }
   };
 
   const handleSaveCampaign = async (e: React.FormEvent) => {
@@ -997,7 +1042,39 @@ export default function AdManagerV2Client({
           creatives={state.creatives || []}
           usageByCreativeId={state.creativeUsage || {}}
           advertisers={advertisers}
+          config={config}
+          bookings={state.bookings || []}
+          rateCards={state.rateCards || []}
+          packages={state.packages || []}
+          onStartNewCampaignWithSlots={(creative, targets) => {
+            resetCampaignForm();
+            applyCreativeToTargets(creative, targets);
+            setTab("campaigns");
+          }}
           onRefresh={load}
+        />
+      )}
+
+      {/* Campaign Builder Post-Upload / Post-Pick Multi-Slot Assignment Prompt */}
+      {multiSlotDraft && (
+        <MultiSlotAssignPanel
+          hi={hi}
+          creative={multiSlotDraft.creative}
+          config={config}
+          bookings={state.bookings || []}
+          rateCards={state.rateCards || []}
+          packages={state.packages || []}
+          currentSlotId={multiSlotDraft.currentSlotId}
+          deviceFilter={multiSlotDraft.device}
+          campaignId={editingCampaignId}
+          startAt={campStart ? new Date(campStart).toISOString() : null}
+          endAt={campEnd ? new Date(campEnd).toISOString() : null}
+          asModal
+          onApplyDraft={(targets) => {
+            applyCreativeToTargets(multiSlotDraft.creative, targets);
+            setMultiSlotDraft(null);
+          }}
+          onClose={() => setMultiSlotDraft(null)}
         />
       )}
 

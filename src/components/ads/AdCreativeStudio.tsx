@@ -4,6 +4,7 @@ import React, { useState, useRef } from "react";
 import { AlertTriangle, CheckCircle2, ImagePlus, Upload, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 import { AD_SLOT_SPECS, ALL_AD_SLOT_IDS, type AdSlotId } from "@/lib/ads/adEngine";
+import { getCompatibleSlotsForDimensions } from "@/lib/ads/creativeRegistry";
 import {
   computeCompressionSavingsPercent,
   computeContainLayout,
@@ -339,6 +340,18 @@ export default function AdCreativeStudio({
                     draw: {v.layout.drawWidth}×{v.layout.drawHeight}
                   </span>
                 </div>
+                {(() => {
+                  const compat = getCompatibleSlotsForDimensions(v.width, v.height, v.device);
+                  if (compat.length <= 1) return null;
+                  return (
+                    <p className="text-[11px] text-zinc-500 dark:text-[#A1A1AA] font-mono">
+                      {hi ? "अन्य अनुकूल स्लॉट:" : "Also fits:"}{" "}
+                      <span className="text-[#c2410c] font-semibold">
+                        {compat.map((c) => c.slotId).join(", ")}
+                      </span>
+                    </p>
+                  );
+                })()}
               </div>
             );
           })}
