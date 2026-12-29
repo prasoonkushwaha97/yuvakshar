@@ -1,8 +1,11 @@
 -- ============================================================================
--- PROPOSAL ONLY — DO NOT APPLY TO PRODUCTION WITHOUT EXPLICIT OWNER APPROVAL
+-- FINAL REVIEWED PROPOSAL — DO NOT APPLY TO PRODUCTION WITHOUT OWNER APPROVAL
 -- File: docs/proposals/069_writing_studio_metadata_proposal.sql
--- Purpose: Additive, non-destructive persistence for Writing Studio metadata
---          introduced in PR #80 (public vs private strictly separated).
+-- Verified against production Supabase (fbvffiotmlxypxmtlrsz) on 2026-12-29:
+--   - public.auth_has_any_role(text[]) EXISTS and is used by articles_* RLS
+--   - public.articles.article_type DOES NOT EXIST (no conflict)
+--   - public.article_editorial_meta DOES NOT EXIST (no conflict)
+--   - 0 public views reference public.articles (no automatic column leak)
 -- ============================================================================
 
 -- 1. Public-safe editorial metadata columns on public.articles
@@ -31,17 +34,16 @@ CREATE TABLE IF NOT EXISTS public.article_editorial_meta (
 
 ALTER TABLE public.article_editorial_meta ENABLE ROW LEVEL SECURITY;
 
--- Restrict read/write strictly to article owner (while editable) or staff (Founder/Admin/Editor)
-CREATE POLICY "article_editorial_meta_staff_or_owner_select"
+-- Explicitly deny anonymous/public access at the privilege layer as well as RLS
+REVOKE ALL ON public.article_editorial_meta FROM anon;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.article_editorial_meta TO authenticated;
+
+-- Reuse production helper public.auth_has_any_role() matching articles_* policies
+CREATE POLICY "article_editorial_meta_select"
   ON public.article_editorial_meta
   FOR SELECT
   USING (
-    EXISTS (
-      SELECT 1 FROM public.profiles p
-      WHERE p.id = auth.uid()
-        AND lower(p.role) IN ('founder', 'admin', 'editor')
-        AND coalesce(lower(p.status), 'active') = 'active'
-    )
+    auth_has_any_role(ARRAY['founder'::text, 'admin'::text, 'editor'::text])
     OR EXISTS (
       SELECT 1 FROM public.articles a
       WHERE a.id = article_editorial_meta.article_id
@@ -49,16 +51,11 @@ CREATE POLICY "article_editorial_meta_staff_or_owner_select"
     )
   );
 
-CREATE POLICY "article_editorial_meta_staff_or_owner_upsert"
+CREATE POLICY "article_editorial_meta_insert"
   ON public.article_editorial_meta
   FOR INSERT
   WITH CHECK (
-    EXISTS (
-      SELECT 1 FROM public.profiles p
-      WHERE p.id = auth.uid()
-        AND lower(p.role) IN ('founder', 'admin', 'editor')
-        AND coalesce(lower(p.status), 'active') = 'active'
-    )
+    auth_has_any_role(ARRAY['founder'::text, 'admin'::text, 'editor'::text])
     OR EXISTS (
       SELECT 1 FROM public.articles a
       WHERE a.id = article_editorial_meta.article_id
@@ -67,21 +64,38 @@ CREATE POLICY "article_editorial_meta_staff_or_owner_upsert"
     )
   );
 
-CREATE POLICY "article_editorial_meta_staff_or_owner_update"
+CREATE POLICY "article_editorial_meta_update"
   ON public.article_editorial_meta
   FOR UPDATE
   USING (
-    EXISTS (
-      SELECT 1 FROM public.profiles p
-      WHERE p.id = auth.uid()
-        AND lower(p.role) IN ('founder', 'admin', 'editor')
-        AND coalesce(lower(p.status), 'active') = 'active'
-    )
+    auth_has_any_role(ARRAY['founder'::text, 'admin'::text, 'editor'::text])
     OR EXISTS (
       SELECT 1 FROM public.articles a
       WHERE a.id = article_editorial_meta.article_id
         AND a.author_id = auth.uid()
         AND a.status IN ('Draft', 'Revision Requested')
+    )
+  )
+  WITH CHECK (
+    auth_has_any_role(ARRAY['founder'::text, 'admin'::text, 'editor'::text])
+    OR EXISTS (
+      SELECT 1 FROM public.articles a
+      WHERE a.id = article_editorial_meta.article_id
+        AND a.author_id = auth.uid()
+        AND a.status IN ('Draft', 'Revision Requested')
+    )
+  );
+
+CREATE POLICY "article_editorial_meta_delete"
+  ON public.article_editorial_meta
+  FOR DELETE
+  USING (
+    auth_has_any_role(ARRAY['founder'::text, 'admin'::text])
+    OR EXISTS (
+      SELECT 1 FROM public.articles a
+      WHERE a.id = article_editorial_meta.article_id
+        AND a.author_id = auth.uid()
+        AND a.status = 'Draft'
     )
   );
 
