@@ -63,7 +63,7 @@ export default function HeroSliderClient({ slides, editorialStack }: HeroSliderC
   const HeadingTag = currentIndex === 0 ? "h1" : "h2";
 
   return (
-    <section className="w-full max-w-[1400px] mx-auto px-4 md:px-8 pt-2 lg:pt-4 pb-8 lg:pb-12">
+    <section className="w-full max-w-[1400px] mx-auto px-4 md:px-8 pt-2 lg:pt-4 pb-0">
       <div className="w-full grid grid-cols-1 lg:grid-cols-12 gap-6 h-full font-sans">
         {/* LEFT COLUMN: HERO SLIDER (70% width -> 8 cols) */}
         <div className="lg:col-span-8 relative h-[420px] md:h-[480px] rounded-3xl overflow-hidden shadow-[0_12px_40px_rgba(0,0,0,0.06)] dark:shadow-[0_12px_40px_rgba(0,0,0,0.35)] group bg-stone-100 dark:bg-stone-900 border border-stone-200 dark:border-stone-800">
