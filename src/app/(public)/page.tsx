@@ -9,7 +9,8 @@ import {
 } from "@/lib/queries/publicContent";
 import { CANONICAL_SITE_URL, safeJsonLd } from "@/lib/security/safe";
 import { stripMarkdown } from "@/lib/markdown";
-import { getArticleUrl, getMagazineUrl } from "@/utils/routes";
+import { getArticleUrl } from "@/utils/routes";
+import HomepagePublicationsSection from "@/components/homepage/blocks/HomepagePublicationsSection";
 import { getArticleImage } from "@/utils/imageHelper";
 import { formatDisplayDate } from "@/utils/date";
 import HeroSliderClient from "@/components/homepage/blocks/HeroSliderClient";
@@ -243,61 +244,8 @@ export default async function HomePage() {
         </section>
       )}
 
-      {/* 4. MAGAZINE SHOWCASE (Preserved, deferred module) */}
-      {magazines.length > 0 && (
-        <section className="w-full py-12 lg:py-16 bg-[#F5F4EF] dark:bg-[#1A1814] border-t border-stone-200/60 dark:border-[#303238]/40">
-          <div className="max-w-[1400px] mx-auto px-4 md:px-8">
-            <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 mb-8">
-              <div className="space-y-1">
-                <h2 className="text-2xl md:text-3xl font-serif font-bold text-stone-900 dark:text-stone-100">
-                  प्रकाशन
-                </h2>
-                <p className="text-sm font-serif text-stone-600 dark:text-[#A1A1AA]">
-                  युवाक्षर की पत्रिकाएँ, विशेषांक, रिपोर्ट और संग्रह
-                </p>
-              </div>
-              <Link
-                href="/publications"
-                className="inline-flex items-center gap-1.5 min-h-[44px] text-xs font-sans font-bold uppercase tracking-wider text-stone-700 dark:text-stone-300 hover:text-[#c2410c]"
-              >
-                <span>सभी प्रकाशन देखें</span>
-                <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
-              </Link>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-              {magazines.slice(0, 4).map((mag: any) => (
-                <Link
-                  key={mag.id}
-                  href={getMagazineUrl(mag)}
-                  className="group bg-white dark:bg-[#1C1E22] rounded-2xl overflow-hidden border border-stone-200 dark:border-[#303238] hover:shadow-lg transition-all p-4 flex flex-col gap-3"
-                >
-                  <div className="relative aspect-[3/4] w-full overflow-hidden rounded-xl bg-stone-100 dark:bg-stone-800">
-                    {mag.cover_image ? (
-                      <Image
-                        src={mag.cover_image}
-                        alt={mag.title || "युवाक्षर पत्रिका"}
-                        fill
-                        unoptimized
-                        loading="lazy"
-                        className="object-cover group-hover:scale-[1.03] transition-transform duration-500"
-                        sizes="(max-width: 640px) 100vw, 25vw"
-                      />
-                    ) : (
-                      <div className="w-full h-full flex items-center justify-center text-stone-400 font-serif text-lg">
-                        युवाक्षर
-                      </div>
-                    )}
-                  </div>
-                  <h3 className="font-serif font-bold text-lg text-stone-900 dark:text-stone-100 group-hover:text-[#c2410c] transition-colors">
-                    {mag.title}
-                  </h3>
-                </Link>
-              ))}
-            </div>
-          </div>
-        </section>
-      )}
+      {/* 4. PUBLICATIONS SHOWCASE (Adaptive horizontal editorial cards) */}
+      <HomepagePublicationsSection publications={magazines as any} />
 
       {/* 5. INFINITE ARTICLE FEED */}
       <PublicAdSlot variant={adBySlot.get("AD02")} className="max-w-[1400px] mx-auto px-4 md:px-8" />

@@ -49,9 +49,20 @@ test("Editorial CMS shell removes duplicate floating dock and legacy Magazine St
   assert.doesNotMatch(shell, /<NewsroomFloatingDock\s*\/>/);
 
   const home = fs.readFileSync(path.join(root, "src/app/(public)/page.tsx"), "utf8");
-  assert.match(home, /प्रकाशन/);
+  assert.match(home, /<HomepagePublicationsSection\b/);
   assert.doesNotMatch(home, /पत्रिका विशेष/);
-  assert.match(home, /href="\/publications"/);
+  assert.doesNotMatch(home, /#1A1814/i);
+
+  const pubSection = fs.readFileSync(
+    path.join(root, "src/components/homepage/blocks/HomepagePublicationsSection.tsx"),
+    "utf8"
+  );
+  assert.match(pubSection, /प्रकाशन/);
+  assert.match(pubSection, /सभी प्रकाशन देखें/);
+  assert.match(pubSection, /href="\/publications"/);
+  assert.match(pubSection, /dark:bg-\[#151619\]/);
+  assert.doesNotMatch(pubSection, /#1A1814/i);
+  assert.match(pubSection, /object-contain/);
 
   const dashboard = fs.readFileSync(path.join(root, "src/components/admin/dashboard/RoleDashboardClient.tsx"), "utf8");
   assert.doesNotMatch(dashboard, /पत्रिका स्टूडियो खोलें/);
