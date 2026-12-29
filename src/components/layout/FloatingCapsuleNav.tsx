@@ -228,7 +228,7 @@ export default function FloatingCapsuleNav({
               }}
               className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full px-3.5 xl:px-4 py-1.5 text-[13.5px] font-medium leading-[1.35] transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F97316] active:scale-[0.98] motion-reduce:active:scale-100 ${
                 isActive
-                  ? "text-[#ea580c] dark:text-[#F97316] font-semibold"
+                  ? "text-[#C2410C] dark:text-[#F97316] font-semibold"
                   : isOpen
                     ? "text-stone-950 dark:text-[#F5F5F5] bg-stone-200/55 dark:bg-[#2A2D33]"
                     : "text-stone-700 dark:text-[#D4D4D8] hover:text-stone-950 dark:hover:text-[#F5F5F5] hover:bg-stone-200/45 dark:hover:bg-[#2A2D33]"

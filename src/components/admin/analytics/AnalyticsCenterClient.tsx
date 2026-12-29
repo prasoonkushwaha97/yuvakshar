@@ -36,14 +36,14 @@ function csvSafeCell(value: unknown): string {
 }
 
 const SLICE_COLORS = [
-  "#4F46E5",
-  "#0EA5E9",
-  "#10B981",
-  "#F59E0B",
-  "#8B5CF6",
-  "#EC4899",
-  "#14B8A6",
   "#F97316",
+  "#181818",
+  "#FB923C",
+  "#52525B",
+  "#EA580C",
+  "#71717A",
+  "#10B981",
+  "#A1A1AA",
 ];
 
 function MonthlyAreaChart({

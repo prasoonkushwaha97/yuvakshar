@@ -56,19 +56,23 @@
   --input: #E7E2D8;
   --ring: #EA580C;
   --radius: 0.5rem;
-  /* Yuvakshar Newsroom OS 3.0 — Light Glass Tokens (CMS-only, public site unchanged) */
-  --admin-bg: #F0F4FA;
+  /* Yuvakshar CMS — NOLA-Inspired Light Tokens (CMS-only, public site unchanged) */
+  --admin-bg: #EEEEEC;
   --admin-surface: #FFFFFF;
-  --admin-surface-subtle: #E8EEF7;
-  --admin-glass: rgba(255, 255, 255, 0.78);
-  --admin-glass-strong: rgba(255, 255, 255, 0.92);
-  --admin-border: rgba(100, 116, 139, 0.22);
-  --admin-border-strong: rgba(71, 85, 105, 0.34);
-  --admin-text: #111827;
-  --admin-text-muted: #475569;
-  --admin-accent: #4F46E5;
-  --admin-accent-soft: rgba(79, 70, 229, 0.10);
-  --admin-accent-glow: rgba(79, 70, 229, 0.22);
+  --admin-surface-subtle: #F5F5F3;
+  --admin-surface-hover: #ECECE8;
+  --admin-glass: #FFFFFF;
+  --admin-glass-strong: #FFFFFF;
+  --admin-border: #E5E5E5;
+  --admin-border-strong: #D4D4D0;
+  --admin-text: #181818;
+  --admin-text-muted: #666666;
+  --admin-accent: #F97316;
+  --admin-accent-text: #C2410C;
+  --admin-accent-soft: rgba(249, 115, 22, 0.10);
+  --admin-accent-glow: rgba(249, 115, 22, 0.22);
+  --admin-dark-card: #181818;
+  --admin-dark-card-text: #FFFFFF;
   --admin-z-sticky: 20;
   --admin-z-drawer: 40;
   --admin-z-modal: 50;
@@ -111,19 +115,24 @@
   --nav-active: #34363B;
   --hover-surface: #2A2D33;
   --radius: 0.5rem;
-  /* Yuvakshar Newsroom OS 3.0 — Dark Glass Tokens (CMS-only, public site unchanged) */
-  --admin-bg: #080D19;
-  --admin-surface: #151E30;
-  --admin-surface-subtle: #1D2840;
-  --admin-glass: rgba(21, 30, 48, 0.78);
-  --admin-glass-strong: rgba(21, 30, 48, 0.94);
-  --admin-border: rgba(148, 163, 184, 0.16);
-  --admin-border-strong: rgba(148, 163, 184, 0.30);
-  --admin-text: #F1F5F9;
-  --admin-text-muted: #94A3B8;
-  --admin-accent: #818CF8;
-  --admin-accent-soft: rgba(129, 140, 248, 0.16);
-  --admin-accent-glow: rgba(129, 140, 248, 0.30);
+  /* Yuvakshar CMS — NOLA-Inspired Neutral Graphite Dark Tokens (CMS-only) */
+  --admin-bg: #101114;
+  --admin-surface: #1C1E22;
+  --admin-sidebar: #151619;
+  --admin-surface-subtle: #23252A;
+  --admin-surface-hover: #2A2D33;
+  --admin-glass: #1C1E22;
+  --admin-glass-strong: #1C1E22;
+  --admin-border: #303238;
+  --admin-border-strong: #40434B;
+  --admin-text: #F5F5F5;
+  --admin-text-muted: #A1A1AA;
+  --admin-accent: #F97316;
+  --admin-accent-text: #FB923C;
+  --admin-accent-soft: rgba(249, 115, 22, 0.14);
+  --admin-accent-glow: rgba(249, 115, 22, 0.24);
+  --admin-dark-card: #151619;
+  --admin-dark-card-text: #F5F5F5;
 }
 
 @layer base {
@@ -438,66 +447,89 @@ html, body {
 }
 
 /* ─────────────────────────────────────────────────────────────
- * Yuvakshar Newsroom OS 3.0 — Futuristic Glass Utilities
- * Scoped strictly to .os-* classes inside /admin (public site untouched)
+ * Yuvakshar CMS — NOLA-Inspired Premium Bento Design System
+ * Scoped strictly to /admin (.nola-cms-root & .os-* classes)
  * ───────────────────────────────────────────────────────────── */
+.nola-cms-root {
+  font-family: var(--font-manrope), var(--font-noto-sans-deva), "Noto Sans Devanagari", system-ui, sans-serif;
+}
+
+.nola-cms-root .nola-num {
+  font-family: var(--font-manrope), var(--font-inter), system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.025em;
+}
+
 .os-canvas {
   background-color: var(--admin-bg);
-  background-image:
-    radial-gradient(60rem 40rem at 8% -10%, rgba(79, 70, 229, 0.11), transparent 60%),
-    radial-gradient(50rem 36rem at 92% 0%, rgba(56, 189, 248, 0.08), transparent 58%),
-    radial-gradient(45rem 35rem at 50% 105%, rgba(129, 140, 248, 0.07), transparent 60%);
+  background-image: none;
 }
 
 .dark .os-canvas {
   background-color: var(--admin-bg);
-  background-image:
-    radial-gradient(60rem 40rem at 8% -10%, rgba(99, 102, 241, 0.18), transparent 60%),
-    radial-gradient(50rem 36rem at 92% 0%, rgba(56, 189, 248, 0.10), transparent 58%),
-    radial-gradient(45rem 35rem at 50% 105%, rgba(129, 140, 248, 0.12), transparent 60%);
+  background-image: none;
 }
 
-.os-glass {
+.os-glass,
+.nola-card {
   background-color: var(--admin-surface);
-  background-color: var(--admin-glass);
   border-color: var(--admin-border);
-  -webkit-backdrop-filter: blur(14px) saturate(130%);
-  backdrop-filter: blur(14px) saturate(130%);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+}
+
+.dark .os-glass,
+.dark .nola-card {
+  background-color: var(--admin-surface);
+  border-color: var(--admin-border);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
 }
 
 .os-glass-strong {
   background-color: var(--admin-surface);
-  background-color: var(--admin-glass-strong);
   border-color: var(--admin-border);
-  -webkit-backdrop-filter: blur(20px) saturate(140%);
-  backdrop-filter: blur(20px) saturate(140%);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.04);
+}
+
+.dark .os-glass-strong {
+  background-color: var(--admin-surface);
+  border-color: var(--admin-border);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
 }
 
 .os-dock-glass {
   background-color: var(--admin-surface);
-  background-color: var(--admin-glass-strong);
   border: 1px solid var(--admin-border-strong);
-  box-shadow: 0 12px 32px -12px rgba(15, 23, 42, 0.25), 0 0 0 1px rgba(255, 255, 255, 0.08) inset;
-  -webkit-backdrop-filter: blur(22px) saturate(150%);
-  backdrop-filter: blur(22px) saturate(150%);
+  box-shadow: 0 10px 28px -12px rgba(0, 0, 0, 0.22);
 }
 
 .dark .os-dock-glass {
-  box-shadow: 0 18px 40px -12px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.07) inset;
+  box-shadow: 0 16px 36px -12px rgba(0, 0, 0, 0.55);
 }
 
-@supports not (backdrop-filter: blur(10px)) {
-  .os-glass,
-  .os-glass-strong,
-  .os-dock-glass {
-    background-color: var(--admin-surface);
-  }
+/* Lightweight CSS halftone dot accent for the NOLA hero feature card */
+.nola-feature-card {
+  position: relative;
+  overflow: hidden;
+  background-color: var(--admin-dark-card, #181818);
+  color: var(--admin-dark-card-text, #FFFFFF);
+  border-color: rgba(255, 255, 255, 0.08);
+}
+
+.nola-feature-card::after {
+  content: "";
+  position: absolute;
+  inset: 38% 0 0 0;
+  pointer-events: none;
+  background-image: radial-gradient(rgba(249, 115, 22, 0.72) 1.35px, transparent 1.55px);
+  background-size: 7px 7px;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, rgba(0, 0, 0, 0.55) 45%, rgba(0, 0, 0, 1) 100%);
+  mask-image: linear-gradient(to bottom, transparent 0%, rgba(0, 0, 0, 0.55) 45%, rgba(0, 0, 0, 1) 100%);
 }
 
 @keyframes os-workspace-enter {
   from {
     opacity: 0;
-    transform: translateY(6px);
+    transform: translateY(4px);
   }
   to {
     opacity: 1;
@@ -506,7 +538,7 @@ html, body {
 }
 
 .os-enter {
-  animation: os-workspace-enter var(--os-dur-workspace, 280ms) cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: os-workspace-enter var(--os-dur-workspace, 200ms) cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -515,13 +547,14 @@ html, body {
   }
   .os-glass,
   .os-glass-strong,
-  .os-dock-glass {
+  .os-dock-glass,
+  .nola-card {
     transition: none !important;
   }
 }
 
 /* Fully opaque theme-aware surface for interactive overlays (dropdowns, menus,
- * popovers, dialogs, drawers, command palettes). Readability always beats glass. */
+ * popovers, dialogs, drawers, command palettes). */
 .os-overlay-opaque {
   background-color: var(--admin-surface) !important;
   opacity: 1 !important;
