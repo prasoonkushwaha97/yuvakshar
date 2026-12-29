@@ -601,7 +601,7 @@ export function AdminModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4 backdrop-blur-[1px]"
+      className="fixed inset-0 z-[130] flex items-center justify-center bg-black/50 p-4"
       role="dialog"
       aria-modal="true"
       aria-label={title}
@@ -611,7 +611,7 @@ export function AdminModal({
     >
       <div
         className={cn(
-          "w-full max-h-[90vh] overflow-y-auto rounded-xl border border-[var(--admin-border)] bg-[var(--admin-surface)] p-5 shadow-xl",
+          "os-overlay-opaque w-full max-h-[90vh] overflow-y-auto rounded-xl border border-[var(--admin-border)] p-5 shadow-2xl",
           maxWidth
         )}
       >
@@ -671,7 +671,7 @@ export function AdminSlideOver({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex justify-end bg-black/40 backdrop-blur-[1px]"
+      className="fixed inset-0 z-[115] flex justify-end bg-black/45"
       role="dialog"
       aria-modal="true"
       aria-label={title}
@@ -681,7 +681,7 @@ export function AdminSlideOver({
     >
       <div
         className={cn(
-          "flex h-full w-full flex-col border-l border-[var(--admin-border)] bg-[var(--admin-surface)] shadow-2xl",
+          "os-overlay-opaque flex h-full w-full flex-col border-l border-[var(--admin-border)] shadow-2xl",
           widthClass
         )}
       >
@@ -1008,10 +1008,10 @@ export function AdminMenu({
               top: pos ? `${pos.top}px` : "-9999px",
               left: pos ? `${pos.left}px` : "-9999px",
               maxHeight: pos ? `${pos.maxHeight}px` : undefined,
-              zIndex: "var(--admin-z-dropdown, 70)",
+              zIndex: 125,
               visibility: pos ? "visible" : "hidden",
             }}
-            className="admin-scroll min-w-[188px] max-w-[calc(100vw-24px)] overflow-y-auto rounded-xl border border-[var(--admin-border)] bg-[var(--admin-surface)] p-1 shadow-xl"
+            className="os-overlay-opaque admin-scroll min-w-[188px] max-w-[calc(100vw-24px)] overflow-y-auto rounded-xl border border-[var(--admin-border)] p-1 shadow-2xl"
           >
             {items.map((item, idx) => {
               const Icon = item.icon;
@@ -1139,11 +1139,11 @@ export function AdminPopover({
               top: pos ? `${pos.top}px` : "-9999px",
               left: pos ? `${pos.left}px` : "-9999px",
               maxHeight: pos ? `${pos.maxHeight}px` : undefined,
-              zIndex: "var(--admin-z-popover, 60)",
+              zIndex: 120,
               visibility: pos ? "visible" : "hidden",
             }}
             className={cn(
-              "admin-scroll max-w-[calc(100vw-24px)] overflow-y-auto rounded-xl border border-[var(--admin-border)] bg-[var(--admin-surface)] p-4 shadow-xl",
+              "os-overlay-opaque admin-scroll max-w-[calc(100vw-24px)] overflow-y-auto rounded-xl border border-[var(--admin-border)] p-4 shadow-2xl",
               widthClass
             )}
           >

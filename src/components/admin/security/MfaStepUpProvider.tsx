@@ -281,15 +281,15 @@ export function MfaStepUpProvider({
             role="dialog"
             aria-modal="true"
             aria-labelledby="mfa-stepup-heading"
-            style={{ zIndex: "var(--admin-z-modal, 50)" }}
-            className="fixed inset-0 flex items-center justify-center p-4 bg-black/50 backdrop-blur-[2px]"
+            style={{ zIndex: 140 }}
+            className="fixed inset-0 flex items-center justify-center p-4 bg-black/55"
             onClick={() => {
               if (!verifying) settle(false);
             }}
           >
             <div
               onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-md rounded-2xl border border-[var(--admin-border)] bg-[var(--admin-surface)] shadow-2xl overflow-hidden"
+              className="os-overlay-opaque w-full max-w-md rounded-2xl border border-[var(--admin-border)] shadow-2xl overflow-hidden"
             >
               <div className="flex items-start justify-between gap-3 border-b border-[var(--admin-border)] px-5 py-4">
                 <div className="flex items-center gap-2.5">

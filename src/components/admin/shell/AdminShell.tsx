@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { Command } from "cmdk";
@@ -92,7 +93,14 @@ function SidebarContent({
   );
 
   return (
-    <div className="os-glass flex h-full flex-col md:rounded-2xl md:border md:shadow-lg md:shadow-slate-900/5 dark:md:shadow-black/30 overflow-hidden">
+    <div
+      className={cn(
+        "flex h-full flex-col overflow-hidden",
+        onNavigate
+          ? "os-overlay-opaque"
+          : "os-glass md:rounded-2xl md:border md:shadow-lg md:shadow-slate-900/5 dark:md:shadow-black/30"
+      )}
+    >
       {/* Brand header */}
       <div
         className={cn(
@@ -383,9 +391,9 @@ function AdminCommandSearch() {
         onOpenChange={setOpen}
         shouldFilter={false}
         label={t("shell.searchPlaceholder")}
-        className="fixed inset-0 z-50 flex items-start justify-center bg-black/50 p-4 pt-[12vh]"
+        className="fixed inset-0 z-[130] flex items-start justify-center bg-black/55 p-4 pt-[12vh]"
       >
-        <div className="w-full max-w-xl overflow-hidden rounded-lg border border-[var(--admin-border)] bg-[var(--admin-surface)] shadow-xl">
+        <div className="os-overlay-opaque w-full max-w-xl overflow-hidden rounded-xl border border-[var(--admin-border)] shadow-2xl">
           <div className="flex items-center gap-2 border-b border-[var(--admin-border)] px-3">
             <Search className="h-4 w-4 shrink-0 text-[var(--admin-text-muted)]" aria-hidden="true" />
             <Command.Input
@@ -533,22 +541,62 @@ function AdminCommandSearch() {
   );
 }
 
+function useHeaderDropdownPosition(open: boolean, triggerRef: React.RefObject<HTMLElement | null>, panelWidth: number) {
+  const [coords, setCoords] = useState<{ top: number; right: number }>({ top: 56, right: 12 });
+
+  useEffect(() => {
+    if (!open) return;
+    const update = () => {
+      const rect = triggerRef.current?.getBoundingClientRect();
+      if (!rect) return;
+      const vw = window.innerWidth;
+      const top = Math.min(rect.bottom + 8, window.innerHeight - 120);
+      const rawRight = vw - rect.right;
+      const maxRight = Math.max(12, vw - Math.min(panelWidth, vw - 24) - 12);
+      setCoords({ top, right: Math.min(Math.max(12, rawRight), maxRight) });
+    };
+    update();
+    window.addEventListener("resize", update);
+    window.addEventListener("scroll", update, true);
+    return () => {
+      window.removeEventListener("resize", update);
+      window.removeEventListener("scroll", update, true);
+    };
+  }, [open, triggerRef, panelWidth]);
+
+  return coords;
+}
+
 function AdminNotificationBell() {
   const { t, locale, badges, refreshBadges } = useAdmin();
   const [open, setOpen] = useState(false);
   const [items, setItems] = useState<AdminQuickNotification[]>([]);
   const [loading, setLoading] = useState(false);
   const containerRef = useRef<HTMLDivElement | null>(null);
+  const panelRef = useRef<HTMLDivElement | null>(null);
+  const coords = useHeaderDropdownPosition(open, containerRef, 320);
 
   useEffect(() => {
     if (!open) return;
-    const onOutside = (e: MouseEvent) => {
-      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+    const onOutside = (e: MouseEvent | TouchEvent) => {
+      const target = e.target as Node;
+      if (containerRef.current?.contains(target) || panelRef.current?.contains(target)) return;
+      setOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
         setOpen(false);
       }
     };
     document.addEventListener("mousedown", onOutside);
-    return () => document.removeEventListener("mousedown", onOutside);
+    document.addEventListener("touchstart", onOutside);
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onOutside);
+      document.removeEventListener("touchstart", onOutside);
+      window.removeEventListener("keydown", onKey);
+    };
   }, [open]);
 
   const loadList = async () => {
@@ -586,6 +634,7 @@ function AdminNotificationBell() {
         type="button"
         onClick={toggle}
         aria-label={t("shell.notifications")}
+        aria-expanded={open}
         className="relative inline-flex h-9 w-9 items-center justify-center rounded-md border border-transparent text-[var(--admin-text-muted)] hover:border-[var(--admin-border)] hover:bg-[var(--admin-surface-subtle)] hover:text-[var(--admin-text)] cursor-pointer"
       >
         <Bell className="h-4 w-4" aria-hidden="true" />
@@ -596,60 +645,69 @@ function AdminNotificationBell() {
         )}
       </button>
 
-      {open && (
-        <div className="absolute right-0 mt-2 w-80 max-w-[90vw] rounded-lg border border-[var(--admin-border)] bg-[var(--admin-surface)] shadow-lg z-50">
-          <div className="flex items-center justify-between border-b border-[var(--admin-border)] px-3.5 py-2.5">
-            <span className="text-xs font-semibold text-[var(--admin-text)]">{t("shell.notifications")}</span>
-            {badges.notifications > 0 && (
-              <button
-                type="button"
-                onClick={handleMarkAll}
-                className="inline-flex items-center gap-1 text-[11px] font-medium text-[var(--admin-accent)] hover:underline cursor-pointer"
-              >
-                <CheckCheck className="h-3.5 w-3.5" aria-hidden="true" />
-                {t("shell.markAllRead")}
-              </button>
-            )}
-          </div>
-          <div className="max-h-72 overflow-y-auto divide-y divide-[var(--admin-border)]">
-            {loading ? (
-              <div className="p-5 text-center text-xs text-[var(--admin-text-muted)]">{t("common.loading")}</div>
-            ) : items.length === 0 ? (
-              <div className="p-5 text-center text-xs text-[var(--admin-text-muted)]">{t("shell.noUnreadNotifications")}</div>
-            ) : (
-              items.map((n) => (
+      {open &&
+        typeof document !== "undefined" &&
+        createPortal(
+          <div
+            ref={panelRef}
+            role="dialog"
+            aria-label={t("shell.notifications")}
+            style={{ top: `${coords.top}px`, right: `${coords.right}px` }}
+            className="os-overlay-opaque fixed z-[125] w-80 max-w-[calc(100vw-24px)] rounded-xl border border-[var(--admin-border)] shadow-2xl overflow-hidden"
+          >
+            <div className="flex items-center justify-between border-b border-[var(--admin-border)] px-3.5 py-2.5">
+              <span className="text-xs font-semibold text-[var(--admin-text)]">{t("shell.notifications")}</span>
+              {badges.notifications > 0 && (
                 <button
-                  key={n.id}
                   type="button"
-                  onClick={() => handleRead(n.id)}
-                  className={cn(
-                    "w-full px-3.5 py-2.5 text-left transition-colors hover:bg-[var(--admin-surface-subtle)] cursor-pointer",
-                    !n.is_read && "bg-[var(--admin-accent-soft)]/50"
-                  )}
+                  onClick={handleMarkAll}
+                  className="inline-flex items-center gap-1 text-[11px] font-medium text-[var(--admin-accent)] hover:underline cursor-pointer"
                 >
-                  <div className="flex items-start justify-between gap-2">
-                    <p className={cn("text-xs text-[var(--admin-text)] truncate", !n.is_read && "font-semibold")}>
-                      {n.title}
-                    </p>
-                    {!n.is_read && <span className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--admin-accent)]" />}
-                  </div>
-                  <p className="mt-0.5 line-clamp-2 text-[11px] text-[var(--admin-text-muted)]">{n.description}</p>
-                  <p className="mt-1 text-[10px] text-[var(--admin-text-muted)]">{formatAdminDateTime(n.created_at, locale)}</p>
+                  <CheckCheck className="h-3.5 w-3.5" aria-hidden="true" />
+                  {t("shell.markAllRead")}
                 </button>
-              ))
-            )}
-          </div>
-          <div className="border-t border-[var(--admin-border)] p-2">
-            <Link
-              href="/admin/notifications"
-              onClick={() => setOpen(false)}
-              className="block rounded-md py-1.5 text-center text-xs font-medium text-[var(--admin-accent)] hover:bg-[var(--admin-surface-subtle)]"
-            >
-              {t("shell.viewAllNotifications")}
-            </Link>
-          </div>
-        </div>
-      )}
+              )}
+            </div>
+            <div className="max-h-72 overflow-y-auto divide-y divide-[var(--admin-border)]">
+              {loading ? (
+                <div className="p-5 text-center text-xs text-[var(--admin-text-muted)]">{t("common.loading")}</div>
+              ) : items.length === 0 ? (
+                <div className="p-5 text-center text-xs text-[var(--admin-text-muted)]">{t("shell.noUnreadNotifications")}</div>
+              ) : (
+                items.map((n) => (
+                  <button
+                    key={n.id}
+                    type="button"
+                    onClick={() => handleRead(n.id)}
+                    className={cn(
+                      "w-full px-3.5 py-2.5 text-left transition-colors hover:bg-[var(--admin-surface-subtle)] cursor-pointer",
+                      !n.is_read && "bg-[var(--admin-accent-soft)]"
+                    )}
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <p className={cn("text-xs text-[var(--admin-text)] truncate", !n.is_read && "font-semibold")}>
+                        {n.title}
+                      </p>
+                      {!n.is_read && <span className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--admin-accent)]" />}
+                    </div>
+                    <p className="mt-0.5 line-clamp-2 text-[11px] text-[var(--admin-text-muted)]">{n.description}</p>
+                    <p className="mt-1 text-[10px] text-[var(--admin-text-muted)]">{formatAdminDateTime(n.created_at, locale)}</p>
+                  </button>
+                ))
+              )}
+            </div>
+            <div className="border-t border-[var(--admin-border)] p-2">
+              <Link
+                href="/admin/notifications"
+                onClick={() => setOpen(false)}
+                className="block rounded-md py-1.5 text-center text-xs font-medium text-[var(--admin-accent)] hover:bg-[var(--admin-surface-subtle)]"
+              >
+                {t("shell.viewAllNotifications")}
+              </Link>
+            </div>
+          </div>,
+          document.body
+        )}
     </div>
   );
 }
@@ -660,14 +718,30 @@ function AdminProfileMenu() {
   const [open, setOpen] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
   const ref = useRef<HTMLDivElement | null>(null);
+  const panelRef = useRef<HTMLDivElement | null>(null);
+  const coords = useHeaderDropdownPosition(open, ref, 256);
 
   useEffect(() => {
     if (!open) return;
-    const onOutside = (e: MouseEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
+    const onOutside = (e: MouseEvent | TouchEvent) => {
+      const target = e.target as Node;
+      if (ref.current?.contains(target) || panelRef.current?.contains(target)) return;
+      setOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        setOpen(false);
+      }
     };
     document.addEventListener("mousedown", onOutside);
-    return () => document.removeEventListener("mousedown", onOutside);
+    document.addEventListener("touchstart", onOutside);
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onOutside);
+      document.removeEventListener("touchstart", onOutside);
+      window.removeEventListener("keydown", onKey);
+    };
   }, [open]);
 
   const handleSignOut = async (scope: "local" | "global") => {
@@ -694,6 +768,8 @@ function AdminProfileMenu() {
         type="button"
         onClick={() => setOpen((p) => !p)}
         aria-label={t("shell.profileMenu")}
+        aria-expanded={open}
+        aria-haspopup="menu"
         className="flex h-9 items-center gap-2 rounded-md border border-transparent px-1.5 hover:border-[var(--admin-border)] hover:bg-[var(--admin-surface-subtle)] cursor-pointer"
       >
         <div className="h-7 w-7 overflow-hidden rounded-full border border-[var(--admin-border)] shrink-0">
@@ -705,54 +781,67 @@ function AdminProfileMenu() {
         </div>
       </button>
 
-      {open && (
-        <div className="absolute right-0 mt-2 w-60 rounded-lg border border-[var(--admin-border)] bg-[var(--admin-surface)] p-1.5 shadow-lg z-50">
-          <div className="border-b border-[var(--admin-border)] px-2.5 py-2 mb-1">
-            <p className="truncate text-xs font-semibold text-[var(--admin-text)]">{user.name}</p>
-            <p className="truncate text-[11px] text-[var(--admin-text-muted)]">{user.email}</p>
-            <span className="mt-1 inline-flex rounded bg-[var(--admin-accent-soft)] px-1.5 py-0.5 text-[10px] font-medium text-[var(--admin-accent)]">
-              {roleLabel}
-            </span>
-          </div>
-          {user.username && (
+      {open &&
+        typeof document !== "undefined" &&
+        createPortal(
+          <div
+            ref={panelRef}
+            role="menu"
+            aria-label={t("shell.profileMenu")}
+            style={{ top: `${coords.top}px`, right: `${coords.right}px` }}
+            className="os-overlay-opaque fixed z-[125] w-64 max-w-[calc(100vw-24px)] rounded-xl border border-[var(--admin-border)] p-1.5 shadow-2xl"
+          >
+            <div className="border-b border-[var(--admin-border)] px-2.5 py-2 mb-1">
+              <p className="truncate text-xs font-semibold text-[var(--admin-text)]">{user.name}</p>
+              <p className="truncate text-[11px] text-[var(--admin-text-muted)]">{user.email}</p>
+              <span className="mt-1 inline-flex rounded bg-[var(--admin-accent-soft)] px-1.5 py-0.5 text-[10px] font-medium text-[var(--admin-accent)]">
+                {roleLabel}
+              </span>
+            </div>
+            {user.username && (
+              <Link
+                href={`/u/${encodeURIComponent(user.username)}`}
+                role="menuitem"
+                onClick={() => setOpen(false)}
+                className="flex items-center gap-2 rounded-lg px-2.5 py-2 text-xs text-[var(--admin-text)] hover:bg-[var(--admin-surface-subtle)]"
+              >
+                <User className="h-3.5 w-3.5 text-[var(--admin-text-muted)]" aria-hidden="true" />
+                {t("shell.myProfile")}
+              </Link>
+            )}
             <Link
-              href={`/u/${encodeURIComponent(user.username)}`}
+              href="/admin/sessions"
+              role="menuitem"
               onClick={() => setOpen(false)}
-              className="flex items-center gap-2 rounded-md px-2.5 py-2 text-xs text-[var(--admin-text)] hover:bg-[var(--admin-surface-subtle)]"
+              className="flex items-center gap-2 rounded-lg px-2.5 py-2 text-xs text-[var(--admin-text)] hover:bg-[var(--admin-surface-subtle)]"
             >
-              <User className="h-3.5 w-3.5 text-[var(--admin-text-muted)]" aria-hidden="true" />
-              {t("shell.myProfile")}
+              <KeyRound className="h-3.5 w-3.5 text-[var(--admin-text-muted)]" aria-hidden="true" />
+              {t("shell.sessionSecurity")}
             </Link>
-          )}
-          <Link
-            href="/admin/sessions"
-            onClick={() => setOpen(false)}
-            className="flex items-center gap-2 rounded-md px-2.5 py-2 text-xs text-[var(--admin-text)] hover:bg-[var(--admin-surface-subtle)]"
-          >
-            <KeyRound className="h-3.5 w-3.5 text-[var(--admin-text-muted)]" aria-hidden="true" />
-            {t("shell.sessionSecurity")}
-          </Link>
-          <div className="my-1 border-t border-[var(--admin-border)]" />
-          <button
-            type="button"
-            disabled={signingOut}
-            onClick={() => handleSignOut("local")}
-            className="flex w-full items-center gap-2 rounded-md px-2.5 py-2 text-xs text-[var(--admin-text)] hover:bg-[var(--admin-surface-subtle)] cursor-pointer disabled:opacity-50"
-          >
-            <LogOut className="h-3.5 w-3.5 text-[var(--admin-text-muted)]" aria-hidden="true" />
-            {t("shell.signOutDevice")}
-          </button>
-          <button
-            type="button"
-            disabled={signingOut}
-            onClick={() => handleSignOut("global")}
-            className="flex w-full items-center gap-2 rounded-md px-2.5 py-2 text-xs text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30 cursor-pointer disabled:opacity-50"
-          >
-            <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
-            {t("shell.signOutAll")}
-          </button>
-        </div>
-      )}
+            <div className="my-1 border-t border-[var(--admin-border)]" />
+            <button
+              type="button"
+              role="menuitem"
+              disabled={signingOut}
+              onClick={() => handleSignOut("local")}
+              className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-xs text-[var(--admin-text)] hover:bg-[var(--admin-surface-subtle)] cursor-pointer disabled:opacity-50"
+            >
+              <LogOut className="h-3.5 w-3.5 text-[var(--admin-text-muted)]" aria-hidden="true" />
+              {t("shell.signOutDevice")}
+            </button>
+            <button
+              type="button"
+              role="menuitem"
+              disabled={signingOut}
+              onClick={() => handleSignOut("global")}
+              className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-xs text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30 cursor-pointer disabled:opacity-50"
+            >
+              <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+              {t("shell.signOutAll")}
+            </button>
+          </div>,
+          document.body
+        )}
     </div>
   );
 }
@@ -832,9 +921,9 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
 
       {/* Mobile navigation drawer */}
       {mobileMenuOpen && (
-        <div className="fixed inset-0 z-50 flex md:hidden" role="dialog" aria-modal="true" aria-label={t("brand.subtitle")}>
-          <div className="fixed inset-0 bg-black/50 backdrop-blur-[2px]" onClick={() => setMobileMenuOpen(false)} />
-          <div className="relative z-10 flex w-72 max-w-[85vw] flex-col border-r border-[var(--admin-border)] bg-[var(--admin-surface)] shadow-xl">
+        <div className="fixed inset-0 z-[115] flex md:hidden" role="dialog" aria-modal="true" aria-label={t("brand.subtitle")}>
+          <div className="fixed inset-0 bg-black/50" onClick={() => setMobileMenuOpen(false)} />
+          <div className="os-overlay-opaque relative z-10 flex w-72 max-w-[85vw] flex-col border-r border-[var(--admin-border)] shadow-2xl">
             <button
               type="button"
               onClick={() => setMobileMenuOpen(false)}
@@ -851,7 +940,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
       {/* Main OS Workspace area */}
       <div className="flex min-w-0 flex-1 flex-col overflow-hidden md:p-2.5 md:gap-2">
         {!focusMode && (
-          <header className="os-glass flex h-14 shrink-0 items-center justify-between gap-2 border-b md:rounded-2xl md:border md:shadow-sm px-3 sm:px-5">
+          <header className="os-glass relative z-[60] flex h-14 shrink-0 items-center justify-between gap-2 border-b md:rounded-2xl md:border md:shadow-sm px-3 sm:px-5">
             <div className="flex min-w-0 items-center gap-2.5">
               <button
                 type="button"
