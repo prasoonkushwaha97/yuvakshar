@@ -209,6 +209,9 @@ function hydrateRawPost(
 }
 
 /** Hydrate a batch of raw posts with comments metadata, bookmarks, user votes, rooms, and editorial source cards. */
+let _cachedRooms: { at: number; data: Array<{ id: string; title: string }> } | null = null;
+const ROOMS_CACHE_TTL_MS = 60_000;
+
 async function enrichPostsBatch(
   rows: Record<string, unknown>[],
   userId: string | null
@@ -217,6 +220,7 @@ async function enrichPostsBatch(
   const supabase = await createClient();
   const postIds = rows.map((r) => String(r.id));
   const hasVotesTable = await has052PollVotesTable();
+  const useCachedRooms = _cachedRooms && Date.now() - _cachedRooms.at < ROOMS_CACHE_TTL_MS;
 
   const [commentsRes, savesRes, votesRes, roomsRes] = await Promise.all([
     supabase
@@ -238,8 +242,14 @@ async function enrichPostsBatch(
           .eq("user_id", userId)
           .in("post_id", postIds)
       : Promise.resolve({ data: [] as { post_id: string; option_id: string }[] }),
-    supabase.from("chaupal_rooms").select("id, title").neq("type", "group"),
+    useCachedRooms
+      ? Promise.resolve({ data: _cachedRooms!.data })
+      : supabase.from("chaupal_rooms").select("id, title").neq("type", "group"),
   ]);
+
+  if (!useCachedRooms && Array.isArray(roomsRes.data)) {
+    _cachedRooms = { at: Date.now(), data: roomsRes.data as Array<{ id: string; title: string }> };
+  }
 
   const commentStats = new Map<string, { count: number; users: Set<string>; lastAt: string | null }>();
   for (const c of commentsRes.data || []) {

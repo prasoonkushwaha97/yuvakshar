@@ -1,11 +1,13 @@
 -- Migration 067: Permanent removal of standalone article comment data
--- STATUS: PENDING EXPLICIT OWNER APPROVAL — DO NOT APPLY TO PRODUCTION AUTOMATICALLY.
+-- STATUS: EXECUTED & VERIFIED ON PRODUCTION (fbvffiotmlxypxmtlrsz) on 2026-12-29
+--         following explicit Founder approval.
 --
--- Read-only pre-check executed against production (fbvffiotmlxypxmtlrsz) on 2026-12-29:
+-- Pre-execution check on production (fbvffiotmlxypxmtlrsz):
 --   public.comments total rows:               1
 --   public.comments reply rows (parent_id):   0
 --   public.notifications (comment-related):   0
---   Foreign keys referencing public.comments: self-referential parent_id -> id (ON DELETE CASCADE)
+--   External foreign keys / triggers:         0
+--   Post-execution public.comments rows:      0
 --
 -- STRICTLY PROTECTED TABLES (NOT TOUCHED BY THIS MIGRATION):
 --   public.chaupal_posts
@@ -38,4 +40,20 @@ BEGIN
   END IF;
 END $$;
 
+-- 3. Permanently disable obsolete standalone article-comment writes at the DB layer
+DROP POLICY IF EXISTS "Admins can manage comments" ON public.comments;
+DROP POLICY IF EXISTS "Anyone can submit comments" ON public.comments;
+DROP POLICY IF EXISTS "Comments are viewable if approved" ON public.comments;
+
+REVOKE INSERT, UPDATE, DELETE ON public.comments FROM anon, authenticated;
+
+DROP POLICY IF EXISTS "Standalone article comments permanently disabled" ON public.comments;
+CREATE POLICY "Standalone article comments permanently disabled"
+  ON public.comments
+  FOR ALL
+  TO anon, authenticated
+  USING (false)
+  WITH CHECK (false);
+
 COMMIT;
+

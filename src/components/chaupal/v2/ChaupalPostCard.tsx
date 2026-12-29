@@ -55,7 +55,7 @@ const MEANINGFUL_ROLES = new Set(["founder", "admin", "editor", "moderator"]);
  * Preserves minimal interaction policy: comments, replies, bookmarks, sharing, reporting, moderation.
  * No heavy card boxes, no overlapping badges, no decorative clutter.
  */
-export default function ChaupalPostCard({ post, isDetail = false, onDeleted }: ChaupalPostCardProps) {
+const ChaupalPostCard = React.memo(function ChaupalPostCard({ post, isDetail = false, onDeleted }: ChaupalPostCardProps) {
   const { currentUser, openAuthModal } = useCms();
   const [isSaved, setIsSaved] = useState(post.isSaved);
   const [isPinned, setIsPinned] = useState(post.isPinned);
@@ -740,4 +740,7 @@ export default function ChaupalPostCard({ post, isDetail = false, onDeleted }: C
       )}
     </article>
   );
-}
+});
+
+export default ChaupalPostCard;
+
