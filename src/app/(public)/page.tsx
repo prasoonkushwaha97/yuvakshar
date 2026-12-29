@@ -247,23 +247,20 @@ export default async function HomePage() {
       {magazines.length > 0 && (
         <section className="w-full py-12 lg:py-16 bg-[#F5F4EF] dark:bg-[#1A1814] border-t border-stone-200/60 dark:border-[#303238]/40">
           <div className="max-w-[1400px] mx-auto px-4 md:px-8">
-            <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 mb-10">
-              <div className="space-y-1.5">
-                <span className="text-[11px] font-sans font-bold uppercase tracking-[0.25em] text-[#c2410c]">
-                  पत्रिका विशेष
-                </span>
-                <h2 className="text-3xl md:text-4xl font-serif font-black text-stone-900 dark:text-stone-100">
-                  पत्रिका
+            <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 mb-8">
+              <div className="space-y-1">
+                <h2 className="text-2xl md:text-3xl font-serif font-bold text-stone-900 dark:text-stone-100">
+                  प्रकाशन
                 </h2>
-                <p className="text-sm md:text-base font-serif text-stone-600 dark:text-[#A1A1AA]">
-                  युवाक्षर के नवीनतम अंक पढ़ें
+                <p className="text-sm font-serif text-stone-600 dark:text-[#A1A1AA]">
+                  युवाक्षर की पत्रिकाएँ, विशेषांक, रिपोर्ट और संग्रह
                 </p>
               </div>
               <Link
-                href="/publications?category=magazine"
-                className="inline-flex items-center gap-1.5 text-xs font-sans font-bold uppercase tracking-widest text-stone-700 dark:text-stone-300 hover:text-[#c2410c]"
+                href="/publications"
+                className="inline-flex items-center gap-1.5 min-h-[44px] text-xs font-sans font-bold uppercase tracking-wider text-stone-700 dark:text-stone-300 hover:text-[#c2410c]"
               >
-                <span>सभी अंक देखें</span>
+                <span>सभी प्रकाशन देखें</span>
                 <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
               </Link>
             </div>
