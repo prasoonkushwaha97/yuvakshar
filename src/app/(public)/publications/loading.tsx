@@ -3,18 +3,9 @@ import React from "react";
 export default function PublicationsLoading() {
   return (
     <div className="w-full bg-[#FAF8F4] dark:bg-[#11100E]">
-      <div className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8 pt-6 pb-12 md:pt-9 md:pb-16 animate-pulse">
-        {/* Compact editorial intro skeleton */}
-        <div className="flex items-end justify-between pb-5 border-b border-stone-300/70 dark:border-zinc-800">
-          <div className="flex items-baseline gap-4">
-            <div className="h-9 w-28 rounded bg-stone-200 dark:bg-zinc-800" />
-            <div className="hidden sm:block h-4 w-56 rounded bg-stone-200 dark:bg-zinc-800" />
-          </div>
-          <div className="h-3 w-16 rounded bg-stone-200 dark:bg-zinc-800" />
-        </div>
-
+      <div className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8 pt-3 pb-10 md:pt-5 md:pb-14 animate-pulse">
         {/* Horizontal discovery bar skeleton */}
-        <div className="mt-4 mb-8 flex items-center justify-between gap-3">
+        <div className="mb-5 md:mb-7 flex items-center justify-between gap-3">
           <div className="flex gap-2 overflow-hidden">
             {Array.from({ length: 6 }).map((_, i) => (
               <div key={i} className="h-7 w-16 shrink-0 rounded-full bg-stone-200 dark:bg-zinc-800" />

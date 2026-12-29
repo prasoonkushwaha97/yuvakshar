@@ -238,8 +238,11 @@ test("Editorial Publication Gallery supports adaptive layouts, horizontal nav, a
   assert.equal(normalizePublicationSortParam("invalid"), "latest");
 
   const client = read("src/components/publications/PublicationsLibraryClient.tsx");
-  // Editorial introduction & no permanent sidebars
-  assert.match(client, /विचारों की दुनिया।/);
+  // No introductory header, tagline, description, dynamic count, or permanent sidebars
+  assert.doesNotMatch(client, /विचारों की दुनिया।/);
+  assert.doesNotMatch(client, /पत्रिकाएँ, शोध, साहित्य और ज्ञान का संग्रह।/);
+  assert.doesNotMatch(client, /कुल \$\{total\} प्रकाशन/);
+  assert.doesNotMatch(client, /<header/);
   assert.doesNotMatch(client, /<aside/);
   assert.match(client, /प्रकाशन पढ़ें/);
   assert.match(client, /साझा करें/);

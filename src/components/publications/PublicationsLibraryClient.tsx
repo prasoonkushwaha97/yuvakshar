@@ -470,39 +470,19 @@ export default function PublicationsLibraryClient({
 
   return (
     <div className="w-full bg-[#FAF8F4] dark:bg-[#11100E] text-[#1E1C1A] dark:text-[#F4F1EC] transition-colors duration-200">
-      <div className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8 pt-6 pb-12 md:pt-9 md:pb-16">
-        {/* Compact Editorial Introduction */}
-        <header className="flex flex-col md:flex-row md:items-end md:justify-between gap-2 pb-5 border-b border-stone-300/70 dark:border-zinc-800">
-          <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
-            <h1 className="font-serif text-3xl md:text-[38px] font-bold tracking-tight leading-none text-[#1E1C1A] dark:text-[#F4F1EC]">
-              प्रकाशन
-            </h1>
-            <p className="font-serif text-sm md:text-[15px] text-stone-600 dark:text-zinc-400">
-              विचारों की दुनिया।{" "}
-              <span className="hidden sm:inline">
-                पत्रिकाएँ, शोध, साहित्य और ज्ञान का संग्रह।
-              </span>
-            </p>
-          </div>
-          <p className="text-xs font-sans text-stone-500 dark:text-zinc-500 shrink-0">
-            {activeCategory === "all"
-              ? `कुल ${total} प्रकाशन`
-              : `${PUBLICATION_TYPE_LABELS[activeCategory].hi} · ${total}`}
-          </p>
-        </header>
-
+      <div className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8 pt-3 pb-10 md:pt-5 md:pb-14">
         {/* Source Error Notice */}
         {hasSourceError && (
           <div
             role="alert"
-            className="mt-4 rounded-lg border border-amber-300 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/60 px-4 py-2.5 text-xs text-amber-900 dark:text-amber-200"
+            className="mb-4 rounded-lg border border-amber-300 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/60 px-4 py-2.5 text-xs text-amber-900 dark:text-amber-200"
           >
             कुछ प्रकाशन अभी लोड नहीं हो सके। कृपया थोड़ी देर बाद पुनः प्रयास करें।
           </div>
         )}
 
-        {/* Compact Horizontal Discovery Navigation (NO permanent sidebar!) */}
-        <div className="mt-4 mb-7 md:mb-10 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+        {/* Compact Horizontal Discovery Navigation */}
+        <div className="mb-5 md:mb-7 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
           <nav
             aria-label="प्रकाशन श्रेणियाँ"
             className="flex items-center gap-1.5 overflow-x-auto pb-1 -mx-4 px-4 sm:mx-0 sm:px-0 scrollbar-none"
