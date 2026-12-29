@@ -47,7 +47,7 @@ export default function HeroSliderClient({ slides, editorialStack }: HeroSliderC
   if (!currentArticle) return null;
 
   const authorProfile = currentArticle.profiles || currentArticle.authorProfile || null;
-  const authorName = authorProfile?.name || currentArticle.author || "युवाक्षर डेस्क";
+  const authorName = authorProfile?.name || currentArticle.author || "युवाक्षर";
   const headline = stripMarkdown(currentArticle.title || currentArticle.title_hi || "");
   const rawSummary = stripMarkdown(currentArticle.summary || currentArticle.summary_hi || "");
   const summary = rawSummary.length > 160 ? `${rawSummary.substring(0, 160)}...` : rawSummary;

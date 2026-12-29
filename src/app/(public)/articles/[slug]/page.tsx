@@ -88,7 +88,7 @@ export default async function ArticleDetailPage({ params }: ArticlePageProps) {
   const summary = stripMarkdown(article?.summary_hi || article?.summary_en || "");
   const ogImg = getArticleImage(article);
   const canonicalUrl = `${CANONICAL_SITE_URL}/articles/${encodeURIComponent(article.slug || article.id)}`;
-  const authorName = article.profiles?.name || "युवाक्षर डेस्क";
+  const authorName = article.profiles?.name || "युवाक्षर";
   const authorHandle = article.profiles?.username || article.profiles?.slug;
 
   const newsArticleJsonLd = {

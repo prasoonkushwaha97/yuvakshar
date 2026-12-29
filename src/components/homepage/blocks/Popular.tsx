@@ -90,7 +90,7 @@ export default function Popular() {
             {activeArticles.map((art, index: number) => {
               const cleanTitle = stripMarkdown(art.title);
               const cleanDate = formatDisplayDate(art.date);
-              const resolvedAuthorName = art.profiles?.name || art.author || "युवाक्षर डेस्क";
+              const resolvedAuthorName = art.profiles?.name || art.author || "युवाक्षर";
               const resolvedAuthorProfile = art.profiles || art.authorProfile;
               const { href: authorHref } = resolveAuthorFromUsers(resolvedAuthorName, resolvedAuthorProfile, users);
 

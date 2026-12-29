@@ -1,10 +1,10 @@
 import type { Profile } from "@/store/types";
 
 /**
- * Immutable account ID of the official Yuvakshar editorial account (editor.yuvakshar@gmail.com).
+ * Immutable account ID of the official Yuvakshar institutional profile (@yuvakshar).
  * Only this account ID may own or retain the reserved `yuvakshar` username.
  */
-export const OFFICIAL_YUVAKSHAR_USER_ID = "7a94ff5a-998a-4edf-a1b0-3cf84c0144ff";
+export const OFFICIAL_YUVAKSHAR_USER_ID = "2ffe02cb-b76e-4b4b-a1ba-65b5f3529c46";
 
 export const RESERVED_USERNAME_CATEGORIES = {
   brand: ["yuvakshar", "official"],
@@ -206,7 +206,7 @@ export function resolveProfileIdentifier(identifier: string, users: Partial<Prof
   }
 
   const lowerIdentifier = identifier.toLowerCase();
-  const normalizedIdentifier = lowerIdentifier.replace(/[-_]/g, "");
+  const normalizedIdentifier = lowerIdentifier.replace(/[-_]/g, "").replace(/\.+$/, "");
 
   // 1. Priority: Direct slug match
   const matchBySlug = users.find(u => {

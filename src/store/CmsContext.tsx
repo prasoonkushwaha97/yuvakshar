@@ -1037,7 +1037,7 @@ export function CmsProvider({
           category: catObj?.name || "विविध",
           category_id: art.category_id,
           section: "article",
-          author: profObj?.name || "युवाक्षर डेस्क",
+          author: profObj?.name || "युवाक्षर",
           author_id: art.author_id,
           authorRole: "लेखक",
           profiles: profObj ? mapDbProfileToProfile(profObj) : null,

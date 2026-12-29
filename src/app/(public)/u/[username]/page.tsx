@@ -61,9 +61,14 @@ export default function UserProfile() {
   const userArticles = useMemo(() => {
     return (articles || []).filter(a => {
       const isPublished = a.status === "Published";
-      const matchId = (a as any).author_id === user.id;
-      const matchName = (a as any).author === user.name && !["NEW USER", "पाठक (Reader)", "Admin"].includes(user.name);
-      return isPublished && (matchId || matchName);
+      const articleAuthorId = (a as any).author_id;
+      if (articleAuthorId) {
+        return isPublished && articleAuthorId === user.id;
+      }
+      const matchName =
+        (a as any).author === user.name &&
+        !["NEW USER", "पाठक (Reader)", "Admin", "युवाक्षर", "युवाक्षर डेस्क"].includes(user.name);
+      return isPublished && matchName;
     });
   }, [articles, user.id, user.name]);
 
@@ -72,9 +77,14 @@ export default function UserProfile() {
     if (!isOwner) return [];
     return (articles || []).filter(a => {
       const isDraft = a.status === "Draft";
-      const matchId = (a as any).author_id === user.id;
-      const matchName = (a as any).author === user.name;
-      return isDraft && (matchId || matchName);
+      const articleAuthorId = (a as any).author_id;
+      if (articleAuthorId) {
+        return isDraft && articleAuthorId === user.id;
+      }
+      const matchName =
+        (a as any).author === user.name &&
+        !["NEW USER", "पाठक (Reader)", "Admin", "युवाक्षर", "युवाक्षर डेस्क"].includes(user.name);
+      return isDraft && matchName;
     });
   }, [articles, user.id, user.name, isOwner]);
 

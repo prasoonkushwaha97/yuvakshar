@@ -57,7 +57,7 @@ export default function ArticleCardSmall({
           <MetaInfo
             articleId={article.id}
             slug={article.slug}
-            author={article.profiles?.name || article.author || "युवाक्षर डेस्क"}
+            author={article.profiles?.name || article.author || "युवाक्षर"}
             authorProfile={article.profiles || article.authorProfile}
             date={article.date}
             showActions={false}

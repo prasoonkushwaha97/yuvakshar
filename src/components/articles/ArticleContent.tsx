@@ -57,7 +57,7 @@ export default function ArticleContent({ article, isPreview = false, inlineAd = 
           <MetaInfo
             articleId={article.id}
             slug={article.slug}
-            author={article.profiles?.name || "युवाक्षर डेस्क"}
+            author={article.profiles?.name || "युवाक्षर"}
             authorProfile={article.profiles}
             date={article.published_at || article.created_at || ""}
             showActions={false}
