@@ -243,15 +243,15 @@ function BoardColumn({
     <div
       ref={setNodeRef}
       className={cn(
-        "flex w-64 sm:w-[272px] shrink-0 flex-col rounded-xl p-2 transition-colors",
-        isOver ? "bg-[var(--admin-accent-soft)]/60" : "bg-[var(--admin-surface-subtle)]/70"
+        "os-glass flex w-64 sm:w-[276px] shrink-0 flex-col rounded-2xl border p-2.5 transition-all",
+        isOver ? "border-[var(--admin-accent)] bg-[var(--admin-accent-soft)]/60" : "border-[var(--admin-border)]"
       )}
     >
       <div className="mb-2.5 flex items-center justify-between px-1.5">
         <span className="text-xs font-semibold text-[var(--admin-text)] truncate">
           {t(`status.${status}` as AdminTranslationKey)}
         </span>
-        <span className="text-[11px] font-medium tabular-nums text-[var(--admin-text-muted)]">
+        <span className="rounded-full bg-[var(--admin-accent-soft)] px-2 py-0.5 text-[11px] font-semibold tabular-nums text-[var(--admin-accent)]">
           {formatAdminNumber(articles.length, locale)}
         </span>
       </div>

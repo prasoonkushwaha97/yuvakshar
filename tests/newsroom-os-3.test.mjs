@@ -104,5 +104,6 @@ test("AdminShell integrates Newsroom OS 3.0 Dock, Workspace Bar, Action Inbox, a
   assert.match(shell, /NewsroomActionInbox/);
   assert.match(shell, /NewsroomSplitPane/);
   assert.match(shell, /getAdaptiveSidebarItems/);
-  assert.match(shell, /OS 3\.0/);
+  assert.match(shell, /Yuvakshar/);
+  assert.doesNotMatch(shell, />\s*OS 3\.0\s*</);
 });
