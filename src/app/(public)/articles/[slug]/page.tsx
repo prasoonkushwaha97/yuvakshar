@@ -180,9 +180,11 @@ export default async function ArticleDetailPage({ params }: ArticlePageProps) {
       : [];
   const inlineAd = articleAds.find((a) => a.slotId === "AD05") || null;
   const endAd = articleAds.find((a) => a.slotId === "AD06") || null;
+  const rightRailAd = articleAds.find((a) => a.slotId === "AD09") || null;
+  const leftRailAd = articleAds.find((a) => a.slotId === "AD10") || null;
 
   return (
-    <div className="w-full min-h-screen bg-[#FDFCF7] dark:bg-[#0B0F19] text-[#111111] dark:text-[#E2E8F0] font-sans transition-colors duration-300">
+    <div className="relative w-full min-h-screen bg-[#FDFCF7] dark:bg-[#0B0F19] text-[#111111] dark:text-[#E2E8F0] font-sans transition-colors duration-300">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: safeJsonLd(newsArticleJsonLd) }}
@@ -191,6 +193,16 @@ export default async function ArticleDetailPage({ params }: ArticlePageProps) {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: safeJsonLd(breadcrumbJsonLd) }}
       />
+      {leftRailAd && (
+        <aside className="hidden 2xl:block fixed left-4 top-28 w-[160px] z-10">
+          <PublicAdSlot variant={leftRailAd} className="!my-0" />
+        </aside>
+      )}
+      {rightRailAd && (
+        <aside className="hidden min-[1440px]:block fixed right-4 top-28 w-[300px] z-10">
+          <PublicAdSlot variant={rightRailAd} className="!my-0" />
+        </aside>
+      )}
       <ArticleContent article={article as any} inlineAd={inlineAd} />
       <PublicAdSlot variant={endAd} className="max-w-3xl mx-auto px-4" />
       <RelatedArticles articles={relatedArticles as any} />

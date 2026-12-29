@@ -58,14 +58,17 @@ test("centralized adminNav config enforces simplified 10-item sidebar (incl. sta
 test("CMS 2.1 rebuilt legacy pages remove window.confirm/alert/reload and fix live DB column mismatches", () => {
   const navPage = fs.readFileSync(path.resolve("src/app/admin/cms/navigation/page.tsx"), "utf8");
   const adsPage = fs.readFileSync(path.resolve("src/app/admin/cms/ads/page.tsx"), "utf8");
+  const adsClient = fs.readFileSync(path.resolve("src/components/ads/AdManagerV2Client.tsx"), "utf8");
   const catMgr = fs.readFileSync(path.resolve("src/components/founder/categories/CategoryManager.tsx"), "utf8");
   const usersPage = fs.readFileSync(path.resolve("src/app/admin/users/page.tsx"), "utf8");
   const bannersPage = fs.readFileSync(path.resolve("src/app/admin/media/banners/page.tsx"), "utf8");
 
   assert.doesNotMatch(navPage, /\.location\b/);
   assert.match(navPage, /\.slug\b/);
-  assert.match(adsPage, /getAdCenterAdminState/);
+  assert.match(adsPage, /AdManagerV2Client/);
+  assert.match(adsClient, /getAdManagerV2State/);
   assert.doesNotMatch(adsPage, /ad\.location|ad\.image_url|ad\.title\b/);
+  assert.doesNotMatch(adsClient, /ad\.location|ad\.image_url|ad\.title\b/);
 
   for (const [name, src] of [
     ["navigation", navPage],
