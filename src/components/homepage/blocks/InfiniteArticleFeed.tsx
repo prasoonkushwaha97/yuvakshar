@@ -64,7 +64,7 @@ export default function InfiniteArticleFeed({
   }
 
   return (
-    <section className="w-full max-w-[1400px] mx-auto px-4 md:px-8 pt-10 pb-8">
+    <section className="w-full max-w-[1400px] mx-auto px-4 md:px-8 pt-8 pb-8">
       {/* Section Header */}
       <SectionTitle title="और भी पढ़ें" />
 
