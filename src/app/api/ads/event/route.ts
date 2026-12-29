@@ -14,6 +14,9 @@ const VALID_SLOTS = new Set<AdSlotId>([
   "AD06",
   "AD07",
   "AD08",
+  "AD09",
+  "AD10",
+  "AD11",
 ]);
 
 const adEventLimiter = new BoundedRateLimiter(2000);

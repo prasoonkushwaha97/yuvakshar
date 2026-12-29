@@ -1,4 +1,4 @@
-// Pure, deterministic first-party advertising engine for Yuvakshar Ad Center.
+// Pure, deterministic first-party advertising engine for Yuvakshar Ad Manager 2.0.
 // Intentionally free of Next.js / server / alias imports so unit tests can import it directly.
 
 export type AdSlotId =
@@ -9,7 +9,24 @@ export type AdSlotId =
   | "AD05"
   | "AD06"
   | "AD07"
-  | "AD08";
+  | "AD08"
+  | "AD09"
+  | "AD10"
+  | "AD11";
+
+export const ALL_AD_SLOT_IDS: readonly AdSlotId[] = [
+  "AD01",
+  "AD02",
+  "AD03",
+  "AD04",
+  "AD05",
+  "AD06",
+  "AD07",
+  "AD08",
+  "AD09",
+  "AD10",
+  "AD11",
+] as const;
 
 export type AdPageType =
   | "homepage"
@@ -20,16 +37,203 @@ export type AdPageType =
   | "auth"
   | "admin"
   | "error"
-  | "preview";
+  | "preview"
+  | "settings"
+  | "profile"
+  | "workspace"
+  | "institutional";
 
 export type AdDeviceTarget = "all" | "desktop" | "mobile";
+export type AdOrientation = "horizontal" | "vertical" | "rectangle";
+
 export type AdCampaignStatus =
   | "draft"
   | "scheduled"
   | "active"
   | "paused"
+  | "expired"
   | "completed"
   | "archived";
+
+export interface AdSlotSpec {
+  id: AdSlotId;
+  pageType: "homepage" | "article" | "magazine_listing";
+  orientation: AdOrientation;
+  desktopWidth: number;
+  desktopHeight: number;
+  mobileWidth: number | null;
+  mobileHeight: number | null;
+  mobileSupported: boolean;
+  alternateDesktopPresets: string[];
+  minViewportWidthPx: number;
+  locationHi: string;
+  locationEn: string;
+  conditionalNoteHi?: string;
+  conditionalNoteEn?: string;
+}
+
+export const AD_SLOT_SPECS: Record<AdSlotId, AdSlotSpec> = {
+  AD01: {
+    id: "AD01",
+    pageType: "homepage",
+    orientation: "horizontal",
+    desktopWidth: 1200,
+    desktopHeight: 150,
+    mobileWidth: 320,
+    mobileHeight: 100,
+    mobileSupported: true,
+    alternateDesktopPresets: ["970×90", "970×150", "728×90"],
+    minViewportWidthPx: 320,
+    locationHi: "होमपेज — हीरो अनुभाग के ठीक नीचे",
+    locationEn: "Homepage — Below hero section",
+  },
+  AD02: {
+    id: "AD02",
+    pageType: "homepage",
+    orientation: "horizontal",
+    desktopWidth: 970,
+    desktopHeight: 90,
+    mobileWidth: 320,
+    mobileHeight: 100,
+    mobileSupported: true,
+    alternateDesktopPresets: ["728×90", "970×150"],
+    minViewportWidthPx: 320,
+    locationHi: "होमपेज — मध्य अनुभाग (फ़ीड से पहले)",
+    locationEn: "Homepage — Middle section (before feed)",
+  },
+  AD03: {
+    id: "AD03",
+    pageType: "homepage",
+    orientation: "horizontal",
+    desktopWidth: 970,
+    desktopHeight: 90,
+    mobileWidth: 320,
+    mobileHeight: 100,
+    mobileSupported: true,
+    alternateDesktopPresets: ["728×90"],
+    minViewportWidthPx: 320,
+    locationHi: "होमपेज — संपादकीय चयन व समाचार फ़ीड के बीच",
+    locationEn: "Homepage — Editorial / news feed band",
+  },
+  AD04: {
+    id: "AD04",
+    pageType: "homepage",
+    orientation: "horizontal",
+    desktopWidth: 970,
+    desktopHeight: 90,
+    mobileWidth: 320,
+    mobileHeight: 100,
+    mobileSupported: true,
+    alternateDesktopPresets: ["728×90", "1200×150"],
+    minViewportWidthPx: 320,
+    locationHi: "होमपेज — फ़ुटर से ठीक पहले",
+    locationEn: "Homepage — Immediately before footer",
+  },
+  AD05: {
+    id: "AD05",
+    pageType: "article",
+    orientation: "horizontal",
+    desktopWidth: 728,
+    desktopHeight: 90,
+    mobileWidth: 320,
+    mobileHeight: 100,
+    mobileSupported: true,
+    alternateDesktopPresets: ["970×90"],
+    minViewportWidthPx: 320,
+    locationHi: "लंबा लेख — सुरक्षित पैराग्राफ के बीच",
+    locationEn: "Long article — Between safe paragraphs",
+  },
+  AD06: {
+    id: "AD06",
+    pageType: "article",
+    orientation: "horizontal",
+    desktopWidth: 970,
+    desktopHeight: 150,
+    mobileWidth: 320,
+    mobileHeight: 100,
+    mobileSupported: true,
+    alternateDesktopPresets: ["728×90", "970×90"],
+    minViewportWidthPx: 320,
+    locationHi: "लेख समाप्ति — संबंधित लेखों से पहले",
+    locationEn: "End of article — Before related articles",
+  },
+  AD07: {
+    id: "AD07",
+    pageType: "magazine_listing",
+    orientation: "horizontal",
+    desktopWidth: 970,
+    desktopHeight: 90,
+    mobileWidth: 320,
+    mobileHeight: 100,
+    mobileSupported: true,
+    alternateDesktopPresets: ["728×90"],
+    minViewportWidthPx: 320,
+    locationHi: "प्रकाशन पुस्तकालय — शीर्ष अनुभाग",
+    locationEn: "Publications library — Top",
+  },
+  AD08: {
+    id: "AD08",
+    pageType: "magazine_listing",
+    orientation: "horizontal",
+    desktopWidth: 970,
+    desktopHeight: 90,
+    mobileWidth: 320,
+    mobileHeight: 100,
+    mobileSupported: true,
+    alternateDesktopPresets: ["728×90"],
+    minViewportWidthPx: 320,
+    locationHi: "प्रकाशन पुस्तकालय — निचला अनुभाग",
+    locationEn: "Publications library — Bottom",
+  },
+  AD09: {
+    id: "AD09",
+    pageType: "article",
+    orientation: "vertical",
+    desktopWidth: 300,
+    desktopHeight: 600,
+    mobileWidth: null,
+    mobileHeight: null,
+    mobileSupported: false,
+    alternateDesktopPresets: ["160×600", "300×250"],
+    minViewportWidthPx: 1440,
+    locationHi: "लेख पृष्ठ — दायाँ वर्टिकल रेल (केवल चौड़ी डेस्कटॉप स्क्रीन)",
+    locationEn: "Article page — Right vertical rail (wide desktop only)",
+    conditionalNoteHi: "केवल ≥1440px चौड़ाई पर उपलब्ध ताकि लेख की पठन-चौड़ाई प्रभावित न हो।",
+    conditionalNoteEn: "Available only at ≥1440px so article reading width is never reduced.",
+  },
+  AD10: {
+    id: "AD10",
+    pageType: "article",
+    orientation: "vertical",
+    desktopWidth: 160,
+    desktopHeight: 600,
+    mobileWidth: null,
+    mobileHeight: null,
+    mobileSupported: false,
+    alternateDesktopPresets: ["120×600"],
+    minViewportWidthPx: 1536,
+    locationHi: "लेख पृष्ठ — बायाँ वर्टिकल रेल (केवल अल्ट्रा-वाइड स्क्रीन)",
+    locationEn: "Article page — Left vertical rail (ultra-wide desktop only)",
+    conditionalNoteHi: "केवल ≥1536px चौड़ाई पर उपलब्ध; मोबाइल पर स्थायी रूप से बंद।",
+    conditionalNoteEn: "Available only at ≥1536px; disabled on mobile.",
+  },
+  AD11: {
+    id: "AD11",
+    pageType: "homepage",
+    orientation: "rectangle",
+    desktopWidth: 300,
+    desktopHeight: 250,
+    mobileWidth: null,
+    mobileHeight: null,
+    mobileSupported: false,
+    alternateDesktopPresets: ["336×280"],
+    minViewportWidthPx: 1024,
+    locationHi: "होमपेज — निचला साइडबार / समर्पित कार्ड क्षेत्र",
+    locationEn: "Homepage — Lower sidebar card (desktop only)",
+    conditionalNoteHi: "केवल ≥1024px डेस्कटॉप पर उपलब्ध; मोबाइल पर बंद।",
+    conditionalNoteEn: "Available only at ≥1024px desktop; disabled on mobile.",
+  },
+};
 
 export interface AdSlotConfig {
   id: AdSlotId;
@@ -40,13 +244,29 @@ export interface AdSlotConfig {
   priority: number;
   recommendedDesktop: string;
   recommendedMobile: string;
+  orientation: AdOrientation;
+  mobileSupported: boolean;
+  isExclusive?: boolean;
+}
+
+export interface AdSlotAssignment {
+  slotId: AdSlotId;
+  enabled: boolean;
+  deviceTarget: AdDeviceTarget;
+  desktopImageUrl?: string | null;
+  mobileImageUrl?: string | null;
+  priority?: number;
+  preset?: string;
 }
 
 export interface AdCampaign {
   id: string;
   advertiserId?: string | null;
   name: string;
+  /** Primary/legacy slot ID preserved for backward compatibility with single-slot campaigns. */
   slotId: AdSlotId;
+  /** Multi-slot assignments (Ad Manager 2.0). If absent, synthesized from primary slotId. */
+  assignments?: AdSlotAssignment[];
   status: AdCampaignStatus;
   priority: number;
   desktopImageUrl: string;
@@ -56,6 +276,13 @@ export interface AdCampaign {
   label?: string;
   deviceTarget: AdDeviceTarget;
   excludedCategories: string[];
+  targetCategories?: string[];
+  allowRepeatOnPage?: boolean;
+  rotationWeight?: number;
+  adType?: "display" | "house" | "sponsor" | "complimentary" | "portfolio";
+  commercialRef?: string;
+  internalNotes?: string;
+  isExclusive?: boolean;
   startAt?: string | null;
   endAt?: string | null;
   impressions: number;
@@ -65,15 +292,38 @@ export interface AdCampaign {
   updatedAt: string;
 }
 
+export type AdvertiserLeadStage =
+  | "lead"
+  | "contacted"
+  | "proposal_sent"
+  | "negotiation"
+  | "confirmed"
+  | "active_campaign"
+  | "completed"
+  | "renewal"
+  | "closed"
+  | "lost";
+
 export interface AdPrivateAdvertiser {
   id: string;
   name: string;
   company?: string;
+  category?: string;
+  contactPerson?: string;
   contactEmail?: string;
   contactPhone?: string;
+  website?: string;
+  address?: string;
+  leadSource?: string;
+  ownerAdmin?: string;
+  campaignInterests?: string;
+  followUpDate?: string | null;
+  leadStage?: AdvertiserLeadStage;
+  isHouse?: boolean;
   notes?: string;
   status: "active" | "paused" | "archived";
   createdAt: string;
+  updatedAt?: string;
 }
 
 export interface AdPageCaps {
@@ -85,6 +335,7 @@ export interface AdPageCaps {
 
 export interface AdCenterConfig {
   globalEnabled: boolean;
+  allowRepeatCampaignsDefault?: boolean;
   slots: Record<AdSlotId, AdSlotConfig>;
   pageCaps: AdPageCaps;
   campaigns: AdCampaign[];
@@ -101,6 +352,11 @@ export interface PublicRenderableAd {
   label: string;
   priority: number;
   deviceTarget: AdDeviceTarget;
+  orientation: AdOrientation;
+  desktopWidth: number;
+  desktopHeight: number;
+  mobileWidth: number | null;
+  mobileHeight: number | null;
 }
 
 export interface PublicAdSlotVariant {
@@ -114,6 +370,7 @@ export interface AdEligibilityDiagnostics {
   eligible: boolean;
   selectedCampaignId: string | null;
   suppressedReason: string | null;
+  candidateCount: number;
 }
 
 export const EXCLUDED_AD_PAGE_TYPES: ReadonlySet<AdPageType> = new Set([
@@ -123,6 +380,10 @@ export const EXCLUDED_AD_PAGE_TYPES: ReadonlySet<AdPageType> = new Set([
   "admin",
   "error",
   "preview",
+  "settings",
+  "profile",
+  "workspace",
+  "institutional",
 ]);
 
 export const ALLOWED_AD_IMAGE_MIMES: ReadonlySet<string> = new Set([
@@ -142,8 +403,10 @@ export function createDefaultSlots(): Record<AdSlotId, AdSlotConfig> {
       labelEn: "Homepage Top (Below Hero)",
       enabled: false,
       priority: 100,
-      recommendedDesktop: "970×90 / 1200×150",
+      recommendedDesktop: "1200×150",
       recommendedMobile: "320×100",
+      orientation: "horizontal",
+      mobileSupported: true,
     },
     AD02: {
       id: "AD02",
@@ -152,8 +415,10 @@ export function createDefaultSlots(): Record<AdSlotId, AdSlotConfig> {
       labelEn: "Homepage Mid-Section",
       enabled: false,
       priority: 80,
-      recommendedDesktop: "970×90 / 728×90",
+      recommendedDesktop: "970×90",
       recommendedMobile: "320×100",
+      orientation: "horizontal",
+      mobileSupported: true,
     },
     AD03: {
       id: "AD03",
@@ -162,18 +427,22 @@ export function createDefaultSlots(): Record<AdSlotId, AdSlotConfig> {
       labelEn: "Homepage In-Feed (Between Picks & Latest)",
       enabled: false,
       priority: 60,
-      recommendedDesktop: "970×90 / 728×90",
+      recommendedDesktop: "970×90",
       recommendedMobile: "320×100",
+      orientation: "horizontal",
+      mobileSupported: true,
     },
     AD04: {
       id: "AD04",
       pageType: "homepage",
-      labelHi: "होमपेज निचला अनुभाग",
-      labelEn: "Homepage Lower Band",
+      labelHi: "होमपेज निचला अनुभाग (फ़ुटर से ठीक पहले)",
+      labelEn: "Homepage Lower Band (Before Footer)",
       enabled: false,
       priority: 40,
-      recommendedDesktop: "970×90 / 728×90",
+      recommendedDesktop: "970×90",
       recommendedMobile: "320×100",
+      orientation: "horizontal",
+      mobileSupported: true,
     },
     AD05: {
       id: "AD05",
@@ -182,8 +451,10 @@ export function createDefaultSlots(): Record<AdSlotId, AdSlotConfig> {
       labelEn: "In-Article (After Paragraph)",
       enabled: false,
       priority: 90,
-      recommendedDesktop: "728×90 / 970×150",
+      recommendedDesktop: "728×90",
       recommendedMobile: "320×100",
+      orientation: "horizontal",
+      mobileSupported: true,
     },
     AD06: {
       id: "AD06",
@@ -192,28 +463,70 @@ export function createDefaultSlots(): Record<AdSlotId, AdSlotConfig> {
       labelEn: "End of Article",
       enabled: false,
       priority: 70,
-      recommendedDesktop: "728×90 / 970×150",
+      recommendedDesktop: "970×150",
       recommendedMobile: "320×100",
+      orientation: "horizontal",
+      mobileSupported: true,
     },
     AD07: {
       id: "AD07",
       pageType: "magazine_listing",
-      labelHi: "पत्रिका सूची शीर्ष",
-      labelEn: "Magazine Library Top",
+      labelHi: "प्रकाशन पुस्तकालय शीर्ष",
+      labelEn: "Publications Library Top",
       enabled: false,
       priority: 85,
-      recommendedDesktop: "970×90 / 728×90",
+      recommendedDesktop: "970×90",
       recommendedMobile: "320×100",
+      orientation: "horizontal",
+      mobileSupported: true,
     },
     AD08: {
       id: "AD08",
       pageType: "magazine_listing",
-      labelHi: "पत्रिका सूची निचला अनुभाग",
-      labelEn: "Magazine Library Lower Band",
+      labelHi: "प्रकाशन पुस्तकालय निचला अनुभाग",
+      labelEn: "Publications Library Bottom",
       enabled: false,
       priority: 50,
-      recommendedDesktop: "970×90 / 728×90",
+      recommendedDesktop: "970×90",
       recommendedMobile: "320×100",
+      orientation: "horizontal",
+      mobileSupported: true,
+    },
+    AD09: {
+      id: "AD09",
+      pageType: "article",
+      labelHi: "लेख दायाँ वर्टिकल रेल (300×600)",
+      labelEn: "Article Right Vertical Rail (300×600)",
+      enabled: false,
+      priority: 30,
+      recommendedDesktop: "300×600",
+      recommendedMobile: "Disabled",
+      orientation: "vertical",
+      mobileSupported: false,
+    },
+    AD10: {
+      id: "AD10",
+      pageType: "article",
+      labelHi: "लेख बायाँ वर्टिकल रेल (160×600)",
+      labelEn: "Article Left Vertical Rail (160×600)",
+      enabled: false,
+      priority: 20,
+      recommendedDesktop: "160×600",
+      recommendedMobile: "Disabled",
+      orientation: "vertical",
+      mobileSupported: false,
+    },
+    AD11: {
+      id: "AD11",
+      pageType: "homepage",
+      labelHi: "होमपेज निचला साइडबार (300×250)",
+      labelEn: "Homepage Lower Sidebar (300×250)",
+      enabled: false,
+      priority: 25,
+      recommendedDesktop: "300×250",
+      recommendedMobile: "Disabled",
+      orientation: "rectangle",
+      mobileSupported: false,
     },
   };
 }
@@ -221,16 +534,37 @@ export function createDefaultSlots(): Record<AdSlotId, AdSlotConfig> {
 export function createDefaultAdCenterConfig(): AdCenterConfig {
   return {
     globalEnabled: false,
+    allowRepeatCampaignsDefault: false,
     slots: createDefaultSlots(),
     pageCaps: {
-      homepage: 2,
-      article: 1,
-      articleLong: 2,
-      magazineListing: 1,
+      homepage: 3,
+      article: 2,
+      articleLong: 3,
+      magazineListing: 2,
     },
     campaigns: [],
     updatedAt: new Date(0).toISOString(),
   };
+}
+
+/**
+ * Returns the normalized list of slot assignments for a campaign,
+ * preserving full backward compatibility with legacy single-slot campaigns.
+ */
+export function getCampaignAssignments(campaign: AdCampaign): AdSlotAssignment[] {
+  if (Array.isArray(campaign.assignments) && campaign.assignments.length > 0) {
+    return campaign.assignments.filter((a) => a && a.slotId in AD_SLOT_SPECS);
+  }
+  return [
+    {
+      slotId: campaign.slotId,
+      enabled: true,
+      deviceTarget: campaign.deviceTarget || "all",
+      desktopImageUrl: campaign.desktopImageUrl,
+      mobileImageUrl: campaign.mobileImageUrl || null,
+      priority: campaign.priority,
+    },
+  ];
 }
 
 export function sanitizeAdDestinationUrl(raw: string | null | undefined): string | null {
@@ -273,13 +607,14 @@ export function normalizeAdCenterConfig(raw: unknown): AdCenterConfig {
 
   const slots = createDefaultSlots();
   if (obj.slots && typeof obj.slots === "object") {
-    for (const id of Object.keys(slots) as AdSlotId[]) {
+    for (const id of ALL_AD_SLOT_IDS) {
       const incoming = obj.slots[id];
       if (incoming && typeof incoming === "object") {
         slots[id] = {
           ...slots[id],
           enabled: Boolean(incoming.enabled),
           priority: Number.isFinite(Number(incoming.priority)) ? Number(incoming.priority) : slots[id].priority,
+          isExclusive: Boolean(incoming.isExclusive),
         };
       }
     }
@@ -288,19 +623,19 @@ export function normalizeAdCenterConfig(raw: unknown): AdCenterConfig {
   const pageCaps: AdPageCaps = {
     homepage:
       Number.isFinite(Number(obj.pageCaps?.homepage)) && Number(obj.pageCaps?.homepage) >= 0
-        ? Math.min(4, Math.floor(Number(obj.pageCaps?.homepage)))
+        ? Math.min(6, Math.floor(Number(obj.pageCaps?.homepage)))
         : base.pageCaps.homepage,
     article:
       Number.isFinite(Number(obj.pageCaps?.article)) && Number(obj.pageCaps?.article) >= 0
-        ? Math.min(3, Math.floor(Number(obj.pageCaps?.article)))
+        ? Math.min(4, Math.floor(Number(obj.pageCaps?.article)))
         : base.pageCaps.article,
     articleLong:
       Number.isFinite(Number(obj.pageCaps?.articleLong)) && Number(obj.pageCaps?.articleLong) >= 0
-        ? Math.min(3, Math.floor(Number(obj.pageCaps?.articleLong)))
+        ? Math.min(5, Math.floor(Number(obj.pageCaps?.articleLong)))
         : base.pageCaps.articleLong,
     magazineListing:
       Number.isFinite(Number(obj.pageCaps?.magazineListing)) && Number(obj.pageCaps?.magazineListing) >= 0
-        ? Math.min(2, Math.floor(Number(obj.pageCaps?.magazineListing)))
+        ? Math.min(3, Math.floor(Number(obj.pageCaps?.magazineListing)))
         : base.pageCaps.magazineListing,
   };
 
@@ -310,6 +645,7 @@ export function normalizeAdCenterConfig(raw: unknown): AdCenterConfig {
 
   return {
     globalEnabled: Boolean(obj.globalEnabled),
+    allowRepeatCampaignsDefault: Boolean(obj.allowRepeatCampaignsDefault),
     slots,
     pageCaps,
     campaigns,
@@ -333,16 +669,25 @@ export interface EvaluateAdsOptions {
   device?: "desktop" | "mobile" | "all";
   categorySlug?: string | null;
   wordCount?: number;
+  /** Deterministic seed for fair rotation among equal-priority campaigns. */
+  rotationBucket?: number;
 }
 
 export function evaluateCampaignEligibility(
   campaign: AdCampaign,
   slot: AdSlotConfig,
   opts: EvaluateAdsOptions,
-  nowMs: number
+  nowMs: number,
+  assignment?: AdSlotAssignment
 ): { eligible: boolean; reason: string | null } {
   if (!slot.enabled) {
     return { eligible: false, reason: "slot_disabled" };
+  }
+  if (assignment && !assignment.enabled) {
+    return { eligible: false, reason: "assignment_disabled" };
+  }
+  if (opts.device === "mobile" && !slot.mobileSupported) {
+    return { eligible: false, reason: "mobile_unsupported_slot" };
   }
   if (campaign.status !== "active" && campaign.status !== "scheduled") {
     return { eligible: false, reason: `status_${campaign.status}` };
@@ -366,17 +711,25 @@ export function evaluateCampaignEligibility(
   if (!dest) {
     return { eligible: false, reason: "unsafe_destination_url" };
   }
-  const img = sanitizeAdImageUrl(campaign.desktopImageUrl);
+  const rawImg = assignment?.desktopImageUrl || campaign.desktopImageUrl;
+  const img = sanitizeAdImageUrl(rawImg);
   if (!img) {
     return { eligible: false, reason: "invalid_creative_url" };
   }
-  if (opts.device && opts.device !== "all" && campaign.deviceTarget !== "all" && campaign.deviceTarget !== opts.device) {
+  const effectiveDevice = assignment?.deviceTarget || campaign.deviceTarget;
+  if (opts.device && opts.device !== "all" && effectiveDevice !== "all" && effectiveDevice !== opts.device) {
     return { eligible: false, reason: "device_mismatch" };
   }
   if (opts.categorySlug && Array.isArray(campaign.excludedCategories)) {
     const normCat = opts.categorySlug.trim().toLowerCase();
     if (normCat && campaign.excludedCategories.some((c) => c.trim().toLowerCase() === normCat)) {
       return { eligible: false, reason: "category_excluded" };
+    }
+  }
+  if (opts.categorySlug && Array.isArray(campaign.targetCategories) && campaign.targetCategories.length > 0) {
+    const normCat = opts.categorySlug.trim().toLowerCase();
+    if (!campaign.targetCategories.some((c) => c.trim().toLowerCase() === normCat)) {
+      return { eligible: false, reason: "category_not_targeted" };
     }
   }
   return { eligible: true, reason: null };
@@ -405,6 +758,7 @@ export function evaluatePageAds(
         eligible: false,
         selectedCampaignId: null,
         suppressedReason: "global_ads_disabled",
+        candidateCount: 0,
       })),
     };
   }
@@ -418,21 +772,51 @@ export function evaluatePageAds(
         eligible: false,
         selectedCampaignId: null,
         suppressedReason: "page_cap_zero",
+        candidateCount: 0,
       })),
     };
   }
 
   const nowMs = (opts.now || new Date()).getTime();
+  const bucket = opts.rotationBucket ?? Math.floor(nowMs / 60_000);
+  const usedCampaignIds = new Set<string>();
   const ads: PublicRenderableAd[] = [];
   const diagnostics: AdEligibilityDiagnostics[] = [];
 
   for (const slot of pageSlots) {
+    const spec = AD_SLOT_SPECS[slot.id];
+
+    // Collect all campaign-assignment pairs targeting this slot (multi-slot + legacy single-slot)
+    const candidatePairs: Array<{ campaign: AdCampaign; assignment: AdSlotAssignment; effectivePriority: number }> = [];
+    for (const campaign of config.campaigns) {
+      const assignments = getCampaignAssignments(campaign);
+      const matching = assignments.find((a) => a.slotId === slot.id);
+      if (!matching) continue;
+      candidatePairs.push({
+        campaign,
+        assignment: matching,
+        effectivePriority: Number.isFinite(Number(matching.priority)) ? Number(matching.priority) : campaign.priority,
+      });
+    }
+
     if (!slot.enabled) {
       diagnostics.push({
         slotId: slot.id,
         eligible: false,
         selectedCampaignId: null,
         suppressedReason: "slot_disabled",
+        candidateCount: candidatePairs.length,
+      });
+      continue;
+    }
+
+    if (opts.device === "mobile" && !slot.mobileSupported) {
+      diagnostics.push({
+        slotId: slot.id,
+        eligible: false,
+        selectedCampaignId: null,
+        suppressedReason: "mobile_unsupported_slot",
+        candidateCount: candidatePairs.length,
       });
       continue;
     }
@@ -443,50 +827,65 @@ export function evaluatePageAds(
         eligible: false,
         selectedCampaignId: null,
         suppressedReason: "page_cap_reached",
+        candidateCount: candidatePairs.length,
       });
       continue;
     }
 
-    const candidates = config.campaigns
-      .filter((c) => c.slotId === slot.id)
-      .sort((a, b) => b.priority - a.priority);
-
-    if (candidates.length === 0) {
+    if (candidatePairs.length === 0) {
       diagnostics.push({
         slotId: slot.id,
         eligible: false,
         selectedCampaignId: null,
         suppressedReason: "no_campaigns",
+        candidateCount: 0,
       });
       continue;
     }
 
-    let picked: AdCampaign | null = null;
+    // Group eligible candidates, respecting anti-repeat rules
+    const eligiblePairs: typeof candidatePairs = [];
     let lastReason: string | null = "no_eligible_campaign";
 
-    for (const c of candidates) {
-      const check = evaluateCampaignEligibility(c, slot, opts, nowMs);
-      if (check.eligible) {
-        picked = c;
-        break;
+    for (const pair of candidatePairs) {
+      const allowRepeat = Boolean(pair.campaign.allowRepeatOnPage ?? config.allowRepeatCampaignsDefault);
+      if (!allowRepeat && usedCampaignIds.has(pair.campaign.id)) {
+        lastReason = "duplicate_campaign_on_page";
+        continue;
       }
-      lastReason = check.reason;
+      const check = evaluateCampaignEligibility(pair.campaign, slot, opts, nowMs, pair.assignment);
+      if (check.eligible) {
+        eligiblePairs.push(pair);
+      } else {
+        lastReason = check.reason;
+      }
     }
 
-    if (!picked) {
+    if (eligiblePairs.length === 0) {
       diagnostics.push({
         slotId: slot.id,
         eligible: false,
         selectedCampaignId: null,
         suppressedReason: lastReason,
+        candidateCount: candidatePairs.length,
       });
       continue;
     }
 
-    const desktopImageUrl = sanitizeAdImageUrl(picked.desktopImageUrl)!;
-    const mobileImageUrl = picked.mobileImageUrl ? sanitizeAdImageUrl(picked.mobileImageUrl) : null;
+    // Sort by effective priority descending, then fair deterministic rotation among ties
+    eligiblePairs.sort((a, b) => b.effectivePriority - a.effectivePriority);
+    const topPriority = eligiblePairs[0].effectivePriority;
+    const topTier = eligiblePairs.filter((p) => p.effectivePriority === topPriority);
+    const pickedPair = topTier[Math.abs(bucket) % topTier.length];
+    const picked = pickedPair.campaign;
+    const assign = pickedPair.assignment;
+
+    const desktopImageUrl = sanitizeAdImageUrl(assign.desktopImageUrl || picked.desktopImageUrl)!;
+    const rawMobile = assign.mobileImageUrl ?? picked.mobileImageUrl;
+    const mobileImageUrl = rawMobile ? sanitizeAdImageUrl(rawMobile) : null;
     const destinationUrl = sanitizeAdDestinationUrl(picked.destinationUrl)!;
 
+    usedCampaignIds.add(picked.id);
     ads.push({
       campaignId: picked.id,
       slotId: slot.id,
@@ -495,25 +894,26 @@ export function evaluatePageAds(
       altText: (picked.altText || DEFAULT_AD_LABEL).trim() || DEFAULT_AD_LABEL,
       destinationUrl,
       label: (picked.label || DEFAULT_AD_LABEL).trim() || DEFAULT_AD_LABEL,
-      priority: picked.priority,
-      deviceTarget: picked.deviceTarget,
+      priority: pickedPair.effectivePriority,
+      deviceTarget: assign.deviceTarget || picked.deviceTarget,
+      orientation: spec.orientation,
+      desktopWidth: spec.desktopWidth,
+      desktopHeight: spec.desktopHeight,
+      mobileWidth: spec.mobileWidth,
+      mobileHeight: spec.mobileHeight,
     });
     diagnostics.push({
       slotId: slot.id,
       eligible: true,
       selectedCampaignId: picked.id,
       suppressedReason: null,
+      candidateCount: candidatePairs.length,
     });
   }
 
   return { ads, diagnostics };
 }
 
-/**
- * Evaluates a page independently for desktop and mobile viewports so device-only
- * campaigns, fallback selection, and page caps are enforced accurately without
- * busting server-side ISR caching on User-Agent.
- */
 export function evaluatePageAdVariants(
   config: AdCenterConfig,
   opts: Omit<EvaluateAdsOptions, "device">
@@ -538,11 +938,6 @@ export function evaluatePageAdVariants(
   }));
 }
 
-/**
- * Selects a safe paragraph index for in-article ad insertion.
- * Never inserts immediately after the headline/lead (index 0) or inside headings,
- * blockquotes, lists, tables, or code blocks. Returns -1 when unsafe.
- */
 export function findSafeInArticleParagraphIndex(paragraphs: string[], minParagraphs = 4): number {
   if (!Array.isArray(paragraphs) || paragraphs.length < minParagraphs) return -1;
   const target = Math.max(2, Math.floor(paragraphs.length / 2));
@@ -559,11 +954,9 @@ export function findSafeInArticleParagraphIndex(paragraphs: string[], minParagra
 
 export function verifyAdCreativeMagicBytes(bytes: Uint8Array): "image/webp" | "image/jpeg" | "image/png" | null {
   if (!bytes || bytes.length < 12) return null;
-  // JPEG: FF D8 FF
   if (bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) {
     return "image/jpeg";
   }
-  // PNG: 89 50 4E 47 0D 0A 1A 0A
   if (
     bytes[0] === 0x89 &&
     bytes[1] === 0x50 &&
@@ -576,7 +969,6 @@ export function verifyAdCreativeMagicBytes(bytes: Uint8Array): "image/webp" | "i
   ) {
     return "image/png";
   }
-  // WebP: RIFF....WEBP
   if (
     bytes[0] === 0x52 &&
     bytes[1] === 0x49 &&
@@ -617,11 +1009,6 @@ export function validateAdCampaignSchedule(input: {
   return { ok: true };
 }
 
-/**
- * Splits article markdown/text content into [before, after] around a safe paragraph
- * boundary for AD05 insertion. Returns null for short articles or unsafe boundaries
- * (never inserts immediately after the lead, or inside headings/lists/quotes/tables/code).
- */
 export function splitArticleMarkdownForInlineAd(
   content: string,
   minParagraphs = 4
@@ -642,7 +1029,8 @@ export function buildAdReportCsv(campaigns: AdCampaign[]): string {
   const header = [
     "Campaign ID",
     "Name",
-    "Slot",
+    "Primary Slot",
+    "Assigned Slots",
     "Status",
     "Impressions",
     "Viewable Impressions",
@@ -656,10 +1044,12 @@ export function buildAdReportCsv(campaigns: AdCampaign[]): string {
 
   const rows = campaigns.map((c) => {
     const ctr = c.impressions > 0 ? ((c.clicks / c.impressions) * 100).toFixed(2) : "0.00";
+    const assigned = getCampaignAssignments(c).map((a) => a.slotId).join("|");
     return [
       c.id,
       c.name,
       c.slotId,
+      assigned,
       c.status,
       c.impressions,
       c.viewableImpressions,

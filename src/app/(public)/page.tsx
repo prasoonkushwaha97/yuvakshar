@@ -305,6 +305,11 @@ export default async function HomePage() {
       {/* 5. INFINITE ARTICLE FEED */}
       <PublicAdSlot variant={adBySlot.get("AD02")} className="max-w-[1400px] mx-auto px-4 md:px-8" />
       <InfiniteArticleFeed allArticles={publishedArticles} excludeIds={excludeIdsForFeed} />
+      {adBySlot.get("AD11") && (
+        <div className="hidden lg:flex justify-center max-w-[1400px] mx-auto px-4 md:px-8">
+          <PublicAdSlot variant={adBySlot.get("AD11")} className="!my-4" />
+        </div>
+      )}
       <PublicAdSlot variant={adBySlot.get("AD04")} className="max-w-[1400px] mx-auto px-4 md:px-8" />
     </div>
   );

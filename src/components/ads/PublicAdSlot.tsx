@@ -164,7 +164,13 @@ export default function PublicAdSlot({
           alt={resolvedAd.altText || "विज्ञापन"}
           loading="lazy"
           decoding="async"
-          className="block h-auto max-h-[250px] w-auto max-w-full object-contain"
+          className={`block h-auto w-auto max-w-full object-contain ${
+            resolvedAd.orientation === "vertical"
+              ? "max-h-[600px]"
+              : resolvedAd.orientation === "rectangle"
+                ? "max-h-[280px]"
+                : "max-h-[250px]"
+          }`}
         />
       </a>
     </div>
