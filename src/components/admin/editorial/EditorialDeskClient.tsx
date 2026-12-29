@@ -25,6 +25,7 @@ import {
   Columns3,
   Edit2,
   ExternalLink,
+  Eye,
   Image as ImageIcon,
   List,
   PenTool,
@@ -34,6 +35,7 @@ import {
   Star,
   Trash2,
 } from "lucide-react";
+import { EditorialQuickInspector } from "@/components/admin/editorial/EditorialQuickInspector";
 import { ArticleStatus } from "@/types/content";
 import {
   getEditorialDeskData,
@@ -140,6 +142,7 @@ function BoardCard({
   currentUserId,
   onMove,
   onOpenSchedule,
+  onInspect,
 }: {
   article: EditorialDeskArticle;
   canPublishDirect: boolean;
@@ -147,6 +150,7 @@ function BoardCard({
   currentUserId: string;
   onMove: (article: EditorialDeskArticle, target: ArticleStatus) => void;
   onOpenSchedule: (article: EditorialDeskArticle) => void;
+  onInspect?: (article: EditorialDeskArticle) => void;
 }) {
   const { t, locale } = useAdmin();
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
@@ -204,6 +208,17 @@ function BoardCard({
             ))}
           </select>
         )}
+        {onInspect && (
+          <button
+            type="button"
+            onClick={() => onInspect(article)}
+            title={locale === "hi" ? "निरीक्षण करें" : "Inspect"}
+            aria-label={`Inspect ${article.title}`}
+            className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-[var(--admin-text-muted)] hover:bg-[var(--admin-accent-soft)] hover:text-[var(--admin-accent)] cursor-pointer"
+          >
+            <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+          </button>
+        )}
         {canPublishDirect && (
           <button
             type="button"
@@ -228,6 +243,7 @@ function BoardColumn({
   currentUserId,
   onMove,
   onOpenSchedule,
+  onInspect,
 }: {
   status: ArticleStatus;
   articles: EditorialDeskArticle[];
@@ -236,6 +252,7 @@ function BoardColumn({
   currentUserId: string;
   onMove: (article: EditorialDeskArticle, target: ArticleStatus) => void;
   onOpenSchedule: (article: EditorialDeskArticle) => void;
+  onInspect?: (article: EditorialDeskArticle) => void;
 }) {
   const { t, locale } = useAdmin();
   const { setNodeRef, isOver } = useDroppable({ id: status });
@@ -271,6 +288,7 @@ function BoardColumn({
                 currentUserId={currentUserId}
                 onMove={onMove}
                 onOpenSchedule={onOpenSchedule}
+                onInspect={onInspect}
               />
             ))
           )}
@@ -332,6 +350,7 @@ export default function EditorialDeskClient({
   const [deleteTarget, setDeleteTarget] = useState<EditorialDeskArticle | null>(null);
   const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false);
   const [busyAction, setBusyAction] = useState(false);
+  const [inspectedArticle, setInspectedArticle] = useState<EditorialDeskArticle | null>(null);
 
   const [activeId, setActiveId] = useState<string | null>(null);
   const [scheduleTarget, setScheduleTarget] = useState<EditorialDeskArticle | null>(null);
@@ -957,6 +976,7 @@ export default function EditorialDeskClient({
                 currentUserId={user.id}
                 onMove={handleMove}
                 onOpenSchedule={openScheduleModal}
+                onInspect={setInspectedArticle}
               />
             ))}
           </div>
@@ -1156,6 +1176,19 @@ export default function EditorialDeskClient({
         busy={busyAction}
         onConfirm={handleBulkDelete}
         onCancel={() => setBulkDeleteOpen(false)}
+      />
+
+      {/* Contextual Article Inspector */}
+      <EditorialQuickInspector
+        article={inspectedArticle}
+        allowedMoves={
+          inspectedArticle
+            ? getAllowedMoves(inspectedArticle, isFounder, canPublishDirect, user.id)
+            : []
+        }
+        onClose={() => setInspectedArticle(null)}
+        onMove={handleMove}
+        onOpenSchedule={openScheduleModal}
       />
     </div>
   );

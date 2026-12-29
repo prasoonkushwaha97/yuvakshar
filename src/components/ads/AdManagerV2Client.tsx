@@ -58,7 +58,7 @@ import {
 } from "@/lib/ads/adManagerTypes";
 import { useAdmin } from "@/components/admin/providers/AdminProviders";
 import { WEBSITE_WORKSPACE_TABS } from "@/config/adminNav";
-import { AdminPageHeader, AdminWorkspaceNav } from "@/components/admin/ui/primitives";
+import { AdminWorkspaceNav } from "@/components/admin/ui/primitives";
 import AdCreativeStudio from "./AdCreativeStudio";
 import AdAnalyticsCharts from "./AdAnalyticsCharts";
 
@@ -286,29 +286,69 @@ export default function AdManagerV2Client() {
   const activeCount = config.campaigns.filter((c) => c.status === "active").length;
   const ad04Diag = diagMap.get("AD04");
 
+  const ctrPct = totalImp > 0 ? `${((totalClicks / totalImp) * 100).toFixed(2)}%` : "N/A";
+  const collectedPaise = billing.reduce((sum, b) => sum + computeBillingTotals(b).netReceivedPaise, 0);
+  const outstandingPaise = billing.reduce((sum, b) => sum + computeBillingTotals(b).outstandingPaise, 0);
+
   return (
     <div className="space-y-5 pb-12">
       <AdminWorkspaceNav tabs={WEBSITE_WORKSPACE_TABS} />
-      <AdminPageHeader
-        title={hi ? "विज्ञापन केंद्र 2.0" : "Yuvakshar Ad Manager 2.0"}
-        subtitle={
-          hi
-            ? "स्वतंत्र प्रथम-पक्ष प्रकाशक विज्ञापन प्रबंधन प्रणाली — बिना क्रॉप, शून्य खाली स्थान, वास्तविक एनालिटिक्स"
-            : "Independent first-party publisher ad management — No Crop, Zero Empty Footprint, Real Analytics"
-        }
-        actions={
-          <div className="flex flex-wrap items-center gap-2">
+
+      {/* Commercial Control Room Command Header */}
+      <div className="os-glass relative overflow-hidden rounded-3xl border p-5 space-y-4">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -right-12 -top-12 h-40 w-40 rounded-full bg-[var(--admin-accent)]/12 blur-3xl"
+        />
+        <div className="relative flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+          <div className="space-y-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <span
+                className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                  config.globalEnabled
+                    ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
+                    : "bg-zinc-500/15 text-zinc-600 dark:text-zinc-300"
+                }`}
+              >
+                <span className={`h-1.5 w-1.5 rounded-full ${config.globalEnabled ? "bg-emerald-500" : "bg-zinc-400"}`} />
+                {config.globalEnabled ? (hi ? "प्रसारण सक्रिय" : "Serving Active") : hi ? "प्रसारण रुका हुआ" : "Serving Paused"}
+              </span>
+              <span className="text-xs text-[var(--admin-text-muted)] tabular-nums">
+                CTR: <strong className="text-[var(--admin-text)]">{ctrPct}</strong>
+              </span>
+              <span className="text-xs text-[var(--admin-text-muted)] tabular-nums">
+                {hi ? "प्राप्त:" : "Collected:"}{" "}
+                <strong className="text-emerald-600 dark:text-emerald-400">{paiseToInrFormatted(collectedPaise)}</strong>
+              </span>
+              {outstandingPaise > 0 && (
+                <span className="text-xs text-[var(--admin-text-muted)] tabular-nums">
+                  {hi ? "बकाया:" : "Due:"}{" "}
+                  <strong className="text-amber-600 dark:text-amber-400">{paiseToInrFormatted(outstandingPaise)}</strong>
+                </span>
+              )}
+            </div>
+            <h1 className="font-serif text-2xl font-semibold tracking-tight text-[var(--admin-text)]">
+              {hi ? "विज्ञापन केंद्र" : "Advertising Centre"}
+            </h1>
+            <p className="text-xs text-[var(--admin-text-muted)]">
+              {hi
+                ? "स्वतंत्र वाणिज्यिक संचालन कक्ष — बिना क्रॉप क्रिएटिव स्टूडियो, CRM, कैलेंडर और बिलिंग।"
+                : "Independent commercial control room — No-Crop Creative Studio, CRM, Calendar & Billing."}
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
             <button
               type="button"
               onClick={handleExportCsv}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-zinc-300 dark:border-zinc-700 text-xs font-semibold hover:bg-zinc-50 dark:hover:bg-zinc-900"
+              className="inline-flex h-8 items-center gap-1.5 rounded-xl border border-[var(--admin-border)] bg-[var(--admin-surface)]/80 px-3 text-xs font-medium text-[var(--admin-text)] hover:border-[var(--admin-accent)] cursor-pointer"
             >
               <Download className="w-3.5 h-3.5" /> CSV
             </button>
             <button
               type="button"
               onClick={() => window.print()}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-zinc-300 dark:border-zinc-700 text-xs font-semibold hover:bg-zinc-50 dark:hover:bg-zinc-900"
+              className="inline-flex h-8 items-center gap-1.5 rounded-xl border border-[var(--admin-border)] bg-[var(--admin-surface)]/80 px-3 text-xs font-medium text-[var(--admin-text)] hover:border-[var(--admin-accent)] cursor-pointer"
             >
               <Printer className="w-3.5 h-3.5" /> PDF
             </button>
@@ -321,37 +361,37 @@ export default function AdManagerV2Client() {
                 setBusy(false);
               }}
               disabled={busy}
-              className={`px-3.5 py-1.5 rounded-xl text-xs font-bold text-white transition-colors ${
+              className={`h-8 px-3.5 rounded-xl text-xs font-bold text-white transition-all cursor-pointer disabled:opacity-50 ${
                 config.globalEnabled ? "bg-emerald-600 hover:bg-emerald-700" : "bg-zinc-600 hover:bg-zinc-700"
               }`}
             >
               {config.globalEnabled ? (hi ? "विज्ञापन: चालू" : "Global Ads: ON") : hi ? "विज्ञापन: बंद" : "Global Ads: OFF"}
             </button>
           </div>
-        }
-      />
+        </div>
 
-      {/* Horizontal 10-Module Nav */}
-      <div className="flex gap-1.5 overflow-x-auto pb-1 border-b border-zinc-200 dark:border-zinc-800">
-        {navTabs.map((t) => {
-          const Icon = t.icon;
-          const active = tab === t.id;
-          return (
-            <button
-              key={t.id}
-              type="button"
-              onClick={() => setTab(t.id)}
-              className={`inline-flex items-center gap-1.5 whitespace-nowrap px-3 py-2 text-xs font-semibold border-b-2 transition-colors ${
-                active
-                  ? "border-[#c2410c] text-[#c2410c]"
-                  : "border-transparent text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100"
-              }`}
-            >
-              <Icon className="w-3.5 h-3.5" />
-              {t.label}
-            </button>
-          );
-        })}
+        {/* Segmented Glass 10-Module Pill Rail */}
+        <div className="flex gap-1.5 overflow-x-auto pb-0.5 scrollbar-none border-t border-[var(--admin-border)] pt-3">
+          {navTabs.map((t) => {
+            const Icon = t.icon;
+            const active = tab === t.id;
+            return (
+              <button
+                key={t.id}
+                type="button"
+                onClick={() => setTab(t.id)}
+                className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl px-3 py-1.5 text-xs font-semibold transition-all cursor-pointer ${
+                  active
+                    ? "bg-[var(--admin-accent)] text-white shadow-sm shadow-[var(--admin-accent-glow)]"
+                    : "text-[var(--admin-text-muted)] hover:bg-[var(--admin-accent-soft)] hover:text-[var(--admin-text)]"
+                }`}
+              >
+                <Icon className="w-3.5 h-3.5" />
+                {t.label}
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       {/* 1. OVERVIEW */}
