@@ -4,6 +4,7 @@ import Footer from "@/components/layout/Footer";
 import MobileBottomNav from "@/components/layout/MobileBottomNav";
 import GlobalCreateSheet from "@/components/layout/GlobalCreateSheet";
 import PushPermissionPrompt from "@/components/notifications/PushPermissionPrompt";
+import PublicChromeGate from "@/components/layout/PublicChromeGate";
 import { GlobalNotificationProvider } from "@/hooks/useGlobalNotifications";
 import { getCachedPublicCategories } from "@/lib/queries/publicContent";
 
@@ -16,12 +17,16 @@ export default async function PublicLayout({
 
   return (
     <GlobalNotificationProvider>
-      <AppHeader categories={categories} />
+      <PublicChromeGate>
+        <AppHeader categories={categories} />
+      </PublicChromeGate>
       {children}
-      <Footer />
-      <MobileBottomNav />
+      <PublicChromeGate>
+        <Footer />
+        <MobileBottomNav />
+        <PushPermissionPrompt />
+      </PublicChromeGate>
       <GlobalCreateSheet />
-      <PushPermissionPrompt />
     </GlobalNotificationProvider>
   );
 }

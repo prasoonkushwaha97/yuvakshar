@@ -1,20 +1,29 @@
 "use client";
 
-import React, { useState, useRef, useEffect } from "react";
+import React, { useState, useRef, useEffect, useCallback } from "react";
 import {
+  AlertCircle,
   ArrowLeft,
   Award,
   Check,
+  CheckCircle2,
+  ClipboardCheck,
   Clock,
+  Eye,
+  FileText,
   Globe,
+  Image as ImageIcon,
+  Loader2,
+  Maximize2,
+  Minimize2,
   Monitor,
+  RotateCcw,
   Save,
   SlidersHorizontal,
   Smartphone,
   Tag,
   User,
   X,
-  Eye,
 } from "lucide-react";
 import Link from "next/link";
 import { toast } from "sonner";
@@ -26,7 +35,16 @@ import { RichTextEditor } from "@/components/editor/RichTextEditor";
 import ArticleContent from "@/components/articles/ArticleContent";
 import ArticleFeaturedImageUploader from "@/components/editor/ArticleFeaturedImageUploader";
 import { getCategories } from "@/lib/actions/categoryActions";
+import {
+  ARTICLE_TYPES,
+  AUTOSAVE_LABELS_HI,
+  EDITORIAL_CHECKLIST_ITEMS,
+  WRITING_STUDIO_PLACEHOLDERS,
+  createInitialChecklistState,
+} from "@/lib/editorial/writingStudio";
 import { cn } from "@/lib/utils";
+
+type SaveState = "idle" | "unsaved" | "saving" | "saved" | "error";
 
 function formatIstLocalInput(iso: string | null | undefined): string {
   if (!iso) return "";
@@ -44,11 +62,32 @@ function formatIstLocalInput(iso: string | null | undefined): string {
     .replace(" ", "T");
 }
 
+function formatSavedTimeIst(date: Date | null): string {
+  if (!date) return "";
+  return date.toLocaleTimeString("en-IN", {
+    hour: "2-digit",
+    minute: "2-digit",
+    timeZone: "Asia/Kolkata",
+  });
+}
+
+const STATUS_LABELS_HI: Record<string, string> = {
+  [ArticleStatus.Draft]: "प्रारूप",
+  [ArticleStatus.Submitted]: "प्रस्तुत",
+  [ArticleStatus.UnderReview]: "समीक्षाधीन",
+  [ArticleStatus.RevisionRequested]: "संशोधन अपेक्षित",
+  [ArticleStatus.Approved]: "स्वीकृत",
+  [ArticleStatus.Scheduled]: "निर्धारित",
+  [ArticleStatus.Published]: "प्रकाशित",
+  [ArticleStatus.Rejected]: "अस्वीकृत",
+  [ArticleStatus.Archived]: "संग्रहीत",
+};
+
 export default function EditorClient({
   article,
   isNew,
   isEditorialRole = false,
-  showBackButton = false,
+  showBackButton = true,
 }: {
   article: any;
   isNew: boolean;
@@ -56,27 +95,45 @@ export default function EditorClient({
   showBackButton?: boolean;
 }) {
   const router = useRouter();
-  const [title, setTitle] = useState(article?.title_hi || "");
+  const [title, setTitle] = useState(article?.title_hi || article?.title || "");
   const [subtitle, setSubtitle] = useState(article?.summary_hi || article?.summary || "");
   const titleRef = useRef<HTMLTextAreaElement>(null);
   const subtitleRef = useRef<HTMLTextAreaElement>(null);
 
   const [content, setContent] = useState(article?.content || "");
   const [status, setStatus] = useState(article?.status || ArticleStatus.Draft);
-  const [isSaving, setIsSaving] = useState(false);
-  const [dirty, setDirty] = useState(false);
+  const [saveState, setSaveState] = useState<SaveState>(article?.id ? "saved" : "idle");
+  const [saveError, setSaveError] = useState<string | null>(null);
   const [lastSaved, setLastSaved] = useState<Date | null>(
     article?.updated_at ? new Date(article.updated_at) : null
   );
+  const [isManualSaving, setIsManualSaving] = useState(false);
+
+  // Track created article ID to guarantee autosave never creates duplicate drafts
+  const [persistedId, setPersistedId] = useState<string | null>(article?.id || null);
+  const persistedIdRef = useRef<string | null>(article?.id || null);
+  const saveInFlightRef = useRef(false);
+  const autosaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const latestRevisionRef = useRef(0);
+  const savedRevisionRef = useRef(0);
 
   // Inspector metadata
   const [author, setAuthor] = useState(article?.author_id || article?.profiles?.id || "");
   const [category, setCategory] = useState(article?.category_id || "");
+  const [articleType, setArticleType] = useState<string>(article?.article_type || "article");
   const [tagsText, setTagsText] = useState(
     Array.isArray(article?.tags) ? article.tags.join(", ") : ""
   );
   const [scheduledIst, setScheduledIst] = useState(() => formatIstLocalInput(article?.scheduled_for));
   const [coverImage, setCoverImage] = useState(article?.cover_image || "");
+  const [coverAlt, setCoverAlt] = useState("");
+  const [coverCaption, setCoverCaption] = useState("");
+  const [coverCredit, setCoverCredit] = useState("");
+  const [coverSource, setCoverSource] = useState("");
+  const [publicReferences, setPublicReferences] = useState("");
+  const [privateNotes, setPrivateNotes] = useState("");
+  const [checklist, setChecklist] = useState<Record<string, boolean>>(createInitialChecklistState);
+
   const [slug, setSlug] = useState(article?.slug || "");
   const [seoTitle, setSeoTitle] = useState(article?.meta_title || "");
   const [seoDesc, setSeoDesc] = useState(article?.meta_description || "");
@@ -91,11 +148,15 @@ export default function EditorClient({
     { id: string; name: string; display_name?: string; username: string }[]
   >([]);
 
-  // Progressive disclosure: Inspector starts collapsed on narrow screens, cleanly toggleable on desktop
   const [inspectorOpen, setInspectorOpen] = useState(false);
+  const [focusMode, setFocusMode] = useState(false);
   const [seoExpanded, setSeoExpanded] = useState(false);
+  const [checklistExpanded, setChecklistExpanded] = useState(true);
   const [isPreviewMode, setIsPreviewMode] = useState(false);
   const [previewDevice, setPreviewDevice] = useState<"desktop" | "mobile">("desktop");
+
+  const isDirty = saveState === "unsaved" || saveState === "error";
+  const checklistDoneCount = Object.values(checklist).filter(Boolean).length;
 
   useEffect(() => {
     if (titleRef.current) {
@@ -115,19 +176,206 @@ export default function EditorClient({
     }
   }, [isEditorialRole]);
 
-  // Warn before accidental tab close with unsaved edits
+  // Warn before accidental tab close with unsaved or failed edits
   useEffect(() => {
-    if (!dirty) return;
+    if (!isDirty && saveState !== "saving") return;
     const onBeforeUnload = (e: BeforeUnloadEvent) => {
       e.preventDefault();
       e.returnValue = "";
     };
     window.addEventListener("beforeunload", onBeforeUnload);
     return () => window.removeEventListener("beforeunload", onBeforeUnload);
-  }, [dirty]);
+  }, [isDirty, saveState]);
 
-  const markDirty = () => {
-    if (!dirty) setDirty(true);
+  const parsedTags = tagsText
+    .split(",")
+    .map((s: string) => s.trim())
+    .filter(Boolean);
+
+  const performSave = useCallback(
+    async (options?: {
+      customStatus?: string;
+      silent?: boolean;
+      redirectOnDone?: boolean;
+    }): Promise<boolean> => {
+      const silent = Boolean(options?.silent);
+      const targetStatus = options?.customStatus || status;
+      const isDraftSave = targetStatus === ArticleStatus.Draft;
+      const currentId = persistedIdRef.current;
+
+      // Guard against concurrent duplicate draft inserts
+      if (saveInFlightRef.current) {
+        return false;
+      }
+
+      if (!title.trim()) {
+        if (!silent) toast.error("कृपया पहले लेख का शीर्षक लिखें।");
+        return false;
+      }
+      if (!isEditorialRole && !content.trim()) {
+        if (!silent) toast.error("कृपया लेख की सामग्री लिखें।");
+        return false;
+      }
+
+      const revAtStart = latestRevisionRef.current;
+      saveInFlightRef.current = true;
+      setSaveState("saving");
+      setSaveError(null);
+      if (!silent) setIsManualSaving(true);
+
+      const scheduledIso = scheduledIst ? new Date(`${scheduledIst}:00+05:30`).toISOString() : null;
+
+      try {
+        if (isEditorialRole) {
+          const payload = {
+            title_hi: title,
+            summary_hi: subtitle,
+            content,
+            cover_image: coverImage,
+            slug,
+            meta_title: seoTitle,
+            meta_description: seoDesc,
+            access_level: visibility,
+            tags: parsedTags,
+            author_id: author || undefined,
+            category_id: category || undefined,
+            scheduled_for: scheduledIso,
+            is_editor_pick: isEditorPick,
+            editor_pick_order: editorPickOrder,
+            editor_pick_at: isEditorPick ? editorPickAt || new Date().toISOString() : null,
+            editor_pick_by: isEditorPick ? editorPickBy : null,
+            status: targetStatus as any,
+          };
+
+          if (!currentId) {
+            const res = await createArticle(payload);
+            if (!res?.id) {
+              throw new Error("प्रारूप ID प्राप्त नहीं हुआ।");
+            }
+            persistedIdRef.current = res.id;
+            setPersistedId(res.id);
+            if (typeof window !== "undefined") {
+              window.history.replaceState(null, "", `/admin/editorial/${res.id}`);
+            }
+            savedRevisionRef.current = revAtStart;
+            setLastSaved(new Date());
+            setSaveState(latestRevisionRef.current > revAtStart ? "unsaved" : "saved");
+            if (!silent) {
+              toast.success("प्रारूप सुरक्षित किया गया");
+              if (options?.redirectOnDone) {
+                router.push("/admin/editorial");
+              }
+            }
+          } else {
+            await updateArticle(currentId, payload);
+            savedRevisionRef.current = revAtStart;
+            setLastSaved(new Date());
+            if (options?.customStatus) setStatus(options.customStatus);
+            setSaveState(latestRevisionRef.current > revAtStart ? "unsaved" : "saved");
+            if (!silent) {
+              toast.success("परिवर्तन सुरक्षित किए गए");
+            }
+          }
+        } else {
+          const formData = new FormData();
+          formData.append("title", title);
+          formData.append("summary_hi", subtitle);
+          formData.append("content", content);
+          if (coverImage) formData.append("cover_image", coverImage);
+          if (category) formData.append("category", category);
+          if (currentId) formData.append("id", currentId);
+
+          const result = await submitUserArticle(formData, isDraftSave);
+          if (result.error) {
+            throw new Error(result.error);
+          }
+
+          const newId = result.data?.id || currentId;
+          if (!currentId && newId) {
+            persistedIdRef.current = newId;
+            setPersistedId(newId);
+            if (typeof window !== "undefined") {
+              window.history.replaceState(null, "", `/workspace/articles/submission/${newId}`);
+            }
+          }
+
+          savedRevisionRef.current = revAtStart;
+          setLastSaved(new Date());
+          if (options?.customStatus) setStatus(options.customStatus);
+          setSaveState(latestRevisionRef.current > revAtStart ? "unsaved" : "saved");
+
+          if (!silent) {
+            toast.success(isDraftSave ? "प्रारूप सुरक्षित किया गया" : "समीक्षा के लिए भेजा गया");
+            if (!isDraftSave) {
+              router.push("/workspace/articles");
+            }
+          }
+        }
+        return true;
+      } catch (err: any) {
+        setSaveState("error");
+        setSaveError(err?.message || AUTOSAVE_LABELS_HI.error);
+        if (!silent) {
+          toast.error(err?.message || AUTOSAVE_LABELS_HI.error);
+        }
+        return false;
+      } finally {
+        saveInFlightRef.current = false;
+        if (!silent) setIsManualSaving(false);
+      }
+    },
+    [
+      title,
+      subtitle,
+      content,
+      coverImage,
+      category,
+      slug,
+      seoTitle,
+      seoDesc,
+      visibility,
+      parsedTags,
+      author,
+      scheduledIst,
+      isEditorPick,
+      editorPickOrder,
+      editorPickAt,
+      editorPickBy,
+      status,
+      isEditorialRole,
+      router,
+    ]
+  );
+
+  const markDirty = useCallback(() => {
+    latestRevisionRef.current += 1;
+    setSaveState("unsaved");
+    setSaveError(null);
+  }, []);
+
+  // Reliable debounced autosave (3 seconds after typing stops)
+  useEffect(() => {
+    if (saveState !== "unsaved") return;
+    if (status !== ArticleStatus.Draft && !isEditorialRole) return;
+    const canAutosave = isEditorialRole ? Boolean(title.trim()) : Boolean(title.trim() && content.trim());
+    if (!canAutosave) return;
+
+    if (autosaveTimerRef.current) clearTimeout(autosaveTimerRef.current);
+    autosaveTimerRef.current = setTimeout(() => {
+      performSave({ silent: true, customStatus: status });
+    }, 3000);
+
+    return () => {
+      if (autosaveTimerRef.current) clearTimeout(autosaveTimerRef.current);
+    };
+  }, [saveState, title, content, subtitle, coverImage, category, tagsText, status, isEditorialRole, performSave]);
+
+  const handleToggleFocusMode = () => {
+    setFocusMode((prev) => {
+      const next = !prev;
+      if (next) setInspectorOpen(false);
+      return next;
+    });
   };
 
   const renderCategoryOptions = () => {
@@ -139,7 +387,7 @@ export default function EditorClient({
       const children = categoriesList
         .filter((c) => c.parent_id === parent.id)
         .sort((a, b) => (a.name_hi || a.name_en || "").localeCompare(b.name_hi || b.name_en || "", "hi"));
-      const parentLabel = parent.name_hi || parent.name_en || "Unnamed";
+      const parentLabel = parent.name_hi || parent.name_en || "अन्य";
 
       if (children.length > 0) {
         return (
@@ -147,7 +395,7 @@ export default function EditorClient({
             <option value={parent.id}>{parentLabel}</option>
             {children.map((child) => (
               <option key={child.id} value={child.id}>
-                {child.name_hi || child.name_en || "Unnamed"}
+                {child.name_hi || child.name_en || "अन्य"}
               </option>
             ))}
           </optgroup>
@@ -161,15 +409,11 @@ export default function EditorClient({
     });
   };
 
-  const parsedTags = tagsText
-    .split(",")
-    .map((s: string) => s.trim())
-    .filter(Boolean);
-
+  const selectedCategoryObj = categoriesList.find((c) => c.id === category);
   const mockPreviewArticle = {
     ...article,
-    id: article?.id || "preview-id",
-    title_hi: title,
+    id: persistedId || "preview-id",
+    title_hi: title || "बिना शीर्षक का लेख",
     summary_hi: subtitle,
     content,
     cover_image: coverImage,
@@ -177,109 +421,101 @@ export default function EditorClient({
     slug: slug || "preview-slug",
     published_at: article?.published_at || new Date().toISOString(),
     created_at: article?.created_at || new Date().toISOString(),
-    categories: article?.categories || { id: category, name_hi: "संपादकीय" },
+    categories: selectedCategoryObj
+      ? { id: selectedCategoryObj.id, name_hi: selectedCategoryObj.name_hi || selectedCategoryObj.name_en }
+      : article?.categories || { id: category, name_hi: "संपादकीय" },
     profiles: article?.profiles || { id: author, name: "युवाक्षर" },
   };
 
-  const handleSave = async (e?: React.FormEvent, customStatus?: string) => {
-    if (e) e.preventDefault();
-    setIsSaving(true);
-    const saveStatus = customStatus || status;
-    const scheduledIso = scheduledIst ? new Date(`${scheduledIst}:00+05:30`).toISOString() : null;
+  // Status indicator content for workspace header
+  const renderSaveStatus = () => {
+    const statusLabel = STATUS_LABELS_HI[status] || "प्रारूप";
+    const timeStr = formatSavedTimeIst(lastSaved);
 
-    try {
-      if (isEditorialRole) {
-        const payload = {
-          title_hi: title,
-          summary_hi: subtitle,
-          content,
-          cover_image: coverImage,
-          slug,
-          meta_title: seoTitle,
-          meta_description: seoDesc,
-          access_level: visibility,
-          tags: parsedTags,
-          author_id: author || undefined,
-          category_id: category || undefined,
-          scheduled_for: scheduledIso,
-          is_editor_pick: isEditorPick,
-          editor_pick_order: editorPickOrder,
-          editor_pick_at: isEditorPick ? editorPickAt || new Date().toISOString() : null,
-          editor_pick_by: isEditorPick ? editorPickBy : null,
-          status: saveStatus as any,
-        };
+    return (
+      <div className="flex items-center gap-2 text-xs">
+        <span className="hidden rounded-full bg-zinc-100 px-2 py-0.5 text-[11px] font-medium text-zinc-700 dark:bg-[#23252A] dark:text-[#F5F5F5] md:inline-flex">
+          {statusLabel}
+        </span>
 
-        if (isNew) {
-          await createArticle(payload);
-          setLastSaved(new Date());
-          setDirty(false);
-          toast.success("प्रारूप सहेजा गया / Draft created");
-          router.push("/admin/editorial");
-        } else {
-          await updateArticle(article.id, payload);
-          setLastSaved(new Date());
-          setDirty(false);
-          if (customStatus) setStatus(customStatus);
-          toast.success("परिवर्तन सहेजे गए / Changes saved");
-        }
-      } else {
-        const formData = new FormData();
-        formData.append("title", title);
-        formData.append("summary_hi", subtitle);
-        formData.append("content", content);
-        if (coverImage) formData.append("cover_image", coverImage);
-        if (category) formData.append("category", category);
-        if (!isNew && article?.id) formData.append("id", article.id);
+        {saveState === "saving" && (
+          <span className="inline-flex items-center gap-1.5 text-zinc-600 dark:text-[#A1A1AA]">
+            <Loader2 className="h-3.5 w-3.5 animate-spin text-[#F97316]" aria-hidden="true" />
+            <span>{AUTOSAVE_LABELS_HI.saving}</span>
+          </span>
+        )}
 
-        const isDraft = saveStatus === ArticleStatus.Draft;
-        const result = await submitUserArticle(formData, isDraft);
+        {saveState === "saved" && (
+          <span className="inline-flex items-center gap-1 text-emerald-700 dark:text-emerald-400">
+            <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+            <span className="hidden sm:inline">{AUTOSAVE_LABELS_HI.saved}</span>
+            {timeStr && <span className="text-[11px] text-zinc-400 tabular-nums dark:text-[#A1A1AA]">· {timeStr}</span>}
+          </span>
+        )}
 
-        if (result.error) {
-          throw new Error(result.error);
-        }
-        setLastSaved(new Date());
-        setDirty(false);
-        if (customStatus) setStatus(customStatus);
-        toast.success(isDraft ? "प्रारूप सहेजा गया" : "समीक्षा के लिए भेजा गया");
+        {saveState === "unsaved" && (
+          <span className="inline-flex items-center gap-1 text-amber-700 dark:text-amber-400">
+            <span className="h-1.5 w-1.5 rounded-full bg-amber-500" aria-hidden="true" />
+            <span>
+              {!isEditorialRole && (!title.trim() || !content.trim())
+                ? AUTOSAVE_LABELS_HI.needsFields
+                : AUTOSAVE_LABELS_HI.unsaved}
+            </span>
+          </span>
+        )}
 
-        if (isNew && result.data?.id) {
-          router.push(`/workspace/articles/submission/${result.data.id}`);
-        } else if (!isDraft) {
-          router.push("/workspace/articles");
-        }
-      }
-    } catch (err: any) {
-      toast.error(err?.message || "Failed to save article");
-    } finally {
-      setIsSaving(false);
-    }
+        {saveState === "error" && (
+          <span className="inline-flex items-center gap-1.5 text-red-600 dark:text-red-400">
+            <AlertCircle className="h-3.5 w-3.5" aria-hidden="true" />
+            <span className="hidden sm:inline">{AUTOSAVE_LABELS_HI.error}</span>
+            <button
+              type="button"
+              onClick={() => performSave({ silent: false })}
+              title={saveError || AUTOSAVE_LABELS_HI.retry}
+              className="inline-flex items-center gap-1 rounded-md border border-red-200 bg-red-50 px-1.5 py-0.5 text-[11px] font-medium text-red-700 hover:bg-red-100 dark:border-red-900/50 dark:bg-red-950/50 dark:text-red-300"
+            >
+              <RotateCcw className="h-3 w-3" />
+              {AUTOSAVE_LABELS_HI.retry}
+            </button>
+          </span>
+        )}
+
+        {saveState === "idle" && (
+          <span className="text-zinc-500 dark:text-[#A1A1AA]">{AUTOSAVE_LABELS_HI.idle}</span>
+        )}
+      </div>
+    );
   };
 
   if (isPreviewMode) {
     return (
-      <div className="flex flex-col min-h-[calc(100vh-56px)] bg-[var(--admin-surface,var(--card))]">
-        <div className="sticky top-0 z-20 flex h-13 items-center justify-between border-b border-[var(--admin-border,var(--border))] bg-[var(--admin-surface,var(--card))] px-4">
+      <div className="flex min-h-screen flex-col bg-[#FDFCF7] dark:bg-[#101114]">
+        <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-zinc-200 bg-[#FDFCF7] px-4 dark:border-[#303238] dark:bg-[#151619]">
           <button
             type="button"
             onClick={() => setIsPreviewMode(false)}
-            className="inline-flex items-center gap-1.5 text-sm font-medium text-[var(--admin-text-muted,var(--muted-foreground))] hover:text-[var(--admin-text,var(--foreground))] cursor-pointer"
+            className="inline-flex items-center gap-1.5 text-sm font-medium text-zinc-700 hover:text-zinc-900 dark:text-[#F5F5F5] dark:hover:text-[#F97316]"
           >
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
             <span>संपादन पर लौटें</span>
           </button>
 
-          <div className="inline-flex items-center rounded-lg border border-[var(--admin-border,var(--border))] p-0.5">
+          <span className="hidden text-xs font-medium text-zinc-500 dark:text-[#A1A1AA] sm:inline">
+            निजी पूर्वावलोकन (विज्ञापन-रहित)
+          </span>
+
+          <div className="inline-flex items-center rounded-lg border border-zinc-200 bg-white p-0.5 dark:border-[#303238] dark:bg-[#23252A]">
             {(["desktop", "mobile"] as const).map((mode) => (
               <button
                 key={mode}
                 type="button"
                 onClick={() => setPreviewDevice(mode)}
-                aria-label={mode}
+                aria-label={mode === "desktop" ? "डेस्कटॉप पूर्वावलोकन" : "मोबाइल पूर्वावलोकन"}
                 className={cn(
-                  "inline-flex h-7 w-8 items-center justify-center rounded-md cursor-pointer",
+                  "inline-flex h-7 w-8 items-center justify-center rounded-md transition-colors",
                   previewDevice === mode
-                    ? "bg-[var(--admin-surface-subtle,var(--muted))] text-[var(--admin-text,var(--foreground))]"
-                    : "text-[var(--admin-text-muted,var(--muted-foreground))]"
+                    ? "bg-zinc-900 text-white dark:bg-[#34363B] dark:text-[#F97316]"
+                    : "text-zinc-500 hover:text-zinc-900 dark:text-[#A1A1AA] dark:hover:text-[#F5F5F5]"
                 )}
               >
                 {mode === "desktop" ? (
@@ -290,16 +526,38 @@ export default function EditorClient({
               </button>
             ))}
           </div>
-        </div>
+        </header>
 
-        <div className="flex-1 overflow-y-auto bg-[var(--admin-bg,var(--background))] py-6 px-3">
+        <div className="flex-1 overflow-y-auto px-3 py-6">
           <div
             className={cn(
-              "mx-auto rounded-xl border border-[var(--admin-border,var(--border))] bg-[#FDFCF7] dark:bg-[#111110] overflow-hidden",
+              "mx-auto overflow-hidden rounded-xl border border-zinc-200 bg-[#FDFCF7] dark:border-[#303238] dark:bg-[#101114]",
               previewDevice === "mobile" ? "max-w-[390px]" : "max-w-4xl"
             )}
           >
             <ArticleContent article={mockPreviewArticle as any} isPreview={true} />
+            {(coverCaption || coverCredit || coverSource) && (
+              <div className="mx-auto max-w-3xl px-4 pb-4 text-xs text-zinc-500 dark:text-[#A1A1AA]">
+                {coverCaption && <p>{coverCaption}</p>}
+                {(coverCredit || coverSource) && (
+                  <p className="mt-0.5">
+                    {coverCredit && <span>चित्र श्रेय: {coverCredit}</span>}
+                    {coverCredit && coverSource && <span> · </span>}
+                    {coverSource && <span>स्रोत: {coverSource}</span>}
+                  </p>
+                )}
+              </div>
+            )}
+            {publicReferences.trim() && (
+              <div className="mx-auto max-w-3xl border-t border-zinc-200 px-4 py-6 dark:border-[#303238]">
+                <h3 className="mb-2 font-serif text-sm font-semibold text-zinc-900 dark:text-[#F5F5F5]">
+                  स्रोत एवं संदर्भ
+                </h3>
+                <p className="whitespace-pre-line text-sm leading-relaxed text-zinc-600 dark:text-[#A1A1AA]">
+                  {publicReferences}
+                </p>
+              </div>
+            )}
           </div>
         </div>
       </div>
@@ -307,21 +565,21 @@ export default function EditorClient({
   }
 
   const inputCls =
-    "h-9 w-full rounded-lg border border-[var(--admin-border,var(--border))] bg-[var(--admin-surface,var(--card))] px-3 text-sm text-[var(--admin-text,var(--foreground))] focus:border-[var(--admin-accent,var(--primary))] focus:outline-none";
+    "h-9 w-full rounded-lg border border-zinc-200 bg-white px-3 text-sm text-zinc-900 placeholder:text-zinc-400 focus:border-[#F97316] focus:outline-none dark:border-[#303238] dark:bg-[#23252A] dark:text-[#F5F5F5] dark:placeholder:text-[#71717A]";
+  const textareaCls =
+    "w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-900 placeholder:text-zinc-400 focus:border-[#F97316] focus:outline-none resize-none dark:border-[#303238] dark:bg-[#23252A] dark:text-[#F5F5F5] dark:placeholder:text-[#71717A]";
 
   const inspectorBody = (
     <div className="space-y-6">
       {/* Publishing Essentials */}
       {isEditorialRole && (
         <section className="space-y-3">
-          <h3 className="text-[11px] font-semibold uppercase tracking-wider text-[var(--admin-text-muted,var(--muted-foreground))]">
+          <h3 className="text-[11px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-[#A1A1AA]">
             प्रकाशन / Publishing
           </h3>
           <div className="space-y-2.5">
             <div>
-              <label className="mb-1 block text-xs text-[var(--admin-text-muted,var(--muted-foreground))]">
-                स्थिति / Status
-              </label>
+              <label className="mb-1 block text-xs text-zinc-600 dark:text-[#A1A1AA]">स्थिति</label>
               <select
                 value={status}
                 onChange={(e) => {
@@ -330,19 +588,19 @@ export default function EditorClient({
                 }}
                 className={inputCls}
               >
-                <option value={ArticleStatus.Draft}>Draft · प्रारूप</option>
-                <option value={ArticleStatus.Submitted}>Submitted · प्रस्तुत</option>
-                <option value={ArticleStatus.UnderReview}>Under Review · समीक्षाधीन</option>
-                <option value={ArticleStatus.RevisionRequested}>Revision Requested · संशोधन</option>
-                <option value={ArticleStatus.Approved}>Approved · स्वीकृत</option>
-                <option value={ArticleStatus.Scheduled}>Scheduled · निर्धारित</option>
-                <option value={ArticleStatus.Published}>Published · प्रकाशित</option>
-                <option value={ArticleStatus.Rejected}>Rejected · अस्वीकृत</option>
-                <option value={ArticleStatus.Archived}>Archived · संग्रहीत</option>
+                <option value={ArticleStatus.Draft}>प्रारूप (Draft)</option>
+                <option value={ArticleStatus.Submitted}>प्रस्तुत (Submitted)</option>
+                <option value={ArticleStatus.UnderReview}>समीक्षाधीन (Under Review)</option>
+                <option value={ArticleStatus.RevisionRequested}>संशोधन अपेक्षित (Revision)</option>
+                <option value={ArticleStatus.Approved}>स्वीकृत (Approved)</option>
+                <option value={ArticleStatus.Scheduled}>निर्धारित (Scheduled)</option>
+                <option value={ArticleStatus.Published}>प्रकाशित (Published)</option>
+                <option value={ArticleStatus.Rejected}>अस्वीकृत (Rejected)</option>
+                <option value={ArticleStatus.Archived}>संग्रहीत (Archived)</option>
               </select>
             </div>
             <div>
-              <label className="mb-1 flex items-center gap-1 text-xs text-[var(--admin-text-muted,var(--muted-foreground))]">
+              <label className="mb-1 flex items-center gap-1 text-xs text-zinc-600 dark:text-[#A1A1AA]">
                 <Clock className="h-3 w-3" aria-hidden="true" />
                 प्रकाशन समय (IST)
               </label>
@@ -357,9 +615,7 @@ export default function EditorClient({
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs text-[var(--admin-text-muted,var(--muted-foreground))]">
-                दृश्यता / Visibility
-              </label>
+              <label className="mb-1 block text-xs text-zinc-600 dark:text-[#A1A1AA]">दृश्यता</label>
               <select
                 value={visibility}
                 onChange={(e) => {
@@ -368,41 +624,26 @@ export default function EditorClient({
                 }}
                 className={inputCls}
               >
-                <option value="public">Public</option>
-                <option value="members">Logged-in Members</option>
-                <option value="private">Private</option>
+                <option value="public">सार्वजनिक (Public)</option>
+                <option value="members">लॉग-इन सदस्य (Members)</option>
+                <option value="private">निजी (Private)</option>
               </select>
             </div>
           </div>
         </section>
       )}
 
-      {/* Cover Image */}
-      <section className="space-y-2.5 border-t border-[var(--admin-border,var(--border))] pt-5">
-        <h3 className="text-[11px] font-semibold uppercase tracking-wider text-[var(--admin-text-muted,var(--muted-foreground))]">
-          कवर छवि / Cover Image
-        </h3>
-        <ArticleFeaturedImageUploader
-          value={coverImage}
-          onChange={(url) => {
-            setCoverImage(url);
-            markDirty();
-          }}
-          articleId={article?.id}
-        />
-      </section>
-
-      {/* Classification */}
-      <section className="space-y-3 border-t border-[var(--admin-border,var(--border))] pt-5">
-        <h3 className="text-[11px] font-semibold uppercase tracking-wider text-[var(--admin-text-muted,var(--muted-foreground))]">
-          वर्गीकरण / Details
+      {/* Article Info */}
+      <section className="space-y-3 border-t border-zinc-200 pt-5 dark:border-[#303238]">
+        <h3 className="text-[11px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-[#A1A1AA]">
+          लेख जानकारी
         </h3>
         <div className="space-y-2.5">
           {isEditorialRole && (
             <div>
-              <label className="mb-1 flex items-center gap-1 text-xs text-[var(--admin-text-muted,var(--muted-foreground))]">
+              <label className="mb-1 flex items-center gap-1 text-xs text-zinc-600 dark:text-[#A1A1AA]">
                 <User className="h-3 w-3" aria-hidden="true" />
-                लेखक / Author
+                लेखक
               </label>
               <select
                 value={author}
@@ -412,10 +653,10 @@ export default function EditorClient({
                 }}
                 className={inputCls}
               >
-                {!author && <option value="">Select Author…</option>}
+                {!author && <option value="">लेखक चुनें…</option>}
                 {!authorsList.some((a) => a.id === author) && author && (
                   <option value={author}>
-                    {article?.profiles?.display_name || article?.profiles?.name || "Author"}
+                    {article?.profiles?.display_name || article?.profiles?.name || "लेखक"}
                   </option>
                 )}
                 {authorsList.map((a) => (
@@ -428,9 +669,7 @@ export default function EditorClient({
           )}
 
           <div>
-            <label className="mb-1 block text-xs text-[var(--admin-text-muted,var(--muted-foreground))]">
-              श्रेणी / Category
-            </label>
+            <label className="mb-1 block text-xs text-zinc-600 dark:text-[#A1A1AA]">श्रेणी</label>
             <select
               value={category}
               onChange={(e) => {
@@ -439,16 +678,31 @@ export default function EditorClient({
               }}
               className={inputCls}
             >
-              <option value="">Select Category…</option>
+              <option value="">श्रेणी चुनें…</option>
               {renderCategoryOptions()}
+            </select>
+          </div>
+
+          <div>
+            <label className="mb-1 block text-xs text-zinc-600 dark:text-[#A1A1AA]">लेख का प्रकार</label>
+            <select
+              value={articleType}
+              onChange={(e) => setArticleType(e.target.value)}
+              className={inputCls}
+            >
+              {ARTICLE_TYPES.map((t) => (
+                <option key={t.value} value={t.value}>
+                  {t.labelHi} ({t.labelEn})
+                </option>
+              ))}
             </select>
           </div>
 
           {isEditorialRole && (
             <div>
-              <label className="mb-1 flex items-center gap-1 text-xs text-[var(--admin-text-muted,var(--muted-foreground))]">
+              <label className="mb-1 flex items-center gap-1 text-xs text-zinc-600 dark:text-[#A1A1AA]">
                 <Tag className="h-3 w-3" aria-hidden="true" />
-                टैग / Tags
+                टैग (कॉमा से अलग करें)
               </label>
               <input
                 type="text"
@@ -465,10 +719,133 @@ export default function EditorClient({
         </div>
       </section>
 
+      {/* Media Metadata */}
+      <section className="space-y-3 border-t border-zinc-200 pt-5 dark:border-[#303238]">
+        <h3 className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-[#A1A1AA]">
+          <ImageIcon className="h-3.5 w-3.5" aria-hidden="true" />
+          मुख्य तस्वीर एवं विवरण
+        </h3>
+        <ArticleFeaturedImageUploader
+          value={coverImage}
+          onChange={(url, alt) => {
+            setCoverImage(url);
+            if (alt && !coverAlt) setCoverAlt(alt);
+            markDirty();
+          }}
+          articleId={persistedId || undefined}
+        />
+        <div className="space-y-2">
+          <input
+            type="text"
+            value={coverAlt}
+            onChange={(e) => setCoverAlt(e.target.value)}
+            placeholder="वैकल्पिक पाठ (Alt Text)"
+            className={inputCls}
+          />
+          <input
+            type="text"
+            value={coverCaption}
+            onChange={(e) => setCoverCaption(e.target.value)}
+            placeholder="तस्वीर का कैप्शन"
+            className={inputCls}
+          />
+          <div className="grid grid-cols-2 gap-2">
+            <input
+              type="text"
+              value={coverCredit}
+              onChange={(e) => setCoverCredit(e.target.value)}
+              placeholder="फ़ोटोग्राफ़र / श्रेय"
+              className={inputCls}
+            />
+            <input
+              type="text"
+              value={coverSource}
+              onChange={(e) => setCoverSource(e.target.value)}
+              placeholder="स्रोत"
+              className={inputCls}
+            />
+          </div>
+        </div>
+      </section>
+
+      {/* Sources & Private Notes */}
+      <section className="space-y-3 border-t border-zinc-200 pt-5 dark:border-[#303238]">
+        <h3 className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-[#A1A1AA]">
+          <FileText className="h-3.5 w-3.5" aria-hidden="true" />
+          स्रोत एवं नोट्स
+        </h3>
+        <div>
+          <label className="mb-1 block text-xs text-zinc-600 dark:text-[#A1A1AA]">
+            सार्वजनिक स्रोत / संदर्भ (केवल पूर्वावलोकन/सत्र)
+          </label>
+          <textarea
+            rows={2}
+            value={publicReferences}
+            onChange={(e) => setPublicReferences(e.target.value)}
+            placeholder="आधिकारिक रिपोर्ट, लिंक या संदर्भ सूची…"
+            className={textareaCls}
+          />
+        </div>
+        <div>
+          <label className="mb-1 block text-xs text-zinc-600 dark:text-[#A1A1AA]">
+            निजी संपादकीय नोट्स (पाठकों को नहीं दिखेंगे)
+          </label>
+          <textarea
+            rows={2}
+            value={privateNotes}
+            onChange={(e) => setPrivateNotes(e.target.value)}
+            placeholder="सत्यापन या संपादकीय टिप्पणी…"
+            className={textareaCls}
+          />
+        </div>
+      </section>
+
+      {/* Lightweight Editorial Quality Checklist */}
+      <section className="border-t border-zinc-200 pt-5 dark:border-[#303238]">
+        <button
+          type="button"
+          onClick={() => setChecklistExpanded((p) => !p)}
+          aria-expanded={checklistExpanded}
+          className="flex w-full items-center justify-between text-left text-xs font-semibold text-zinc-900 dark:text-[#F5F5F5]"
+        >
+          <span className="inline-flex items-center gap-1.5">
+            <ClipboardCheck className="h-3.5 w-3.5 text-[#F97316]" aria-hidden="true" />
+            संपादकीय गुणवत्ता जाँच ({checklistDoneCount}/{EDITORIAL_CHECKLIST_ITEMS.length})
+          </span>
+          <span className="text-zinc-400 dark:text-[#A1A1AA]">{checklistExpanded ? "−" : "+"}</span>
+        </button>
+
+        {checklistExpanded && (
+          <div className="mt-3 space-y-2">
+            {EDITORIAL_CHECKLIST_ITEMS.map((item) => (
+              <label
+                key={item.id}
+                className="flex cursor-pointer items-start gap-2 rounded-lg p-1.5 text-xs hover:bg-zinc-100/80 dark:hover:bg-[#23252A]"
+              >
+                <input
+                  type="checkbox"
+                  checked={Boolean(checklist[item.id])}
+                  onChange={(e) =>
+                    setChecklist((prev) => ({
+                      ...prev,
+                      [item.id]: e.target.checked,
+                    }))
+                  }
+                  className="mt-0.5 rounded border-zinc-300 accent-[#F97316] dark:border-[#303238]"
+                />
+                <span className="leading-snug text-zinc-700 dark:text-[#F5F5F5]">
+                  {item.labelHi}
+                </span>
+              </label>
+            ))}
+          </div>
+        )}
+      </section>
+
       {/* Editorial Pick */}
       {isEditorialRole && (
-        <section className="space-y-2.5 border-t border-[var(--admin-border,var(--border))] pt-5">
-          <label className="flex items-center gap-2 text-[13px] font-medium text-[var(--admin-text,var(--foreground))] cursor-pointer">
+        <section className="space-y-2.5 border-t border-zinc-200 pt-5 dark:border-[#303238]">
+          <label className="flex cursor-pointer items-center gap-2 text-[13px] font-medium text-zinc-900 dark:text-[#F5F5F5]">
             <input
               type="checkbox"
               checked={isEditorPick}
@@ -478,16 +855,14 @@ export default function EditorClient({
                 if (checked && !editorPickAt) setEditorPickAt(new Date().toISOString());
                 markDirty();
               }}
-              className="rounded border-[var(--admin-border,var(--border))] accent-[var(--admin-accent,var(--primary))]"
+              className="rounded border-zinc-300 accent-[#F97316]"
             />
-            <Award className="h-3.5 w-3.5 text-[var(--admin-accent,var(--primary))]" aria-hidden="true" />
+            <Award className="h-3.5 w-3.5 text-[#F97316]" aria-hidden="true" />
             संपादकीय चयन में दिखाएँ
           </label>
           {isEditorPick && (
             <div>
-              <label className="mb-1 block text-xs text-[var(--admin-text-muted,var(--muted-foreground))]">
-                क्रम / Display Order
-              </label>
+              <label className="mb-1 block text-xs text-zinc-600 dark:text-[#A1A1AA]">क्रम</label>
               <input
                 type="number"
                 min={0}
@@ -503,30 +878,26 @@ export default function EditorClient({
         </section>
       )}
 
-      {/* Collapsible Advanced SEO (Progressive Disclosure) */}
+      {/* SEO & Search Preview */}
       {isEditorialRole && (
-        <section className="border-t border-[var(--admin-border,var(--border))] pt-5">
+        <section className="border-t border-zinc-200 pt-5 dark:border-[#303238]">
           <button
             type="button"
             onClick={() => setSeoExpanded((p) => !p)}
             aria-expanded={seoExpanded}
-            className="flex w-full items-center justify-between text-left text-[12px] font-semibold text-[var(--admin-text,var(--foreground))] cursor-pointer"
+            className="flex w-full items-center justify-between text-left text-xs font-semibold text-zinc-900 dark:text-[#F5F5F5]"
           >
             <span className="inline-flex items-center gap-1.5">
-              <Globe className="h-3.5 w-3.5 text-[var(--admin-text-muted,var(--muted-foreground))]" aria-hidden="true" />
+              <Globe className="h-3.5 w-3.5 text-zinc-500 dark:text-[#A1A1AA]" aria-hidden="true" />
               SEO एवं URL स्लग
             </span>
-            <span className="text-xs text-[var(--admin-text-muted,var(--muted-foreground))]">
-              {seoExpanded ? "−" : "+"}
-            </span>
+            <span className="text-zinc-400 dark:text-[#A1A1AA]">{seoExpanded ? "−" : "+"}</span>
           </button>
 
           {seoExpanded && (
             <div className="mt-3 space-y-2.5">
               <div>
-                <label className="mb-1 block text-xs text-[var(--admin-text-muted,var(--muted-foreground))]">
-                  URL Slug
-                </label>
+                <label className="mb-1 block text-xs text-zinc-600 dark:text-[#A1A1AA]">URL स्लग</label>
                 <input
                   type="text"
                   value={slug}
@@ -539,8 +910,8 @@ export default function EditorClient({
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs text-[var(--admin-text-muted,var(--muted-foreground))]">
-                  Meta Title
+                <label className="mb-1 block text-xs text-zinc-600 dark:text-[#A1A1AA]">
+                  SEO शीर्षक
                 </label>
                 <input
                   type="text"
@@ -553,8 +924,8 @@ export default function EditorClient({
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs text-[var(--admin-text-muted,var(--muted-foreground))]">
-                  Meta Description
+                <label className="mb-1 block text-xs text-zinc-600 dark:text-[#A1A1AA]">
+                  SEO विवरण
                 </label>
                 <textarea
                   rows={3}
@@ -563,8 +934,19 @@ export default function EditorClient({
                     setSeoDesc(e.target.value);
                     markDirty();
                   }}
-                  className="w-full rounded-lg border border-[var(--admin-border,var(--border))] bg-[var(--admin-surface,var(--card))] px-3 py-2 text-sm text-[var(--admin-text,var(--foreground))] focus:border-[var(--admin-accent,var(--primary))] focus:outline-none resize-none"
+                  className={textareaCls}
                 />
+              </div>
+              <div className="rounded-lg border border-zinc-200 bg-zinc-50 p-3 dark:border-[#303238] dark:bg-[#1C1E22]">
+                <p className="text-[11px] text-zinc-500 dark:text-[#A1A1AA]">
+                  yuvakshar.tech › article › {slug || "new-article"}
+                </p>
+                <p className="mt-0.5 truncate text-sm font-medium text-blue-700 dark:text-blue-400">
+                  {seoTitle || title || "लेख का शीर्षक"}
+                </p>
+                <p className="mt-0.5 line-clamp-2 text-xs text-zinc-600 dark:text-[#A1A1AA]">
+                  {seoDesc || subtitle || "खोज परिणामों में लेख का संक्षिप्त विवरण यहाँ दिखेगा।"}
+                </p>
               </div>
             </div>
           )}
@@ -574,85 +956,154 @@ export default function EditorClient({
   );
 
   return (
-    <div className="flex flex-col min-h-[calc(100vh-88px)] -mx-3.5 -my-5 sm:-mx-7 sm:-my-7 bg-[var(--admin-surface,var(--card))]">
-      {/* Slim Distraction-Free Top Bar */}
-      <div className="sticky top-0 z-20 flex h-13 shrink-0 items-center justify-between gap-2 border-b border-[var(--admin-border,var(--border))] bg-[var(--admin-surface,var(--card))]/95 backdrop-blur-sm px-3 sm:px-5">
-        <div className="flex min-w-0 items-center gap-2.5">
+    <div className="flex min-h-screen flex-col bg-[#FDFCF7] dark:bg-[#101114]">
+      {/* Dedicated Compact Editorial Workspace Header (56px / h-14) */}
+      <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center justify-between gap-2 border-b border-zinc-200/90 bg-[#FDFCF7] px-3 sm:px-5 dark:border-[#303238] dark:bg-[#151619]">
+        {/* Left: Back + Official Theme-Aware Logo + Title */}
+        <div className="flex min-w-0 items-center gap-2 sm:gap-3">
           {showBackButton && (
             <Link
               href={isEditorialRole ? "/admin/editorial" : "/workspace/articles"}
-              aria-label="Back"
-              className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[var(--admin-text-muted,var(--muted-foreground))] hover:bg-[var(--admin-surface-subtle,var(--muted))] hover:text-[var(--admin-text,var(--foreground))]"
+              aria-label="कार्यक्षेत्र पर लौटें"
+              title="वापस जाएँ"
+              className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900 dark:text-[#A1A1AA] dark:hover:bg-[#23252A] dark:hover:text-[#F5F5F5]"
             >
               <ArrowLeft className="h-4 w-4" aria-hidden="true" />
             </Link>
           )}
-          <span className="truncate text-[13px] font-medium text-[var(--admin-text,var(--foreground))]">
-            {isNew ? "नया प्रारूप" : "लेख संपादन"}
-          </span>
-          <span className="hidden sm:inline text-xs text-[var(--admin-text-muted,var(--muted-foreground))] tabular-nums">
-            {dirty
-              ? "· असहेजे परिवर्तन"
-              : lastSaved
-                ? `· ${lastSaved.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })}`
-                : ""}
+
+          {!focusMode && (
+            <Link href="/" aria-label="युवाक्षर मुख्य पृष्ठ" className="hidden shrink-0 items-center sm:flex">
+              <img
+                src="/yuvakshar_logo_header.webp"
+                alt="युवाक्षर"
+                className="h-6 w-auto object-contain dark:hidden"
+              />
+              <img
+                src="/yuvakshar_logo_header_dark.webp"
+                alt="युवाक्षर"
+                className="hidden h-6 w-auto object-contain dark:block"
+              />
+            </Link>
+          )}
+
+          {!focusMode && (
+            <span className="hidden h-4 w-px bg-zinc-200 dark:bg-[#303238] sm:inline-block" aria-hidden="true" />
+          )}
+
+          <span className="max-w-[160px] truncate text-sm font-medium text-zinc-900 dark:text-[#F5F5F5] md:max-w-[260px]">
+            {title.trim() || (isNew && !persistedId ? "नया लेख" : "लेख संपादन")}
           </span>
         </div>
 
-        <div className="flex items-center gap-1.5 shrink-0">
-          <button
-            type="button"
-            onClick={() => setIsPreviewMode(true)}
-            title="पूर्वावलोकन / Preview"
-            className="inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium text-[var(--admin-text-muted,var(--muted-foreground))] hover:bg-[var(--admin-surface-subtle,var(--muted))] hover:text-[var(--admin-text,var(--foreground))] cursor-pointer"
-          >
-            <Eye className="h-3.5 w-3.5" aria-hidden="true" />
-            <span className="hidden sm:inline">पूर्वावलोकन</span>
-          </button>
+        {/* Centre: Status & Actual Server-Confirmed Autosave */}
+        <div className="hidden min-w-0 items-center justify-center sm:flex">
+          {renderSaveStatus()}
+        </div>
+
+        {/* Right: Preview, Focus Mode, Settings, Primary Action */}
+        <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
+          {!focusMode && (
+            <button
+              type="button"
+              onClick={() => setIsPreviewMode(true)}
+              title="पूर्वावलोकन"
+              aria-label="पूर्वावलोकन"
+              className="inline-flex h-8 items-center gap-1.5 rounded-lg px-2 text-xs font-medium text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900 dark:text-[#A1A1AA] dark:hover:bg-[#23252A] dark:hover:text-[#F5F5F5]"
+            >
+              <Eye className="h-4 w-4" aria-hidden="true" />
+              <span className="hidden lg:inline">पूर्वावलोकन</span>
+            </button>
+          )}
 
           <button
             type="button"
-            onClick={() => setInspectorOpen((p) => !p)}
-            aria-expanded={inspectorOpen}
+            onClick={handleToggleFocusMode}
+            title={focusMode ? "फ़ोकस मोड बंद करें" : "फ़ोकस मोड"}
+            aria-label={focusMode ? "फ़ोकस मोड बंद करें" : "फ़ोकस मोड"}
+            aria-pressed={focusMode}
             className={cn(
-              "inline-flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium transition-colors cursor-pointer",
-              inspectorOpen
-                ? "border-[var(--admin-accent,var(--primary))]/40 bg-[var(--admin-accent-soft,var(--accent))] text-[var(--admin-accent,var(--primary))]"
-                : "border-[var(--admin-border,var(--border))] text-[var(--admin-text,var(--foreground))] hover:bg-[var(--admin-surface-subtle,var(--muted))]"
+              "inline-flex h-8 w-8 items-center justify-center rounded-lg text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900 dark:text-[#A1A1AA] dark:hover:bg-[#23252A] dark:hover:text-[#F5F5F5]",
+              focusMode && "bg-[#F97316]/15 text-[#EA580C] dark:text-[#F97316]"
             )}
           >
-            <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
-            <span className="hidden sm:inline">सेटिंग्स</span>
+            {focusMode ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
           </button>
+
+          {!focusMode && (
+            <button
+              type="button"
+              onClick={() => setInspectorOpen((p) => !p)}
+              aria-expanded={inspectorOpen}
+              title="लेख सेटिंग्स"
+              className={cn(
+                "inline-flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium transition-colors",
+                inspectorOpen
+                  ? "border-[#F97316]/50 bg-[#F97316]/10 text-[#EA580C] dark:bg-[#F97316]/15 dark:text-[#F97316]"
+                  : "border-zinc-200 text-zinc-700 hover:bg-zinc-100 dark:border-[#303238] dark:text-[#F5F5F5] dark:hover:bg-[#23252A]"
+              )}
+            >
+              <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
+              <span className="hidden md:inline">सेटिंग्स</span>
+            </button>
+          )}
 
           {!isEditorialRole ? (
             <button
               type="button"
-              onClick={() => handleSave(undefined, ArticleStatus.Submitted)}
-              disabled={isSaving || !content.trim()}
-              className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-[var(--admin-accent,var(--primary))] px-3.5 text-xs font-medium text-white hover:opacity-90 disabled:opacity-50 cursor-pointer"
+              onClick={() => performSave({ customStatus: ArticleStatus.Submitted })}
+              disabled={isManualSaving || !content.trim() || !title.trim()}
+              className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-[#F97316] px-3 text-xs font-semibold text-white hover:bg-[#EA580C] disabled:cursor-not-allowed disabled:opacity-50"
             >
-              {isSaving ? <Check className="h-3.5 w-3.5 animate-pulse" aria-hidden="true" /> : <Save className="h-3.5 w-3.5" aria-hidden="true" />}
+              {isManualSaving ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+              ) : (
+                <Check className="h-3.5 w-3.5" aria-hidden="true" />
+              )}
               <span>जमा करें</span>
             </button>
           ) : (
             <button
               type="button"
-              onClick={() => handleSave()}
-              disabled={isSaving}
-              className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-[var(--admin-accent,var(--primary))] px-3.5 text-xs font-medium text-white hover:opacity-90 disabled:opacity-50 cursor-pointer"
+              onClick={() => performSave({ redirectOnDone: !persistedId })}
+              disabled={isManualSaving || !title.trim()}
+              className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-[#F97316] px-3 text-xs font-semibold text-white hover:bg-[#EA580C] disabled:cursor-not-allowed disabled:opacity-50"
             >
-              {isSaving ? <Check className="h-3.5 w-3.5 animate-pulse" aria-hidden="true" /> : <Save className="h-3.5 w-3.5" aria-hidden="true" />}
-              <span>{isNew ? "सहेजें" : "अपडेट"}</span>
+              {isManualSaving ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+              ) : (
+                <Save className="h-3.5 w-3.5" aria-hidden="true" />
+              )}
+              <span>{persistedId ? "अपडेट" : "सहेजें"}</span>
             </button>
           )}
         </div>
+      </header>
+
+      {/* Mobile compact autosave bar */}
+      <div className="flex items-center justify-center border-b border-zinc-200/60 bg-[#FDFCF7] px-3 py-1 sm:hidden dark:border-[#303238]/60 dark:bg-[#151619]">
+        {renderSaveStatus()}
       </div>
 
-      {/* Main Writing Canvas + Contextual Slide-Over Inspector */}
+      {/* Main Writing Canvas + Collapsible Right Settings Panel */}
       <div className="relative flex flex-1 min-h-0">
-        <div className="flex-1 overflow-y-auto px-4 sm:px-8 py-8 sm:py-12">
-          <div className="mx-auto max-w-3xl space-y-4 pb-24">
+        <main className="flex-1 px-4 py-6 sm:px-8 sm:py-10">
+          <div className="mx-auto max-w-[820px] space-y-4 pb-24">
+            {/* 1. Optional Cover Image */}
+            {!focusMode && (
+              <ArticleFeaturedImageUploader
+                value={coverImage}
+                onChange={(url, alt) => {
+                  setCoverImage(url);
+                  if (alt && !coverAlt) setCoverAlt(alt);
+                  markDirty();
+                }}
+                articleId={persistedId || undefined}
+                compact={!coverImage}
+              />
+            )}
+
+            {/* 2. Headline */}
             <textarea
               ref={titleRef}
               value={title}
@@ -663,9 +1114,12 @@ export default function EditorClient({
                 e.target.style.height = `${e.target.scrollHeight}px`;
               }}
               rows={1}
-              placeholder="शीर्षक लिखें…"
-              className="w-full resize-none overflow-hidden border-none bg-transparent font-serif text-3xl sm:text-4xl font-semibold leading-snug text-[var(--admin-text,var(--foreground))] placeholder:text-[var(--admin-text-muted,var(--muted-foreground))]/45 focus:outline-none"
+              placeholder={WRITING_STUDIO_PLACEHOLDERS.headline}
+              aria-label={WRITING_STUDIO_PLACEHOLDERS.headline}
+              className="w-full resize-none overflow-hidden border-none bg-transparent pt-2 font-serif text-3xl font-bold leading-snug text-zinc-900 placeholder:text-zinc-400/70 focus:outline-none sm:text-[40px] sm:leading-[1.25] dark:text-[#F5F5F5] dark:placeholder:text-[#71717A]"
             />
+
+            {/* 3. Subtitle / Short Intro */}
             <textarea
               ref={subtitleRef}
               value={subtitle}
@@ -676,13 +1130,17 @@ export default function EditorClient({
                 e.target.style.height = `${e.target.scrollHeight}px`;
               }}
               rows={1}
-              maxLength={220}
-              placeholder="संक्षिप्त परिचय जोड़ें…"
-              className="w-full resize-none overflow-hidden border-none bg-transparent font-serif text-lg sm:text-xl leading-relaxed text-[var(--admin-text-muted,var(--muted-foreground))] placeholder:text-[var(--admin-text-muted,var(--muted-foreground))]/40 focus:outline-none"
+              maxLength={240}
+              placeholder={WRITING_STUDIO_PLACEHOLDERS.subtitle}
+              aria-label={WRITING_STUDIO_PLACEHOLDERS.subtitle}
+              className="w-full resize-none overflow-hidden border-none bg-transparent font-serif text-lg leading-relaxed text-zinc-600 placeholder:text-zinc-400/65 focus:outline-none sm:text-xl dark:text-[#A1A1AA] dark:placeholder:text-[#71717A]/80"
             />
-            <div className="pt-4 border-t border-[var(--admin-border,var(--border))]/60">
+
+            {/* 4. Sticky Formatting Toolbar + 5. Article Body */}
+            <div className="pt-2">
               <RichTextEditor
                 content={content}
+                placeholder={WRITING_STUDIO_PLACEHOLDERS.body}
                 onChange={(md) => {
                   setContent(md);
                   markDirty();
@@ -690,78 +1148,80 @@ export default function EditorClient({
               />
             </div>
           </div>
-        </div>
+        </main>
 
-        {/* Desktop collapsible Inspector rail */}
-        {inspectorOpen && (
-          <aside className="hidden lg:block w-80 shrink-0 border-l border-[var(--admin-border,var(--border))] bg-[var(--admin-bg,var(--background))] overflow-y-auto p-5">
-            <div className="mb-4 flex items-center justify-between">
-              <h2 className="font-serif text-base font-semibold text-[var(--admin-text,var(--foreground))]">
-                लेख सेटिंग्स
-              </h2>
-              <button
-                type="button"
-                onClick={() => setInspectorOpen(false)}
-                aria-label="Close"
-                className="inline-flex h-7 w-7 items-center justify-center rounded-md text-[var(--admin-text-muted,var(--muted-foreground))] hover:bg-[var(--admin-surface-subtle,var(--muted))] cursor-pointer"
-              >
-                <X className="h-4 w-4" aria-hidden="true" />
-              </button>
-            </div>
-            {inspectorBody}
-            {!isEditorialRole && (
-              <div className="mt-6 pt-4 border-t border-[var(--admin-border,var(--border))]">
-                <button
-                  type="button"
-                  onClick={() => handleSave(undefined, ArticleStatus.Draft)}
-                  disabled={isSaving}
-                  className="w-full h-9 rounded-lg border border-[var(--admin-border,var(--border))] text-xs font-medium text-[var(--admin-text,var(--foreground))] hover:bg-[var(--admin-surface-subtle,var(--muted))] cursor-pointer"
-                >
-                  प्रारूप सहेजें
-                </button>
-              </div>
-            )}
-          </aside>
-        )}
-
-        {/* Mobile/Tablet Slide-Over Inspector */}
-        {inspectorOpen && (
-          <div className="fixed inset-0 z-50 flex justify-end lg:hidden bg-black/40 backdrop-blur-[1px]">
-            <div className="flex h-full w-full max-w-sm flex-col border-l border-[var(--admin-border,var(--border))] bg-[var(--admin-surface,var(--card))] shadow-2xl">
-              <div className="flex items-center justify-between border-b border-[var(--admin-border,var(--border))] px-4 py-3">
-                <h2 className="font-serif text-base font-semibold text-[var(--admin-text,var(--foreground))]">
+        {/* Desktop collapsible right Settings Panel */}
+        {inspectorOpen && !focusMode && (
+          <aside className="hidden w-80 shrink-0 border-l border-zinc-200 bg-white p-5 lg:block dark:border-[#303238] dark:bg-[#151619]">
+            <div className="sticky top-[76px] max-h-[calc(100vh-96px)] overflow-y-auto pr-1">
+              <div className="mb-4 flex items-center justify-between">
+                <h2 className="font-serif text-base font-semibold text-zinc-900 dark:text-[#F5F5F5]">
                   लेख सेटिंग्स
                 </h2>
                 <button
                   type="button"
                   onClick={() => setInspectorOpen(false)}
-                  aria-label="Close"
-                  className="inline-flex h-8 w-8 items-center justify-center rounded-md text-[var(--admin-text-muted,var(--muted-foreground))] cursor-pointer"
+                  aria-label="सेटिंग्स बंद करें"
+                  className="inline-flex h-7 w-7 items-center justify-center rounded-md text-zinc-500 hover:bg-zinc-100 dark:text-[#A1A1AA] dark:hover:bg-[#23252A]"
+                >
+                  <X className="h-4 w-4" aria-hidden="true" />
+                </button>
+              </div>
+              {inspectorBody}
+              {!isEditorialRole && (
+                <div className="mt-6 border-t border-zinc-200 pt-4 dark:border-[#303238]">
+                  <button
+                    type="button"
+                    onClick={() => performSave({ customStatus: ArticleStatus.Draft })}
+                    disabled={isManualSaving || !title.trim() || !content.trim()}
+                    className="h-9 w-full rounded-lg border border-zinc-200 text-xs font-medium text-zinc-800 hover:bg-zinc-100 disabled:opacity-50 dark:border-[#303238] dark:text-[#F5F5F5] dark:hover:bg-[#23252A]"
+                  >
+                    प्रारूप सहेजें
+                  </button>
+                </div>
+              )}
+            </div>
+          </aside>
+        )}
+
+        {/* Mobile/Tablet full-height opaque Settings Sheet */}
+        {inspectorOpen && !focusMode && (
+          <div className="fixed inset-0 z-50 flex justify-end bg-black/50 lg:hidden">
+            <div className="flex h-full w-full max-w-sm flex-col border-l border-zinc-200 bg-white shadow-2xl dark:border-[#303238] dark:bg-[#151619]">
+              <div className="flex items-center justify-between border-b border-zinc-200 px-4 py-3 dark:border-[#303238]">
+                <h2 className="font-serif text-base font-semibold text-zinc-900 dark:text-[#F5F5F5]">
+                  लेख सेटिंग्स
+                </h2>
+                <button
+                  type="button"
+                  onClick={() => setInspectorOpen(false)}
+                  aria-label="सेटिंग्स बंद करें"
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-md text-zinc-500 dark:text-[#A1A1AA]"
                 >
                   <X className="h-4 w-4" aria-hidden="true" />
                 </button>
               </div>
               <div className="flex-1 overflow-y-auto px-4 py-4">{inspectorBody}</div>
-              <div className="border-t border-[var(--admin-border,var(--border))] p-3 flex gap-2">
+              <div className="flex gap-2 border-t border-zinc-200 p-3 dark:border-[#303238]">
                 {!isEditorialRole && (
                   <button
                     type="button"
                     onClick={() => {
                       setInspectorOpen(false);
-                      handleSave(undefined, ArticleStatus.Draft);
+                      performSave({ customStatus: ArticleStatus.Draft });
                     }}
-                    className="flex-1 h-9 rounded-lg border border-[var(--admin-border,var(--border))] text-xs font-medium cursor-pointer"
+                    className="h-9 flex-1 rounded-lg border border-zinc-200 text-xs font-medium text-zinc-800 dark:border-[#303238] dark:text-[#F5F5F5]"
                   >
-                    प्रारूप
+                    प्रारूप सहेजें
                   </button>
                 )}
                 <button
                   type="button"
                   onClick={() => {
                     setInspectorOpen(false);
-                    handleSave();
+                    performSave();
                   }}
-                  className="flex-1 h-9 rounded-lg bg-[var(--admin-accent,var(--primary))] text-xs font-medium text-white cursor-pointer"
+                  className="h-9 flex-1 rounded-lg bg-[#F97316] text-xs font-semibold text-white hover:bg-[#EA580C]"
                 >
                   सहेजें
                 </button>
