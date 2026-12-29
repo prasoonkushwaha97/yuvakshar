@@ -24,6 +24,7 @@ test("writingStudio helpers define exact Hindi placeholders, autosave labels, an
   assert.match(src, /subtitle:\s*"संक्षिप्त परिचय लिखें\.\.\."/);
   assert.match(src, /body:\s*"अपना लेख यहाँ से लिखना शुरू करें\.\.\."/);
 
+  assert.match(src, /idle:\s*"स्वतः सहेजना चालू"/);
   assert.match(src, /saving:\s*"सहेजा जा रहा है\.\.\."/);
   assert.match(src, /saved:\s*"सभी बदलाव सुरक्षित हैं"/);
   assert.match(src, /error:\s*"बदलाव सुरक्षित नहीं हुए"/);
@@ -69,19 +70,18 @@ test("EditorToolbar removes window.prompt/prompt and uses grouped controls + ove
   assert.match(toolbar, /onMouseDown=\{\(e\) => e\.preventDefault\(\)\}/);
 });
 
-test("RichTextEditor renders placeholder attribute, sticky top-[56px] toolbar, IME guard, and Hindi stats", () => {
+test("RichTextEditor renders reliable placeholder overlay, sticky top-[56px] toolbar, IME guard, and readable Hindi stats", () => {
   const editor = read("src/components/editor/RichTextEditor.tsx");
-  const css = read("src/app/globals.css");
 
   assert.match(editor, /WRITING_STUDIO_PLACEHOLDERS\.body/);
-  assert.match(editor, /data-placeholder/);
+  assert.match(editor, /isEditorEmpty && !isComposing/);
   assert.match(editor, /sticky top-\[56px\]/);
   assert.match(editor, /compositionstart/);
   assert.match(editor, /compositionend/);
   assert.match(editor, /computeWritingStats/);
+  assert.match(editor, /text-sm font-medium/);
   assert.match(editor, /शब्द/);
   assert.match(editor, /अक्षर/);
-  assert.match(css, /\.yuvakshar-editor-content \.ProseMirror\[data-empty="true"\]/);
 });
 
 test("SharedEditorClient has dedicated header, theme-aware official logos, Focus Mode, debounced autosave, and Neutral Graphite dark mode", () => {

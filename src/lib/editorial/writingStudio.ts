@@ -29,7 +29,7 @@ export const WRITING_STUDIO_PLACEHOLDERS = {
 } as const;
 
 export const AUTOSAVE_LABELS_HI = {
-  idle: "प्रारूप",
+  idle: "स्वतः सहेजना चालू",
   unsaved: "असहेजे बदलाव",
   saving: "सहेजा जा रहा है...",
   saved: "सभी बदलाव सुरक्षित हैं",

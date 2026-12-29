@@ -1,0 +1,16 @@
+# Owner Actions Register — Yuvakshar
+
+**Date:** 2026-12-29
+
+Items below require explicit owner approval, editorial judgment, or interactive credentials before execution.
+
+| Priority | Item | Action Required | Reference |
+|---|---|---|---|
+| **P1** | Writing Studio Metadata Persistence | Review & approve additive SQL migration creating public metadata columns on `public.articles` and separate RLS-protected `public.article_editorial_meta` table | `docs/proposals/069_writing_studio_metadata_proposal.sql` |
+| **P1** | Authenticated Browser Verification | Perform interactive sign-in checks for `/workspace/articles/new` (visual defects fixed, placeholder, autosave, Focus Mode) and `/admin/cms/ads` (all 4 multi-slot tabs) | `FUNCTIONAL_TEST_MATRIX.md` |
+| **P2** | Orphaned Author Attribution | Assign verified author or institutional `@yuvakshar` to article `b9762b41` ("कृत्रिम बुद्धिमत्ता: अवसर, चुनौती और मानव की नई भूमिका") | `EDITORIAL_QUALITY_AUDIT.md` |
+| **P2** | Duplicate Publication Titles | Inspect PDF contents of the 2 published `December 2026` issues (`f50fb324`, `35502529`) and approve distinct titles / issue numbers | `EDITORIAL_QUALITY_AUDIT.md` |
+| **P2** | Editorial Sourcing & Template Review | Review 99/105 published articles with Hindi percentage wording and 103/105 with generic conclusion framing (0/105 have inline `http(s)` links) | `EDITORIAL_QUALITY_AUDIT.md` |
+| **P3** | CSP Enforcement | After reviewing browser report-only logs, approve moving CSP from `Report-Only` to enforcing mode | `SECURITY_REVIEW_SUMMARY.md` |
+| **P3** | Optional Editorial Rubric | Decide whether to adopt the proposed 100-point human editorial review rubric | `EDITORIAL_QUALITY_AUDIT.md` |
+| **P3** | Backups & PITR | Confirm current Supabase/Vercel plan backup retention and whether automated exports are desired | `BACKUP_AND_RECOVERY_PLAN.md` |

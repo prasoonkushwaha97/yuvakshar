@@ -144,7 +144,7 @@ export default function ArticleFeaturedImageUploader({
         onDragLeave={() => setIsDragging(false)}
         onDrop={handleDrop}
         className={`group relative w-full overflow-hidden rounded-xl border transition-colors ${
-          compact ? "h-14" : "aspect-video"
+          compact ? "h-11" : "aspect-video"
         } ${
           value
             ? "aspect-video h-auto border-zinc-200 dark:border-[#303238]"
