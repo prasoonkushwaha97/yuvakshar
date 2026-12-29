@@ -49,7 +49,7 @@ export default function PartnersPage() {
           {/* Logo */}
           <div className="relative w-[196px] h-[196px] md:w-[264px] md:h-[264px] shrink-0 mb-6">
             <Image
-              src="/images/partners/kaalchakra-logo.png"
+              src="/images/partners/kaalchakra-logo.svg"
               alt="कालचक्र Logo"
               fill
               className="object-contain"
