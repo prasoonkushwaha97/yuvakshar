@@ -91,7 +91,7 @@ export function CandidateManagement({ currentUser }: { currentUser: Profile }) {
                 placeholder="उम्मीदवार का नाम..."
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                className="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-3 focus:outline-none focus:border-primary text-slate-700 dark:text-slate-200"
+                className="w-full bg-white dark:bg-[#1C1E22] border border-slate-200 dark:border-[#303238] rounded-xl p-3 focus:outline-none focus:border-primary text-slate-700 dark:text-slate-200"
                 required
               />
             </div>
@@ -102,7 +102,7 @@ export function CandidateManagement({ currentUser }: { currentUser: Profile }) {
                 placeholder="candidate@yuvakshar.tech"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-3 focus:outline-none focus:border-primary text-slate-700 dark:text-slate-200"
+                className="w-full bg-white dark:bg-[#1C1E22] border border-slate-200 dark:border-[#303238] rounded-xl p-3 focus:outline-none focus:border-primary text-slate-700 dark:text-slate-200"
                 required
               />
             </div>
@@ -113,7 +113,7 @@ export function CandidateManagement({ currentUser }: { currentUser: Profile }) {
                 placeholder="अस्थायी पासवर्ड..."
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-3 focus:outline-none focus:border-primary text-slate-700 dark:text-slate-200"
+                className="w-full bg-white dark:bg-[#1C1E22] border border-slate-200 dark:border-[#303238] rounded-xl p-3 focus:outline-none focus:border-primary text-slate-700 dark:text-slate-200"
                 required
               />
             </div>
@@ -125,7 +125,7 @@ export function CandidateManagement({ currentUser }: { currentUser: Profile }) {
               <select
                 value={role || ""}
                 onChange={(e) => setRole(e.target.value as Profile["role"])}
-                className="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-3 focus:outline-none text-slate-700 dark:text-slate-200"
+                className="w-full bg-white dark:bg-[#1C1E22] border border-slate-200 dark:border-[#303238] rounded-xl p-3 focus:outline-none text-slate-700 dark:text-slate-200"
               >
                 <option value="संस्थापक">संस्थापक</option>
                 <option value="सह-संस्थापक">सह-संस्थापक</option>
@@ -155,7 +155,7 @@ export function CandidateManagement({ currentUser }: { currentUser: Profile }) {
               <select
                 value={dept}
                 onChange={(e) => setDept(e.target.value)}
-                className="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-3 focus:outline-none text-slate-700 dark:text-slate-200"
+                className="w-full bg-white dark:bg-[#1C1E22] border border-slate-200 dark:border-[#303238] rounded-xl p-3 focus:outline-none text-slate-700 dark:text-slate-200"
               >
                 <option value="संस्थापक">संस्थापक विभाग</option>
                 <option value="प्रशासन">प्रशासनिक विभाग</option>
@@ -176,7 +176,7 @@ export function CandidateManagement({ currentUser }: { currentUser: Profile }) {
                 placeholder="उदा. एम.ए. हिंदी, पी.एच.डी..."
                 value={quals}
                 onChange={(e) => setQuals(e.target.value)}
-                className="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-3 focus:outline-none focus:border-primary text-slate-700 dark:text-slate-200"
+                className="w-full bg-white dark:bg-[#1C1E22] border border-slate-200 dark:border-[#303238] rounded-xl p-3 focus:outline-none focus:border-primary text-slate-700 dark:text-slate-200"
               />
             </div>
             <div className="space-y-1">
@@ -186,7 +186,7 @@ export function CandidateManagement({ currentUser }: { currentUser: Profile }) {
                 placeholder="उदा. 3 साल का संपादन कार्य..."
                 value={exp}
                 onChange={(e) => setExp(e.target.value)}
-                className="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-3 focus:outline-none focus:border-primary text-slate-700 dark:text-slate-200"
+                className="w-full bg-white dark:bg-[#1C1E22] border border-slate-200 dark:border-[#303238] rounded-xl p-3 focus:outline-none focus:border-primary text-slate-700 dark:text-slate-200"
               />
             </div>
           </div>
@@ -199,7 +199,7 @@ export function CandidateManagement({ currentUser }: { currentUser: Profile }) {
                 placeholder="उदा. भोपाल..."
                 value={district}
                 onChange={(e) => setDistrict(e.target.value)}
-                className="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-3 focus:outline-none focus:border-primary text-slate-700 dark:text-slate-200"
+                className="w-full bg-white dark:bg-[#1C1E22] border border-slate-200 dark:border-[#303238] rounded-xl p-3 focus:outline-none focus:border-primary text-slate-700 dark:text-slate-200"
               />
             </div>
             <div className="space-y-1">
@@ -209,7 +209,7 @@ export function CandidateManagement({ currentUser }: { currentUser: Profile }) {
                 placeholder="उदा. मध्य प्रदेश..."
                 value={state}
                 onChange={(e) => setState(e.target.value)}
-                className="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-3 focus:outline-none focus:border-primary text-slate-700 dark:text-slate-200"
+                className="w-full bg-white dark:bg-[#1C1E22] border border-slate-200 dark:border-[#303238] rounded-xl p-3 focus:outline-none focus:border-primary text-slate-700 dark:text-slate-200"
               />
             </div>
           </div>
@@ -224,7 +224,7 @@ export function CandidateManagement({ currentUser }: { currentUser: Profile }) {
       </GlassCard>
 
       {/* Pending List Queue */}
-      <div className="bg-white dark:bg-[#0A0F1D] border border-slate-200 dark:border-slate-800 rounded-2xl p-5 space-y-4">
+      <div className="bg-white dark:bg-[#101114] border border-slate-200 dark:border-[#303238] rounded-2xl p-5 space-y-4">
         <h3 className="font-serif font-bold text-sm text-primary">लंबित उम्मीदवार कतार (Pending Candidates)</h3>
         {pendingList.length === 0 ? (
           <p className="text-slate-400 dark:text-slate-500 italic text-xs py-4 text-center">
@@ -233,7 +233,7 @@ export function CandidateManagement({ currentUser }: { currentUser: Profile }) {
         ) : (
           <div className="space-y-3">
             {pendingList?.map((cand) => (
-              <div key={cand.id} className="p-4 border border-slate-100 dark:border-slate-800/80 rounded-xl bg-slate-50/50 dark:bg-slate-900/10 flex flex-col md:flex-row justify-between gap-4">
+              <div key={cand.id} className="p-4 border border-slate-100 dark:border-[#303238]/80 rounded-xl bg-slate-50/50 dark:bg-[#1C1E22]/10 flex flex-col md:flex-row justify-between gap-4">
                 <div className="space-y-1 text-xs">
                   <div className="flex items-center gap-2">
                     <span className="font-bold text-sm text-slate-800 dark:text-slate-200">{cand.name}</span>
@@ -294,7 +294,7 @@ export function VerificationQueue({ currentUser }: { currentUser: Profile }) {
 
   return (
     <div className="space-y-6">
-      <div className="bg-white dark:bg-[#0A0F1D] border border-slate-200 dark:border-slate-800 rounded-2xl p-5 space-y-4">
+      <div className="bg-white dark:bg-[#101114] border border-slate-200 dark:border-[#303238] rounded-2xl p-5 space-y-4">
         <h3 className="font-serif font-bold text-sm text-primary">लेखक एवं साहित्यकार सत्यापन अनुरोध (Verification Requests)</h3>
         {pendingList.length === 0 ? (
           <p className="text-slate-400 dark:text-slate-500 italic text-xs py-4 text-center">
@@ -315,7 +315,7 @@ export function VerificationQueue({ currentUser }: { currentUser: Profile }) {
               }
 
               return (
-                <div key={req.id} className="p-4 border border-slate-100 dark:border-slate-800/80 rounded-xl bg-slate-50/50 dark:bg-slate-900/10 space-y-3">
+                <div key={req.id} className="p-4 border border-slate-100 dark:border-[#303238]/80 rounded-xl bg-slate-50/50 dark:bg-[#1C1E22]/10 space-y-3">
                   <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 text-xs">
                     <div>
                       <span className="font-bold text-sm text-slate-800 dark:text-slate-200">{req.user_name}</span>
@@ -327,7 +327,7 @@ export function VerificationQueue({ currentUser }: { currentUser: Profile }) {
                   </div>
 
                   {req.supporting_docs && (
-                    <div className="p-3 bg-white dark:bg-slate-950 rounded-lg text-slate-600 dark:text-slate-400 text-xs border border-slate-100 dark:border-slate-800/40">
+                    <div className="p-3 bg-white dark:bg-[#101114] rounded-lg text-slate-600 dark:text-[#A1A1AA] text-xs border border-slate-100 dark:border-[#303238]/40">
                       <span className="font-bold text-slate-700 dark:text-slate-300 block mb-1">सहायक संदर्भ / लिंक:</span>
                       <p className="whitespace-pre-wrap">{req.supporting_docs}</p>
                     </div>
@@ -339,7 +339,7 @@ export function VerificationQueue({ currentUser }: { currentUser: Profile }) {
                       placeholder="निर्णय का औचित्य या प्रतिक्रिया लिखें..."
                       value={notes[req.id] || ""}
                       onChange={(e) => setNotes({ ...notes, [req.id]: e.target.value })}
-                      className="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-3 focus:outline-none focus:border-primary text-slate-700 dark:text-slate-200 text-xs h-16 resize-none"
+                      className="w-full bg-white dark:bg-[#1C1E22] border border-slate-200 dark:border-[#303238] rounded-xl p-3 focus:outline-none focus:border-primary text-slate-700 dark:text-slate-200 text-xs h-16 resize-none"
                     />
                   </div>
 
@@ -492,7 +492,7 @@ export function TaskBoard({ currentUser }: { currentUser: Profile }) {
                   placeholder="उदा. नए विशेषांक की समीक्षा..."
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
-                  className="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-3 focus:outline-none focus:border-primary text-slate-700 dark:text-slate-200"
+                  className="w-full bg-white dark:bg-[#1C1E22] border border-slate-200 dark:border-[#303238] rounded-xl p-3 focus:outline-none focus:border-primary text-slate-700 dark:text-slate-200"
                   required
                 />
               </div>
@@ -502,7 +502,7 @@ export function TaskBoard({ currentUser }: { currentUser: Profile }) {
                 <select
                   value={assignedTo}
                   onChange={(e) => setAssignedTo(e.target.value)}
-                  className="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-3 focus:outline-none text-slate-700 dark:text-slate-200"
+                  className="w-full bg-white dark:bg-[#1C1E22] border border-slate-200 dark:border-[#303238] rounded-xl p-3 focus:outline-none text-slate-700 dark:text-slate-200"
                   required
                 >
                   <option value="">सदस्य चुनें...</option>
@@ -521,7 +521,7 @@ export function TaskBoard({ currentUser }: { currentUser: Profile }) {
                 placeholder="कार्य की स्पष्ट रूपरेखा, आवश्यक निर्देश लिखें..."
                 value={desc}
                 onChange={(e) => setDesc(e.target.value)}
-                className="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-3 focus:outline-none focus:border-primary text-slate-700 dark:text-slate-200 h-20 resize-none"
+                className="w-full bg-white dark:bg-[#1C1E22] border border-slate-200 dark:border-[#303238] rounded-xl p-3 focus:outline-none focus:border-primary text-slate-700 dark:text-slate-200 h-20 resize-none"
               />
             </div>
 
@@ -531,7 +531,7 @@ export function TaskBoard({ currentUser }: { currentUser: Profile }) {
                 <select
                   value={priority}
                   onChange={(e) => setPriority(e.target.value as OrgTask["priority"])}
-                  className="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-3 focus:outline-none text-slate-700 dark:text-slate-200"
+                  className="w-full bg-white dark:bg-[#1C1E22] border border-slate-200 dark:border-[#303238] rounded-xl p-3 focus:outline-none text-slate-700 dark:text-slate-200"
                 >
                   <option value="Low">कम (Low)</option>
                   <option value="Medium">सामान्य (Medium)</option>
@@ -545,7 +545,7 @@ export function TaskBoard({ currentUser }: { currentUser: Profile }) {
                 <select
                   value={dept}
                   onChange={(e) => setDept(e.target.value)}
-                  className="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-3 focus:outline-none text-slate-700 dark:text-slate-200"
+                  className="w-full bg-white dark:bg-[#1C1E22] border border-slate-200 dark:border-[#303238] rounded-xl p-3 focus:outline-none text-slate-700 dark:text-slate-200"
                 >
                   <option value="प्रशासन">प्रशासन</option>
                   <option value="संपादकीय">संपादकीय</option>
@@ -561,7 +561,7 @@ export function TaskBoard({ currentUser }: { currentUser: Profile }) {
                   type="date"
                   value={dueDate}
                   onChange={(e) => setDueDate(e.target.value)}
-                  className="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-3 focus:outline-none focus:border-primary text-slate-700 dark:text-slate-200"
+                  className="w-full bg-white dark:bg-[#1C1E22] border border-slate-200 dark:border-[#303238] rounded-xl p-3 focus:outline-none focus:border-primary text-slate-700 dark:text-slate-200"
                   required
                 />
               </div>
@@ -578,7 +578,7 @@ export function TaskBoard({ currentUser }: { currentUser: Profile }) {
       )}
 
       {/* Task List Section */}
-      <div className="bg-white dark:bg-[#0A0F1D] border border-slate-200 dark:border-slate-800 rounded-2xl p-5 space-y-4">
+      <div className="bg-white dark:bg-[#101114] border border-slate-200 dark:border-[#303238] rounded-2xl p-5 space-y-4">
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
           <h3 className="font-serif font-bold text-sm text-primary">कार्य निर्देश पटल (Task Board)</h3>
           <div className="flex items-center gap-2 text-xs">
@@ -586,7 +586,7 @@ export function TaskBoard({ currentUser }: { currentUser: Profile }) {
             <select
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
-              className="bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg px-2 py-1 text-slate-600 dark:text-slate-300 focus:outline-none"
+              className="bg-slate-50 dark:bg-[#1C1E22] border border-slate-200 dark:border-[#303238] rounded-lg px-2 py-1 text-slate-600 dark:text-slate-300 focus:outline-none"
             >
               <option value="All">सभी कार्य</option>
               <option value="Pending">लंबित (Pending)</option>
@@ -625,7 +625,7 @@ export function TaskBoard({ currentUser }: { currentUser: Profile }) {
               };
 
               return (
-                <div key={task.id} className="p-4 border border-slate-100 dark:border-slate-800/80 rounded-xl bg-slate-50/50 dark:bg-slate-900/10 space-y-3 text-xs">
+                <div key={task.id} className="p-4 border border-slate-100 dark:border-[#303238]/80 rounded-xl bg-slate-50/50 dark:bg-[#1C1E22]/10 space-y-3 text-xs">
                   <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2">
                     <div className="space-y-1">
                       <div className="flex flex-wrap items-center gap-2">
@@ -648,7 +648,7 @@ export function TaskBoard({ currentUser }: { currentUser: Profile }) {
                   </div>
 
                   {task.description && (
-                    <p className="text-slate-600 dark:text-slate-400 leading-relaxed bg-white dark:bg-slate-950 p-2.5 rounded-lg border border-slate-100 dark:border-slate-800/40">
+                    <p className="text-slate-600 dark:text-[#A1A1AA] leading-relaxed bg-white dark:bg-[#101114] p-2.5 rounded-lg border border-slate-100 dark:border-[#303238]/40">
                       {task.description}
                     </p>
                   )}
@@ -712,7 +712,7 @@ export function OrgAuditLogViewer() {
   });
 
   return (
-    <div className="bg-slate-50/50 dark:bg-[#0F172A]/20 border border-slate-200 dark:border-slate-800 p-5 rounded-2xl space-y-4">
+    <div className="bg-slate-50/50 dark:bg-[#1C1E22]/20 border border-slate-200 dark:border-[#303238] p-5 rounded-2xl space-y-4">
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
         <h3 className="font-serif font-bold text-sm text-primary">गवर्नेंस एवं सुरक्षा ऑडिट ट्रेल (Security Audit Log)</h3>
         
@@ -725,14 +725,14 @@ export function OrgAuditLogViewer() {
               placeholder="खोजें (खिलाड़ी, क्रिया)..."
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg pl-8 pr-3 py-1.5 focus:outline-none focus:border-primary text-slate-600 dark:text-slate-300 w-44"
+              className="bg-white dark:bg-[#1C1E22] border border-slate-200 dark:border-[#303238] rounded-lg pl-8 pr-3 py-1.5 focus:outline-none focus:border-primary text-slate-600 dark:text-slate-300 w-44"
             />
           </div>
 
           <select
             value={severityFilter}
             onChange={(e) => setSeverityFilter(e.target.value)}
-            className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg px-2.5 py-1.5 text-slate-600 dark:text-slate-300 focus:outline-none"
+            className="bg-white dark:bg-[#1C1E22] border border-slate-200 dark:border-[#303238] rounded-lg px-2.5 py-1.5 text-slate-600 dark:text-slate-300 focus:outline-none"
           >
             <option value="All">सभी गंभीरता</option>
             <option value="Info">सामान्य (Info)</option>
@@ -756,7 +756,7 @@ export function OrgAuditLogViewer() {
             };
 
             return (
-              <div key={log.id} className="p-3 border-b border-slate-100 dark:border-slate-800/40 last:border-b-0 space-y-1">
+              <div key={log.id} className="p-3 border-b border-slate-100 dark:border-[#303238]/40 last:border-b-0 space-y-1">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
                   <div className="flex items-center gap-2 flex-wrap">
                     <span className="font-bold text-slate-800 dark:text-slate-200">{log.action}</span>
@@ -768,7 +768,7 @@ export function OrgAuditLogViewer() {
                     {new Date(log.timestamp).toLocaleString("hi-IN")}
                   </span>
                 </div>
-                <p className="text-slate-600 dark:text-slate-400 text-[11px]">
+                <p className="text-slate-600 dark:text-[#A1A1AA] text-[11px]">
                   {log.details}
                 </p>
                 <div className="text-[10px] text-slate-400">

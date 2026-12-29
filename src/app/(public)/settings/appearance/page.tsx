@@ -76,7 +76,7 @@ export default function AppearanceSettingsPage() {
                 className={`p-4 border rounded-xl flex flex-col items-center justify-center gap-2 transition-all ${
                   appearance.theme === t 
                     ? 'border-primary bg-primary/5 text-primary' 
-                    : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-600 hover:border-slate-300'
+                    : 'border-slate-200 dark:border-[#303238] bg-white dark:bg-[#1C1E22] text-slate-600 hover:border-slate-300'
                 }`}
               >
                 {t === 'light' && <Sun className="w-6 h-6" />}
@@ -89,7 +89,7 @@ export default function AppearanceSettingsPage() {
         </div>
 
         {/* Font Size */}
-        <div className="space-y-4 pt-4 border-t border-slate-200 dark:border-slate-800">
+        <div className="space-y-4 pt-4 border-t border-slate-200 dark:border-[#303238]">
           <label className="text-sm font-bold text-slate-700 dark:text-slate-300 flex items-center gap-2">
              <Type className="w-4 h-4 text-primary" /> फ़ॉन्ट साइज़ (Font Size)
           </label>
@@ -102,7 +102,7 @@ export default function AppearanceSettingsPage() {
                 className={`p-3 border rounded-xl text-center transition-all ${
                   appearance.fontSize === s 
                     ? 'border-primary bg-primary/5 text-primary font-bold' 
-                    : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-600'
+                    : 'border-slate-200 dark:border-[#303238] bg-white dark:bg-[#1C1E22] text-slate-600'
                 }`}
               >
                 <span className={`capitalize ${s === 'small' ? 'text-sm' : s === 'large' ? 'text-lg' : 'text-base'}`}>{s}</span>
@@ -112,7 +112,7 @@ export default function AppearanceSettingsPage() {
         </div>
 
         {/* Reading Width */}
-        <div className="space-y-4 pt-4 border-t border-slate-200 dark:border-slate-800">
+        <div className="space-y-4 pt-4 border-t border-slate-200 dark:border-[#303238]">
           <label className="text-sm font-bold text-slate-700 dark:text-slate-300 flex items-center gap-2">
              <Maximize className="w-4 h-4 text-primary" /> रीडिंग चौड़ाई (Reading Width)
           </label>
@@ -125,7 +125,7 @@ export default function AppearanceSettingsPage() {
                 className={`flex-1 p-3 border rounded-xl text-center transition-all ${
                   appearance.readingWidth === w 
                     ? 'border-primary bg-primary/5 text-primary font-bold' 
-                    : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-600'
+                    : 'border-slate-200 dark:border-[#303238] bg-white dark:bg-[#1C1E22] text-slate-600'
                 }`}
               >
                 <span className="capitalize">{w}</span>
@@ -135,7 +135,7 @@ export default function AppearanceSettingsPage() {
         </div>
 
         {/* Accessibility */}
-        <div className="space-y-4 pt-4 border-t border-slate-200 dark:border-slate-800">
+        <div className="space-y-4 pt-4 border-t border-slate-200 dark:border-[#303238]">
           <label className="text-sm font-bold text-slate-700 dark:text-slate-300">एक्सेसिबिलिटी (Accessibility)</label>
           
           <label className="flex items-center gap-3 cursor-pointer">
@@ -166,7 +166,7 @@ export default function AppearanceSettingsPage() {
           </div>
         )}
 
-        <div className="pt-4 flex items-center justify-between border-t border-slate-200 dark:border-slate-800">
+        <div className="pt-4 flex items-center justify-between border-t border-slate-200 dark:border-[#303238]">
           {isSuccess ? (
             <div className="flex items-center gap-2 text-green-600 font-bold text-sm bg-green-50 px-4 py-2 rounded-xl">
               <CheckCircle2 className="w-5 h-5" />

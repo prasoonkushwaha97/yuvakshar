@@ -282,7 +282,7 @@ export default function AuthModal() {
   };
 
   const inputClass =
-    "w-full bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-3.5 focus:outline-none focus:ring-2 focus:ring-[#f97316]/25 focus:border-[#f97316] text-slate-900 dark:text-slate-100 text-sm transition-all";
+    "w-full bg-slate-50 dark:bg-[#1C1E22] border border-slate-200 dark:border-[#303238] rounded-xl p-3.5 focus:outline-none focus:ring-2 focus:ring-[#f97316]/25 focus:border-[#f97316] text-slate-900 dark:text-slate-100 text-sm transition-all";
 
   return (
     <AnimatePresence>
@@ -302,12 +302,12 @@ export default function AuthModal() {
           animate={shakeKey > 0 ? "shake" : "visible"}
           exit="hidden"
           key={shakeKey}
-          className="w-full max-w-[480px] bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-3xl overflow-hidden shadow-2xl relative my-auto text-slate-800 dark:text-slate-200"
+          className="w-full max-w-[480px] bg-white dark:bg-[#101114] border border-slate-200 dark:border-[#303238] rounded-3xl overflow-hidden shadow-2xl relative my-auto text-slate-800 dark:text-slate-200"
         >
           <button
             type="button"
             onClick={handleClose}
-            className="absolute right-4 top-4 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 transition-colors p-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-full cursor-pointer z-50 min-w-[38px] min-h-[38px] flex items-center justify-center"
+            className="absolute right-4 top-4 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 transition-colors p-2 bg-slate-50 dark:bg-[#1C1E22] border border-slate-200 dark:border-[#303238] rounded-full cursor-pointer z-50 min-w-[38px] min-h-[38px] flex items-center justify-center"
             aria-label="बंद करें"
           >
             <X className="w-4 h-4" />
@@ -332,7 +332,7 @@ export default function AuthModal() {
                     ? "नया खाता बनाएँ"
                     : "पासवर्ड रीसेट / सेट करें"}
               </h2>
-              <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 font-sans">
+              <p className="text-xs sm:text-sm text-slate-500 dark:text-[#A1A1AA] font-sans">
                 {authMode === "login"
                   ? "अपने ईमेल और पासवर्ड से युवाक्षर में प्रवेश करें"
                   : authMode === "register"
@@ -349,7 +349,7 @@ export default function AuthModal() {
             )}
 
             {authMode !== "forgot" && (
-              <div className="flex p-1 bg-slate-100 dark:bg-slate-900 rounded-2xl select-none" role="tablist">
+              <div className="flex p-1 bg-slate-100 dark:bg-[#1C1E22] rounded-2xl select-none" role="tablist">
                 <button
                   type="button"
                   role="tab"
@@ -440,7 +440,7 @@ export default function AuthModal() {
                   </div>
                 </div>
 
-                <div className="flex items-center justify-between text-xs sm:text-sm text-slate-600 dark:text-slate-400 pt-1">
+                <div className="flex items-center justify-between text-xs sm:text-sm text-slate-600 dark:text-[#A1A1AA] pt-1">
                   <label className="flex items-center gap-2 cursor-pointer select-none">
                     <input
                       type="checkbox"
@@ -611,7 +611,7 @@ export default function AuthModal() {
                     </div>
                   </div>
                 </div>
-                <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-snug -mt-1">
+                <p className="text-[11px] text-slate-500 dark:text-[#A1A1AA] leading-snug -mt-1">
                   {PASSWORD_POLICY_HINT_HI}
                 </p>
 
@@ -675,7 +675,7 @@ export default function AuthModal() {
                 <button
                   type="button"
                   onClick={() => switchMode("login")}
-                  className="w-full inline-flex items-center justify-center gap-1.5 text-sm font-semibold text-slate-600 dark:text-slate-400 hover:text-[#f97316] cursor-pointer"
+                  className="w-full inline-flex items-center justify-center gap-1.5 text-sm font-semibold text-slate-600 dark:text-[#A1A1AA] hover:text-[#f97316] cursor-pointer"
                 >
                   <ArrowLeft className="w-4 h-4" />
                   <span>लॉगिन पर वापस जाएँ</span>

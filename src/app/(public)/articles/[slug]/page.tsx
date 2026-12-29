@@ -184,7 +184,7 @@ export default async function ArticleDetailPage({ params }: ArticlePageProps) {
   const leftRailAd = articleAds.find((a) => a.slotId === "AD10") || null;
 
   return (
-    <div className="relative w-full min-h-screen bg-[#FDFCF7] dark:bg-[#0B0F19] text-[#111111] dark:text-[#E2E8F0] font-sans transition-colors duration-300">
+    <div className="relative w-full min-h-screen bg-[#FDFCF7] dark:bg-[#101114] text-[#111111] dark:text-[#E2E8F0] font-sans transition-colors duration-300">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: safeJsonLd(newsArticleJsonLd) }}

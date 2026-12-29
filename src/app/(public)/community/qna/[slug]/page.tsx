@@ -121,7 +121,7 @@ export default function QuestionDetailPage() {
   return (
     <div className="flex flex-col gap-6 p-4 sm:p-6 font-sans min-h-screen">
       {/* Top Header */}
-      <div className="flex items-center justify-between gap-4 pb-4 border-b border-slate-100 dark:border-slate-800">
+      <div className="flex items-center justify-between gap-4 pb-4 border-b border-slate-100 dark:border-[#303238]">
         <Link
           href="/community/qna"
           className="flex items-center gap-2 text-sm font-bold text-slate-600 dark:text-slate-300 hover:text-[#F97316] transition-colors"
@@ -132,7 +132,7 @@ export default function QuestionDetailPage() {
 
         <button
           onClick={() => setShareOpen(true)}
-          className="p-2 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 transition-colors"
+          className="p-2 rounded-full hover:bg-slate-100 dark:hover:bg-[#23252A] text-slate-500 transition-colors"
           title="साझा करें"
         >
           <Share2 className="w-4 h-4" />
@@ -165,7 +165,7 @@ export default function QuestionDetailPage() {
           <Avatar
             url={question.author_avatar}
             name={question.author_name}
-            className="w-11 h-11 rounded-full shrink-0 border border-slate-200 dark:border-slate-800"
+            className="w-11 h-11 rounded-full shrink-0 border border-slate-200 dark:border-[#303238]"
           />
           <div>
             <span className="font-serif font-bold text-sm text-slate-900 dark:text-white block">
@@ -193,7 +193,7 @@ export default function QuestionDetailPage() {
             {question.tags.map((tag) => (
               <span
                 key={tag}
-                className="inline-flex items-center gap-1 text-xs font-sans text-slate-500 dark:text-slate-400 bg-slate-100 dark:bg-slate-800 px-3 py-1 rounded-full"
+                className="inline-flex items-center gap-1 text-xs font-sans text-slate-500 dark:text-[#A1A1AA] bg-slate-100 dark:bg-slate-800 px-3 py-1 rounded-full"
               >
                 <Tag className="w-3.5 h-3.5 opacity-60" />
                 {tag}
@@ -203,14 +203,14 @@ export default function QuestionDetailPage() {
         )}
 
         {/* Footer Actions */}
-        <div className="flex items-center justify-between pt-4 border-t border-slate-100 dark:border-slate-800 text-sm">
+        <div className="flex items-center justify-between pt-4 border-t border-slate-100 dark:border-[#303238] text-sm">
           <div className="flex items-center gap-4">
             <button
               onClick={handleQuestionVote}
               className={`flex items-center gap-2 px-4 py-2 ${CH_RADIUS.button} ${CH_ANIMATIONS.transition} ${
                 isVoted
                   ? "bg-[#F97316]/10 text-[#F97316] font-bold"
-                  : "hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-400"
+                  : "hover:bg-slate-100 dark:hover:bg-[#23252A] text-slate-600 dark:text-[#A1A1AA]"
               }`}
             >
               <ThumbsUp className={`w-4 h-4 ${isVoted ? "fill-[#F97316]" : ""}`} />
@@ -237,8 +237,8 @@ export default function QuestionDetailPage() {
         </h3>
 
         {!currentUser ? (
-          <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-900 text-center space-y-3 border border-slate-200 dark:border-slate-800">
-            <p className="text-sm text-slate-500 dark:text-slate-400">
+          <div className="p-4 rounded-2xl bg-slate-50 dark:bg-[#1C1E22] text-center space-y-3 border border-slate-200 dark:border-[#303238]">
+            <p className="text-sm text-slate-500 dark:text-[#A1A1AA]">
               उत्तर देने के लिए कृपया अपने खाते में प्रवेश करें।
             </p>
             <button
@@ -255,7 +255,7 @@ export default function QuestionDetailPage() {
               value={answerContent}
               onChange={(e) => setAnswerContent(e.target.value)}
               placeholder="यहाँ अपना समाधान या उत्तर विस्तार से लिखें..."
-              className="w-full p-4 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl text-sm font-medium text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:border-[#F97316] transition-colors leading-relaxed"
+              className="w-full p-4 bg-slate-50 dark:bg-[#1C1E22] border border-slate-200 dark:border-[#303238] rounded-xl text-sm font-medium text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:border-[#F97316] transition-colors leading-relaxed"
             />
             <button
               type="submit"
@@ -286,7 +286,7 @@ export default function QuestionDetailPage() {
             />
           ))
         ) : (
-          <div className="p-8 text-center font-sans text-slate-400 text-sm bg-white dark:bg-[#0F172A] rounded-2xl border border-slate-100 dark:border-slate-800">
+          <div className="p-8 text-center font-sans text-slate-400 text-sm bg-white dark:bg-[#1C1E22] rounded-2xl border border-slate-100 dark:border-[#303238]">
             अभी तक कोई उत्तर नहीं दिया गया है। पहला उत्तर देकर सहायता करें!
           </div>
         )}

@@ -47,7 +47,7 @@ export default function ThemeSwitcher() {
   ];
 
   return (
-    <div className="relative flex items-center p-1 bg-slate-100 dark:bg-[#131927] border border-slate-200/80 dark:border-slate-800/80 rounded-2xl w-full">
+    <div className="relative flex items-center p-1 bg-slate-100 dark:bg-[#131927] border border-slate-200/80 dark:border-[#303238]/80 rounded-2xl w-full">
       {options.map((opt) => {
         const Icon = opt.icon;
         const isSelected = theme === opt.id;
@@ -60,7 +60,7 @@ export default function ThemeSwitcher() {
             className={`relative flex-1 flex items-center justify-center gap-1.5 py-2 text-xs font-semibold rounded-xl transition-colors z-10 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#F97316] ${
               isSelected
                 ? "text-slate-900 dark:text-white"
-                : "text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
+                : "text-slate-500 dark:text-[#A1A1AA] hover:text-slate-700 dark:hover:text-slate-200"
             }`}
           >
             {isSelected && (

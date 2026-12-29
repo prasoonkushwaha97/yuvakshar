@@ -53,8 +53,8 @@ export default function RoomListSidebar() {
   );
 
   return (
-    <div className="flex flex-col w-full h-full bg-white dark:bg-[#0F172A] border-r border-slate-200 dark:border-slate-800">
-      <div className="p-4 border-b border-slate-200 dark:border-slate-800">
+    <div className="flex flex-col w-full h-full bg-white dark:bg-[#1C1E22] border-r border-slate-200 dark:border-[#303238]">
+      <div className="p-4 border-b border-slate-200 dark:border-[#303238]">
         <h2 className="font-serif font-bold text-xl text-slate-900 dark:text-white mb-4">चर्चा कक्ष</h2>
         <div className="relative">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
@@ -81,7 +81,7 @@ export default function RoomListSidebar() {
                 href={`/community/discussion/${room.id}`} 
                 key={room.id}
                 className={`flex items-center gap-3 p-3 sm:px-4 cursor-pointer ${CH_ANIMATIONS.transition} ${
-                  isActive ? "bg-orange-50 dark:bg-orange-950/20" : "hover:bg-slate-50 dark:hover:bg-slate-800/30"
+                  isActive ? "bg-orange-50 dark:bg-orange-950/20" : "hover:bg-slate-50 dark:hover:bg-[#23252A]/30"
                 }`}
               >
                 <div className="relative shrink-0">
@@ -97,7 +97,7 @@ export default function RoomListSidebar() {
                     </h3>
                   </div>
                   <div className="flex items-center justify-between mt-0.5">
-                    <p className={`text-sm truncate ${isActive ? 'text-slate-700 dark:text-slate-300 font-medium' : 'text-slate-500 dark:text-slate-400'}`}>
+                    <p className={`text-sm truncate ${isActive ? 'text-slate-700 dark:text-slate-300 font-medium' : 'text-slate-500 dark:text-[#A1A1AA]'}`}>
                       {room.description || "चर्चा में शामिल हों"}
                     </p>
                   </div>

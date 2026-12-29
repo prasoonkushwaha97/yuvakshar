@@ -78,7 +78,7 @@ export default function LanguageSettingsPage() {
                 className={`p-4 border rounded-xl text-left transition-all ${
                   language.interfaceLanguage === opt.id 
                     ? 'border-primary bg-primary/5' 
-                    : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-slate-300'
+                    : 'border-slate-200 dark:border-[#303238] bg-white dark:bg-[#1C1E22] hover:border-slate-300'
                 }`}
               >
                 <div className={`font-bold text-lg ${language.interfaceLanguage === opt.id ? 'text-primary' : 'text-slate-900 dark:text-white'}`}>{opt.label}</div>
@@ -89,7 +89,7 @@ export default function LanguageSettingsPage() {
         </div>
 
         {/* Content Language Preference */}
-        <div className="space-y-4 pt-6 border-t border-slate-200 dark:border-slate-800">
+        <div className="space-y-4 pt-6 border-t border-slate-200 dark:border-[#303238]">
           <label className="text-sm font-bold text-slate-700 dark:text-slate-300">सामग्री प्राथमिकता (Content Preference)</label>
           <div className="grid grid-cols-2 gap-4">
             {[
@@ -103,7 +103,7 @@ export default function LanguageSettingsPage() {
                 className={`p-4 border rounded-xl text-left transition-all ${
                   language.contentLanguage === opt.id 
                     ? 'border-primary bg-primary/5' 
-                    : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-slate-300'
+                    : 'border-slate-200 dark:border-[#303238] bg-white dark:bg-[#1C1E22] hover:border-slate-300'
                 }`}
               >
                 <div className={`font-bold text-lg ${language.contentLanguage === opt.id ? 'text-primary' : 'text-slate-900 dark:text-white'}`}>{opt.label}</div>
@@ -114,7 +114,7 @@ export default function LanguageSettingsPage() {
         </div>
 
         {/* Bilingual Mode */}
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6">
+        <div className="bg-white dark:bg-[#1C1E22] border border-slate-200 dark:border-[#303238] rounded-2xl p-6">
           <div className="flex items-center justify-between">
             <div className="flex gap-3 pr-4">
               <Languages className="w-5 h-5 text-slate-400 mt-1" />
@@ -142,7 +142,7 @@ export default function LanguageSettingsPage() {
           </div>
         )}
 
-        <div className="pt-4 flex items-center justify-between border-t border-slate-200 dark:border-slate-800">
+        <div className="pt-4 flex items-center justify-between border-t border-slate-200 dark:border-[#303238]">
           {isSuccess ? (
             <div className="flex items-center gap-2 text-green-600 font-bold text-sm bg-green-50 px-4 py-2 rounded-xl">
               <CheckCircle2 className="w-5 h-5" />

@@ -39,12 +39,12 @@ export default function Authors() {
         {authorNames.map((name) => {
           const userObj = (users || []).find((u: any) => u.name === name || u.username === name || u.slug === name);
           return (
-            <div key={name} className="min-w-[250px] shrink-0 border border-slate-200 dark:border-slate-800 rounded-xl p-4 bg-white dark:bg-slate-900 hover:shadow-md transition-shadow">
+            <div key={name} className="min-w-[250px] shrink-0 border border-slate-200 dark:border-[#303238] rounded-xl p-4 bg-white dark:bg-[#1C1E22] hover:shadow-md transition-shadow">
               <UserIdentity 
                 user={userObj || { name: name, username: name }} 
                 variant="card" 
               />
-              <div className="mt-3 text-sm text-slate-500 font-medium border-t border-slate-100 dark:border-slate-800 pt-3">
+              <div className="mt-3 text-sm text-slate-500 font-medium border-t border-slate-100 dark:border-[#303238] pt-3">
                 {authorCounts[name]} प्रकाशित लेख
               </div>
             </div>

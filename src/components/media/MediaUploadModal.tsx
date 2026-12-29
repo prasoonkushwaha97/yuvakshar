@@ -185,18 +185,18 @@ export default function MediaUploadModal({ isOpen, onClose, onSelect, requireAlt
           animate={{ opacity: 1, y: 0, scale: 1 }}
           exit={{ opacity: 0, y: 50, scale: 0.95 }}
           transition={{ duration: 0.2 }}
-          className="bg-white dark:bg-[#0E1322] w-full max-w-3xl rounded-t-2xl sm:rounded-2xl shadow-xl overflow-hidden flex flex-col max-h-[90vh] sm:max-h-[85vh]"
+          className="bg-white dark:bg-[#1C1E22] w-full max-w-3xl rounded-t-2xl sm:rounded-2xl shadow-xl overflow-hidden flex flex-col max-h-[90vh] sm:max-h-[85vh]"
         >
           {/* Header */}
-          <div className="flex items-center justify-between p-4 border-b border-slate-100 dark:border-slate-800">
+          <div className="flex items-center justify-between p-4 border-b border-slate-100 dark:border-[#303238]">
             <h2 className="text-lg font-bold font-hindi dark:text-white">मीडिया जोड़ें (Add Media)</h2>
-            <button onClick={onClose} className="p-2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800">
+            <button onClick={onClose} className="p-2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 rounded-full hover:bg-slate-100 dark:hover:bg-[#23252A]">
               <X className="w-5 h-5" />
             </button>
           </div>
 
           {/* Tabs */}
-          <div className="flex border-b border-slate-100 dark:border-slate-800 px-4">
+          <div className="flex border-b border-slate-100 dark:border-[#303238] px-4">
             <button
               onClick={() => setActiveTab("upload")}
               className={`px-4 py-3 text-sm font-bold font-hindi border-b-2 transition-colors ${activeTab === "upload" ? "border-[#ea580c] text-[#ea580c]" : "border-transparent text-slate-500 hover:text-slate-700 dark:hover:text-slate-300"}`}
@@ -225,7 +225,7 @@ export default function MediaUploadModal({ isOpen, onClose, onSelect, requireAlt
                   {/* Upload Area */}
                   <div
                     className={`border-2 border-dashed rounded-xl p-8 flex flex-col items-center justify-center text-center transition-colors cursor-pointer ${
-                      dragActive ? "border-[#ea580c] bg-[#ea580c]/5" : "border-slate-200 dark:border-slate-700 hover:border-[#ea580c] hover:bg-slate-50 dark:hover:bg-slate-800/50"
+                      dragActive ? "border-[#ea580c] bg-[#ea580c]/5" : "border-slate-200 dark:border-slate-700 hover:border-[#ea580c] hover:bg-slate-50 dark:hover:bg-[#23252A]/50"
                     } ${isUploading ? "opacity-50 pointer-events-none" : ""}`}
                     onDragEnter={handleDrag}
                     onDragLeave={handleDrag}
@@ -349,7 +349,7 @@ export default function MediaUploadModal({ isOpen, onClose, onSelect, requireAlt
 
                 {/* Library Footer */}
                 {selectedLibraryImage && (
-                  <div className="pt-4 border-t border-slate-100 dark:border-slate-800 flex justify-end gap-3 shrink-0">
+                  <div className="pt-4 border-t border-slate-100 dark:border-[#303238] flex justify-end gap-3 shrink-0">
                     <button
                       onClick={() => setSelectedLibraryImage(null)}
                       className="px-4 py-2 text-sm font-bold text-slate-600 hover:text-slate-900 dark:text-slate-300"

@@ -21,7 +21,7 @@ export default function QuestionCard({ question, onVote }: QuestionCardProps) {
           <Avatar
             url={question.author_avatar}
             name={question.author_name}
-            className="w-10 h-10 rounded-full shrink-0 border border-slate-200 dark:border-slate-800"
+            className="w-10 h-10 rounded-full shrink-0 border border-slate-200 dark:border-[#303238]"
           />
           <div className="min-w-0 flex flex-col">
             <span className="font-serif font-bold text-sm text-slate-900 dark:text-white truncate">
@@ -66,7 +66,7 @@ export default function QuestionCard({ question, onVote }: QuestionCardProps) {
           {question.tags.map((tag) => (
             <span
               key={tag}
-              className="inline-flex items-center gap-1 text-[11px] font-sans text-slate-500 dark:text-slate-400 bg-slate-100 dark:bg-slate-800/80 px-2.5 py-0.5 rounded-full"
+              className="inline-flex items-center gap-1 text-[11px] font-sans text-slate-500 dark:text-[#A1A1AA] bg-slate-100 dark:bg-slate-800/80 px-2.5 py-0.5 rounded-full"
             >
               <Tag className="w-3 h-3 opacity-60" />
               {tag}
@@ -76,14 +76,14 @@ export default function QuestionCard({ question, onVote }: QuestionCardProps) {
       )}
 
       {/* Bottom Action Stats Footer */}
-      <div className="flex items-center justify-between pt-3 border-t border-slate-100 dark:border-slate-800/60 text-xs font-sans text-slate-500 dark:text-slate-400">
+      <div className="flex items-center justify-between pt-3 border-t border-slate-100 dark:border-[#303238]/60 text-xs font-sans text-slate-500 dark:text-[#A1A1AA]">
         <div className="flex items-center gap-4">
           <button
             onClick={(e) => onVote?.(e, question.id)}
             className={`flex items-center gap-1.5 px-3 py-1.5 ${CH_RADIUS.button} transition-colors ${
               isVoted
                 ? "bg-[#F97316]/10 text-[#F97316] font-bold"
-                : "hover:bg-slate-100 dark:hover:bg-slate-800"
+                : "hover:bg-slate-100 dark:hover:bg-[#23252A]"
             }`}
           >
             <ThumbsUp className={`w-4 h-4 ${isVoted ? "fill-[#F97316]" : ""}`} />

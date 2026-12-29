@@ -48,16 +48,16 @@ export default async function HomePage() {
 
   if (publishedArticles.length === 0) {
     return (
-      <div className="w-full min-h-[60vh] bg-[#FAFAF9] dark:bg-[#1C1917] px-4 md:px-8 py-24 text-center">
+      <div className="w-full min-h-[60vh] bg-[#FAFAF9] dark:bg-[#101114] px-4 md:px-8 py-24 text-center">
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: safeJsonLd(websiteJsonLd) }}
         />
-        <div className="max-w-lg mx-auto border border-stone-200 dark:border-stone-800 rounded-2xl p-10 bg-white dark:bg-stone-900">
+        <div className="max-w-lg mx-auto border border-stone-200 dark:border-[#303238] rounded-2xl p-10 bg-white dark:bg-[#1C1E22]">
           <h1 className="text-2xl font-serif font-black mb-2 text-stone-900 dark:text-stone-100">
             लेख शीघ्र प्रकाशित किए जाएंगे
           </h1>
-          <p className="text-sm text-stone-600 dark:text-stone-400">
+          <p className="text-sm text-stone-600 dark:text-[#A1A1AA]">
             युवाक्षर संपादकीय कक्ष में विमर्श जारी है। जल्द ही ताज़ा खबरें और बौद्धिक विचार यहाँ उपलब्ध होंगे।
           </p>
         </div>
@@ -97,7 +97,7 @@ export default async function HomePage() {
   void heroSlideIds;
 
   return (
-    <div className="w-full min-h-screen bg-[#FAFAF9] dark:bg-[#1C1917] text-[#292524] dark:text-[#E7E5E4] pb-6 font-sans overflow-x-hidden transition-colors duration-300">
+    <div className="w-full min-h-screen bg-[#FAFAF9] dark:bg-[#101114] text-[#292524] dark:text-[#F5F5F5] pb-6 font-sans overflow-x-hidden transition-colors duration-200">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: safeJsonLd(websiteJsonLd) }}
@@ -110,7 +110,7 @@ export default async function HomePage() {
       {/* 2. EDITORIAL PICKS */}
       {picks.length > 0 && (
         <section className="w-full max-w-[1400px] mx-auto px-4 md:px-8 pt-5 pb-4 lg:pt-7 lg:pb-5">
-          <div className="flex items-center justify-between mb-6 border-b border-stone-200 dark:border-stone-800 pb-3">
+          <div className="flex items-center justify-between mb-6 border-b border-stone-200 dark:border-[#303238] pb-3">
             <div className="flex items-center space-x-2">
               <Award className="w-5 h-5 text-stone-800 dark:text-stone-300" aria-hidden="true" />
               <h2 className="font-serif font-semibold text-lg md:text-xl text-stone-900 dark:text-stone-100 uppercase tracking-wider">
@@ -128,11 +128,11 @@ export default async function HomePage() {
               return (
                 <article
                   key={art.id}
-                  className="group flex flex-col w-[80vw] sm:w-auto shrink-0 sm:shrink bg-transparent border-b sm:border-r sm:border-b-0 border-stone-200 dark:border-stone-800 last:border-0 sm:pr-4 last:pr-0 hover:-translate-y-0.5 transition-transform duration-300 snap-start"
+                  className="group flex flex-col w-[80vw] sm:w-auto shrink-0 sm:shrink bg-transparent border-b sm:border-r sm:border-b-0 border-stone-200 dark:border-[#303238] last:border-0 sm:pr-4 last:pr-0 hover:-translate-y-0.5 transition-transform duration-300 snap-start"
                 >
                   <Link
                     href={getArticleUrl(art)}
-                    className="block relative aspect-[16/10] w-full overflow-hidden bg-stone-100 dark:bg-stone-900 mb-3 rounded-lg shrink-0"
+                    className="block relative aspect-[16/10] w-full overflow-hidden bg-stone-100 dark:bg-[#1C1E22] mb-3 rounded-lg shrink-0"
                   >
                     <Image
                       src={imageUrl}
@@ -155,11 +155,11 @@ export default async function HomePage() {
                       </h3>
                     </Link>
                     {summary && (
-                      <p className="text-stone-600 dark:text-stone-400 text-sm leading-relaxed mb-3 font-serif line-clamp-2">
+                      <p className="text-stone-600 dark:text-[#A1A1AA] text-sm leading-relaxed mb-3 font-serif line-clamp-2">
                         {summary}
                       </p>
                     )}
-                    <div className="mt-auto pt-2.5 border-t border-stone-200/70 dark:border-stone-800/80 text-xs text-stone-600 dark:text-stone-400 flex items-center gap-2">
+                    <div className="mt-auto pt-2.5 border-t border-stone-200/70 dark:border-[#303238]/80 text-xs text-stone-600 dark:text-[#A1A1AA] flex items-center gap-2">
                       <span className="font-medium truncate">{authorName}</span>
                       <span aria-hidden="true">•</span>
                       <time dateTime={art.created_at} className="shrink-0">
@@ -179,7 +179,7 @@ export default async function HomePage() {
       {/* 3. LATEST NEWS */}
       {latestNews.length > 0 && (
         <section className="w-full max-w-[1400px] mx-auto px-4 md:px-8 pt-4 pb-8 lg:pt-6 lg:pb-10">
-          <div className="flex items-center justify-between mb-6 border-b border-stone-200 dark:border-stone-800 pb-3">
+          <div className="flex items-center justify-between mb-6 border-b border-stone-200 dark:border-[#303238] pb-3">
             <div className="flex items-center space-x-2">
               <span className="w-2 h-2 rounded-full bg-[#c2410c]" aria-hidden="true" />
               <h2 className="font-serif font-semibold text-lg md:text-xl text-stone-900 dark:text-stone-100 uppercase tracking-wider">
@@ -188,7 +188,7 @@ export default async function HomePage() {
             </div>
             <Link
               href="/current-affairs"
-              className="text-xs font-sans font-bold uppercase tracking-wider text-stone-600 dark:text-stone-400 hover:text-[#c2410c] flex items-center gap-1"
+              className="text-xs font-sans font-bold uppercase tracking-wider text-stone-600 dark:text-[#A1A1AA] hover:text-[#c2410c] flex items-center gap-1"
             >
               <span>सभी देखें</span>
               <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
@@ -203,11 +203,11 @@ export default async function HomePage() {
               return (
                 <article
                   key={art.id}
-                  className="group flex flex-col h-full bg-white dark:bg-zinc-900/40 rounded-2xl p-3 border border-slate-200/70 dark:border-zinc-800/60 hover:border-[#f97316]/30 hover:-translate-y-0.5 hover:shadow-md transition-all duration-300"
+                  className="group flex flex-col h-full bg-white dark:bg-[#1C1E22]/40 rounded-2xl p-3 border border-slate-200/70 dark:border-[#303238]/60 hover:border-[#f97316]/30 hover:-translate-y-0.5 hover:shadow-md transition-all duration-300"
                 >
                   <Link
                     href={getArticleUrl(art)}
-                    className="block relative w-full aspect-[16/10] mb-3 shrink-0 overflow-hidden rounded-xl bg-slate-100 dark:bg-zinc-900"
+                    className="block relative w-full aspect-[16/10] mb-3 shrink-0 overflow-hidden rounded-xl bg-slate-100 dark:bg-[#1C1E22]"
                   >
                     <Image
                       src={imageUrl}
@@ -228,7 +228,7 @@ export default async function HomePage() {
                         {title}
                       </h3>
                     </Link>
-                    <div className="mt-auto pt-2.5 border-t border-slate-100 dark:border-zinc-800/60 text-xs text-slate-600 dark:text-slate-400 flex items-center gap-2">
+                    <div className="mt-auto pt-2.5 border-t border-slate-100 dark:border-[#303238]/60 text-xs text-slate-600 dark:text-[#A1A1AA] flex items-center gap-2">
                       <span className="font-medium truncate">{authorName}</span>
                       <span aria-hidden="true">•</span>
                       <time dateTime={art.created_at} className="shrink-0">
@@ -245,7 +245,7 @@ export default async function HomePage() {
 
       {/* 4. MAGAZINE SHOWCASE (Preserved, deferred module) */}
       {magazines.length > 0 && (
-        <section className="w-full py-12 lg:py-16 bg-[#F5F4EF] dark:bg-[#1A1814] border-t border-stone-200/60 dark:border-stone-800/40">
+        <section className="w-full py-12 lg:py-16 bg-[#F5F4EF] dark:bg-[#1A1814] border-t border-stone-200/60 dark:border-[#303238]/40">
           <div className="max-w-[1400px] mx-auto px-4 md:px-8">
             <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 mb-10">
               <div className="space-y-1.5">
@@ -255,7 +255,7 @@ export default async function HomePage() {
                 <h2 className="text-3xl md:text-4xl font-serif font-black text-stone-900 dark:text-stone-100">
                   पत्रिका
                 </h2>
-                <p className="text-sm md:text-base font-serif text-stone-600 dark:text-stone-400">
+                <p className="text-sm md:text-base font-serif text-stone-600 dark:text-[#A1A1AA]">
                   युवाक्षर के नवीनतम अंक पढ़ें
                 </p>
               </div>
@@ -273,7 +273,7 @@ export default async function HomePage() {
                 <Link
                   key={mag.id}
                   href={getMagazineUrl(mag)}
-                  className="group bg-white dark:bg-stone-900 rounded-2xl overflow-hidden border border-stone-200 dark:border-stone-800 hover:shadow-lg transition-all p-4 flex flex-col gap-3"
+                  className="group bg-white dark:bg-[#1C1E22] rounded-2xl overflow-hidden border border-stone-200 dark:border-[#303238] hover:shadow-lg transition-all p-4 flex flex-col gap-3"
                 >
                   <div className="relative aspect-[3/4] w-full overflow-hidden rounded-xl bg-stone-100 dark:bg-stone-800">
                     {mag.cover_image ? (

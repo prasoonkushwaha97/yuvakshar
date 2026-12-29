@@ -80,13 +80,13 @@ export default function ChaupalThreadedComments({
       });
 
   return (
-    <section className="pt-5 border-t border-slate-200 dark:border-slate-800 space-y-5">
+    <section className="pt-5 border-t border-slate-200 dark:border-[#303238] space-y-5">
       <h2 className="font-serif font-bold text-base sm:text-lg text-slate-900 dark:text-white">
         संवाद एवं उत्तर
       </h2>
 
       {isLocked ? (
-        <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs text-slate-600 dark:text-slate-300 font-medium">
+        <div className="p-3 rounded-xl bg-slate-50 dark:bg-[#1C1E22] border border-slate-200 dark:border-[#303238] text-xs text-slate-600 dark:text-slate-300 font-medium">
           यह चर्चा बंद (लॉक) की जा चुकी है। नई टिप्पणियाँ नहीं जोड़ी जा सकतीं।
         </div>
       ) : (
@@ -97,7 +97,7 @@ export default function ChaupalThreadedComments({
             rows={3}
             maxLength={3000}
             placeholder="तथ्य और तर्क के साथ अपनी टिप्पणी लिखें... (@username से उल्लेख करें)"
-            className="w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/60 p-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#f97316]"
+            className="w-full rounded-xl border border-slate-200 dark:border-[#303238] bg-slate-50/50 dark:bg-[#1C1E22]/60 p-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#f97316]"
           />
           <div className="flex justify-end">
             <button
@@ -117,7 +117,7 @@ export default function ChaupalThreadedComments({
           अभी कोई टिप्पणी नहीं है। सार्थक संवाद की शुरुआत करें।
         </p>
       ) : (
-        <div className="divide-y divide-slate-100 dark:divide-slate-800/80">
+        <div className="divide-y divide-slate-100 dark:divide-[#303238]/80">
           {comments.map((node) => (
             <CommentNodeView
               key={node.id}
@@ -165,7 +165,7 @@ function CommentNodeView({
   const roleLower = String(currentUser?.role || "").toLowerCase();
   const isAdmin = roleLower === "founder" || roleLower === "admin";
   // Mobile-friendly bounded indentation
-  const indentClass = depth > 0 ? "pl-3 sm:pl-5 ml-1.5 sm:ml-3 border-l-2 border-slate-200 dark:border-slate-800" : "";
+  const indentClass = depth > 0 ? "pl-3 sm:pl-5 ml-1.5 sm:ml-3 border-l-2 border-slate-200 dark:border-[#303238]" : "";
 
   const submitReply = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -272,7 +272,7 @@ function CommentNodeView({
               value={editText}
               onChange={(e) => setEditText(e.target.value)}
               rows={2}
-              className="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 p-2 text-sm focus:outline-none"
+              className="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#1C1E22] p-2 text-sm focus:outline-none"
             />
             <div className="flex gap-2 justify-end text-xs">
               <button type="button" onClick={() => setEditing(false)} className="px-3 py-1 rounded-full text-slate-500 cursor-pointer">रद्द करें</button>
@@ -331,7 +331,7 @@ function CommentNodeView({
               value={replyText}
               onChange={(e) => setReplyText(e.target.value)}
               placeholder={`@${node.author?.username || "सदस्य"} को उत्तर लिखें...`}
-              className="flex-1 rounded-full border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 px-3.5 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-[#f97316]"
+              className="flex-1 rounded-full border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#1C1E22] px-3.5 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-[#f97316]"
             />
             <button
               type="submit"

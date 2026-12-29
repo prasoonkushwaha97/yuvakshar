@@ -47,12 +47,12 @@ export default function ChaupalPollWidget({ postId, initialPoll }: ChaupalPollWi
   };
 
   return (
-    <div className="rounded-xl border border-slate-200/90 dark:border-slate-800 bg-slate-50/40 dark:bg-slate-900/30 p-3.5 space-y-2.5">
+    <div className="rounded-xl border border-slate-200/90 dark:border-[#303238] bg-slate-50/40 dark:bg-[#1C1E22]/30 p-3.5 space-y-2.5">
       <div className="flex items-start justify-between gap-2">
         <p className="font-medium text-sm text-slate-900 dark:text-slate-100 leading-snug">
           {poll.question}
         </p>
-        <span className="shrink-0 inline-flex items-center gap-1 text-[11px] text-slate-500 dark:text-slate-400">
+        <span className="shrink-0 inline-flex items-center gap-1 text-[11px] text-slate-500 dark:text-[#A1A1AA]">
           {closed ? (
             <>
               <Lock className="w-3 h-3" /> समाप्त
@@ -77,10 +77,10 @@ export default function ChaupalPollWidget({ postId, initialPoll }: ChaupalPollWi
               onClick={() => handleVote(opt.id)}
               className={`relative w-full text-left rounded-lg border overflow-hidden transition-colors px-3 py-2 text-[13px] ${
                 isSelected
-                  ? "border-[#f97316] bg-white dark:bg-slate-900"
+                  ? "border-[#f97316] bg-white dark:bg-[#1C1E22]"
                   : closed || hasVoted
-                    ? "border-slate-200 dark:border-slate-800 bg-white/70 dark:bg-slate-900/50"
-                    : "border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:border-[#f97316]/60 cursor-pointer"
+                    ? "border-slate-200 dark:border-[#303238] bg-white/70 dark:bg-[#1C1E22]/50"
+                    : "border-slate-200 dark:border-slate-700 bg-white dark:bg-[#1C1E22] hover:border-[#f97316]/60 cursor-pointer"
               }`}
             >
               {showResults && (
@@ -115,7 +115,7 @@ export default function ChaupalPollWidget({ postId, initialPoll }: ChaupalPollWi
         <p className="text-xs text-red-600 dark:text-red-400 font-medium">{error}</p>
       )}
 
-      <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500 dark:text-slate-400">
+      <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500 dark:text-[#A1A1AA]">
         <span>कुल मत: {poll.totalVotes} · गोपनीय मतदान</span>
         <span>
           {closed

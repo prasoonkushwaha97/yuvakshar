@@ -48,7 +48,7 @@ export default function HindiTestLab() {
 
           <section className="space-y-4">
             <h2 className="text-sm font-bold text-slate-400 uppercase tracking-wider font-sans border-b border-border pb-2">4. Quotes & Poetry (Italics & Formatting)</h2>
-            <blockquote className="border-l-4 border-primary pl-6 py-2 italic font-serif text-xl text-slate-600 dark:text-slate-400 bg-slate-50 dark:bg-slate-900/50 rounded-r-lg">
+            <blockquote className="border-l-4 border-primary pl-6 py-2 italic font-serif text-xl text-slate-600 dark:text-[#A1A1AA] bg-slate-50 dark:bg-[#1C1E22]/50 rounded-r-lg">
               "उठो, जागो और तब तक नहीं रुको जब तक लक्ष्य प्राप्त न हो जाए।" <br/>
               <span className="text-sm font-bold not-italic mt-2 block text-slate-500">— स्वामी विवेकानंद</span>
             </blockquote>

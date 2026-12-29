@@ -833,7 +833,7 @@ export default function MagazinePdfReader({
                   className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-medium transition-colors cursor-pointer ${
                     readingMode === "flipbook"
                       ? "bg-[#1C1917] dark:bg-stone-100 text-[#FAF7F2] dark:text-[#0B0F17]"
-                      : "text-[#57534E] dark:text-stone-400 hover:text-[#1C1917] dark:hover:text-stone-100"
+                      : "text-[#57534E] dark:text-[#A1A1AA] hover:text-[#1C1917] dark:hover:text-stone-100"
                   }`}
                 >
                   <BookOpen className="w-3 h-3" />
@@ -847,7 +847,7 @@ export default function MagazinePdfReader({
                   className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-medium transition-colors cursor-pointer ${
                     readingMode === "scroll"
                       ? "bg-[#1C1917] dark:bg-stone-100 text-[#FAF7F2] dark:text-[#0B0F17]"
-                      : "text-[#57534E] dark:text-stone-400 hover:text-[#1C1917] dark:hover:text-stone-100"
+                      : "text-[#57534E] dark:text-[#A1A1AA] hover:text-[#1C1917] dark:hover:text-stone-100"
                   }`}
                 >
                   <ScrollText className="w-3 h-3" />
@@ -888,7 +888,7 @@ export default function MagazinePdfReader({
                   className={`absolute right-0 mt-2 w-64 rounded-xl border shadow-xl p-2 z-50 text-xs ${barSurfaceClass}`}
                 >
                   {/* Navigation Panels */}
-                  <div className="pb-1.5 mb-1.5 border-b border-[#E5DEC9] dark:border-stone-800 space-y-0.5">
+                  <div className="pb-1.5 mb-1.5 border-b border-[#E5DEC9] dark:border-[#303238] space-y-0.5">
                     <button
                       type="button"
                       onClick={() => {
@@ -925,7 +925,7 @@ export default function MagazinePdfReader({
                   </div>
 
                   {/* Page Fit & Desktop Spread */}
-                  <div className="pb-1.5 mb-1.5 border-b border-[#E5DEC9] dark:border-stone-800 space-y-1.5 px-2.5 py-1">
+                  <div className="pb-1.5 mb-1.5 border-b border-[#E5DEC9] dark:border-[#303238] space-y-1.5 px-2.5 py-1">
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-[11px] opacity-70">फ़िट</span>
                       <div className="flex gap-1">
@@ -1137,7 +1137,7 @@ export default function MagazinePdfReader({
                 className="w-36 sm:w-44 aspect-[3/4] object-cover rounded-[3px] shadow-[0_14px_38px_-14px_rgba(28,25,23,0.35)] border border-[#E2DAC9] dark:border-stone-700"
               />
             ) : (
-              <div className="w-32 aspect-[3/4] rounded-[3px] bg-white/70 dark:bg-stone-900 border border-[#E2DAC9] dark:border-stone-800 flex items-center justify-center">
+              <div className="w-32 aspect-[3/4] rounded-[3px] bg-white/70 dark:bg-[#1C1E22] border border-[#E2DAC9] dark:border-[#303238] flex items-center justify-center">
                 <BookOpen className="w-8 h-8 text-[#C2410C]" strokeWidth={1.5} />
               </div>
             )}

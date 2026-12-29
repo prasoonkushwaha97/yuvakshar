@@ -88,23 +88,28 @@
 }
 
 .dark {
-  --background: #151618;
-  --foreground: #D4D5D7;
-  --card: #1E1F22;
-  --card-foreground: #D4D5D7;
-  --popover: #1A1B1E;
-  --popover-foreground: #D4D5D7;
-  --primary: #EA580C;
+  --background: #101114;
+  --foreground: #F5F5F5;
+  --card: #1C1E22;
+  --card-foreground: #F5F5F5;
+  --popover: #1C1E22;
+  --popover-foreground: #F5F5F5;
+  --primary: #F97316;
   --primary-foreground: #FFFFFF;
-  --secondary: #26272A;
-  --secondary-foreground: #D4D5D7;
-  --muted: #26272A;
-  --muted-foreground: #8A8B8D;
-  --accent: #EA580C;
+  --secondary: #23252A;
+  --secondary-foreground: #F5F5F5;
+  --muted: #23252A;
+  --muted-foreground: #A1A1AA;
+  --accent: #F97316;
   --accent-foreground: #FFFFFF;
-  --border: #2D2E30;
-  --input: #2D2E30;
-  --ring: #EA580C;
+  --border: #303238;
+  --input: #303238;
+  --ring: #F97316;
+  --header-bg: #151619;
+  --surface-elevated: #23252A;
+  --nav-capsule: #23252A;
+  --nav-active: #34363B;
+  --hover-surface: #2A2D33;
   --radius: 0.5rem;
   /* Yuvakshar Newsroom OS 3.0 — Dark Glass Tokens (CMS-only, public site unchanged) */
   --admin-bg: #080D19;

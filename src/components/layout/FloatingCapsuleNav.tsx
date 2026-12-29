@@ -171,12 +171,12 @@ export default function FloatingCapsuleNav({
     <nav
       ref={navRef}
       aria-label={locale === "hi" ? "मुख्य नेविगेशन" : "Primary navigation"}
-      className="hidden lg:inline-flex items-center relative rounded-full bg-stone-100/90 dark:bg-slate-900/90 border border-stone-200/80 dark:border-slate-800/90 p-1 select-none"
+      className="hidden lg:inline-flex items-center relative rounded-full bg-stone-100/90 dark:bg-[#23252A] border border-stone-200/80 dark:border-[#303238] p-1 select-none"
     >
       {/* Smooth sliding active capsule indicator (respects prefers-reduced-motion) */}
       <span
         aria-hidden="true"
-        className={`pointer-events-none absolute top-1 bottom-1 left-0 rounded-full bg-white dark:bg-slate-800 shadow-[0_1px_3px_rgba(15,23,42,0.08)] dark:shadow-[0_1px_4px_rgba(0,0,0,0.45)] transition-[transform,width,opacity] duration-[190ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
+        className={`pointer-events-none absolute top-1 bottom-1 left-0 rounded-full bg-white dark:bg-[#34363B] shadow-[0_1px_2px_rgba(15,23,42,0.08)] dark:shadow-none transition-[transform,width,opacity] duration-[190ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
           indicator.ready ? "opacity-100" : "opacity-0"
         }`}
         style={{
@@ -226,19 +226,19 @@ export default function FloatingCapsuleNav({
                   });
                 }
               }}
-              className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full px-3.5 xl:px-4 py-1.5 text-[13.5px] font-medium leading-[1.35] transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f97316] active:scale-[0.98] motion-reduce:active:scale-100 ${
+              className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full px-3.5 xl:px-4 py-1.5 text-[13.5px] font-medium leading-[1.35] transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F97316] active:scale-[0.98] motion-reduce:active:scale-100 ${
                 isActive
-                  ? "text-[#ea580c] dark:text-[#fb923c] font-semibold"
+                  ? "text-[#ea580c] dark:text-[#F97316] font-semibold"
                   : isOpen
-                    ? "text-stone-950 dark:text-white bg-stone-200/55 dark:bg-slate-800/60"
-                    : "text-stone-700 dark:text-slate-300 hover:text-stone-950 dark:hover:text-white hover:bg-stone-200/45 dark:hover:bg-slate-800/45"
+                    ? "text-stone-950 dark:text-[#F5F5F5] bg-stone-200/55 dark:bg-[#2A2D33]"
+                    : "text-stone-700 dark:text-[#D4D4D8] hover:text-stone-950 dark:hover:text-[#F5F5F5] hover:bg-stone-200/45 dark:hover:bg-[#2A2D33]"
               }`}
             >
               <span>{label}</span>
               {hasDropdown && (
                 <ChevronDown
                   aria-hidden="true"
-                  className={`w-3.5 h-3.5 shrink-0 opacity-70 transition-transform duration-150 ease-out motion-reduce:transition-none ${
+                  className={`w-3.5 h-3.5 shrink-0 opacity-75 transition-transform duration-150 ease-out motion-reduce:transition-none ${
                     isOpen ? "rotate-180 opacity-100" : ""
                   }`}
                 />
@@ -260,7 +260,7 @@ export default function FloatingCapsuleNav({
                 <div
                   role="menu"
                   aria-label={label}
-                  className={`rounded-2xl bg-white dark:bg-[#0F172A] border border-stone-200 dark:border-slate-800 shadow-[0_14px_38px_-10px_rgba(15,23,42,0.18)] dark:shadow-[0_16px_42px_-10px_rgba(0,0,0,0.65)] p-2 ${
+                  className={`rounded-2xl bg-white dark:bg-[#1C1E22] border border-stone-200 dark:border-[#303238] shadow-[0_14px_38px_-10px_rgba(15,23,42,0.18)] dark:shadow-[0_16px_40px_-12px_rgba(0,0,0,0.65)] p-2 ${
                     isMultiCol ? "grid grid-cols-2 gap-1" : "flex flex-col gap-0.5"
                   }`}
                 >
@@ -275,10 +275,10 @@ export default function FloatingCapsuleNav({
                         href={sub.href}
                         role="menuitem"
                         onClick={() => setOpenDropdownIdx(null)}
-                        className={`block rounded-xl px-3 py-2 text-[13px] leading-snug transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f97316] ${
+                        className={`block rounded-xl px-3 py-2 text-[13px] leading-snug transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F97316] ${
                           isSubActive
-                            ? "bg-orange-50 dark:bg-orange-950/35 text-[#ea580c] dark:text-[#fb923c] font-semibold"
-                            : "text-stone-700 dark:text-slate-200 hover:bg-stone-100 dark:hover:bg-slate-800/80 hover:text-[#ea580c] dark:hover:text-[#fb923c] font-medium"
+                            ? "bg-orange-50 dark:bg-[#34363B] text-[#ea580c] dark:text-[#F97316] font-semibold"
+                            : "text-stone-700 dark:text-[#F5F5F5] hover:bg-stone-100 dark:hover:bg-[#23252A] hover:text-[#ea580c] dark:hover:text-[#F97316] font-medium"
                         }`}
                       >
                         {locale === "hi" ? sub.labelHi : sub.labelEn}

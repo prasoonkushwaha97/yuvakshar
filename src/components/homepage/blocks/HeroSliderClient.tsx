@@ -66,7 +66,7 @@ export default function HeroSliderClient({ slides, editorialStack }: HeroSliderC
     <section className="w-full max-w-[1400px] mx-auto px-4 md:px-8 pt-2 lg:pt-4 pb-0">
       <div className="w-full grid grid-cols-1 lg:grid-cols-12 gap-6 h-full font-sans">
         {/* LEFT COLUMN: HERO SLIDER (70% width -> 8 cols) */}
-        <div className="lg:col-span-8 relative h-[420px] md:h-[480px] rounded-3xl overflow-hidden shadow-[0_12px_40px_rgba(0,0,0,0.06)] dark:shadow-[0_12px_40px_rgba(0,0,0,0.35)] group bg-stone-100 dark:bg-stone-900 border border-stone-200 dark:border-stone-800">
+        <div className="lg:col-span-8 relative h-[420px] md:h-[480px] rounded-3xl overflow-hidden shadow-[0_12px_40px_rgba(0,0,0,0.06)] dark:shadow-none group bg-stone-100 dark:bg-[#1C1E22] border border-stone-200 dark:border-[#303238]">
           {/* Category Badge */}
           <div className="absolute top-5 left-5 md:top-6 md:left-6 lg:top-8 lg:left-8 z-30">
             <span className="bg-[#c2410c] text-white text-[11px] md:text-xs font-sans font-bold uppercase tracking-widest px-4 py-1.5 md:py-2 rounded-lg shadow-md">
@@ -74,13 +74,35 @@ export default function HeroSliderClient({ slides, editorialStack }: HeroSliderC
             </span>
           </div>
 
+          {/* Dedicated Top-Right Slider Controls (never overlaps titles or author metadata) */}
+          {slides.length > 1 && (
+            <div className="absolute top-5 right-5 md:top-6 md:right-6 lg:top-8 lg:right-8 z-30 flex items-center gap-2">
+              <button
+                type="button"
+                onClick={prevSlide}
+                className="flex w-9 h-9 md:w-10 md:h-10 rounded-full bg-black/55 border border-white/25 items-center justify-center text-white hover:bg-[#F97316] hover:border-[#F97316] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F97316] transition-colors duration-150 cursor-pointer"
+                aria-label="पिछला लेख"
+              >
+                <ChevronLeft className="w-4 h-4 md:w-5 md:h-5" />
+              </button>
+              <button
+                type="button"
+                onClick={nextSlide}
+                className="flex w-9 h-9 md:w-10 md:h-10 rounded-full bg-black/55 border border-white/25 items-center justify-center text-white hover:bg-[#F97316] hover:border-[#F97316] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F97316] transition-colors duration-150 cursor-pointer"
+                aria-label="अगला लेख"
+              >
+                <ChevronRight className="w-4 h-4 md:w-5 md:h-5" />
+              </button>
+            </div>
+          )}
+
           {/* Lead Image — immediately present in SSR HTML with high fetchPriority */}
           <div className="absolute inset-0 w-full h-full">
             <Image
               src={getArticleImage(currentArticle)}
               alt={headline}
               onError={handleImageError}
-              className="w-full h-full object-cover object-center brightness-[0.82] transition-transform duration-700 ease-out group-hover:scale-[1.02]"
+              className="w-full h-full object-cover object-center transition-transform duration-700 ease-out group-hover:scale-[1.02]"
               priority={currentIndex === 0}
               fetchPriority={currentIndex === 0 ? "high" : "auto"}
               loading="eager"
@@ -88,7 +110,7 @@ export default function HeroSliderClient({ slides, editorialStack }: HeroSliderC
               unoptimized
               sizes="(max-width: 1024px) 100vw, 66vw"
             />
-            <div className="absolute inset-0 bg-gradient-to-t from-black via-black/60 via-45% to-transparent/10" />
+            <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/45 via-45% to-transparent" />
           </div>
 
           {/* Full Card Click Overlay */}
@@ -99,8 +121,8 @@ export default function HeroSliderClient({ slides, editorialStack }: HeroSliderC
           />
 
           {/* Bottom Left Content Area */}
-          <div className="absolute bottom-0 left-0 z-20 p-6 pb-10 md:p-8 md:pb-12 lg:p-10 lg:pb-14 pr-12 md:pr-16 text-white w-full pointer-events-none flex flex-col justify-end">
-            <HeadingTag className="text-[28px] sm:text-[32px] md:text-[40px] lg:text-[44px] font-serif font-bold leading-[1.4] drop-shadow-xl mb-4 md:mb-5 line-clamp-3 md:line-clamp-none w-full max-w-[92%] md:max-w-[85%] pointer-events-auto">
+          <div className="absolute bottom-0 left-0 z-20 p-6 pb-10 md:p-8 md:pb-11 lg:p-10 lg:pb-12 pr-6 md:pr-24 text-white w-full pointer-events-none flex flex-col justify-end">
+            <HeadingTag className="text-[26px] sm:text-[30px] md:text-[36px] lg:text-[42px] font-serif font-bold leading-[1.38] drop-shadow-md mb-4 md:mb-4 line-clamp-3 md:line-clamp-none w-full max-w-[96%] md:max-w-[90%] pointer-events-auto">
               <Link href={getArticleUrl(currentArticle)} className="hover:text-orange-200 transition-colors">
                 {headline}
               </Link>
@@ -138,52 +160,33 @@ export default function HeroSliderClient({ slides, editorialStack }: HeroSliderC
             </div>
 
             {summary && (
-              <p className="hidden md:block text-stone-200 text-sm lg:text-base leading-relaxed line-clamp-2 max-w-[85%] md:max-w-[75%] font-serif font-normal mt-4">
+              <p className="hidden md:block text-stone-200 text-sm lg:text-base leading-relaxed line-clamp-2 max-w-[85%] md:max-w-[78%] font-serif font-normal mt-3">
                 {summary}
               </p>
             )}
           </div>
 
-          {/* Slider Nav Buttons */}
+          {/* Slide Pagination Dots */}
           {slides.length > 1 && (
-            <>
-              <button
-                type="button"
-                onClick={prevSlide}
-                className="hidden md:flex absolute left-4 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-black/40 backdrop-blur border border-white/25 items-center justify-center text-white opacity-80 md:opacity-0 md:group-hover:opacity-100 focus:opacity-100 hover:bg-white hover:text-black transition-all duration-300 z-30 cursor-pointer"
-                aria-label="पिछला लेख"
-              >
-                <ChevronLeft className="w-5 h-5" />
-              </button>
-              <button
-                type="button"
-                onClick={nextSlide}
-                className="hidden md:flex absolute right-4 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-black/40 backdrop-blur border border-white/25 items-center justify-center text-white opacity-80 md:opacity-0 md:group-hover:opacity-100 focus:opacity-100 hover:bg-white hover:text-black transition-all duration-300 z-30 cursor-pointer"
-                aria-label="अगला लेख"
-              >
-                <ChevronRight className="w-5 h-5" />
-              </button>
-
-              <div className="absolute bottom-6 right-6 md:bottom-8 md:right-8 z-30 flex space-x-2" role="tablist" aria-label="मुख्य समाचार स्लाइड">
-                {slides.map((s, idx) => (
-                  <button
-                    key={s.id || idx}
-                    type="button"
-                    role="tab"
-                    aria-selected={idx === currentIndex}
-                    onClick={() => setCurrentIndex(idx)}
-                    className={`min-h-[24px] min-w-[24px] flex items-center justify-center cursor-pointer`}
-                    aria-label={`स्लाइड ${idx + 1}`}
-                  >
-                    <span
-                      className={`block h-1.5 rounded-full transition-all duration-300 ${
-                        idx === currentIndex ? "bg-[#f97316] w-6" : "bg-white/60 w-2"
-                      }`}
-                    />
-                  </button>
-                ))}
-              </div>
-            </>
+            <div className="absolute bottom-5 right-5 md:bottom-7 md:right-7 z-30 flex space-x-1.5" role="tablist" aria-label="मुख्य समाचार स्लाइड">
+              {slides.map((s, idx) => (
+                <button
+                  key={s.id || idx}
+                  type="button"
+                  role="tab"
+                  aria-selected={idx === currentIndex}
+                  onClick={() => setCurrentIndex(idx)}
+                  className="min-h-[24px] min-w-[20px] flex items-center justify-center cursor-pointer"
+                  aria-label={`स्लाइड ${idx + 1}`}
+                >
+                  <span
+                    className={`block h-1.5 rounded-full transition-all duration-200 ${
+                      idx === currentIndex ? "bg-[#F97316] w-6" : "bg-white/60 w-2"
+                    }`}
+                  />
+                </button>
+              ))}
+            </div>
           )}
         </div>
 
@@ -196,11 +199,11 @@ export default function HeroSliderClient({ slides, editorialStack }: HeroSliderC
             return (
               <article
                 key={article.id}
-                className="group/card flex items-center gap-4 bg-white dark:bg-[#0E1322] p-4 rounded-3xl border border-stone-200/80 dark:border-stone-800/80 shadow-[0_8px_30px_rgba(0,0,0,0.015)] hover:shadow-[0_16px_40px_rgba(0,0,0,0.05)] hover:-translate-y-0.5 hover:border-[#f97316]/30 transition-all duration-300 flex-1 min-h-[120px]"
+                className="group/card flex items-center gap-4 bg-white dark:bg-[#1C1E22] p-4 rounded-3xl border border-stone-200/80 dark:border-[#303238] shadow-[0_8px_30px_rgba(0,0,0,0.015)] dark:shadow-none hover:shadow-[0_12px_30px_rgba(0,0,0,0.05)] dark:hover:bg-[#23252A] hover:-translate-y-0.5 hover:border-[#F97316]/40 transition-all duration-200 flex-1 min-h-[120px]"
               >
                 <Link
                   href={getArticleUrl(article)}
-                  className="block relative w-20 h-20 shrink-0 overflow-hidden bg-stone-100 dark:bg-stone-900 rounded-2xl border border-stone-200/60 dark:border-stone-800/60"
+                  className="block relative w-20 h-20 shrink-0 overflow-hidden bg-stone-100 dark:bg-[#23252A] rounded-2xl border border-stone-200/60 dark:border-[#303238]"
                 >
                   <Image
                     src={imageUrl}
@@ -215,11 +218,11 @@ export default function HeroSliderClient({ slides, editorialStack }: HeroSliderC
                 </Link>
 
                 <div className="flex-grow min-w-0">
-                  <div className="flex items-center space-x-1.5 text-xs tracking-widest font-sans font-medium text-stone-600 dark:text-stone-400 mb-2">
+                  <div className="flex items-center space-x-1.5 text-xs tracking-widest font-sans font-medium text-stone-600 dark:text-[#A1A1AA] mb-2">
                     <span className="uppercase">{sectionTitle}</span>
                   </div>
                   <Link href={getArticleUrl(article)} className="block">
-                    <h2 className="font-serif text-base lg:text-lg leading-[1.5] text-stone-900 dark:text-stone-100 line-clamp-2 group-hover/card:text-[#c2410c] transition-colors">
+                    <h2 className="font-serif text-base lg:text-lg leading-[1.5] text-stone-900 dark:text-[#F5F5F5] line-clamp-2 group-hover/card:text-[#F97316] transition-colors">
                       {title}
                     </h2>
                   </Link>

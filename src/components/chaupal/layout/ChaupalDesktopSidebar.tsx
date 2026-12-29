@@ -31,7 +31,7 @@ export default function ChaupalDesktopSidebar() {
               className={`flex items-center gap-4 px-4 py-3 ${CH_RADIUS.card} font-serif font-bold text-[17px] ${CH_ANIMATIONS.transition} ${
                 isActive 
                   ? `${CH_COLORS.primaryLight} ${CH_COLORS.textHeading}` 
-                  : `text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/50 hover:text-slate-900 dark:hover:text-white`
+                  : `text-slate-600 dark:text-[#A1A1AA] hover:bg-slate-100 dark:hover:bg-[#23252A]/50 hover:text-slate-900 dark:hover:text-white`
               }`}
             >
               <link.icon className={`w-6 h-6 ${isActive ? 'stroke-[2.5px] text-[#F97316]' : 'stroke-2'}`} />
@@ -52,7 +52,7 @@ export default function ChaupalDesktopSidebar() {
         नया पोस्ट लिखें
       </button>
 
-      <div className="mt-auto pt-8 border-t border-slate-200 dark:border-slate-800">
+      <div className="mt-auto pt-8 border-t border-slate-200 dark:border-[#303238]">
         <p className="text-xs text-slate-400 font-sans leading-relaxed px-4">
           चौपाल © {new Date().getFullYear()}<br />
           स्वतंत्र, सुरक्षित और सार्थक संवाद।

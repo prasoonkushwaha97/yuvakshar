@@ -9,7 +9,7 @@ export const metadata = {
 
 export default function NotificationsPage() {
   return (
-    <main className="min-h-screen bg-[#FDFCF7] dark:bg-[#0B0F19] pb-20">
+    <main className="min-h-screen bg-[#FDFCF7] dark:bg-[#101114] pb-20">
       <NotificationCentre />
     </main>
   );

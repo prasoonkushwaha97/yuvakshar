@@ -32,8 +32,8 @@ export default function BookmarksPage() {
 
   if (!currentUser) {
     return (
-      <div className="min-h-screen bg-slate-50 dark:bg-[#0A0F1D] flex items-center justify-center p-4">
-        <div className="max-w-md w-full bg-white dark:bg-slate-900 p-8 rounded-3xl shadow-sm text-center border border-slate-200 dark:border-slate-800">
+      <div className="min-h-screen bg-slate-50 dark:bg-[#101114] flex items-center justify-center p-4">
+        <div className="max-w-md w-full bg-white dark:bg-[#1C1E22] p-8 rounded-3xl shadow-sm text-center border border-slate-200 dark:border-[#303238]">
           <Lock className="w-12 h-12 text-primary mx-auto mb-4" />
           <h2 className="text-2xl font-bold font-serif mb-2">लॉगिन आवश्यक है</h2>
           <p className="text-sm text-slate-500 mb-6">अपने सहेजे गए लेख (बुकमार्क) देखने के लिए कृपया लॉगिन करें।</p>
@@ -47,7 +47,7 @@ export default function BookmarksPage() {
 
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-[#0A0F1D] text-slate-900 dark:text-slate-100 font-hindi pb-20">
+    <div className="min-h-screen bg-slate-50 dark:bg-[#101114] text-slate-900 dark:text-slate-100 font-hindi pb-20">
       <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
         
         <div className="mb-10">
@@ -68,7 +68,7 @@ export default function BookmarksPage() {
                   placeholder="बुकमार्क खोजें..." 
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="w-full pl-11 pr-4 py-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl focus:ring-2 focus:ring-primary focus:border-transparent outline-none transition-all"
+                  className="w-full pl-11 pr-4 py-3 bg-white dark:bg-[#1C1E22] border border-slate-200 dark:border-[#303238] rounded-xl focus:ring-2 focus:ring-primary focus:border-transparent outline-none transition-all"
                 />
               </div>
               <div className="relative w-full sm:w-48">
@@ -76,7 +76,7 @@ export default function BookmarksPage() {
                 <select 
                   value={filterCategory}
                   onChange={(e) => setFilterCategory(e.target.value)}
-                  className="w-full pl-10 pr-4 py-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl appearance-none focus:ring-2 focus:ring-primary outline-none"
+                  className="w-full pl-10 pr-4 py-3 bg-white dark:bg-[#1C1E22] border border-slate-200 dark:border-[#303238] rounded-xl appearance-none focus:ring-2 focus:ring-primary outline-none"
                 >
                   <option value="all">सभी श्रेणियां</option>
                   {categories?.map(c => (
@@ -88,7 +88,7 @@ export default function BookmarksPage() {
 
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
               {filteredBookmarks?.map(article => (
-                <div key={article.id} className="group bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden shadow-sm flex flex-col h-full relative">
+                <div key={article.id} className="group bg-white dark:bg-[#1C1E22] border border-slate-200 dark:border-[#303238] rounded-2xl overflow-hidden shadow-sm flex flex-col h-full relative">
                   <button 
                     onClick={() => toggleBookmark && toggleBookmark(article.id)}
                     className="absolute top-3 right-3 z-10 w-8 h-8 bg-white dark:bg-slate-800 text-primary rounded-full flex items-center justify-center shadow-md border border-slate-100 dark:border-slate-700 hover:scale-110 transition-transform"
@@ -110,7 +110,7 @@ export default function BookmarksPage() {
                       <h3 className="font-serif font-bold text-base mb-2 line-clamp-2 group-hover:text-primary transition-colors">
                         {article.title}
                       </h3>
-                      <div className="mt-auto pt-4 border-t border-slate-100 dark:border-slate-800/80">
+                      <div className="mt-auto pt-4 border-t border-slate-100 dark:border-[#303238]/80">
                         <MetaInfo
                           articleId={article.id}
                           slug={article.slug}
@@ -133,7 +133,7 @@ export default function BookmarksPage() {
             )}
           </>
         ) : (
-          <div className="bg-white dark:bg-slate-900 border border-dashed border-slate-300 dark:border-slate-700 rounded-3xl p-16 text-center max-w-2xl mx-auto mt-12">
+          <div className="bg-white dark:bg-[#1C1E22] border border-dashed border-slate-300 dark:border-slate-700 rounded-3xl p-16 text-center max-w-2xl mx-auto mt-12">
             <Bookmark className="w-16 h-16 text-slate-300 dark:text-slate-600 mx-auto mb-6" />
             <h3 className="text-xl font-bold font-serif mb-2 text-slate-700 dark:text-slate-300">आपका बुकमार्क संग्रह खाली है</h3>
             <p className="text-sm text-slate-500 mb-8 max-w-md mx-auto">

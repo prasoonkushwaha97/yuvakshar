@@ -152,7 +152,7 @@ function LazyThumbnailCard({
         className={`text-[11px] tabular-nums ${
           isActive
             ? "font-semibold text-[#C2410C]"
-            : "text-[#78716C] dark:text-stone-400"
+            : "text-[#78716C] dark:text-[#A1A1AA]"
         }`}
       >
         {pageNumber}
@@ -303,9 +303,9 @@ export default function ReaderPanels({
   return (
     <div className="fixed inset-0 z-40 flex justify-end bg-black/35 backdrop-blur-[1px]" role="dialog" aria-modal="true" aria-label="पत्रिका नेविगेशन पैनल">
       <div className="flex-1" onClick={onClose} aria-hidden="true" />
-      <aside className="relative w-full max-w-[330px] h-full bg-[#FAF7F2] dark:bg-[#111827] text-[#1C1917] dark:text-stone-100 border-l border-[#E5DEC9] dark:border-stone-800 shadow-2xl flex flex-col">
+      <aside className="relative w-full max-w-[330px] h-full bg-[#FAF7F2] dark:bg-[#111827] text-[#1C1917] dark:text-stone-100 border-l border-[#E5DEC9] dark:border-[#303238] shadow-2xl flex flex-col">
         {/* Panel Header */}
-        <div className="flex items-center justify-between px-4 py-3 border-b border-[#E5DEC9] dark:border-stone-800">
+        <div className="flex items-center justify-between px-4 py-3 border-b border-[#E5DEC9] dark:border-[#303238]">
           <div className="flex items-center gap-1">
             {tabs.map((tab) => {
               const Icon = tab.icon;
@@ -318,7 +318,7 @@ export default function ReaderPanels({
                   className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full text-xs font-medium transition-colors cursor-pointer ${
                     active
                       ? "bg-[#1C1917] dark:bg-stone-100 text-white dark:text-[#0B0F17]"
-                      : "text-[#57534E] dark:text-stone-400 hover:bg-[#EFE9DD] dark:hover:bg-stone-800"
+                      : "text-[#57534E] dark:text-[#A1A1AA] hover:bg-[#EFE9DD] dark:hover:bg-[#23252A]"
                   }`}
                 >
                   <Icon className="w-3.5 h-3.5" />
@@ -331,7 +331,7 @@ export default function ReaderPanels({
             type="button"
             onClick={onClose}
             aria-label="पैनल बंद करें"
-            className="p-1.5 rounded-full text-[#57534E] dark:text-stone-400 hover:bg-[#EFE9DD] dark:hover:bg-stone-800 cursor-pointer"
+            className="p-1.5 rounded-full text-[#57534E] dark:text-[#A1A1AA] hover:bg-[#EFE9DD] dark:hover:bg-[#23252A] cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -366,7 +366,7 @@ export default function ReaderPanels({
               ) : !outline || outline.length === 0 ? (
                 <div className="py-12 text-center space-y-2">
                   <ListTree className="w-7 h-7 mx-auto text-[#B5A996] dark:text-stone-600" strokeWidth={1.5} />
-                  <p className="text-xs text-[#78716C] dark:text-stone-400 leading-relaxed">
+                  <p className="text-xs text-[#78716C] dark:text-[#A1A1AA] leading-relaxed">
                     इस PDF दस्तावेज़ में एम्बेडेड विषय-सूची उपलब्ध नहीं है। पृष्ठ देखने के लिए &ldquo;पृष्ठ&rdquo; टैब का उपयोग करें।
                   </p>
                 </div>
@@ -384,11 +384,11 @@ export default function ReaderPanels({
                           }
                         }}
                         style={{ paddingLeft: `${10 + item.level * 14}px` }}
-                        className="w-full flex items-center justify-between gap-2 py-2 pr-2.5 rounded-lg text-left text-xs hover:bg-[#EFE9DD] dark:hover:bg-stone-800 disabled:opacity-50 cursor-pointer"
+                        className="w-full flex items-center justify-between gap-2 py-2 pr-2.5 rounded-lg text-left text-xs hover:bg-[#EFE9DD] dark:hover:bg-[#23252A] disabled:opacity-50 cursor-pointer"
                       >
                         <span className="truncate font-medium">{item.title}</span>
                         {item.pageNumber && (
-                          <span className="text-[11px] text-[#78716C] dark:text-stone-400 tabular-nums shrink-0">
+                          <span className="text-[11px] text-[#78716C] dark:text-[#A1A1AA] tabular-nums shrink-0">
                             {item.pageNumber}
                           </span>
                         )}
@@ -411,7 +411,7 @@ export default function ReaderPanels({
                   placeholder="इस अंक में खोजें…"
                   aria-label="इस अंक में शब्द खोजें"
                   autoFocus
-                  className="w-full pl-8 pr-8 py-2 rounded-lg border border-[#DDD4C4] dark:border-stone-700 bg-white dark:bg-stone-900 text-xs focus:outline-none focus:ring-2 focus:ring-[#C2410C]/40"
+                  className="w-full pl-8 pr-8 py-2 rounded-lg border border-[#DDD4C4] dark:border-stone-700 bg-white dark:bg-[#1C1E22] text-xs focus:outline-none focus:ring-2 focus:ring-[#C2410C]/40"
                 />
                 {searchQuery && (
                   <button
@@ -430,11 +430,11 @@ export default function ReaderPanels({
                   <Loader2 className="w-4 h-4 animate-spin" /> पृष्ठ खोजे जा रहे हैं…
                 </div>
               ) : searchQuery.trim().length < 2 ? (
-                <p className="text-xs text-[#78716C] dark:text-stone-400 py-6 text-center">
+                <p className="text-xs text-[#78716C] dark:text-[#A1A1AA] py-6 text-center">
                   खोजने के लिए कम से कम 2 अक्षर लिखें।
                 </p>
               ) : searchResults.length === 0 ? (
-                <p className="text-xs text-[#78716C] dark:text-stone-400 py-6 text-center">
+                <p className="text-xs text-[#78716C] dark:text-[#A1A1AA] py-6 text-center">
                   कोई परिणाम नहीं मिला।
                 </p>
               ) : (
@@ -450,7 +450,7 @@ export default function ReaderPanels({
                         onJumpToPage(hit.pageNumber);
                         onClose();
                       }}
-                      className="w-full text-left p-2.5 rounded-lg border border-[#E7E0D2] dark:border-stone-800 bg-white/80 dark:bg-stone-900/60 hover:border-[#C2410C]/50 cursor-pointer"
+                      className="w-full text-left p-2.5 rounded-lg border border-[#E7E0D2] dark:border-[#303238] bg-white/80 dark:bg-[#1C1E22]/60 hover:border-[#C2410C]/50 cursor-pointer"
                     >
                       <span className="text-[11px] font-semibold text-[#C2410C] tabular-nums">
                         पृष्ठ {hit.pageNumber}
@@ -468,11 +468,11 @@ export default function ReaderPanels({
           {activeTab === "saved" && (
             <div className="space-y-6">
               <div>
-                <h3 className="text-[11px] font-semibold tracking-[0.12em] uppercase text-[#78716C] dark:text-stone-400 mb-2.5">
+                <h3 className="text-[11px] font-semibold tracking-[0.12em] uppercase text-[#78716C] dark:text-[#A1A1AA] mb-2.5">
                   बुकमार्क
                 </h3>
                 {bookmarks.length === 0 ? (
-                  <p className="text-xs text-[#78716C] dark:text-stone-400">
+                  <p className="text-xs text-[#78716C] dark:text-[#A1A1AA]">
                     अभी इस अंक में कोई बुकमार्क नहीं है।
                   </p>
                 ) : (
@@ -480,7 +480,7 @@ export default function ReaderPanels({
                     {bookmarks.map((bm) => (
                       <li
                         key={bm.key}
-                        className="flex items-center justify-between gap-2 px-3 py-2 rounded-lg border border-[#E7E0D2] dark:border-stone-800 bg-white/70 dark:bg-stone-900/50"
+                        className="flex items-center justify-between gap-2 px-3 py-2 rounded-lg border border-[#E7E0D2] dark:border-[#303238] bg-white/70 dark:bg-[#1C1E22]/50"
                       >
                         <button
                           type="button"
@@ -508,7 +508,7 @@ export default function ReaderPanels({
 
               <div>
                 <div className="flex items-center justify-between mb-2.5">
-                  <h3 className="text-[11px] font-semibold tracking-[0.12em] uppercase text-[#78716C] dark:text-stone-400">
+                  <h3 className="text-[11px] font-semibold tracking-[0.12em] uppercase text-[#78716C] dark:text-[#A1A1AA]">
                     चयनित अंश
                   </h3>
                   <button
@@ -521,7 +521,7 @@ export default function ReaderPanels({
                   </button>
                 </div>
                 {highlights.length === 0 ? (
-                  <p className="text-xs text-[#78716C] dark:text-stone-400 leading-relaxed">
+                  <p className="text-xs text-[#78716C] dark:text-[#A1A1AA] leading-relaxed">
                     पृष्ठ पर कोई वाक्य चुनकर &ldquo;चयन सहेजें&rdquo; पर क्लिक करें।
                   </p>
                 ) : (
@@ -529,7 +529,7 @@ export default function ReaderPanels({
                     {highlights.map((h) => (
                       <li
                         key={h.id}
-                        className="p-2.5 rounded-lg border border-[#E7E0D2] dark:border-stone-800 bg-white/70 dark:bg-stone-900/50 space-y-1.5"
+                        className="p-2.5 rounded-lg border border-[#E7E0D2] dark:border-[#303238] bg-white/70 dark:bg-[#1C1E22]/50 space-y-1.5"
                       >
                         <p className="text-xs font-serif text-[#1C1917] dark:text-stone-200 leading-relaxed">
                           &ldquo;{h.text}&rdquo;

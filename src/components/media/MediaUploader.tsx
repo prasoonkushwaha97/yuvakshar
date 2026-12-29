@@ -43,7 +43,7 @@ export default function MediaUploader({
       <div 
         onClick={() => setIsModalOpen(true)}
         className={`relative w-full ${aspectRatio} rounded-xl overflow-hidden border-2 cursor-pointer transition-colors group ${
-          value ? "border-slate-200 dark:border-slate-700" : "border-dashed border-slate-300 dark:border-slate-700 hover:border-[#ea580c] hover:bg-slate-50 dark:hover:bg-slate-800/50"
+          value ? "border-slate-200 dark:border-slate-700" : "border-dashed border-slate-300 dark:border-slate-700 hover:border-[#ea580c] hover:bg-slate-50 dark:hover:bg-[#23252A]/50"
         }`}
       >
         {value ? (

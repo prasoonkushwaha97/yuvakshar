@@ -71,6 +71,12 @@ export default function AppHeader({ categories = [] }: { categories?: any[] }) {
     const newTheme = theme === "light" ? "dark" : "light";
     setTheme(newTheme);
 
+    try {
+      localStorage.setItem("theme_preference", newTheme);
+    } catch {
+      // Ignore storage errors
+    }
+
     if (newTheme === "dark") {
       document.documentElement.classList.add("dark");
     } else {
@@ -125,17 +131,17 @@ export default function AppHeader({ categories = [] }: { categories?: any[] }) {
     <>
       {/* 1. Header Layout Frame */}
       <header
-        className={`fixed top-0 left-0 right-0 z-40 backdrop-blur-md transition-all duration-300 h-[52px] lg:h-[72px] ${
+        className={`fixed top-0 left-0 right-0 z-40 transition-colors duration-200 h-[52px] lg:h-[72px] ${
           isAtTop
-            ? "bg-transparent border-b border-transparent shadow-none"
-            : "bg-[#FDFCF7]/95 dark:bg-[#0B0F19]/95 border-b border-gray-150 dark:border-gray-850 shadow-sm"
+            ? "bg-transparent dark:bg-[#151619] border-b border-transparent dark:border-[#303238]/60 shadow-none"
+            : "bg-[#FDFCF7]/95 dark:bg-[#151619] border-b border-gray-150 dark:border-[#303238] shadow-sm dark:shadow-none backdrop-blur-md"
         }`}
         style={{
           transform: visible ? "translateY(0)" : "translateY(-100%)",
         }}
       >
         <div className="max-w-[1400px] mx-auto h-full px-4 md:px-8 flex items-center justify-between gap-4">
-          {/* Official Yuvakshar Logo */}
+          {/* Official Yuvakshar Logo (theme-aware variant, zero glow, exact proportions) */}
           <div className="flex items-center shrink-0">
             <Link
               href="/"
@@ -147,7 +153,18 @@ export default function AppHeader({ categories = [] }: { categories?: any[] }) {
                 alt="युवाक्षर"
                 width={130}
                 height={58}
-                className="h-[42px] md:h-[48px] lg:h-[58px] w-auto object-contain dark:brightness-110 dark:drop-shadow-[0_2px_8px_rgba(255,255,255,0.25)] transition-all"
+                className="h-[42px] md:h-[48px] lg:h-[58px] w-auto object-contain dark:hidden"
+                style={{ width: "auto" }}
+                priority
+                fetchPriority="high"
+                sizes="(max-width: 768px) 94px, (max-width: 1024px) 108px, 130px"
+              />
+              <Image
+                src="/yuvakshar_logo_header_dark.webp"
+                alt="युवाक्षर"
+                width={130}
+                height={58}
+                className="hidden dark:block h-[42px] md:h-[48px] lg:h-[58px] w-auto object-contain"
                 style={{ width: "auto" }}
                 priority
                 fetchPriority="high"
@@ -169,7 +186,7 @@ export default function AppHeader({ categories = [] }: { categories?: any[] }) {
             {currentUser && (
               <Link
                 href={ROUTES.ARTICLE_EDITOR}
-                className="hidden lg:flex items-center space-x-1.5 px-4 py-1.5 rounded-full bg-[#f97316] hover:bg-[#ea580c] text-white font-bold text-sm shadow-[0_0_10px_rgba(249,115,22,0.3)] transition-colors duration-300"
+                className="hidden lg:flex items-center space-x-1.5 px-4 py-1.5 rounded-full bg-[#F97316] hover:bg-[#ea580c] text-white font-semibold text-sm transition-colors duration-150"
               >
                 <span>✍️ लिखें</span>
               </Link>
@@ -177,7 +194,7 @@ export default function AppHeader({ categories = [] }: { categories?: any[] }) {
 
             <button
               onClick={() => setSearchOpen(true)}
-              className="p-2.5 rounded-full hover:bg-gray-100 dark:hover:bg-gray-900 text-gray-500 hover:text-[#f97316] transition-colors cursor-pointer min-h-[44px] min-w-[44px] flex items-center justify-center"
+              className="p-2.5 rounded-full hover:bg-gray-100 dark:hover:bg-[#23252A] text-gray-500 dark:text-[#A1A1AA] hover:text-[#F97316] dark:hover:text-[#F5F5F5] transition-colors cursor-pointer min-h-[44px] min-w-[44px] flex items-center justify-center"
               aria-label="Trigger search overlay"
             >
               <Search className="w-[18px] h-[18px]" strokeWidth={2.2} />
@@ -187,7 +204,7 @@ export default function AppHeader({ categories = [] }: { categories?: any[] }) {
 
             <button
               onClick={toggleTheme}
-              className="hidden lg:flex p-2.5 rounded-full hover:bg-gray-100 dark:hover:bg-gray-900 text-gray-500 hover:text-[#f97316] transition-colors cursor-pointer min-h-[44px] min-w-[44px] items-center justify-center"
+              className="hidden lg:flex p-2.5 rounded-full hover:bg-gray-100 dark:hover:bg-[#23252A] text-gray-500 dark:text-[#A1A1AA] hover:text-[#F97316] dark:hover:text-[#F5F5F5] transition-colors cursor-pointer min-h-[44px] min-w-[44px] items-center justify-center"
               aria-label="Toggle dark mode"
             >
               {theme === "light" ? (

@@ -163,7 +163,7 @@ export default function HoverUserCard({ userId, children }: HoverUserCardProps) 
         <>
           {/* Desktop View */}
           <div 
-            className="hidden md:block absolute z-[100] top-full left-0 mt-2 w-[320px] bg-white dark:bg-[#070B14] border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200 cursor-default text-left"
+            className="hidden md:block absolute z-[100] top-full left-0 mt-2 w-[320px] bg-white dark:bg-[#070B14] border border-slate-200 dark:border-[#303238] rounded-2xl shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200 cursor-default text-left"
             onClick={(e) => e.stopPropagation()}
           >
             {cardContent}

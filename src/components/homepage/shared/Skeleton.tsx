@@ -15,7 +15,7 @@ export function HeroSkeleton() {
       <div className="lg:col-span-3 space-y-4">
         <BaseSkeleton className="h-6 w-1/2 mb-4" />
         {[...Array(6)].map((_, i) => (
-          <div key={i} className="space-y-2 border-b border-gray-100 dark:border-gray-800 pb-3">
+          <div key={i} className="space-y-2 border-b border-gray-100 dark:border-[#303238] pb-3">
             <BaseSkeleton className="h-3 w-1/4" />
             <BaseSkeleton className="h-4 w-full" />
           </div>
@@ -69,7 +69,7 @@ export function CategorySkeleton() {
         {/* 4 Small Lists */}
         <div className="lg:col-span-6 grid grid-cols-1 sm:grid-cols-2 gap-4">
           {[...Array(4)].map((_, i) => (
-            <div key={i} className="space-y-2 border border-gray-150 dark:border-gray-800 p-3 rounded-md">
+            <div key={i} className="space-y-2 border border-gray-150 dark:border-[#303238] p-3 rounded-md">
               <BaseSkeleton className="h-3 w-12" />
               <BaseSkeleton className="h-5 w-full" />
               <BaseSkeleton className="h-3 w-1/2" />
@@ -117,7 +117,7 @@ export function OpinionSkeleton() {
       <BaseSkeleton className="h-8 w-1/4 mb-4" />
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
         {[...Array(4)].map((_, i) => (
-          <div key={i} className="flex flex-col items-center text-center p-6 border border-gray-150 dark:border-gray-800 rounded-md">
+          <div key={i} className="flex flex-col items-center text-center p-6 border border-gray-150 dark:border-[#303238] rounded-md">
             <BaseSkeleton className="w-16 h-16 rounded-full mb-3" />
             <BaseSkeleton className="h-4 w-1/2 mb-1" />
             <BaseSkeleton className="h-3 w-1/3 mb-4" />
@@ -136,7 +136,7 @@ export function AuthorsSkeleton() {
       <BaseSkeleton className="h-8 w-1/4 mb-4" />
       <div className="flex space-x-6 overflow-x-auto py-2">
         {[...Array(5)].map((_, i) => (
-          <div key={i} className="flex items-center space-x-3 bg-white dark:bg-black p-3 border border-gray-150 dark:border-gray-800 rounded-lg min-w-[200px]">
+          <div key={i} className="flex items-center space-x-3 bg-white dark:bg-black p-3 border border-gray-150 dark:border-[#303238] rounded-lg min-w-[200px]">
             <BaseSkeleton className="w-10 h-10 rounded-full shrink-0" />
             <div className="space-y-1.5 flex-grow">
               <BaseSkeleton className="h-4 w-3/4" />
@@ -156,7 +156,7 @@ export function CommunitySkeleton() {
       <BaseSkeleton className="h-8 w-1/4 mb-4" />
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
         {[...Array(4)].map((_, i) => (
-          <div key={i} className="p-4 border border-gray-150 dark:border-gray-800 rounded-md space-y-3">
+          <div key={i} className="p-4 border border-gray-150 dark:border-[#303238] rounded-md space-y-3">
             <BaseSkeleton className="h-3 w-12" />
             <BaseSkeleton className="h-12 w-full" />
             <div className="flex justify-between items-center pt-2">
@@ -173,7 +173,7 @@ export function CommunitySkeleton() {
 /** Skeleton that matches the ArticleCardMedium card shape used in the infinite feed */
 export function FeedCardSkeleton() {
   return (
-    <div className="flex flex-col bg-transparent border-b border-stone-200 dark:border-stone-800 pb-4 animate-pulse">
+    <div className="flex flex-col bg-transparent border-b border-stone-200 dark:border-[#303238] pb-4 animate-pulse">
       {/* Image placeholder */}
       <div className="w-full aspect-[16/10] mb-4 bg-gray-200 dark:bg-gray-800 rounded-sm" />
       {/* Category */}
@@ -186,7 +186,7 @@ export function FeedCardSkeleton() {
         <BaseSkeleton className="h-4 w-3/4" />
       </div>
       {/* Author + date row */}
-      <div className="mt-auto pt-3 px-1 border-t border-stone-100 dark:border-stone-800/80">
+      <div className="mt-auto pt-3 px-1 border-t border-stone-100 dark:border-[#303238]/80">
         <div className="flex items-center space-x-2">
           <BaseSkeleton className="w-5 h-5 rounded-full" />
           <BaseSkeleton className="h-3 w-20" />

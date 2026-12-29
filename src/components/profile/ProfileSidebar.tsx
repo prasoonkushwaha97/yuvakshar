@@ -11,8 +11,8 @@ export default function ProfileSidebar({ user }: ProfileSidebarProps) {
     <div className="space-y-8 w-full md:w-[320px] lg:w-[360px] shrink-0">
       
       {/* Introduction / About */}
-      <div className="bg-white dark:bg-[#0F172A] p-6 rounded-3xl border border-slate-100 dark:border-slate-800 shadow-sm font-serif">
-        <h3 className="font-extrabold text-sm text-slate-900 dark:text-white uppercase tracking-wider mb-4 border-b border-slate-100 dark:border-slate-800/60 pb-3">
+      <div className="bg-white dark:bg-[#1C1E22] p-6 rounded-3xl border border-slate-100 dark:border-[#303238] shadow-sm font-serif">
+        <h3 className="font-extrabold text-sm text-slate-900 dark:text-white uppercase tracking-wider mb-4 border-b border-slate-100 dark:border-[#303238]/60 pb-3">
           परिचय
         </h3>
         <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed whitespace-pre-wrap">
@@ -21,7 +21,7 @@ export default function ProfileSidebar({ user }: ProfileSidebarProps) {
       </div>
 
       {/* Details (Education, Occupation, Interests) */}
-      <div className="bg-white dark:bg-[#0F172A] p-6 rounded-3xl border border-slate-100 dark:border-slate-800 shadow-sm font-serif space-y-6">
+      <div className="bg-white dark:bg-[#1C1E22] p-6 rounded-3xl border border-slate-100 dark:border-[#303238] shadow-sm font-serif space-y-6">
         
         {user.institution && (
           <div>
@@ -66,21 +66,21 @@ export default function ProfileSidebar({ user }: ProfileSidebarProps) {
 
       {/* Achievements Section */}
       {user.achievements && user.achievements.length > 0 && (
-        <div className="bg-white dark:bg-[#0F172A] p-6 rounded-3xl border border-slate-100 dark:border-slate-800 shadow-sm font-serif">
-          <h3 className="font-extrabold text-sm text-slate-900 dark:text-white uppercase tracking-wider mb-4 border-b border-slate-100 dark:border-slate-800/60 pb-3 flex items-center gap-2">
+        <div className="bg-white dark:bg-[#1C1E22] p-6 rounded-3xl border border-slate-100 dark:border-[#303238] shadow-sm font-serif">
+          <h3 className="font-extrabold text-sm text-slate-900 dark:text-white uppercase tracking-wider mb-4 border-b border-slate-100 dark:border-[#303238]/60 pb-3 flex items-center gap-2">
             <Award className="w-4 h-4 text-[#F97316]" />
             <span>पुरस्कार एवं उपलब्धियाँ</span>
           </h3>
           <div className="space-y-4">
             {user.achievements.map((ach) => (
-              <div key={ach.id} className="flex gap-3 items-start border-b border-slate-50 dark:border-slate-800/40 pb-4 last:border-0 last:pb-0">
+              <div key={ach.id} className="flex gap-3 items-start border-b border-slate-50 dark:border-[#303238]/40 pb-4 last:border-0 last:pb-0">
                 <div className="w-8 h-8 rounded-full bg-amber-500/10 flex items-center justify-center text-amber-500 shrink-0">
                   <Award className="w-4 h-4" />
                 </div>
                 <div>
                   <h4 className="font-bold text-slate-800 dark:text-slate-200 text-sm leading-snug">{ach.title}</h4>
                   {ach.year && <span className="text-[10px] text-slate-400 font-sans font-bold block mt-1">{ach.year}</span>}
-                  {ach.description && <p className="text-xs text-slate-500 dark:text-slate-400 mt-1.5 leading-relaxed">{ach.description}</p>}
+                  {ach.description && <p className="text-xs text-slate-500 dark:text-[#A1A1AA] mt-1.5 leading-relaxed">{ach.description}</p>}
                 </div>
               </div>
             ))}

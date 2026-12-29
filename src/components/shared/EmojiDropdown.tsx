@@ -172,17 +172,17 @@ export default function EmojiDropdown({
           />
           <div
             ref={pickerRef}
-            className="relative z-10 w-full bg-white dark:bg-[#0F172A] rounded-t-3xl border-t border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden flex flex-col animate-in slide-in-from-bottom duration-250 max-h-[75vh]"
+            className="relative z-10 w-full bg-white dark:bg-[#1C1E22] rounded-t-3xl border-t border-slate-200 dark:border-[#303238] shadow-2xl overflow-hidden flex flex-col animate-in slide-in-from-bottom duration-250 max-h-[75vh]"
           >
             {/* Header Bar */}
-            <div className="flex items-center justify-between px-5 py-3 border-b border-slate-100 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-900/80 shrink-0">
+            <div className="flex items-center justify-between px-5 py-3 border-b border-slate-100 dark:border-[#303238] bg-slate-50/80 dark:bg-[#1C1E22]/80 shrink-0">
               <span className="text-sm font-bold font-hindi text-slate-800 dark:text-slate-200">
                 इमोजी चुनें
               </span>
               <button
                 type="button"
                 onClick={() => setIsOpen(false)}
-                className="p-1.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 rounded-full hover:bg-slate-200 dark:hover:bg-slate-800 transition-colors"
+                className="p-1.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 rounded-full hover:bg-slate-200 dark:hover:bg-[#23252A] transition-colors"
                 title="बंद करें"
                 aria-label="बंद करें"
               >
@@ -219,7 +219,7 @@ export default function EmojiDropdown({
           transformOrigin: pickerPosition.transformOrigin || "top left",
         }}
       >
-        <div className="relative shadow-2xl rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden bg-white dark:bg-[#0F172A]">
+        <div className="relative shadow-2xl rounded-2xl border border-slate-200 dark:border-[#303238] overflow-hidden bg-white dark:bg-[#1C1E22]">
           <EmojiPicker
             onEmojiClick={handleEmojiClick}
             theme={Theme.AUTO}

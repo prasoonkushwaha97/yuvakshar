@@ -49,7 +49,7 @@ export default function EditorialPicks({ excludeIds = [] }: EditorialPicksProps)
   picks = picks.slice(0, 8);
 
   return (
-    <SectionContainer bgClassName="bg-[#FAFAF9] dark:bg-[#1C1917]">
+    <SectionContainer bgClassName="bg-[#FAFAF9] dark:bg-[#101114]">
       <div className="w-full">
       {/* Section Header */}
       <div className="flex items-center justify-between mb-6 border-b border-gray-150 dark:border-gray-850 pb-3">
@@ -71,12 +71,12 @@ export default function EditorialPicks({ excludeIds = [] }: EditorialPicksProps)
           return (
             <div 
               key={art.id} 
-              className="group flex flex-col w-[80vw] sm:w-auto shrink-0 sm:shrink bg-transparent rounded-none overflow-hidden border-b sm:border-r sm:border-b-0 border-stone-200 dark:border-stone-800 last:border-0 hover:-translate-y-0.5 transition-transform duration-300 snap-start"
+              className="group flex flex-col w-[80vw] sm:w-auto shrink-0 sm:shrink bg-transparent rounded-none overflow-hidden border-b sm:border-r sm:border-b-0 border-stone-200 dark:border-[#303238] last:border-0 hover:-translate-y-0.5 transition-transform duration-300 snap-start"
             >
               {/* Image Section */}
               <Link 
                 href={getArticleUrl(art)} 
-                className="block relative aspect-[16/10] w-full overflow-hidden bg-stone-100 dark:bg-stone-900 mb-3 shrink-0"
+                className="block relative aspect-[16/10] w-full overflow-hidden bg-stone-100 dark:bg-[#1C1E22] mb-3 shrink-0"
               >
                 <Image src={imageUrl} alt={title} onError={handleImageError} className="w-full h-full object-cover group-hover:scale-[1.01] transition-transform duration-700 ease-out" loading="lazy" fill unoptimized />
                 <div className="absolute top-2.5 left-2.5 z-10">
@@ -96,12 +96,12 @@ export default function EditorialPicks({ excludeIds = [] }: EditorialPicksProps)
                 </Link>
 
                 {/* Summary */}
-                <p className="text-stone-600 dark:text-stone-400 text-sm leading-relaxed mb-4 font-serif line-clamp-2">
+                <p className="text-stone-600 dark:text-[#A1A1AA] text-sm leading-relaxed mb-4 font-serif line-clamp-2">
                   {summary}
                 </p>
 
                 {/* Footer details */}
-                <div className="mt-auto pt-3 border-t border-stone-100 dark:border-stone-800/80">
+                <div className="mt-auto pt-3 border-t border-stone-100 dark:border-[#303238]/80">
                   <MetaInfo
                     articleId={art.id}
                     slug={art.slug}

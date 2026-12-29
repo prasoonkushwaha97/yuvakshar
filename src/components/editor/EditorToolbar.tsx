@@ -32,7 +32,7 @@ const ToolbarButton = ({
     disabled={disabled}
     title={title}
     className={cn(
-      "p-2 rounded-md hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors flex items-center justify-center",
+      "p-2 rounded-md hover:bg-slate-100 dark:hover:bg-[#23252A] transition-colors flex items-center justify-center",
       isActive && "bg-slate-200 dark:bg-slate-700 text-[#EA580C]",
       disabled && "opacity-50 cursor-not-allowed"
     )}
@@ -82,7 +82,7 @@ export function EditorToolbar({ editor }: EditorToolbarProps) {
   };
 
   return (
-    <div className="flex flex-wrap items-center gap-1 p-2 bg-slate-50/50 dark:bg-slate-900/50 rounded-xl border border-slate-100 dark:border-slate-800">
+    <div className="flex flex-wrap items-center gap-1 p-2 bg-slate-50/50 dark:bg-[#1C1E22]/50 rounded-xl border border-slate-100 dark:border-[#303238]">
       <MediaUploadModal 
         isOpen={isMediaModalOpen}
         onClose={() => setIsMediaModalOpen(false)}

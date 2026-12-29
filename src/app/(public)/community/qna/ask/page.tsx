@@ -66,11 +66,11 @@ export default function AskQuestionPage() {
   return (
     <div className="flex flex-col gap-6 p-4 sm:p-6 font-sans min-h-screen">
       {/* Header */}
-      <div className="flex items-center justify-between gap-4 pb-4 border-b border-slate-100 dark:border-slate-800">
+      <div className="flex items-center justify-between gap-4 pb-4 border-b border-slate-100 dark:border-[#303238]">
         <div className="flex items-center gap-3">
           <Link
             href="/community/qna"
-            className="p-2 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 transition-colors"
+            className="p-2 rounded-full hover:bg-slate-100 dark:hover:bg-[#23252A] text-slate-600 dark:text-slate-300 transition-colors"
           >
             <ArrowLeft className="w-5 h-5" />
           </Link>
@@ -79,7 +79,7 @@ export default function AskQuestionPage() {
               <HelpCircle className="w-6 h-6 text-[#F97316]" />
               <span>नया प्रश्न पूछें</span>
             </h1>
-            <p className="text-slate-500 dark:text-slate-400 text-xs mt-0.5">
+            <p className="text-slate-500 dark:text-[#A1A1AA] text-xs mt-0.5">
               चौपाल समुदाय के साथ ज्ञान और विचार साझा करें।
             </p>
           </div>
@@ -121,7 +121,7 @@ export default function AskQuestionPage() {
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             placeholder="उदा. हिंदी पत्रकारिता में नए अवसर कहाँ हैं?"
-            className="w-full px-4 py-3 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl text-sm font-medium text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:border-[#F97316] transition-colors"
+            className="w-full px-4 py-3 bg-slate-50 dark:bg-[#1C1E22] border border-slate-200 dark:border-[#303238] rounded-xl text-sm font-medium text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:border-[#F97316] transition-colors"
             maxLength={150}
           />
           <span className="text-[11px] text-slate-400 self-end">{title.length}/150</span>
@@ -135,7 +135,7 @@ export default function AskQuestionPage() {
           <select
             value={category}
             onChange={(e) => setCategory(e.target.value)}
-            className="w-full px-4 py-3 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl text-sm font-medium text-slate-900 dark:text-white focus:outline-none focus:border-[#F97316] transition-colors"
+            className="w-full px-4 py-3 bg-slate-50 dark:bg-[#1C1E22] border border-slate-200 dark:border-[#303238] rounded-xl text-sm font-medium text-slate-900 dark:text-white focus:outline-none focus:border-[#F97316] transition-colors"
           >
             {QNA_CATEGORIES.filter((c) => c !== "सभी").map((cat) => (
               <option key={cat} value={cat}>
@@ -155,7 +155,7 @@ export default function AskQuestionPage() {
             value={description}
             onChange={(e) => setDescription(e.target.value)}
             placeholder="अपने प्रश्न का विस्तार से वर्णन करें ताकि समुदाय के सदस्य आपको सही और स्पष्ट उत्तर दे सकें..."
-            className="w-full p-4 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl text-sm font-medium text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:border-[#F97316] transition-colors leading-relaxed"
+            className="w-full p-4 bg-slate-50 dark:bg-[#1C1E22] border border-slate-200 dark:border-[#303238] rounded-xl text-sm font-medium text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:border-[#F97316] transition-colors leading-relaxed"
           />
         </div>
 
@@ -169,12 +169,12 @@ export default function AskQuestionPage() {
             value={tagsInput}
             onChange={(e) => setTagsInput(e.target.value)}
             placeholder="उदा. पत्रकारिता, करियर, लेखन"
-            className="w-full px-4 py-3 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl text-sm font-medium text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:border-[#F97316] transition-colors"
+            className="w-full px-4 py-3 bg-slate-50 dark:bg-[#1C1E22] border border-slate-200 dark:border-[#303238] rounded-xl text-sm font-medium text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:border-[#F97316] transition-colors"
           />
         </div>
 
         {/* Form Action Buttons */}
-        <div className="flex items-center justify-end gap-3 pt-4 border-t border-slate-100 dark:border-slate-800">
+        <div className="flex items-center justify-end gap-3 pt-4 border-t border-slate-100 dark:border-[#303238]">
           <button
             type="button"
             onClick={(e) => handleSubmit(e, true)}

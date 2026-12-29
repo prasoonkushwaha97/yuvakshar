@@ -84,7 +84,7 @@ export default function CreateBottomSheet({ isOpen, onClose }: CreateBottomSheet
             animate={{ y: 0 }}
             exit={{ y: "100%" }}
             transition={{ type: "spring", damping: 30, stiffness: 280 }}
-            className="fixed bottom-0 left-0 right-0 z-[70] bg-white dark:bg-[#0F172A] rounded-t-2xl shadow-xl border-t border-slate-200 dark:border-slate-800 max-h-[82vh] flex flex-col"
+            className="fixed bottom-0 left-0 right-0 z-[70] bg-white dark:bg-[#1C1E22] rounded-t-2xl shadow-xl border-t border-slate-200 dark:border-[#303238] max-h-[82vh] flex flex-col"
             style={{ paddingBottom: Math.max(16, parseInt(designTokens.spacing.safeAreaBottom) || 0) }}
             role="dialog"
             aria-modal="true"
@@ -94,7 +94,7 @@ export default function CreateBottomSheet({ isOpen, onClose }: CreateBottomSheet
               <div className="w-10 h-1 bg-slate-200 dark:bg-slate-700 rounded-full" />
             </div>
 
-            <div className="px-5 pt-1 pb-2 flex items-center justify-between border-b border-slate-100 dark:border-slate-800">
+            <div className="px-5 pt-1 pb-2 flex items-center justify-between border-b border-slate-100 dark:border-[#303238]">
               <h2
                 id="create-sheet-title"
                 className="text-base font-bold font-serif text-slate-900 dark:text-white"
@@ -104,7 +104,7 @@ export default function CreateBottomSheet({ isOpen, onClose }: CreateBottomSheet
               <button
                 type="button"
                 onClick={onClose}
-                className="p-1.5 text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                className="p-1.5 text-slate-500 hover:text-slate-900 dark:text-[#A1A1AA] dark:hover:text-white rounded-full hover:bg-slate-100 dark:hover:bg-[#23252A] transition-colors cursor-pointer"
                 aria-label="बंद करें"
               >
                 <X className="w-4 h-4" />
@@ -113,7 +113,7 @@ export default function CreateBottomSheet({ isOpen, onClose }: CreateBottomSheet
 
             <div className="overflow-y-auto px-5 py-2">
               {isCommunity ? (
-                <ul className="divide-y divide-slate-100 dark:divide-slate-800/80">
+                <ul className="divide-y divide-slate-100 dark:divide-[#303238]/80">
                   {CHAUPAL_CREATE_OPTIONS.map((opt) => {
                     const Icon = opt.icon;
                     return (
@@ -124,7 +124,7 @@ export default function CreateBottomSheet({ isOpen, onClose }: CreateBottomSheet
                             onClose();
                             router.push(`/community/compose?type=${opt.type}`);
                           }}
-                          className="w-full py-3 flex items-center gap-3.5 text-left hover:bg-slate-50/70 dark:hover:bg-slate-800/40 -mx-2 px-2 rounded-lg transition-colors cursor-pointer"
+                          className="w-full py-3 flex items-center gap-3.5 text-left hover:bg-slate-50/70 dark:hover:bg-[#23252A]/40 -mx-2 px-2 rounded-lg transition-colors cursor-pointer"
                         >
                           <span className="w-9 h-9 rounded-full bg-slate-100 dark:bg-slate-800 text-[#ea580c] flex items-center justify-center shrink-0">
                             <Icon className="w-[18px] h-[18px]" strokeWidth={1.8} />
@@ -133,7 +133,7 @@ export default function CreateBottomSheet({ isOpen, onClose }: CreateBottomSheet
                             <span className="block text-sm font-semibold text-slate-900 dark:text-white">
                               {opt.label}
                             </span>
-                            <span className="block text-xs text-slate-500 dark:text-slate-400">
+                            <span className="block text-xs text-slate-500 dark:text-[#A1A1AA]">
                               {opt.desc}
                             </span>
                           </span>
@@ -147,7 +147,7 @@ export default function CreateBottomSheet({ isOpen, onClose }: CreateBottomSheet
                   <Link
                     href="/workspace/articles/new"
                     onClick={onClose}
-                    className="flex items-center gap-3.5 p-3 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors"
+                    className="flex items-center gap-3.5 p-3 rounded-xl hover:bg-slate-50 dark:hover:bg-[#23252A]/50 transition-colors"
                   >
                     <span className="w-10 h-10 flex items-center justify-center rounded-full bg-orange-50 dark:bg-orange-950/40 text-[#f97316] shrink-0">
                       <PenTool className="w-[18px] h-[18px]" strokeWidth={1.8} />
@@ -156,7 +156,7 @@ export default function CreateBottomSheet({ isOpen, onClose }: CreateBottomSheet
                       <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
                         {isAdmin ? "नया लेख" : "नया लेख भेजें"}
                       </h3>
-                      <p className="text-xs text-slate-500 dark:text-slate-400">
+                      <p className="text-xs text-slate-500 dark:text-[#A1A1AA]">
                         {isAdmin ? "विस्तृत लेख, रिपोर्ट या कहानी लिखें" : "संपादकीय समीक्षा के लिए भेजें"}
                       </p>
                     </div>
@@ -164,7 +164,7 @@ export default function CreateBottomSheet({ isOpen, onClose }: CreateBottomSheet
                   <Link
                     href="/community/compose"
                     onClick={onClose}
-                    className="flex items-center gap-3.5 p-3 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors"
+                    className="flex items-center gap-3.5 p-3 rounded-xl hover:bg-slate-50 dark:hover:bg-[#23252A]/50 transition-colors"
                   >
                     <span className="w-10 h-10 flex items-center justify-center rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 shrink-0">
                       <MessageSquare className="w-[18px] h-[18px]" strokeWidth={1.8} />
@@ -173,7 +173,7 @@ export default function CreateBottomSheet({ isOpen, onClose }: CreateBottomSheet
                       <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
                         चौपाल चर्चा शुरू करें
                       </h3>
-                      <p className="text-xs text-slate-500 dark:text-slate-400">
+                      <p className="text-xs text-slate-500 dark:text-[#A1A1AA]">
                         प्रश्न, विश्लेषण, मतदान या संवाद जोड़ें
                       </p>
                     </div>

@@ -30,7 +30,7 @@ function LoginContent() {
   }, [currentUser, openAuthModal, router, searchParams, errorBanner]);
 
   return (
-    <div className="min-h-[80vh] bg-[#FDFCF7] dark:bg-[#0A0F1D] flex items-center justify-center p-4">
+    <div className="min-h-[80vh] bg-[#FDFCF7] dark:bg-[#101114] flex items-center justify-center p-4">
       <div className="max-w-md w-full text-center space-y-4">
         <h1 className="text-2xl font-bold font-serif text-slate-900 dark:text-white">
           ईमेल और पासवर्ड लॉगिन

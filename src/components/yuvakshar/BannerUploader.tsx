@@ -103,7 +103,7 @@ export default function BannerUploader({
       </div>
 
       {/* Banner Preview Card */}
-      <div className="relative aspect-[3/1] w-full rounded-2xl overflow-hidden border-2 border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-900 group shadow-md">
+      <div className="relative aspect-[3/1] w-full rounded-2xl overflow-hidden border-2 border-slate-200 dark:border-[#303238] bg-slate-100 dark:bg-[#1C1E22] group shadow-md">
         <img
           src={activePreview}
           alt="Profile Banner Preview"

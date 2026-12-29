@@ -65,7 +65,7 @@ export default function Hero() {
       <div className="w-full grid grid-cols-1 lg:grid-cols-12 gap-6 h-full font-sans">
         
         {/* LEFT COLUMN: HERO SLIDER (70% width -> 8 cols) */}
-        <div className="lg:col-span-8 relative h-[420px] md:h-[480px] lg:h-[480px] rounded-3xl overflow-hidden shadow-[0_12px_40px_rgba(0,0,0,0.06)] dark:shadow-[0_12px_40px_rgba(0,0,0,0.35)] group bg-stone-100 dark:bg-stone-900 border border-gray-150 dark:border-gray-850">
+        <div className="lg:col-span-8 relative h-[420px] md:h-[480px] lg:h-[480px] rounded-3xl overflow-hidden shadow-[0_12px_40px_rgba(0,0,0,0.06)] dark:shadow-[0_12px_40px_rgba(0,0,0,0.35)] group bg-stone-100 dark:bg-[#1C1E22] border border-gray-150 dark:border-gray-850">
           
           {/* Category Badge - Unified for all viewports at top-left */}
           <div className="absolute top-5 left-5 md:top-6 md:left-6 lg:top-8 lg:left-8 z-30">
@@ -133,7 +133,7 @@ export default function Hero() {
               </span>
             </div>
 
-            <p className="hidden md:block text-stone-300 dark:text-stone-400 text-sm lg:text-base leading-relaxed line-clamp-2 max-w-[85%] md:max-w-[75%] font-serif font-normal mt-4">
+            <p className="hidden md:block text-stone-300 dark:text-[#A1A1AA] text-sm lg:text-base leading-relaxed line-clamp-2 max-w-[85%] md:max-w-[75%] font-serif font-normal mt-4">
               {(() => {
                 const text = stripMarkdown(currentArticle.summary || currentArticle.summary_hi || currentArticle.content || "");
                 return text.length > 160 ? text.substring(0, 160) + "..." : text;
@@ -173,19 +173,19 @@ export default function Hero() {
             return (
               <div 
                 key={article.id}
-                className="group/card flex items-center gap-4 bg-white dark:bg-[#0E1322] p-4 rounded-3xl border border-gray-150/80 dark:border-gray-850/80 shadow-[0_8px_30px_rgba(0,0,0,0.015)] dark:shadow-[0_8px_30px_rgba(0,0,0,0.1)] hover:shadow-[0_16px_40px_rgba(0,0,0,0.05)] dark:hover:shadow-[0_16px_40px_rgba(0,0,0,0.2)] hover:-translate-y-1 hover:border-[#f97316]/30 transition-all duration-300 flex-1 min-h-[120px]"
+                className="group/card flex items-center gap-4 bg-white dark:bg-[#1C1E22] p-4 rounded-3xl border border-gray-150/80 dark:border-gray-850/80 shadow-[0_8px_30px_rgba(0,0,0,0.015)] dark:shadow-[0_8px_30px_rgba(0,0,0,0.1)] hover:shadow-[0_16px_40px_rgba(0,0,0,0.05)] dark:hover:shadow-[0_16px_40px_rgba(0,0,0,0.2)] hover:-translate-y-1 hover:border-[#f97316]/30 transition-all duration-300 flex-1 min-h-[120px]"
               >
                 {/* Thumbnail */}
                 <Link 
                   href={getArticleUrl(article)}
-                  className="block relative w-20 h-20 shrink-0 overflow-hidden bg-gray-55 dark:bg-gray-900 rounded-2xl border border-gray-150/60 dark:border-gray-850/60"
+                  className="block relative w-20 h-20 shrink-0 overflow-hidden bg-gray-55 dark:bg-[#1C1E22] rounded-2xl border border-gray-150/60 dark:border-gray-850/60"
                 >
                   <Image src={imageUrl} alt={title} onError={handleImageError} className="w-full h-full object-cover group-hover/card:scale-105 transition-transform duration-500" loading="lazy" fill unoptimized />
                 </Link>
 
                 {/* Details */}
                 <div className="flex-grow min-w-0">
-                  <div className="flex items-center space-x-1.5 text-xs tracking-widest font-sans font-medium text-stone-500 dark:text-stone-400 mb-2">
+                  <div className="flex items-center space-x-1.5 text-xs tracking-widest font-sans font-medium text-stone-500 dark:text-[#A1A1AA] mb-2">
                     <span className="uppercase">{sectionTitle}</span>
                   </div>
 

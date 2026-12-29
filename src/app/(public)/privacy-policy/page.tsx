@@ -142,10 +142,10 @@ export default function PrivacyPolicyPage() {
         
       </div>
 
-      <div className="mt-10 pt-6 border-t border-stone-200 dark:border-stone-800">
+      <div className="mt-10 pt-6 border-t border-stone-200 dark:border-[#303238]">
         <nav
             aria-label="संबंधित नीतियाँ एवं सहायता"
-            className="flex flex-wrap gap-x-5 gap-y-2 text-sm text-stone-600 dark:text-stone-400"
+            className="flex flex-wrap gap-x-5 gap-y-2 text-sm text-stone-600 dark:text-[#A1A1AA]"
           >
             <Link href="/settings/privacy" className="hover:text-[#c2410c] underline underline-offset-4">
               गोपनीयता एवं डेटा अधिकार

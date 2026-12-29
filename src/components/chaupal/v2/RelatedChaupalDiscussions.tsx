@@ -95,7 +95,7 @@ export default function RelatedChaupalDiscussions({
     <>
       <section
         aria-label="चौपाल चर्चा"
-        className="mt-10 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-900/50 p-5 sm:p-6"
+        className="mt-10 rounded-2xl border border-slate-200 dark:border-[#303238] bg-slate-50/80 dark:bg-[#1C1E22]/50 p-5 sm:p-6"
       >
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="min-w-0 space-y-1">
@@ -103,7 +103,7 @@ export default function RelatedChaupalDiscussions({
               <MessageSquare className="h-5 w-5 shrink-0 text-[#f97316]" aria-hidden="true" />
               <span>इस {sourceType === "magazine_issue" ? "अंक" : "लेख"} पर अपने विचार साझा करें</span>
             </h3>
-            <p className="text-xs text-slate-600 dark:text-slate-400">
+            <p className="text-xs text-slate-600 dark:text-[#A1A1AA]">
               सार्वजनिक चर्चा, सुझाव और संवाद अब केवल युवाक्षर चौपाल पर होते हैं।
             </p>
           </div>
@@ -112,7 +112,7 @@ export default function RelatedChaupalDiscussions({
             {discussionCount > 0 && (
               <Link
                 href={filteredChaupalHref}
-                className="inline-flex h-10 items-center gap-1.5 rounded-full border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-4 text-xs font-semibold text-slate-800 dark:text-slate-200 hover:border-[#f97316] hover:text-[#f97316] transition-colors"
+                className="inline-flex h-10 items-center gap-1.5 rounded-full border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#101114] px-4 text-xs font-semibold text-slate-800 dark:text-slate-200 hover:border-[#f97316] hover:text-[#f97316] transition-colors"
               >
                 <span>चौपाल पर चर्चाएँ देखें ({discussionCount})</span>
                 <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -123,7 +123,7 @@ export default function RelatedChaupalDiscussions({
               onClick={() => openContextualComposer("repost")}
               disabled={loadingSource !== null}
               aria-label={title ? `${title} को चौपाल पर रीपोस्ट करें` : "चौपाल पर रीपोस्ट करें"}
-              className="inline-flex h-10 items-center gap-1.5 rounded-full border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-4 text-xs font-semibold text-slate-800 dark:text-slate-200 hover:border-[#f97316] hover:text-[#f97316] transition-colors cursor-pointer disabled:opacity-60"
+              className="inline-flex h-10 items-center gap-1.5 rounded-full border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#101114] px-4 text-xs font-semibold text-slate-800 dark:text-slate-200 hover:border-[#f97316] hover:text-[#f97316] transition-colors cursor-pointer disabled:opacity-60"
             >
               {loadingSource === "repost" ? (
                 <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />

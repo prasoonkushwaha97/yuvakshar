@@ -51,10 +51,10 @@ export default function BannerGalleryModal({
         aria-hidden="true"
       />
 
-      <div className="relative w-full max-w-4xl bg-white dark:bg-[#0F172A] rounded-3xl border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden flex flex-col max-h-[90vh] z-10 font-sans">
+      <div className="relative w-full max-w-4xl bg-white dark:bg-[#1C1E22] rounded-3xl border border-slate-200 dark:border-[#303238] shadow-2xl overflow-hidden flex flex-col max-h-[90vh] z-10 font-sans">
         
         {/* Header */}
-        <div className="flex items-center justify-between p-6 border-b border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/50">
+        <div className="flex items-center justify-between p-6 border-b border-slate-100 dark:border-[#303238] bg-slate-50/50 dark:bg-[#1C1E22]/50">
           <div>
             <h2 className="text-xl font-bold font-serif text-slate-900 dark:text-white flex items-center gap-2">
               <ImageIcon className="w-5 h-5 text-[#F97316]" />
@@ -68,14 +68,14 @@ export default function BannerGalleryModal({
           <button
             type="button"
             onClick={onClose}
-            className="p-2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 rounded-full hover:bg-slate-200 dark:hover:bg-slate-800 transition-colors"
+            className="p-2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 rounded-full hover:bg-slate-200 dark:hover:bg-[#23252A] transition-colors"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
         {/* Categories Bar */}
-        <div className="flex items-center gap-2 px-6 py-3 border-b border-slate-100 dark:border-slate-800 overflow-x-auto scrollbar-hide bg-slate-50/30 dark:bg-slate-900/30">
+        <div className="flex items-center gap-2 px-6 py-3 border-b border-slate-100 dark:border-[#303238] overflow-x-auto scrollbar-hide bg-slate-50/30 dark:bg-[#1C1E22]/30">
           {categories.map((cat) => (
             <button
               key={cat}
@@ -117,7 +117,7 @@ export default function BannerGalleryModal({
                     className={`group relative aspect-[3/1] rounded-2xl overflow-hidden cursor-pointer border-2 transition-all duration-200 ${
                       isSelected
                         ? "border-[#F97316] ring-4 ring-[#F97316]/20 scale-[1.01]"
-                        : "border-slate-200 dark:border-slate-800 hover:border-[#F97316]/60 hover:scale-[1.01]"
+                        : "border-slate-200 dark:border-[#303238] hover:border-[#F97316]/60 hover:scale-[1.01]"
                     }`}
                   >
                     <img

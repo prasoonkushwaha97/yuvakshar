@@ -184,7 +184,7 @@ export default function AccountSettingsPage() {
         </div>
 
         {/* 2. Profile Banner Section */}
-        <div className="space-y-2 pt-4 border-t border-slate-200 dark:border-slate-800">
+        <div className="space-y-2 pt-4 border-t border-slate-200 dark:border-[#303238]">
           <BannerUploader
             customBannerUrl={customBannerUrl}
             selectedGalleryBannerId={selectedGalleryBannerId}
@@ -196,13 +196,13 @@ export default function AccountSettingsPage() {
         </div>
 
         {/* Name Field */}
-        <div className="space-y-2 pt-4 border-t border-slate-200 dark:border-slate-800">
+        <div className="space-y-2 pt-4 border-t border-slate-200 dark:border-[#303238]">
           <label className="text-sm font-bold text-slate-700 dark:text-slate-300">प्रदर्शन नाम (Display Name) *</label>
           <input
             type="text"
             value={name}
             onChange={(e) => setName(e.target.value)}
-            className="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl p-3 focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary text-slate-900 dark:text-white"
+            className="w-full bg-white dark:bg-[#1C1E22] border border-slate-300 dark:border-slate-700 rounded-xl p-3 focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary text-slate-900 dark:text-white"
             placeholder="आपका पूरा नाम"
             required
           />
@@ -221,7 +221,7 @@ export default function AccountSettingsPage() {
                 setUsername(val);
                 validateAndCheck(val);
               }}
-              className={`w-full bg-white dark:bg-slate-900 border ${
+              className={`w-full bg-white dark:bg-[#1C1E22] border ${
                 usernameError
                   ? "border-red-500 focus:border-red-500 focus:ring-red-500"
                   : usernameSuccess
@@ -262,13 +262,13 @@ export default function AccountSettingsPage() {
           <textarea
             value={bio}
             onChange={(e) => setBio(e.target.value)}
-            className="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl p-3 focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary text-slate-900 dark:text-white h-24"
+            className="w-full bg-white dark:bg-[#1C1E22] border border-slate-300 dark:border-slate-700 rounded-xl p-3 focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary text-slate-900 dark:text-white h-24"
             placeholder="अपने बारे में कुछ बताएं..."
           />
         </div>
 
         {/* Location Section */}
-        <div className="space-y-4 pt-4 border-t border-slate-200 dark:border-slate-800">
+        <div className="space-y-4 pt-4 border-t border-slate-200 dark:border-[#303238]">
           <label className="text-sm font-bold text-slate-700 dark:text-slate-300 flex items-center gap-2">
             <MapPin className="w-4 h-4 text-[#F97316]" />
             <span>स्थान (Location)</span>
@@ -276,37 +276,37 @@ export default function AccountSettingsPage() {
           
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
             <div className="space-y-1">
-              <label className="text-xs font-semibold text-slate-500 dark:text-slate-400">देश (Country)</label>
+              <label className="text-xs font-semibold text-slate-500 dark:text-[#A1A1AA]">देश (Country)</label>
               <input
                 type="text"
                 value={country}
                 onChange={(e) => setCountry(e.target.value)}
                 maxLength={100}
-                className="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl p-3 text-sm focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary text-slate-900 dark:text-white"
+                className="w-full bg-white dark:bg-[#1C1E22] border border-slate-300 dark:border-slate-700 rounded-xl p-3 text-sm focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary text-slate-900 dark:text-white"
                 placeholder="उदा. भारत"
               />
             </div>
 
             <div className="space-y-1">
-              <label className="text-xs font-semibold text-slate-500 dark:text-slate-400">राज्य (State)</label>
+              <label className="text-xs font-semibold text-slate-500 dark:text-[#A1A1AA]">राज्य (State)</label>
               <input
                 type="text"
                 value={state}
                 onChange={(e) => setState(e.target.value)}
                 maxLength={100}
-                className="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl p-3 text-sm focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary text-slate-900 dark:text-white"
+                className="w-full bg-white dark:bg-[#1C1E22] border border-slate-300 dark:border-slate-700 rounded-xl p-3 text-sm focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary text-slate-900 dark:text-white"
                 placeholder="उदा. मध्य प्रदेश"
               />
             </div>
 
             <div className="space-y-1">
-              <label className="text-xs font-semibold text-slate-500 dark:text-slate-400">शहर (City)</label>
+              <label className="text-xs font-semibold text-slate-500 dark:text-[#A1A1AA]">शहर (City)</label>
               <input
                 type="text"
                 value={city}
                 onChange={(e) => setCity(e.target.value)}
                 maxLength={100}
-                className="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl p-3 text-sm focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary text-slate-900 dark:text-white"
+                className="w-full bg-white dark:bg-[#1C1E22] border border-slate-300 dark:border-slate-700 rounded-xl p-3 text-sm focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary text-slate-900 dark:text-white"
                 placeholder="उदा. भोपाल"
               />
             </div>
@@ -314,17 +314,17 @@ export default function AccountSettingsPage() {
         </div>
 
         {/* Social Links */}
-        <div className="space-y-4 pt-4 border-t border-slate-200 dark:border-slate-800">
+        <div className="space-y-4 pt-4 border-t border-slate-200 dark:border-[#303238]">
           <label className="text-sm font-bold text-slate-700 dark:text-slate-300">सोशल लिंक्स (Social Links)</label>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             {SOCIAL_PLATFORMS.map((platform) => (
               <div key={platform.key} className="space-y-1">
-                <label className="text-xs font-semibold text-slate-500 dark:text-slate-400">{platform.label}</label>
+                <label className="text-xs font-semibold text-slate-500 dark:text-[#A1A1AA]">{platform.label}</label>
                 <input
                   type="url"
                   value={socialLinks[platform.key] || ""}
                   onChange={(e) => setSocialLinks({ ...socialLinks, [platform.key]: e.target.value })}
-                  className="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl p-3 text-sm focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary text-slate-900 dark:text-white"
+                  className="w-full bg-white dark:bg-[#1C1E22] border border-slate-300 dark:border-slate-700 rounded-xl p-3 text-sm focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary text-slate-900 dark:text-white"
                   placeholder={platform.placeholder}
                 />
               </div>
@@ -339,7 +339,7 @@ export default function AccountSettingsPage() {
           </div>
         )}
 
-        <div className="pt-4 flex items-center justify-between border-t border-slate-200 dark:border-slate-800">
+        <div className="pt-4 flex items-center justify-between border-t border-slate-200 dark:border-[#303238]">
           {isSuccess ? (
             <div className="flex items-center gap-2 text-green-600 font-bold text-sm bg-green-50 px-4 py-2 rounded-xl">
               <CheckCircle2 className="w-5 h-5" />

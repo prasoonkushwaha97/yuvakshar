@@ -256,7 +256,7 @@ export default function ContactPage() {
         <p className="text-lg md:text-xl text-slate-600 dark:text-slate-300 font-sans leading-relaxed">
           लेख, विचार, सहयोग, विज्ञापन, कॉपीराइट, सामान्य विमर्श के लिए युवाक्षर संपादकीय कार्यालय।
         </p>
-        <p className="text-sm text-slate-500 dark:text-slate-400 font-sans leading-relaxed max-w-2xl mx-auto font-light">
+        <p className="text-sm text-slate-500 dark:text-[#A1A1AA] font-sans leading-relaxed max-w-2xl mx-auto font-light">
           युवाक्षर राष्ट्रीय व अंतर्राष्ट्रीय स्तर पर हिन्दी विमर्श को नया आयाम देने के लिए संकल्पित है। यदि आपके पास कोई लेख, सुझाव, सहयोग का विचार या कोई अन्य प्रश्न है, तो नीचे दिए गए माध्यमों से सीधे संपादकीय डेस्क से संपर्क करें।
         </p>
       </div>
@@ -264,7 +264,7 @@ export default function ContactPage() {
       {/* SECTION 2 - CONTACT OPTIONS GRID */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-5xl mx-auto">
         {/* Card 1: Email */}
-        <div className="bg-white dark:bg-[#0F172A]/40 border border-slate-200/80 dark:border-slate-800/80 rounded-2xl p-6 hover:-translate-y-1 hover:shadow-lg hover:border-orange-500/30 transition-all duration-300 flex flex-col items-center text-center space-y-3">
+        <div className="bg-white dark:bg-[#1C1E22]/40 border border-slate-200/80 dark:border-[#303238]/80 rounded-2xl p-6 hover:-translate-y-1 hover:shadow-lg hover:border-orange-500/30 transition-all duration-300 flex flex-col items-center text-center space-y-3">
           <div className="p-3 bg-orange-500/10 dark:bg-orange-500/20 text-[#EA580C] rounded-xl">
             <Mail className="w-6 h-6" />
           </div>
@@ -280,7 +280,7 @@ export default function ContactPage() {
         </div>
 
         {/* Card 2: Address */}
-        <div className="bg-white dark:bg-[#0F172A]/40 border border-slate-200/80 dark:border-slate-800/80 rounded-2xl p-6 hover:-translate-y-1 hover:shadow-lg hover:border-orange-500/30 transition-all duration-300 flex flex-col items-center text-center space-y-3">
+        <div className="bg-white dark:bg-[#1C1E22]/40 border border-slate-200/80 dark:border-[#303238]/80 rounded-2xl p-6 hover:-translate-y-1 hover:shadow-lg hover:border-orange-500/30 transition-all duration-300 flex flex-col items-center text-center space-y-3">
           <div className="p-3 bg-orange-500/10 dark:bg-orange-500/20 text-[#EA580C] rounded-xl">
             <MapPin className="w-6 h-6" />
           </div>
@@ -294,7 +294,7 @@ export default function ContactPage() {
         </div>
 
         {/* Card 3: Response Time */}
-        <div className="bg-white dark:bg-[#0F172A]/40 border border-slate-200/80 dark:border-slate-800/80 rounded-2xl p-6 hover:-translate-y-1 hover:shadow-lg hover:border-orange-500/30 transition-all duration-300 flex flex-col items-center text-center space-y-3">
+        <div className="bg-white dark:bg-[#1C1E22]/40 border border-slate-200/80 dark:border-[#303238]/80 rounded-2xl p-6 hover:-translate-y-1 hover:shadow-lg hover:border-orange-500/30 transition-all duration-300 flex flex-col items-center text-center space-y-3">
           <div className="p-3 bg-orange-500/10 dark:bg-orange-500/20 text-[#EA580C] rounded-xl">
             <Clock className="w-6 h-6" />
           </div>
@@ -310,7 +310,7 @@ export default function ContactPage() {
 
       {/* GOOGLE MAPS LOCATION CARD */}
       <div className="max-w-4xl mx-auto">
-        <div className="bg-[#FAF8F3] dark:bg-[#0F172A]/50 border border-slate-200/80 dark:border-slate-800/80 rounded-2xl p-6 md:p-8 flex flex-col md:flex-row md:items-center justify-between gap-6 shadow-sm hover:shadow-md transition-all duration-300">
+        <div className="bg-[#FAF8F3] dark:bg-[#1C1E22]/50 border border-slate-200/80 dark:border-[#303238]/80 rounded-2xl p-6 md:p-8 flex flex-col md:flex-row md:items-center justify-between gap-6 shadow-sm hover:shadow-md transition-all duration-300">
           <div className="flex items-start space-x-4">
             <div className="p-3.5 bg-orange-500/10 dark:bg-orange-500/20 text-[#EA580C] rounded-xl shrink-0 mt-0.5">
               <MapPin className="w-6 h-6 animate-bounce" />
@@ -380,12 +380,12 @@ export default function ContactPage() {
         {/* CONTACT CONTAINER */}
         <GlassCard glow="gold" className="p-6 md:p-10 space-y-8 rounded-[20px]">
           
-          <div className="border-b border-slate-200/80 dark:border-slate-800/80 pb-6 space-y-2">
+          <div className="border-b border-slate-200/80 dark:border-[#303238]/80 pb-6 space-y-2">
             <h2 className="text-2xl md:text-3xl font-bold text-slate-900 dark:text-white flex items-center space-x-2.5">
               <span className="h-6 w-2.5 bg-[#EA580C] rounded-full inline-block"></span>
               <span>संपर्क सूत्र</span>
             </h2>
-            <p className="text-xs md:text-sm text-slate-500 dark:text-slate-400 font-sans uppercase tracking-wider font-semibold">
+            <p className="text-xs md:text-sm text-slate-500 dark:text-[#A1A1AA] font-sans uppercase tracking-wider font-semibold">
               Send a Message to the Editorial Desk
             </p>
           </div>
@@ -402,7 +402,7 @@ export default function ContactPage() {
                 <CheckCircle className="w-5.5 h-5.5 text-emerald-500 shrink-0 mt-0.5" />
                 <div className="space-y-1">
                   <p className="font-bold text-sm">संदेश प्राप्त हुआ!</p>
-                  <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed font-light">
+                  <p className="text-xs text-slate-600 dark:text-[#A1A1AA] leading-relaxed font-light">
                     आपका संदेश सफलतापूर्वक प्राप्त हुआ। हमारी संपादकीय टीम शीघ्र संपर्क करेगी।
                   </p>
                 </div>
@@ -419,7 +419,7 @@ export default function ContactPage() {
                 <AlertCircle className="w-5.5 h-5.5 text-rose-500 shrink-0 mt-0.5" />
                 <div className="space-y-1">
                   <p className="font-bold text-sm">प्रसारण में त्रुटि</p>
-                  <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed font-light">
+                  <p className="text-xs text-slate-600 dark:text-[#A1A1AA] leading-relaxed font-light">
                     {submitError}
                   </p>
                 </div>
@@ -448,7 +448,7 @@ export default function ContactPage() {
                       className={`p-4 border rounded-xl text-left transition-all duration-200 cursor-pointer flex flex-col justify-between h-[100px] select-none hover:shadow-sm ${
                         isSelected
                           ? "bg-slate-900 border-slate-900 text-white dark:bg-orange-600 dark:border-orange-600 dark:text-white shadow-[0_4px_16px_rgba(234,88,12,0.15)] scale-[1.01]"
-                          : "bg-white dark:bg-slate-950/60 border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:border-orange-500/30"
+                          : "bg-white dark:bg-[#101114]/60 border-slate-200 dark:border-[#303238] text-slate-700 dark:text-slate-300 hover:border-orange-500/30"
                       }`}
                     >
                       <div className="flex items-center justify-between w-full">
@@ -489,8 +489,8 @@ export default function ContactPage() {
                     setName(e.target.value);
                     if (validationErrors.name) setValidationErrors(prev => ({ ...prev, name: "" }));
                   }}
-                  className={`w-full bg-white dark:bg-slate-950/60 border rounded-xl px-4 py-3 text-xs focus:outline-none focus:border-orange-500/80 focus:ring-1 focus:ring-orange-500/30 text-slate-800 dark:text-slate-200 transition-all font-serif ${
-                    validationErrors.name ? "border-red-500 focus:border-red-500 focus:ring-red-500/20" : "border-slate-200 dark:border-slate-800"
+                  className={`w-full bg-white dark:bg-[#101114]/60 border rounded-xl px-4 py-3 text-xs focus:outline-none focus:border-orange-500/80 focus:ring-1 focus:ring-orange-500/30 text-slate-800 dark:text-slate-200 transition-all font-serif ${
+                    validationErrors.name ? "border-red-500 focus:border-red-500 focus:ring-red-500/20" : "border-slate-200 dark:border-[#303238]"
                   }`}
                 />
                 {validationErrors.name && (
@@ -514,8 +514,8 @@ export default function ContactPage() {
                     setEmail(e.target.value);
                     if (validationErrors.email) setValidationErrors(prev => ({ ...prev, email: "" }));
                   }}
-                  className={`w-full bg-white dark:bg-slate-950/60 border rounded-xl px-4 py-3 text-xs focus:outline-none focus:border-orange-500/80 focus:ring-1 focus:ring-orange-500/30 text-slate-800 dark:text-slate-200 transition-all ${
-                    validationErrors.email ? "border-red-500 focus:border-red-500 focus:ring-red-500/20" : "border-slate-200 dark:border-slate-800"
+                  className={`w-full bg-white dark:bg-[#101114]/60 border rounded-xl px-4 py-3 text-xs focus:outline-none focus:border-orange-500/80 focus:ring-1 focus:ring-orange-500/30 text-slate-800 dark:text-slate-200 transition-all ${
+                    validationErrors.email ? "border-red-500 focus:border-red-500 focus:ring-red-500/20" : "border-slate-200 dark:border-[#303238]"
                   }`}
                 />
                 {validationErrors.email && (
@@ -538,8 +538,8 @@ export default function ContactPage() {
                     setMobile(e.target.value.replace(/\D/g, "").slice(0, 10));
                     if (validationErrors.mobile) setValidationErrors(prev => ({ ...prev, mobile: "" }));
                   }}
-                  className={`w-full bg-white dark:bg-slate-950/60 border rounded-xl px-4 py-3 text-xs focus:outline-none focus:border-orange-500/80 focus:ring-1 focus:ring-orange-500/30 text-slate-800 dark:text-slate-200 transition-all ${
-                    validationErrors.mobile ? "border-red-500 focus:border-red-500 focus:ring-red-500/20" : "border-slate-200 dark:border-slate-800"
+                  className={`w-full bg-white dark:bg-[#101114]/60 border rounded-xl px-4 py-3 text-xs focus:outline-none focus:border-orange-500/80 focus:ring-1 focus:ring-orange-500/30 text-slate-800 dark:text-slate-200 transition-all ${
+                    validationErrors.mobile ? "border-red-500 focus:border-red-500 focus:ring-red-500/20" : "border-slate-200 dark:border-[#303238]"
                   }`}
                 />
                 {validationErrors.mobile && (
@@ -572,8 +572,8 @@ export default function ContactPage() {
                   setMessage(e.target.value);
                   if (validationErrors.message) setValidationErrors(prev => ({ ...prev, message: "" }));
                 }}
-                className={`w-full bg-white dark:bg-slate-950/60 border rounded-xl p-4 text-xs focus:outline-none focus:border-orange-500/80 focus:ring-1 focus:ring-orange-500/30 text-slate-800 dark:text-slate-200 transition-all leading-relaxed ${
-                  validationErrors.message ? "border-red-500 focus:border-red-500 focus:ring-red-500/20" : "border-slate-200 dark:border-slate-800"
+                className={`w-full bg-white dark:bg-[#101114]/60 border rounded-xl p-4 text-xs focus:outline-none focus:border-orange-500/80 focus:ring-1 focus:ring-orange-500/30 text-slate-800 dark:text-slate-200 transition-all leading-relaxed ${
+                  validationErrors.message ? "border-red-500 focus:border-red-500 focus:ring-red-500/20" : "border-slate-200 dark:border-[#303238]"
                 }`}
               />
               {validationErrors.message && (
@@ -623,7 +623,7 @@ export default function ContactPage() {
                 type="button"
                 onClick={handleClearForm}
                 disabled={isSubmitting}
-                className="w-full sm:w-auto px-6 py-3 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white rounded-xl text-xs font-bold transition-all cursor-pointer disabled:opacity-50 text-center"
+                className="w-full sm:w-auto px-6 py-3 border border-slate-200 dark:border-[#303238] text-slate-600 dark:text-[#A1A1AA] hover:text-slate-900 dark:hover:text-white rounded-xl text-xs font-bold transition-all cursor-pointer disabled:opacity-50 text-center"
               >
                 फ़ॉर्म साफ करें
               </button>
@@ -647,7 +647,7 @@ export default function ContactPage() {
                 <ShieldCheck className="w-5 h-5 text-[#EA580C] shrink-0" />
                 <span>🛡 आपकी जानकारी सुरक्षित है</span>
               </h3>
-              <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed font-light">
+              <p className="text-xs text-slate-500 dark:text-[#A1A1AA] leading-relaxed font-light">
                 आपके द्वारा साझा की गई जानकारी पूर्ण गोपनीयता के साथ सुरक्षित रखी जाती है तथा केवल संपादकीय संवाद और आवश्यक संपर्क हेतु उपयोग की जाती है।
               </p>
             </div>
@@ -695,7 +695,7 @@ export default function ContactPage() {
             <h2 className="text-2xl md:text-3xl font-bold text-slate-900 dark:text-white font-serif">
               अक्सर पूछे जाने वाले प्रश्न (FAQ)
             </h2>
-            <p className="text-sm text-slate-500 dark:text-slate-400 font-sans max-w-xl mx-auto">
+            <p className="text-sm text-slate-500 dark:text-[#A1A1AA] font-sans max-w-xl mx-auto">
               संपादकीय डेस्क से संपर्क करने से पूर्व सामान्य प्रश्नों के उत्तर प्राप्त करें।
             </p>
           </div>
@@ -707,7 +707,7 @@ export default function ContactPage() {
               return (
                 <div
                   key={idx}
-                  className="bg-white dark:bg-[#0F172A]/40 border border-slate-200/80 dark:border-slate-800/80 rounded-2xl overflow-hidden transition-all duration-200"
+                  className="bg-white dark:bg-[#1C1E22]/40 border border-slate-200/80 dark:border-[#303238]/80 rounded-2xl overflow-hidden transition-all duration-200"
                 >
                   <button
                     onClick={() => toggleFaq(idx)}

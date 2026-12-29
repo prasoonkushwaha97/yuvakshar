@@ -202,7 +202,7 @@ export default function AdAnalyticsCharts({ hi, campaigns, dailyMetrics, billing
               className={`px-3 py-1.5 rounded-xl text-xs font-semibold border transition-all duration-200 ${
                 preset === id
                   ? "bg-[#c2410c] text-white border-[#c2410c]"
-                  : "bg-white dark:bg-zinc-900 text-zinc-700 dark:text-zinc-300 border-zinc-200 dark:border-zinc-800 hover:border-[#c2410c]"
+                  : "bg-white dark:bg-[#1C1E22] text-zinc-700 dark:text-zinc-300 border-zinc-200 dark:border-[#303238] hover:border-[#c2410c]"
               }`}
             >
               {label}
@@ -214,7 +214,7 @@ export default function AdAnalyticsCharts({ hi, campaigns, dailyMetrics, billing
           value={slotFilter}
           onChange={(e) => setSlotFilter(e.target.value)}
           aria-label={hi ? "स्लॉट फ़िल्टर" : "Filter by slot"}
-          className="text-xs rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-3 py-1.5"
+          className="text-xs rounded-xl border border-zinc-200 dark:border-[#303238] bg-white dark:bg-[#1C1E22] px-3 py-1.5"
         >
           <option value="all">{hi ? "सभी स्लॉट" : "All Slots"}</option>
           {["AD01", "AD02", "AD03", "AD04", "AD05", "AD06", "AD07", "AD08", "AD09", "AD10", "AD11"].map((s) => (
@@ -264,7 +264,7 @@ export default function AdAnalyticsCharts({ hi, campaigns, dailyMetrics, billing
           return (
             <div
               key={kpi.label}
-              className="bg-white dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-4 transition-all duration-300 hover:border-[#c2410c]/40"
+              className="bg-white dark:bg-[#101114] border border-zinc-200 dark:border-[#303238] rounded-2xl p-4 transition-all duration-300 hover:border-[#c2410c]/40"
             >
               <div className="flex items-center justify-between text-xs text-zinc-500">
                 <span>{kpi.label}</span>
@@ -283,7 +283,7 @@ export default function AdAnalyticsCharts({ hi, campaigns, dailyMetrics, billing
       </div>
 
       {/* 2. CLICK PERFORMANCE — HIGHEST PRIORITY FIRST MAIN CHART */}
-      <section className="bg-white dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-5 space-y-3">
+      <section className="bg-white dark:bg-[#101114] border border-zinc-200 dark:border-[#303238] rounded-2xl p-5 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h3 className="text-base font-bold text-zinc-900 dark:text-zinc-100">
@@ -305,7 +305,7 @@ export default function AdAnalyticsCharts({ hi, campaigns, dailyMetrics, billing
         </div>
 
         {currentSeries.length === 0 ? (
-          <div className="h-44 flex items-center justify-center text-sm text-zinc-400 border border-dashed border-zinc-200 dark:border-zinc-800 rounded-xl">
+          <div className="h-44 flex items-center justify-center text-sm text-zinc-400 border border-dashed border-zinc-200 dark:border-[#303238] rounded-xl">
             {hi ? "चयनित अवधि में कोई वास्तविक क्लिक डेटा उपलब्ध नहीं है।" : "No real click data in selected period."}
           </div>
         ) : (
@@ -384,7 +384,7 @@ export default function AdAnalyticsCharts({ hi, campaigns, dailyMetrics, billing
 
       {/* 3. Impressions & Viewable Impressions + Placement Bar Chart */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <section className="bg-white dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-5 space-y-3">
+        <section className="bg-white dark:bg-[#101114] border border-zinc-200 dark:border-[#303238] rounded-2xl p-5 space-y-3">
           <h3 className="text-sm font-bold text-zinc-900 dark:text-zinc-100">
             {hi ? "इंप्रेशन व दृश्य इंप्रेशन" : "Impressions & Viewable Impressions"}
           </h3>
@@ -402,7 +402,7 @@ export default function AdAnalyticsCharts({ hi, campaigns, dailyMetrics, billing
           </div>
         </section>
 
-        <section className="bg-white dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-5 space-y-3">
+        <section className="bg-white dark:bg-[#101114] border border-zinc-200 dark:border-[#303238] rounded-2xl p-5 space-y-3">
           <h3 className="text-sm font-bold text-zinc-900 dark:text-zinc-100">
             {hi ? "स्लॉट-वार प्रदर्शन (Placement Performance)" : "Placement Performance"}
           </h3>
@@ -437,7 +437,7 @@ export default function AdAnalyticsCharts({ hi, campaigns, dailyMetrics, billing
 
       {/* 4. Campaign Status & Payment Collection Donuts */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <section className="bg-white dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-5 space-y-3">
+        <section className="bg-white dark:bg-[#101114] border border-zinc-200 dark:border-[#303238] rounded-2xl p-5 space-y-3">
           <h3 className="text-sm font-bold text-zinc-900 dark:text-zinc-100">
             {hi ? "अभियान स्थिति वितरण" : "Campaign Status Distribution"}
           </h3>
@@ -446,7 +446,7 @@ export default function AdAnalyticsCharts({ hi, campaigns, dailyMetrics, billing
           ) : (
             <div className="flex flex-wrap gap-2">
               {statusCounts.map(([st, cnt]) => (
-                <div key={st} className="px-3 py-1.5 rounded-xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs">
+                <div key={st} className="px-3 py-1.5 rounded-xl bg-zinc-50 dark:bg-[#1C1E22] border border-zinc-200 dark:border-[#303238] text-xs">
                   <span className="uppercase font-semibold">{st}</span>:{" "}
                   <strong className="tabular-nums">{cnt}</strong>
                 </div>
@@ -455,7 +455,7 @@ export default function AdAnalyticsCharts({ hi, campaigns, dailyMetrics, billing
           )}
         </section>
 
-        <section className="bg-white dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-5 space-y-3">
+        <section className="bg-white dark:bg-[#101114] border border-zinc-200 dark:border-[#303238] rounded-2xl p-5 space-y-3">
           <h3 className="text-sm font-bold text-zinc-900 dark:text-zinc-100">
             {hi ? "प्राप्त बनाम बकाया भुगतान" : "Collected vs Outstanding Payments"}
           </h3>

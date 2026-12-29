@@ -200,7 +200,7 @@ export default function MobileSearchOverlay({ open, onClose }: MobileSearchOverl
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: 20 }}
           transition={{ duration: 0.2, ease: "easeOut" }}
-          className="fixed inset-0 z-[100] bg-white dark:bg-[#0E1322] flex flex-col pt-safe-top lg:hidden"
+          className="fixed inset-0 z-[100] bg-white dark:bg-[#1C1E22] flex flex-col pt-safe-top lg:hidden"
         >
           {/* Header */}
           <form onSubmit={(e) => {
@@ -209,7 +209,7 @@ export default function MobileSearchOverlay({ open, onClose }: MobileSearchOverl
               handleSelectResult(`/search?q=${encodeURIComponent(query.trim())}`, query.trim());
             }
           }}>
-            <div className="flex items-center gap-2 p-3 border-b border-slate-100 dark:border-slate-800 shrink-0">
+            <div className="flex items-center gap-2 p-3 border-b border-slate-100 dark:border-[#303238] shrink-0">
               <button
                 type="button"
                 onClick={onClose}
@@ -461,7 +461,7 @@ export default function MobileSearchOverlay({ open, onClose }: MobileSearchOverl
                     data-search-item="true"
                     onKeyDown={handleKeyboardNav}
                     onClick={() => handleSelectResult(`/search?q=${encodeURIComponent(query.trim())}`, query.trim())}
-                    className="w-full py-4 text-center text-[#ea580c] font-bold font-hindi border-t border-slate-100 dark:border-slate-800 mt-4 focus:outline-none focus:underline"
+                    className="w-full py-4 text-center text-[#ea580c] font-bold font-hindi border-t border-slate-100 dark:border-[#303238] mt-4 focus:outline-none focus:underline"
                   >
                     "{query}" के सभी परिणाम देखें
                   </button>

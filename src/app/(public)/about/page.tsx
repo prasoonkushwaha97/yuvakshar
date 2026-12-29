@@ -38,7 +38,7 @@ export default function AboutPage() {
             </p>
           </section>
 
-          <section className="space-y-5 border-t border-stone-200/80 dark:border-stone-800/80 pt-8">
+          <section className="space-y-5 border-t border-stone-200/80 dark:border-[#303238]/80 pt-8">
             <h2 className={sectionHeadingClass}>हमारी स्थापना का उद्देश्य</h2>
             <p>
               वर्तमान समय में डिजिटल माध्यमों ने सूचनाओं तक पहुँच को व्यापक बनाया है। इसके साथ ही अपुष्ट सूचनाओं, सतही विश्लेषण, सनसनीखेज प्रस्तुति तथा विचारों के सीमित होते संवाद जैसी चुनौतियाँ भी सामने आई हैं। इन परिस्थितियों में ऐसे मंचों की आवश्यकता है, जो केवल सूचनाओं के प्रसार तक सीमित न रहकर उनके संदर्भ, प्रमाण, सामाजिक प्रभाव और व्यापक महत्व को समझने का अवसर प्रदान करें।
@@ -51,7 +51,7 @@ export default function AboutPage() {
             </p>
           </section>
 
-          <section className="space-y-5 border-t border-stone-200/80 dark:border-stone-800/80 pt-8">
+          <section className="space-y-5 border-t border-stone-200/80 dark:border-[#303238]/80 pt-8">
             <h2 className={sectionHeadingClass}>हमारे कार्यक्षेत्र</h2>
             <p>
               युवाक्षर की गतिविधियाँ{" "}
@@ -71,7 +71,7 @@ export default function AboutPage() {
             </p>
           </section>
 
-          <section className="space-y-5 border-t border-stone-200/80 dark:border-stone-800/80 pt-8">
+          <section className="space-y-5 border-t border-stone-200/80 dark:border-[#303238]/80 pt-8">
             <h2 className={sectionHeadingClass}>युवाक्षर प्रकाशन</h2>
             <p>
               <Link href="/publications" className={linkClass}>
@@ -94,7 +94,7 @@ export default function AboutPage() {
             </p>
           </section>
 
-          <section className="space-y-5 border-t border-stone-200/80 dark:border-stone-800/80 pt-8">
+          <section className="space-y-5 border-t border-stone-200/80 dark:border-[#303238]/80 pt-8">
             <h2 className={sectionHeadingClass}>चौपाल</h2>
             <p>
               <Link href="/community" className={linkClass}>
@@ -110,7 +110,7 @@ export default function AboutPage() {
             </p>
           </section>
 
-          <section className="space-y-5 border-t border-stone-200/80 dark:border-stone-800/80 pt-8">
+          <section className="space-y-5 border-t border-stone-200/80 dark:border-[#303238]/80 pt-8">
             <h2 className={sectionHeadingClass}>हमारी संपादकीय दृष्टि</h2>
             <p>
               युवाक्षर सत्यनिष्ठा, तथ्यपरकता, संपादकीय स्वतंत्रता, पारदर्शिता और सार्वजनिक उत्तरदायित्व को पत्रकारिता के मूल सिद्धांत मानता है। हमारा प्रयास सामग्री की प्रकृति और विषय की गंभीरता के अनुरूप आवश्यक संपादकीय समीक्षा, तथ्य सत्यापन और स्रोत परीक्षण करना है। समाचार, व्यक्तिगत विचार, विश्लेषण तथा साहित्यिक रचनाओं के स्वरूप के मध्य आवश्यक स्पष्टता बनाए रखना हमारी संपादकीय व्यवस्था का महत्वपूर्ण भाग है।
@@ -130,7 +130,7 @@ export default function AboutPage() {
             </p>
           </section>
 
-          <section className="space-y-5 border-t border-stone-200/80 dark:border-stone-800/80 pt-8">
+          <section className="space-y-5 border-t border-stone-200/80 dark:border-[#303238]/80 pt-8">
             <h2 className={sectionHeadingClass}>हमारी संस्थागत प्रतिबद्धताएँ</h2>
             <p>
               युवाक्षर अपने पाठकों और योगदानकर्ताओं के साथ पारदर्शी तथा उत्तरदायी संबंध बनाए रखने को महत्व देता है। संपादकीय सामग्री, विज्ञापन, प्रायोजन और अन्य व्यावसायिक गतिविधियों के मध्य स्पष्ट पृथकता बनाए रखना हमारी संस्थागत दृष्टि का महत्वपूर्ण आधार है। व्यावसायिक सहयोग को स्वतंत्र संपादकीय निर्णयों को प्रभावित करने का माध्यम नहीं बनाया जाएगा। इस संबंध में विस्तृत सिद्धांत हमारी{" "}
@@ -154,7 +154,7 @@ export default function AboutPage() {
             </p>
           </section>
 
-          <section className="space-y-5 border-t border-stone-200/80 dark:border-stone-800/80 pt-8">
+          <section className="space-y-5 border-t border-stone-200/80 dark:border-[#303238]/80 pt-8">
             <h2 className={sectionHeadingClass}>युवा सहभागिता और रचनात्मक अवसर</h2>
             <p>
               युवाक्षर का विश्वास है कि किसी समाज की बौद्धिक प्रगति में उसकी युवा पीढ़ी की सक्रिय भूमिका अत्यंत महत्वपूर्ण होती है। विद्यार्थियों, युवा पत्रकारों, साहित्यकारों, शोधकर्ताओं तथा स्वतंत्र लेखकों को अध्ययन, लेखन और सार्वजनिक संवाद के अवसर प्रदान करना हमारे उद्देश्यों में सम्मिलित है।
@@ -171,7 +171,7 @@ export default function AboutPage() {
             </p>
           </section>
 
-          <section className="space-y-5 border-t border-stone-200/80 dark:border-stone-800/80 pt-8">
+          <section className="space-y-5 border-t border-stone-200/80 dark:border-[#303238]/80 pt-8">
             <h2 className={sectionHeadingClass}>हमारी भविष्य की दिशा</h2>
             <p>
               युवाक्षर स्वयं को एक निरंतर विकसित होने वाले डिजिटल संस्थागत प्रयास के रूप में देखता है। हमारा दीर्घकालिक उद्देश्य पत्रकारिता, साहित्य, शोध, ज्ञान और नागरिक सहभागिता को एक उत्तरदायी डिजिटल व्यवस्था के माध्यम से जोड़ना है।
@@ -184,7 +184,7 @@ export default function AboutPage() {
             </p>
           </section>
 
-          <section className="space-y-5 border-t border-stone-200/80 dark:border-stone-800/80 pt-8">
+          <section className="space-y-5 border-t border-stone-200/80 dark:border-[#303238]/80 pt-8">
             <h2 className={sectionHeadingClass}>युवाक्षर से जुड़ें</h2>
             <p>
               युवाक्षर पाठकों, लेखकों, पत्रकारों, विद्यार्थियों, शोधकर्ताओं, साहित्यकारों तथा अन्य विचारशील व्यक्तियों का स्वागत करता है। आप इसकी{" "}
