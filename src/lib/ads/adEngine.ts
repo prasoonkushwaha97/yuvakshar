@@ -255,6 +255,10 @@ export interface AdSlotAssignment {
   deviceTarget: AdDeviceTarget;
   desktopImageUrl?: string | null;
   mobileImageUrl?: string | null;
+  desktopCreativeId?: string | null;
+  mobileCreativeId?: string | null;
+  desktopEnabled?: boolean;
+  mobileEnabled?: boolean;
   priority?: number;
   preset?: string;
 }
