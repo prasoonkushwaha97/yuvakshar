@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
-import type { PublicAdSlotVariant, PublicRenderableAd } from "@/lib/ads/adEngine";
+import { AD_SLOT_SPECS, type PublicAdSlotVariant, type PublicRenderableAd } from "@/lib/ads/adEngine";
 
 function createNonce(): string {
   try {
@@ -133,15 +133,26 @@ export default function PublicAdSlot({
       ? resolvedAd.mobileImageUrl
       : resolvedAd.desktopImageUrl;
 
+  const spec = AD_SLOT_SPECS[resolvedAd.slotId];
+  const specWidth =
+    activeDevice === "mobile" && spec?.mobileSupported && spec.mobileWidth
+      ? spec.mobileWidth
+      : spec?.desktopWidth || undefined;
+  const specHeight =
+    activeDevice === "mobile" && spec?.mobileSupported && spec.mobileHeight
+      ? spec.mobileHeight
+      : spec?.desktopHeight || undefined;
+
   return (
     <div
       ref={containerRef}
       data-ad-slot={resolvedAd.slotId}
       data-ad-campaign={resolvedAd.campaignId}
       data-ad-device={activeDevice}
-      className={`my-6 flex flex-col items-center justify-center ${className}`}
+      data-ad-spec={specWidth && specHeight ? `${specWidth}x${specHeight}` : undefined}
+      className={`my-4 flex flex-col items-center justify-center ${className}`}
     >
-      <span className="mb-1 text-[10px] font-medium tracking-wider uppercase text-zinc-500 dark:text-zinc-400">
+      <span className="mb-1 text-[10px] font-medium tracking-wider uppercase text-zinc-600 dark:text-zinc-400">
         {resolvedAd.label || "विज्ञापन"}
       </span>
       <a
@@ -157,20 +168,19 @@ export default function PublicAdSlot({
             viewNonceRef.current || createNonce()
           )
         }
-        className="block max-w-full overflow-hidden rounded-lg border border-zinc-200/80 dark:border-[#303238] bg-white dark:bg-[#1C1E22] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#c2410c]"
+        style={specWidth ? { maxWidth: `${specWidth}px` } : undefined}
+        className="flex w-full items-center justify-center overflow-hidden rounded-lg border border-zinc-200/80 dark:border-[#303238] bg-white dark:bg-[#1C1E22] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#c2410c]"
       >
         <img
           src={imgSrc}
           alt={resolvedAd.altText || "विज्ञापन"}
           loading="lazy"
           decoding="async"
-          className={`block h-auto w-auto max-w-full object-contain ${
-            resolvedAd.orientation === "vertical"
-              ? "max-h-[600px]"
-              : resolvedAd.orientation === "rectangle"
-                ? "max-h-[280px]"
-                : "max-h-[250px]"
-          }`}
+          style={{
+            maxWidth: specWidth ? `${specWidth}px` : "100%",
+            maxHeight: specHeight ? `${specHeight}px` : undefined,
+          }}
+          className="block h-auto w-auto max-w-full object-contain"
         />
       </a>
     </div>
