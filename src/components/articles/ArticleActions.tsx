@@ -156,13 +156,13 @@ export default function ArticleActions({ articleId, slug, title }: ArticleAction
           <button
             type="button"
             onClick={handleRepostToChaupal}
-            aria-label="चौपाल में रीपोस्ट करें"
+            aria-label="चौपाल पर चर्चा करें"
             className="w-11 h-11 flex items-center justify-center bg-orange-50 dark:bg-orange-950/40 text-[#f97316] rounded-full hover:bg-orange-100 dark:hover:bg-orange-900/50 transition-all hover:-translate-y-0.5 hover:shadow-sm cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[#f97316]"
           >
             <Repeat2 className="w-5 h-5" />
           </button>
           <span className="absolute bottom-full mb-2.5 hidden md:group-hover:block md:group-focus-within:block bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 text-xs px-2.5 py-1 rounded shadow-md whitespace-nowrap pointer-events-none z-20 font-sans font-medium">
-            चौपाल में रीपोस्ट करें
+            चौपाल पर चर्चा करें
           </span>
         </div>
 
