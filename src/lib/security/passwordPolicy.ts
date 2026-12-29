@@ -15,6 +15,13 @@ const COMMON_WEAK_PASSWORDS = new Set([
   "iloveyou",
 ]);
 
+export const MIN_PASSWORD_LENGTH = 10;
+
+export const PASSWORD_POLICY_LABEL_HI = `पासवर्ड (${MIN_PASSWORD_LENGTH}+ अक्षर)`;
+
+export const PASSWORD_POLICY_HINT_HI =
+  `कम से कम ${MIN_PASSWORD_LENGTH} अक्षर, बड़े (A–Z) व छोटे (a–z) अक्षर, अंक (0–9) और विशेष चिह्न (!@#$%^&*) अनिवार्य हैं।`;
+
 export interface PasswordValidationResult {
   valid: boolean;
   score: 0 | 1 | 2 | 3 | 4;
@@ -30,8 +37,8 @@ export function validateStrongPassword(password: string, email?: string): Passwo
   const raw = typeof password === "string" ? password : "";
   const lower = raw.toLowerCase().trim();
 
-  if (raw.length < 10) {
-    errorsHi.push("पासवर्ड कम से कम 10 अक्षरों का होना चाहिए।");
+  if (raw.length < MIN_PASSWORD_LENGTH) {
+    errorsHi.push(`पासवर्ड कम से कम ${MIN_PASSWORD_LENGTH} अक्षरों का होना चाहिए।`);
   }
   if (!/[a-z]/.test(raw) || !/[A-Z]/.test(raw)) {
     errorsHi.push("पासवर्ड में बड़े (A–Z) और छोटे (a–z) दोनों अक्षर होने चाहिए।");

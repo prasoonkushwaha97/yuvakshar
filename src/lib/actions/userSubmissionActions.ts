@@ -76,15 +76,6 @@ export async function submitUserArticle(formData: FormData, isDraft: boolean = f
     return { error: "Your account is not active and cannot submit articles." };
   }
 
-  // Require email verification before submitting an article for review;
-  // private drafts remain immediately allowed after registration.
-  if (!isDraft && !user.email_confirmed_at) {
-    return {
-      error:
-        "लेख समीक्षा के लिए भेजने से पहले कृपया अपना ईमेल पता सत्यापित करें। तब तक आप अपना ड्राफ़्ट सहेज सकते हैं।",
-    };
-  }
-
   const title = String(formData.get("title") || "").trim().slice(0, 300);
   const content = String(formData.get("content") || "").trim();
   const category = String(formData.get("category") || "").trim();
