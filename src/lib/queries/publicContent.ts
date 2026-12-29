@@ -3,6 +3,7 @@ import { cache } from "react";
 import { getPublicSupabaseClient } from "@/lib/supabasePublic";
 import { getArticleImage } from "@/utils/imageHelper";
 import type { Article, Category } from "@/store/types";
+import { MAX_EDITORIAL_PICKS, normalizeEditorialPickList } from "@/lib/editorial/editorialPicks";
 
 export const PUBLIC_ARTICLE_CARD_SELECT =
   "id, title, english_title, slug, summary, cover_image, featured, status, views, likes, read_time, language_code, created_at, updated_at, is_editor_pick, editor_pick_order, category_id, author_id, categories(id, name, slug), profiles!articles_author_id_fkey(id, name, username, slug, avatar_url, verified)";
@@ -169,9 +170,10 @@ export const getCachedPublishedArticles = unstable_cache(
 );
 
 export const getCachedEditorialPicks = unstable_cache(
-  async (limit = 8): Promise<Article[]> => {
+  async (limit = MAX_EDITORIAL_PICKS): Promise<Article[]> => {
     const supabase = getPublicSupabaseClient();
     if (!supabase) return [];
+    const safeLimit = Math.min(MAX_EDITORIAL_PICKS, Math.max(1, Math.floor(Number(limit) || MAX_EDITORIAL_PICKS)));
     const { data, error } = await supabase
       .from("articles")
       .select(PUBLIC_ARTICLE_CARD_SELECT)
@@ -179,9 +181,10 @@ export const getCachedEditorialPicks = unstable_cache(
       .eq("is_editor_pick", true)
       .order("editor_pick_order", { ascending: true })
       .order("created_at", { ascending: false })
-      .limit(Math.min(24, Math.max(1, limit)));
+      .limit(safeLimit);
     if (error || !data) return [];
-    return (data as Record<string, any>[]).map(normalizePublicArticle);
+    const normalized = (data as Record<string, any>[]).map(normalizePublicArticle);
+    return normalizeEditorialPickList(normalized, safeLimit);
   },
   ["public-editorial-picks"],
   { revalidate: 60, tags: ["public-articles", "homepage"] }

@@ -6,6 +6,14 @@ import { createClient } from "@/utils/supabase/server";
 import { hasAnyRole } from "@/lib/rbacService";
 import { logGovernanceAction } from "./governanceAuditActions";
 import { Article, ArticleStatus } from "@/types/content";
+import {
+  buildSequentialPickOrders,
+  EDITORIAL_PICK_LIMIT_MESSAGE_HI,
+  EDITORIAL_PICK_UNPUBLISHED_MESSAGE_HI,
+  MAX_EDITORIAL_PICKS,
+  normalizeEditorialPickList,
+  validateEditorialPickAddition,
+} from "@/lib/editorial/editorialPicks";
 import { mapDbProfileToProfile } from "@/lib/profileMapper";
 import { getArticleImage } from "@/utils/imageHelper";
 import { STORAGE_CONFIG } from "@/config/storage.config";
@@ -272,6 +280,8 @@ export async function updateArticle(id: string, data: Partial<Article>) {
   const isAdminOrFounder = await hasAnyRole(["founder", "admin"]);
   const supabase = await createClient();
   const updateData = mapArticleToDb(data, isAdminOrFounder);
+  delete updateData.is_editor_pick;
+  delete updateData.editor_pick_order;
   updateData.updated_at = new Date().toISOString();
 
   // Status changes must go through updateArticleStatus() workflow state machine
@@ -288,10 +298,19 @@ export async function updateArticle(id: string, data: Partial<Article>) {
     await updateArticleStatus(id, data.status);
   }
 
+  if (typeof data.is_editor_pick === "boolean") {
+    await toggleEditorialPick(
+      id,
+      data.is_editor_pick,
+      typeof data.editor_pick_order === "number" ? data.editor_pick_order : undefined
+    );
+  }
+
   const titleForNotif = data.title_hi || data.title_en || id;
   notifyArticleUpdated(id, titleForNotif).catch(() => {});
 
   revalidatePath("/admin/articles");
+  revalidatePath("/admin/articles/editorial-picks");
   revalidatePath("/admin");
   revalidatePath(`/admin/articles/${id}`);
   invalidateArticleCaches(typeof updateData.slug === "string" ? updateData.slug : null);
@@ -526,6 +545,10 @@ export async function updateArticleStatus(id: string, status: ArticleStatus | st
     status,
     updated_at: new Date().toISOString(),
   };
+  if (status !== ArticleStatus.Published) {
+    updatePayload.is_editor_pick = false;
+    updatePayload.editor_pick_order = 0;
+  }
   const { error } = await supabase
     .from("articles")
     .update(updatePayload)
@@ -691,41 +714,81 @@ export async function toggleEditorialPick(id: string, is_editor_pick: boolean, o
   if (!isAuthorized) throw new Error("Unauthorized action.");
 
   const supabase = await createClient();
-  const { data: authData } = await supabase.auth.getUser();
+  const nextFlag = Boolean(is_editor_pick);
 
-  const updateData: Record<string, unknown> = {
-    is_editor_pick: Boolean(is_editor_pick),
-    updated_at: new Date().toISOString(),
-  };
+  const { data: target, error: targetErr } = await supabase
+    .from("articles")
+    .select("id, status, is_editor_pick, editor_pick_order, created_at")
+    .eq("id", id)
+    .maybeSingle();
 
-  if (is_editor_pick && typeof order === "number" && Number.isFinite(order)) {
-    updateData.editor_pick_order = Math.max(0, Math.floor(order));
+  if (targetErr) throw new Error(targetErr.message);
+  if (!target) throw new Error("लेख नहीं मिला।");
+
+  let updateData: Record<string, unknown>;
+
+  if (nextFlag) {
+    const { data: currentRows, error: currentErr } = await supabase
+      .from("articles")
+      .select("id, status, is_editor_pick, editor_pick_order, created_at")
+      .eq("is_editor_pick", true)
+      .order("editor_pick_order", { ascending: true })
+      .order("created_at", { ascending: false });
+
+    if (currentErr) throw new Error(currentErr.message);
+
+    if (target.is_editor_pick) {
+      if (target.status !== ArticleStatus.Published) {
+        throw new Error(EDITORIAL_PICK_UNPUBLISHED_MESSAGE_HI);
+      }
+      updateData = {
+        is_editor_pick: true,
+        updated_at: new Date().toISOString(),
+        ...(typeof order === "number" && Number.isFinite(order)
+          ? { editor_pick_order: Math.max(0, Math.floor(order)) }
+          : {}),
+      };
+    } else {
+      const validation = validateEditorialPickAddition({
+        currentPicks: currentRows || [],
+        candidate: target,
+        max: MAX_EDITORIAL_PICKS,
+      });
+      if (!validation.ok) {
+        throw new Error(validation.error);
+      }
+      updateData = {
+        is_editor_pick: true,
+        editor_pick_order:
+          typeof order === "number" && Number.isFinite(order)
+            ? Math.max(0, Math.floor(order))
+            : validation.nextOrder,
+        updated_at: new Date().toISOString(),
+      };
+    }
+  } else {
+    updateData = {
+      is_editor_pick: false,
+      editor_pick_order: 0,
+      updated_at: new Date().toISOString(),
+    };
   }
 
-  let { data, error } = await supabase
+  const { data, error } = await supabase
     .from("articles")
-    .update({
-      ...updateData,
-      editor_pick_at: is_editor_pick ? new Date().toISOString() : null,
-      editor_pick_by: is_editor_pick ? authData.user?.id || null : null,
-    })
+    .update(updateData)
     .eq("id", id)
     .select("id, is_editor_pick, editor_pick_order");
 
-  // Graceful compatibility while migration 047 (editor_pick_at / editor_pick_by) awaits approval
-  if (error?.code === "42703") {
-    const retry = await supabase
-      .from("articles")
-      .update(updateData)
-      .eq("id", id)
-      .select("id, is_editor_pick, editor_pick_order");
-    data = retry.data;
-    error = retry.error;
+  if (error) throw new Error(error.message);
+  if (!data || data.length === 0) {
+    throw new Error("संपादकीय चयन अपडेट नहीं हो सका (अनुमति या रिकॉर्ड उपलब्ध नहीं)।");
   }
 
-  if (error) throw new Error(error.message);
-
-  await logGovernanceAction("editorial_pick_toggle", "article", id, { is_editor_pick: Boolean(is_editor_pick) });
+  await logGovernanceAction("editorial_pick_toggle", "article", id, {
+    is_editor_pick: nextFlag,
+    editor_pick_order: data[0].editor_pick_order,
+  });
   revalidatePath("/admin/articles");
   revalidatePath("/admin/articles/editorial-picks");
   revalidatePath("/admin");
@@ -737,39 +800,92 @@ export async function bulkUpdateEditorialPicks(ids: string[], is_editor_pick: bo
   const isAuthorized = await hasAnyRole(["founder", "admin", "editor"]);
   if (!isAuthorized) throw new Error("Unauthorized action.");
 
-  const safeIds = filterUuids(ids).slice(0, 100);
-  if (safeIds.length === 0) return { success: true };
+  const safeIds = Array.from(new Set(filterUuids(ids))).slice(0, 100);
+  if (safeIds.length === 0) return { success: true, data: [] };
 
   const supabase = await createClient();
-  const { data: authData } = await supabase.auth.getUser();
-  const baseUpdate = {
-    is_editor_pick: Boolean(is_editor_pick),
-    updated_at: new Date().toISOString(),
-  };
+  const nextFlag = Boolean(is_editor_pick);
 
-  let { data, error } = await supabase
+  if (nextFlag) {
+    const [{ data: currentRows, error: currentErr }, { data: candidateRows, error: candidateErr }] =
+      await Promise.all([
+        supabase
+          .from("articles")
+          .select("id, status, is_editor_pick, editor_pick_order, created_at")
+          .eq("is_editor_pick", true)
+          .order("editor_pick_order", { ascending: true })
+          .order("created_at", { ascending: false }),
+        supabase
+          .from("articles")
+          .select("id, status, is_editor_pick, editor_pick_order, created_at")
+          .in("id", safeIds),
+      ]);
+
+    if (currentErr) throw new Error(currentErr.message);
+    if (candidateErr) throw new Error(candidateErr.message);
+
+    const eligibleCurrent = normalizeEditorialPickList(currentRows || [], Number.MAX_SAFE_INTEGER);
+    const currentIdSet = new Set(eligibleCurrent.map((r) => r.id));
+    const candidates = candidateRows || [];
+
+    const hasUnpublished = candidates.some((c) => c.status !== ArticleStatus.Published);
+    if (hasUnpublished) {
+      throw new Error(EDITORIAL_PICK_UNPUBLISHED_MESSAGE_HI);
+    }
+
+    const toAdd = candidates.filter((c) => !currentIdSet.has(c.id));
+    if (eligibleCurrent.length + toAdd.length > MAX_EDITORIAL_PICKS) {
+      throw new Error(EDITORIAL_PICK_LIMIT_MESSAGE_HI);
+    }
+
+    let nextOrder = eligibleCurrent.reduce((acc, p) => {
+      const o = Number(p.editor_pick_order);
+      return Number.isFinite(o) && o > acc ? Math.floor(o) : acc;
+    }, -1) + 1;
+
+    const nowIso = new Date().toISOString();
+    const updatedRows: { id: string; is_editor_pick: boolean; editor_pick_order: number }[] = [];
+    for (const candidate of toAdd) {
+      const { data, error } = await supabase
+        .from("articles")
+        .update({
+          is_editor_pick: true,
+          editor_pick_order: nextOrder++,
+          updated_at: nowIso,
+        })
+        .eq("id", candidate.id)
+        .select("id, is_editor_pick, editor_pick_order");
+      if (error) throw new Error(error.message);
+      if (data && data[0]) updatedRows.push(data[0]);
+    }
+
+    await logGovernanceAction("editorial_pick_bulk", "article", null, {
+      count: updatedRows.length,
+      is_editor_pick: true,
+    });
+    revalidatePath("/admin/articles");
+    revalidatePath("/admin/articles/editorial-picks");
+    revalidatePath("/admin");
+    invalidateArticleCaches();
+    return { success: true, data: updatedRows };
+  }
+
+  const { data, error } = await supabase
     .from("articles")
     .update({
-      ...baseUpdate,
-      editor_pick_at: is_editor_pick ? new Date().toISOString() : null,
-      editor_pick_by: is_editor_pick ? authData.user?.id || null : null,
+      is_editor_pick: false,
+      editor_pick_order: 0,
+      updated_at: new Date().toISOString(),
     })
     .in("id", safeIds)
     .select("id, is_editor_pick, editor_pick_order");
 
-  if (error?.code === "42703") {
-    const retry = await supabase
-      .from("articles")
-      .update(baseUpdate)
-      .in("id", safeIds)
-      .select("id, is_editor_pick, editor_pick_order");
-    data = retry.data;
-    error = retry.error;
-  }
-
   if (error) throw new Error(error.message);
 
-  await logGovernanceAction("editorial_pick_bulk", "article", null, { count: safeIds.length, is_editor_pick: Boolean(is_editor_pick) });
+  await logGovernanceAction("editorial_pick_bulk", "article", null, {
+    count: (data || []).length,
+    is_editor_pick: false,
+  });
   revalidatePath("/admin/articles");
   revalidatePath("/admin/articles/editorial-picks");
   revalidatePath("/admin");
@@ -781,24 +897,34 @@ export async function updateEditorialPickOrders(items: { id: string; editor_pick
   const isAuthorized = await hasAnyRole(["founder", "admin", "editor"]);
   if (!isAuthorized) throw new Error("Unauthorized action.");
 
-  if (!Array.isArray(items) || items.length === 0 || items.length > 100) {
+  if (!Array.isArray(items) || items.length === 0 || items.length > MAX_EDITORIAL_PICKS * 2) {
     return { success: true };
   }
 
   const supabase = await createClient();
-  const validItems = items.filter((item) => isUuid(item.id) && Number.isFinite(Number(item.editor_pick_order)));
+  const sortedValid = items
+    .filter((item) => isUuid(item.id) && Number.isFinite(Number(item.editor_pick_order)))
+    .sort((a, b) => Number(a.editor_pick_order) - Number(b.editor_pick_order));
+
+  const sequentialItems = buildSequentialPickOrders(sortedValid.map((i) => i.id));
+  const nowIso = new Date().toISOString();
 
   await Promise.all(
-    validItems.map(async (item) => {
-      const { error } = await supabase
+    sequentialItems.map(async (item) => {
+      const { data, error } = await supabase
         .from("articles")
-        .update({ editor_pick_order: Math.max(0, Math.floor(Number(item.editor_pick_order))) })
-        .eq("id", item.id);
+        .update({ editor_pick_order: item.editor_pick_order, updated_at: nowIso })
+        .eq("id", item.id)
+        .eq("is_editor_pick", true)
+        .select("id");
       if (error) throw new Error(error.message);
+      if (!data || data.length === 0) {
+        throw new Error("क्रम सहेजा नहीं जा सका (चयनित लेख उपलब्ध नहीं)।");
+      }
     })
   );
 
-  await logGovernanceAction("editorial_pick_reorder", "article", null, { count: validItems.length });
+  await logGovernanceAction("editorial_pick_reorder", "article", null, { count: sequentialItems.length });
   revalidatePath("/admin/articles");
   revalidatePath("/admin/articles/editorial-picks");
   revalidatePath("/admin");
@@ -807,11 +933,12 @@ export async function updateEditorialPickOrders(items: { id: string; editor_pick
 }
 
 /**
- * Fetches ONLY Published editorial picks using RLS-scoped server client (no draft leak).
+ * Fetches Published editorial picks using RLS-scoped server client (no draft leak).
+ * Defaults to MAX_EDITORIAL_PICKS (8); CMS management passes a higher limit to detect stale extras.
  */
-export async function getEditorialPicks(limit = 8) {
+export async function getEditorialPicks(limit = MAX_EDITORIAL_PICKS) {
   try {
-    const safeLimit = Math.min(24, Math.max(1, Math.floor(Number(limit) || 8)));
+    const safeLimit = Math.min(50, Math.max(1, Math.floor(Number(limit) || MAX_EDITORIAL_PICKS)));
     const supabase = await createClient();
     const { data, error } = await supabase
       .from("articles")
@@ -823,7 +950,8 @@ export async function getEditorialPicks(limit = 8) {
       .limit(safeLimit);
 
     if (error || !data) return [];
-    return (data as Record<string, any>[]).map(mapDbArticleRow);
+    const mapped = (data as Record<string, any>[]).map(mapDbArticleRow);
+    return normalizeEditorialPickList(mapped, safeLimit);
   } catch {
     return [];
   }

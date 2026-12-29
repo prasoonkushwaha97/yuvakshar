@@ -188,7 +188,7 @@ export default function ArticleManager({
         router.refresh();
       } catch (err) {
         setArticles(articles.map(a => a.id === id ? { ...a, is_editor_pick: currentStatus } : a));
-        toast.error("Failed to update Editorial Pick status");
+        toast.error(err instanceof Error ? err.message : "Failed to update Editorial Pick status");
       }
     });
   };
@@ -205,7 +205,7 @@ export default function ArticleManager({
         toast.success(`Successfully updated ${selectedIds.size} articles`);
         router.refresh();
       } catch (err) {
-        toast.error("Failed to update Editorial Picks");
+        toast.error(err instanceof Error ? err.message : "Failed to update Editorial Picks");
       }
     });
   };

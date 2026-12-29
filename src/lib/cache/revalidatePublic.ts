@@ -1,5 +1,5 @@
 import "server-only";
-import { revalidatePath, revalidateTag } from "next/cache";
+import { revalidatePath, revalidateTag, updateTag } from "next/cache";
 
 export type PublicCacheTag =
   | "public-articles"
@@ -11,8 +11,9 @@ export type PublicCacheTag =
   | "magazines";
 
 /**
- * Invalidates Next.js Data Cache entries (`unstable_cache`) using Next 16's stale-while-revalidate
- * `revalidateTag(tag, "max")` signature, plus optional route paths and sitemaps.
+ * Invalidates Next.js Data Cache entries (`unstable_cache`) immediately so Server Actions
+ * get read-your-own-writes consistency (`updateTag` / `{ expire: 0 }`) rather than serving
+ * stale cached data on the next Homepage visit, while still preserving caching speed.
  */
 export function invalidatePublicContent(
   tags: PublicCacheTag[],
@@ -20,10 +21,25 @@ export function invalidatePublicContent(
 ): void {
   const uniqueTags = new Set(tags);
   for (const tag of uniqueTags) {
+    let invalidated = false;
     try {
-      revalidateTag(tag, "max");
+      // Next.js 16 Server Action immediate expiration (read-your-own-writes)
+      updateTag(tag);
+      invalidated = true;
     } catch {
-      // Safe fallback when invoked outside a Next.js request context (e.g., CLI/unit tests)
+      // Fallback when called outside a Server Action context (e.g., Route Handlers)
+    }
+
+    if (!invalidated) {
+      try {
+        revalidateTag(tag, { expire: 0 });
+      } catch {
+        try {
+          revalidateTag(tag, "max");
+        } catch {
+          // Safe fallback when invoked outside a Next.js request context (e.g., CLI/unit tests)
+        }
+      }
     }
   }
 
