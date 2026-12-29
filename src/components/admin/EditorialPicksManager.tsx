@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useTransition } from "react";
+import React, { useEffect, useState, useTransition } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
@@ -24,6 +24,9 @@ import {
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import {
+  AlertCircle,
+  ArrowDown,
+  ArrowUp,
   Award,
   Edit2,
   ExternalLink,
@@ -34,12 +37,19 @@ import {
   Trash2,
 } from "lucide-react";
 import { toast } from "sonner";
-import type { Article } from "@/types/content";
+import { ArticleStatus, type Article } from "@/types/content";
 import {
   toggleEditorialPick,
   updateEditorialPickOrders,
   getArticles,
 } from "@/lib/actions/articleActions";
+import {
+  EDITORIAL_PICK_DUPLICATE_MESSAGE_HI,
+  EDITORIAL_PICK_LIMIT_MESSAGE_HI,
+  EDITORIAL_PICK_UNPUBLISHED_MESSAGE_HI,
+  MAX_EDITORIAL_PICKS,
+  isArticleEligibleForEditorialPick,
+} from "@/lib/editorial/editorialPicks";
 import { getArticleImage, handleImageError } from "@/utils/imageHelper";
 import { useAdmin } from "@/components/admin/providers/AdminProviders";
 import { EDITORIAL_WORKSPACE_TABS } from "@/config/adminNav";
@@ -53,7 +63,6 @@ import {
   AdminPageHeader,
   AdminWorkspaceNav,
 } from "@/components/admin/ui/primitives";
-import { formatAdminDate } from "@/lib/admin/i18n";
 
 interface EditorialPicksManagerProps {
   initialPicks: Article[];
@@ -62,11 +71,17 @@ interface EditorialPicksManagerProps {
 function SortablePickRow({
   article,
   index,
+  total,
+  disabled,
+  onMove,
   onRemove,
   onPreview,
 }: {
   article: Article;
   index: number;
+  total: number;
+  disabled: boolean;
+  onMove: (fromIndex: number, toIndex: number) => void;
   onRemove: (article: Article) => void;
   onPreview: (article: Article) => void;
 }) {
@@ -78,6 +93,7 @@ function SortablePickRow({
 
   const title = article.title_hi || article.title_en || "Untitled";
   const imageUrl = getArticleImage(article);
+  const isPublished = isArticleEligibleForEditorialPick(article);
 
   return (
     <div
@@ -119,8 +135,34 @@ function SortablePickRow({
         <p className="mt-0.5 truncate text-xs text-[var(--admin-text-muted)]">
           {article.categories?.name_hi || article.category || (locale === "hi" ? "विविध" : "General")}
           {article.profiles?.name ? ` · ${article.profiles.name}` : ""}
-          {article.editor_pick_at ? ` · ${formatAdminDate(article.editor_pick_at, locale)}` : ""}
+          {" · "}
+          <span className={isPublished ? "text-emerald-600 dark:text-emerald-400" : "text-amber-600 dark:text-amber-400"}>
+            {isPublished ? (locale === "hi" ? "प्रकाशित" : "Published") : String(article.status || "—")}
+          </span>
         </p>
+      </div>
+
+      <div className="flex items-center gap-0.5 shrink-0">
+        <button
+          type="button"
+          disabled={disabled || index === 0}
+          onClick={() => onMove(index, index - 1)}
+          aria-label={locale === "hi" ? "ऊपर ले जाएँ" : "Move up"}
+          title={locale === "hi" ? "ऊपर ले जाएँ" : "Move up"}
+          className="inline-flex h-8 w-8 items-center justify-center rounded-md text-[var(--admin-text-muted)] hover:bg-[var(--admin-surface-subtle)] hover:text-[var(--admin-text)] disabled:opacity-30 disabled:pointer-events-none"
+        >
+          <ArrowUp className="h-3.5 w-3.5" aria-hidden="true" />
+        </button>
+        <button
+          type="button"
+          disabled={disabled || index >= total - 1}
+          onClick={() => onMove(index, index + 1)}
+          aria-label={locale === "hi" ? "नीचे ले जाएँ" : "Move down"}
+          title={locale === "hi" ? "नीचे ले जाएँ" : "Move down"}
+          className="inline-flex h-8 w-8 items-center justify-center rounded-md text-[var(--admin-text-muted)] hover:bg-[var(--admin-surface-subtle)] hover:text-[var(--admin-text)] disabled:opacity-30 disabled:pointer-events-none"
+        >
+          <ArrowDown className="h-3.5 w-3.5" aria-hidden="true" />
+        </button>
       </div>
 
       <AdminMenu
@@ -152,7 +194,7 @@ function SortablePickRow({
 export default function EditorialPicksManager({ initialPicks }: EditorialPicksManagerProps) {
   const router = useRouter();
   const { t, locale } = useAdmin();
-  const [, startTransition] = useTransition();
+  const [isPending, startTransition] = useTransition();
 
   const [picks, setPicks] = useState<Article[]>(initialPicks);
   const [searchQuery, setSearchQuery] = useState("");
@@ -164,8 +206,18 @@ export default function EditorialPicksManager({ initialPicks }: EditorialPicksMa
   const [allArticles, setAllArticles] = useState<Article[]>([]);
   const [addSearchQuery, setAddSearchQuery] = useState("");
   const [loadingAllArticles, setLoadingAllArticles] = useState(false);
+  const [addingId, setAddingId] = useState<string | null>(null);
+
+  // Sync local state whenever server props refresh via router.refresh()
+  useEffect(() => {
+    setPicks(initialPicks);
+  }, [initialPicks]);
 
   const sensors = useSensors(useSensor(PointerSensor), useSensor(KeyboardSensor));
+
+  const eligibleCount = picks.filter((p) => isArticleEligibleForEditorialPick(p)).length;
+  const remainingSlots = Math.max(0, MAX_EDITORIAL_PICKS - eligibleCount);
+  const isAtLimit = eligibleCount >= MAX_EDITORIAL_PICKS;
 
   const filteredPicks = picks.filter((art) => {
     const term = searchQuery.toLowerCase();
@@ -174,6 +226,32 @@ export default function EditorialPicksManager({ initialPicks }: EditorialPicksMa
     const cat = (art.categories?.name_hi || art.category || "").toLowerCase();
     return title.includes(term) || cat.includes(term);
   });
+
+  const persistOrder = (snapshot: Article[], reordered: Article[]) => {
+    const normalized = reordered.map((item, idx) => ({
+      ...item,
+      editor_pick_order: idx,
+    }));
+    setPicks(normalized);
+
+    startTransition(async () => {
+      try {
+        await updateEditorialPickOrders(
+          normalized.map((item) => ({ id: item.id, editor_pick_order: item.editor_pick_order ?? 0 }))
+        );
+        toast.success(locale === "hi" ? "क्रम सहेजा गया" : "Order updated");
+        router.refresh();
+      } catch (err) {
+        setPicks(snapshot);
+        toast.error(err instanceof Error ? err.message : String(err));
+      }
+    });
+  };
+
+  const handleMove = (fromIndex: number, toIndex: number) => {
+    if (toIndex < 0 || toIndex >= picks.length || fromIndex === toIndex) return;
+    persistOrder(picks, arrayMove(picks, fromIndex, toIndex));
+  };
 
   const handleDragStart = (event: DragStartEvent) => setActiveId(String(event.active.id));
 
@@ -186,25 +264,7 @@ export default function EditorialPicksManager({ initialPicks }: EditorialPicksMa
     const newIndex = picks.findIndex((item) => item.id === over.id);
     if (oldIndex === -1 || newIndex === -1) return;
 
-    const snapshot = picks;
-    const reordered = arrayMove(picks, oldIndex, newIndex).map((item, idx) => ({
-      ...item,
-      editor_pick_order: idx,
-    }));
-    setPicks(reordered);
-
-    startTransition(async () => {
-      try {
-        await updateEditorialPickOrders(
-          reordered.map((item) => ({ id: item.id, editor_pick_order: item.editor_pick_order ?? 0 }))
-        );
-        toast.success(locale === "hi" ? "क्रम सहेजा गया" : "Order updated");
-        router.refresh();
-      } catch (err) {
-        setPicks(snapshot);
-        toast.error(err instanceof Error ? err.message : String(err));
-      }
-    });
+    persistOrder(picks, arrayMove(picks, oldIndex, newIndex));
   };
 
   const confirmRemove = () => {
@@ -228,30 +288,50 @@ export default function EditorialPicksManager({ initialPicks }: EditorialPicksMa
 
   const handleOpenAddModal = async () => {
     setIsAddModalOpen(true);
-    if (allArticles.length === 0) {
-      setLoadingAllArticles(true);
-      try {
-        const res = await getArticles({}, { limit: 100 });
-        setAllArticles(res.data || []);
-      } catch (err) {
-        toast.error(err instanceof Error ? err.message : String(err));
-      } finally {
-        setLoadingAllArticles(false);
+    setLoadingAllArticles(true);
+    try {
+      // Load all Published articles (up to 500) so no eligible article is hidden past index 100
+      const res = await getArticles({ status: ArticleStatus.Published }, { limit: 500 });
+      if (res.error) {
+        toast.error(res.error);
+      } else {
+        setAllArticles((res.data || []).filter((a) => isArticleEligibleForEditorialPick(a)));
       }
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : String(err));
+    } finally {
+      setLoadingAllArticles(false);
     }
   };
 
   const handleAddPick = (article: Article) => {
-    if (picks.some((p) => p.id === article.id)) return;
-    const nextOrder = picks.length;
+    if (!isArticleEligibleForEditorialPick(article)) {
+      toast.error(EDITORIAL_PICK_UNPUBLISHED_MESSAGE_HI);
+      return;
+    }
+    if (picks.some((p) => p.id === article.id)) {
+      toast.error(EDITORIAL_PICK_DUPLICATE_MESSAGE_HI);
+      return;
+    }
+    if (isAtLimit) {
+      toast.error(EDITORIAL_PICK_LIMIT_MESSAGE_HI);
+      return;
+    }
+
+    const nextOrder =
+      picks.reduce((acc, p) => {
+        const o = Number(p.editor_pick_order);
+        return Number.isFinite(o) && o > acc ? Math.floor(o) : acc;
+      }, -1) + 1;
+
     const snapshot = picks;
+    setAddingId(article.id);
     setPicks([
       ...picks,
       {
         ...article,
         is_editor_pick: true,
         editor_pick_order: nextOrder,
-        editor_pick_at: new Date().toISOString(),
       },
     ]);
 
@@ -263,28 +343,34 @@ export default function EditorialPicksManager({ initialPicks }: EditorialPicksMa
       } catch (err) {
         setPicks(snapshot);
         toast.error(err instanceof Error ? err.message : String(err));
+      } finally {
+        setAddingId(null);
       }
     });
   };
 
   const activeArticle = picks.find((p) => p.id === activeId);
   const filteredCandidates = allArticles.filter((art) => {
+    if (!isArticleEligibleForEditorialPick(art)) return false;
     if (picks.some((p) => p.id === art.id)) return false;
-    const term = addSearchQuery.toLowerCase();
-    return (art.title_hi || art.title_en || "").toLowerCase().includes(term);
+    const term = addSearchQuery.toLowerCase().trim();
+    if (!term) return true;
+    const title = (art.title_hi || art.title_en || "").toLowerCase();
+    const cat = (art.categories?.name_hi || art.category || "").toLowerCase();
+    return title.includes(term) || cat.includes(term);
   });
 
   return (
     <div className="space-y-5">
       <AdminPageHeader
-        title={t("nav.editorialPicks")}
+        title={`संपादकीय चयन — ${eligibleCount}/${MAX_EDITORIAL_PICKS}`}
         subtitle={
           locale === "hi"
-            ? "होमपेज पर प्रमुख रूप से दिखने वाले चुनिंदा लेखों का क्रम व्यवस्थित करें (अधिकतम 8)।"
-            : "Curate and reorder featured stories displayed in the homepage Editorial Picks strip (up to 8)."
+            ? `होमपेज पर प्रमुख रूप से दिखने वाले प्रकाशित लेखों का क्रम व्यवस्थित करें (${remainingSlots > 0 ? `${remainingSlots} और जोड़ सकते हैं` : "सीमा पूर्ण"})।`
+            : `Curate and reorder published stories for the homepage Editorial Picks grid (${remainingSlots} remaining).`
         }
         actions={
-          <AdminButton variant="primary" onClick={handleOpenAddModal}>
+          <AdminButton variant="primary" onClick={handleOpenAddModal} disabled={isPending}>
             <Plus className="h-4 w-4" aria-hidden="true" />
             {locale === "hi" ? "लेख जोड़ें" : "Add Pick"}
           </AdminButton>
@@ -292,6 +378,16 @@ export default function EditorialPicksManager({ initialPicks }: EditorialPicksMa
       />
 
       <AdminWorkspaceNav tabs={EDITORIAL_WORKSPACE_TABS} />
+
+      {isAtLimit && (
+        <div
+          role="status"
+          className="flex items-start gap-2.5 rounded-xl border border-amber-200 dark:border-amber-900/50 bg-amber-50 dark:bg-amber-950/30 px-4 py-3 text-xs font-medium text-amber-800 dark:text-amber-300"
+        >
+          <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" aria-hidden="true" />
+          <span>{EDITORIAL_PICK_LIMIT_MESSAGE_HI}</span>
+        </div>
+      )}
 
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div className="relative max-w-sm flex-1">
@@ -304,7 +400,11 @@ export default function EditorialPicksManager({ initialPicks }: EditorialPicksMa
           />
         </div>
         <span className="text-xs text-[var(--admin-text-muted)] tabular-nums">
-          {picks.length} / 8 {locale === "hi" ? "चयनित · खींचकर क्रम बदलें" : "selected · drag to reorder"}
+          {isPending
+            ? locale === "hi"
+              ? "सहेजा जा रहा है..."
+              : "Saving..."
+            : `${eligibleCount} / ${MAX_EDITORIAL_PICKS} ${locale === "hi" ? "चयनित · खींचकर या तीर से क्रम बदलें" : "selected · drag or use arrows"}`}
         </span>
       </div>
 
@@ -342,6 +442,9 @@ export default function EditorialPicksManager({ initialPicks }: EditorialPicksMa
                   key={article.id}
                   article={article}
                   index={index}
+                  total={picks.length}
+                  disabled={isPending || Boolean(searchQuery)}
+                  onMove={handleMove}
                   onRemove={setRemoveTarget}
                   onPreview={setPreviewArticle}
                 />
@@ -417,17 +520,27 @@ export default function EditorialPicksManager({ initialPicks }: EditorialPicksMa
       {/* Add Pick Modal */}
       <AdminModal
         open={isAddModalOpen}
-        title={locale === "hi" ? "संपादकीय चयन में लेख जोड़ें" : "Add to Editorial Picks"}
+        title={locale === "hi" ? `संपादकीय चयन में लेख जोड़ें (${eligibleCount}/${MAX_EDITORIAL_PICKS})` : `Add to Editorial Picks (${eligibleCount}/${MAX_EDITORIAL_PICKS})`}
         onClose={() => setIsAddModalOpen(false)}
         maxWidth="max-w-lg"
       >
         <div className="space-y-4">
+          {isAtLimit && (
+            <div
+              role="alert"
+              className="flex items-start gap-2 rounded-lg border border-amber-200 dark:border-amber-900/50 bg-amber-50 dark:bg-amber-950/30 px-3 py-2.5 text-xs font-medium text-amber-800 dark:text-amber-300"
+            >
+              <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" aria-hidden="true" />
+              <span>{EDITORIAL_PICK_LIMIT_MESSAGE_HI}</span>
+            </div>
+          )}
+
           <div className="relative">
             <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-[var(--admin-text-muted)]" aria-hidden="true" />
             <AdminInput
               value={addSearchQuery}
               onChange={(e) => setAddSearchQuery(e.target.value)}
-              placeholder={locale === "hi" ? "लेख खोजें..." : "Search published stories..."}
+              placeholder={locale === "hi" ? "प्रकाशित लेख खोजें..." : "Search published stories..."}
               className="pl-9"
             />
           </div>
@@ -454,12 +567,26 @@ export default function EditorialPicksManager({ initialPicks }: EditorialPicksMa
                       {art.title_hi || art.title_en}
                     </p>
                     <p className="text-xs text-[var(--admin-text-muted)] truncate">
-                      {art.categories?.name_hi || art.category || "—"}
+                      {art.categories?.name_hi || art.category || "—"} ·{" "}
+                      <span className="text-emerald-600 dark:text-emerald-400">
+                        {locale === "hi" ? "प्रकाशित" : "Published"}
+                      </span>
                     </p>
                   </div>
-                  <AdminButton size="sm" variant="secondary" onClick={() => handleAddPick(art)}>
+                  <AdminButton
+                    size="sm"
+                    variant="secondary"
+                    disabled={isPending && addingId === art.id}
+                    onClick={() => handleAddPick(art)}
+                  >
                     <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-                    {locale === "hi" ? "जोड़ें" : "Add"}
+                    {addingId === art.id
+                      ? locale === "hi"
+                        ? "जोड़ रहे..."
+                        : "Adding..."
+                      : locale === "hi"
+                        ? "जोड़ें"
+                        : "Add"}
                   </AdminButton>
                 </div>
               ))
