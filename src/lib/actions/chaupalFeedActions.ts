@@ -26,6 +26,7 @@ import {
 } from "@/lib/chaupal/codec";
 import {
   CHAUPAL_TOPICS,
+  resolveChaupalTopicFromCategory,
   type ChaupalAnalysisFields,
   type ChaupalAttachment,
   type ChaupalCommentNode,
@@ -489,6 +490,8 @@ export interface CreateChaupalPostInput {
     sourceId: string;
     sourceSlug?: string | null;
   } | null;
+  /** Context-aware mode: repost allows empty commentary; discussion requires commentary. */
+  composerMode?: "repost" | "discussion";
   /** Legacy compatibility */
   groupId?: string | null;
 }
@@ -501,7 +504,10 @@ export interface CreateChaupalPostInput {
 export async function createPost(input: CreateChaupalPostInput) {
   const { supabase, userId, profile } = await requireActiveMember();
   const isDraft = Boolean(input.isDraft);
-  const postType = normalizePostType(input.postType);
+  const isRepostMode = input.composerMode === "repost";
+  const isDiscussionMode = input.composerMode === "discussion";
+  const postType: ChaupalPostType =
+    isRepostMode || isDiscussionMode ? "discussion" : normalizePostType(input.postType);
 
   if (!isDraft) {
     const rate = await checkPublicRateLimit("chaupal_post", userId, 15, 10 * 60 * 1000);
@@ -510,13 +516,52 @@ export async function createPost(input: CreateChaupalPostInput) {
     }
   }
 
-  const cleanTitle = typeof input.title === "string" ? input.title.trim().slice(0, 240) : "";
+  const cleanTitle =
+    isRepostMode || isDiscussionMode
+      ? ""
+      : typeof input.title === "string"
+        ? input.title.trim().slice(0, 240)
+        : "";
   const cleanBody = sanitizeChaupalHtml(input.content || "");
   const plainBody = stripHtmlToText(cleanBody, 10000);
 
-  if (!plainBody && !input.mediaUrl && postType !== "poll" && postType !== "debate") {
-    throw new Error("कृपया अपनी चर्चा की सामग्री लिखें।");
+  // EXT-02 / EXT-03: Strict server-side editorial/community source verification BEFORE content validation
+  let verifiedSource: { sourceType: EditorialSourceType; sourceId: string; sourceSlug?: string | null } | null = null;
+  let resolvedSourceForNotify: Awaited<ReturnType<typeof resolveEditorialSource>> = null;
+  if (input.editorialSource?.sourceType && input.editorialSource?.sourceId) {
+    const resolved = await resolveEditorialSource(
+      input.editorialSource.sourceType,
+      input.editorialSource.sourceSlug || input.editorialSource.sourceId
+    );
+    if (!resolved || resolved.status !== "available" || !isUuid(resolved.sourceId)) {
+      throw new Error("चयनित मूल सामग्री सार्वजनिक रूप से उपलब्ध नहीं है।");
+    }
+    verifiedSource = {
+      sourceType: resolved.sourceType,
+      sourceId: resolved.sourceId,
+      sourceSlug: resolved.sourceSlug,
+    };
+    resolvedSourceForNotify = resolved;
   }
+
+  if (isRepostMode) {
+    if (!verifiedSource) {
+      throw new Error("रीपोस्ट करने के लिए मान्य मूल सामग्री आवश्यक है।");
+    }
+    // Commentary is intentionally OPTIONAL in repost mode.
+  } else if (isDiscussionMode) {
+    if (!verifiedSource) {
+      throw new Error("चर्चा प्रारंभ करने के लिए मान्य मूल सामग्री आवश्यक है।");
+    }
+    if (!plainBody) {
+      throw new Error("कृपया इस लेख पर अपने विचार लिखें।");
+    }
+  } else {
+    if (!plainBody && !input.mediaUrl && postType !== "poll" && postType !== "debate") {
+      throw new Error("कृपया अपनी चर्चा की सामग्री लिखें।");
+    }
+  }
+
   if (postType === "debate" && !input.debate?.proposition?.trim() && !cleanTitle) {
     throw new Error("वाद-विवाद के लिए केंद्रीय प्रस्ताव लिखना आवश्यक है।");
   }
@@ -528,40 +573,72 @@ export async function createPost(input: CreateChaupalPostInput) {
     }
   }
 
-  const safeRoomId = input.roomId && isUuid(input.roomId) ? input.roomId : null;
-  const safeMedia = input.mediaUrl ? safeUrl(input.mediaUrl, "") || null : null;
-  const safeRefs = sanitizeReferences(input.references);
-  const safeAttachments = sanitizeAttachments(input.attachments);
-  const safeVideos = (input.videoUrls || [])
-    .map((u) => toSafeVideoEmbedUrl(u))
-    .filter((u): u is string => Boolean(u))
-    .slice(0, 5);
-
-  const combinedTags = Array.from(
-    new Set([
-      ...(input.hashtags || []).map((t) => String(t).replace(/^#/, "").normalize("NFC").toLowerCase()),
-      ...extractHashtags(`${cleanTitle} ${plainBody}`),
-    ])
-  ).slice(0, 20);
-
-  // EXT-02 / EXT-03: Strict server-side editorial source verification for reposts!
-  let verifiedSource: { sourceType: EditorialSourceType; sourceId: string; sourceSlug?: string | null } | null = null;
-  let resolvedSourceForNotify: Awaited<ReturnType<typeof resolveEditorialSource>> = null;
-  if (input.editorialSource?.sourceType && input.editorialSource?.sourceId) {
-    const resolved = await resolveEditorialSource(
-      input.editorialSource.sourceType,
-      input.editorialSource.sourceSlug || input.editorialSource.sourceId
-    );
-    if (!resolved || resolved.status !== "available" || !isUuid(resolved.sourceId)) {
-      throw new Error("चयनित मूल समाचार/पत्रिका सामग्री सार्वजनिक रूप से उपलब्ध नहीं है।");
+  // Server-side duplicate-submission protection (10s window for same author + source + commentary)
+  if (!isDraft && (isRepostMode || isDiscussionMode) && verifiedSource) {
+    const sinceIso = new Date(Date.now() - 10_000).toISOString();
+    const { data: recentRows } = await supabase
+      .from("chaupal_posts")
+      .select("id, content, created_at")
+      .eq("author_id", userId)
+      .gte("created_at", sinceIso)
+      .order("created_at", { ascending: false })
+      .limit(5);
+    const dup = (recentRows || []).find((r) => {
+      const dec = decodeChaupalContent(String(r.content || ""));
+      return (
+        dec.envelope?.editorialSource?.sourceId === verifiedSource!.sourceId &&
+        stripHtmlToText(dec.body, 10000) === plainBody
+      );
+    });
+    if (dup) {
+      const existing = await getChaupalPostById(String(dup.id));
+      if (existing.post) {
+        return existing.post;
+      }
     }
-    verifiedSource = {
-      sourceType: resolved.sourceType,
-      sourceId: resolved.sourceId,
-      sourceSlug: resolved.sourceSlug,
-    };
-    resolvedSourceForNotify = resolved;
   }
+
+  // Automatically inherit source category into canonical Chaupal topic without duplicating categories
+  const inheritedTopic =
+    (isRepostMode || isDiscussionMode) && resolvedSourceForNotify?.categoryName
+      ? resolveChaupalTopicFromCategory(resolvedSourceForNotify.categoryName)
+      : null;
+  const resolvedTopic =
+    isRepostMode || isDiscussionMode ? inheritedTopic : input.topic || inheritedTopic || null;
+
+  // Simplified repost/discussion always targets main Chaupal public feed
+  const safeRoomId =
+    isRepostMode || isDiscussionMode
+      ? null
+      : input.roomId && isUuid(input.roomId)
+        ? input.roomId
+        : null;
+  const safeMedia =
+    isRepostMode || isDiscussionMode
+      ? null
+      : input.mediaUrl
+        ? safeUrl(input.mediaUrl, "") || null
+        : null;
+  const safeRefs = isRepostMode || isDiscussionMode ? [] : sanitizeReferences(input.references);
+  const safeAttachments =
+    isRepostMode || isDiscussionMode ? [] : sanitizeAttachments(input.attachments);
+  const safeVideos =
+    isRepostMode || isDiscussionMode
+      ? []
+      : (input.videoUrls || [])
+          .map((u) => toSafeVideoEmbedUrl(u))
+          .filter((u): u is string => Boolean(u))
+          .slice(0, 5);
+
+  const combinedTags =
+    isRepostMode || isDiscussionMode
+      ? extractHashtags(plainBody).slice(0, 20)
+      : Array.from(
+          new Set([
+            ...(input.hashtags || []).map((t) => String(t).replace(/^#/, "").normalize("NFC").toLowerCase()),
+            ...extractHashtags(`${cleanTitle} ${plainBody}`),
+          ])
+        ).slice(0, 20);
 
   // Poll structure
   let pollQuestion: string | null = null;
@@ -587,7 +664,7 @@ export async function createPost(input: CreateChaupalPostInput) {
   const envelope: Partial<ChaupalPostEnvelope> = {
     postType,
     title: cleanTitle || (postType === "poll" ? pollQuestion : null),
-    topic: input.topic || null,
+    topic: resolvedTopic,
     roomId: safeRoomId,
     hashtags: combinedTags,
     references: safeRefs,
@@ -617,7 +694,7 @@ export async function createPost(input: CreateChaupalPostInput) {
   if (has052) {
     insertPayload.title = envelope.title || null;
     insertPayload.post_type = postType;
-    insertPayload.topic = input.topic || null;
+    insertPayload.topic = resolvedTopic;
     insertPayload.room_id = safeRoomId;
     insertPayload.source_type = verifiedSource?.sourceType || null;
     insertPayload.source_id = verifiedSource?.sourceId || null;

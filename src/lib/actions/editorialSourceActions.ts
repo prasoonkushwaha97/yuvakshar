@@ -107,6 +107,72 @@ export async function resolveEditorialSource(
     };
   }
 
+  if (sourceType === "chaupal_post") {
+    if (!isUuid(cleanKey)) {
+      return {
+        sourceType: "chaupal_post",
+        sourceId: "",
+        status: "unavailable",
+        title: "यह चर्चा अब उपलब्ध नहीं है।",
+      };
+    }
+
+    const { data, error } = await supabase
+      .from("chaupal_posts")
+      .select(
+        "id, content, media_url, created_at, updated_at, is_draft, is_hidden, group_id, profiles!chaupal_posts_author_id_fkey(name, username)"
+      )
+      .eq("id", cleanKey)
+      .maybeSingle();
+
+    if (error || !data || data.is_draft || data.is_hidden || data.group_id) {
+      return {
+        sourceType: "chaupal_post",
+        sourceId: cleanKey,
+        status: "unavailable",
+        title: "यह चर्चा अब उपलब्ध नहीं है।",
+      };
+    }
+
+    const author = Array.isArray(data.profiles) ? data.profiles[0] : (data.profiles as Record<string, unknown> | null);
+    const decodedText = String(data.content || "")
+      .replace(/<!--CHAUPAL_META:[\s\S]*?-->/g, "")
+      .replace(/<[^>]+>/g, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+
+    let title = decodedText.slice(0, 140) || "चौपाल चर्चा";
+    const metaMatch = String(data.content || "").match(/<!--CHAUPAL_META:([\s\S]*?)-->/);
+    let categoryLabel = "चौपाल";
+    if (metaMatch?.[1]) {
+      try {
+        const parsed = JSON.parse(metaMatch[1]) as { title?: string; topic?: string };
+        if (parsed.title && parsed.title.trim()) {
+          title = parsed.title.trim().slice(0, 180);
+        }
+        if (parsed.topic) {
+          categoryLabel = "चौपाल";
+        }
+      } catch {
+        // Keep plain text fallback
+      }
+    }
+
+    return {
+      sourceType: "chaupal_post",
+      sourceId: String(data.id),
+      sourceSlug: String(data.id),
+      status: "available",
+      title,
+      authorName: String(author?.name || "सदस्य"),
+      authorUsername: typeof author?.username === "string" ? author.username : null,
+      coverImage: data.media_url ? safeUrl(String(data.media_url), "") || null : null,
+      canonicalUrl: `/community/discussion/thread/${encodeURIComponent(String(data.id))}`,
+      categoryName: categoryLabel,
+      publishedAt: String(data.updated_at || data.created_at || ""),
+    };
+  }
+
   return null;
 }
 
@@ -225,6 +291,71 @@ export async function batchResolveEditorialSources(
         publishedAt: String(data.published_at || data.created_at || ""),
       });
     }
+  }
+
+  const chaupalPostIds = Array.from(
+    new Set(
+      refs
+        .filter((r) => r.sourceType === "chaupal_post" && isUuid(r.sourceId))
+        .map((r) => r.sourceId)
+    )
+  );
+  const chaupalMap = new Map<string, Record<string, unknown>>();
+  if (chaupalPostIds.length > 0) {
+    const { data: cpRows } = await supabase
+      .from("chaupal_posts")
+      .select("id, content, media_url, created_at, updated_at, is_draft, is_hidden, group_id, profiles!chaupal_posts_author_id_fkey(name, username)")
+      .in("id", chaupalPostIds);
+    for (const row of (cpRows || []) as Record<string, unknown>[]) {
+      if (!row.is_draft && !row.is_hidden && !row.group_id) {
+        chaupalMap.set(String(row.id), row);
+      }
+    }
+  }
+
+  for (const ref of refs) {
+    if (ref.sourceType !== "chaupal_post") continue;
+    const key = `${ref.sourceType}:${ref.sourceId}`;
+    const data = chaupalMap.get(ref.sourceId);
+    if (!data) {
+      result.set(key, {
+        sourceType: "chaupal_post",
+        sourceId: ref.sourceId,
+        sourceSlug: ref.sourceSlug ?? null,
+        status: "unavailable",
+        title: "यह चर्चा अब उपलब्ध नहीं है।",
+      });
+      continue;
+    }
+    const author = Array.isArray(data.profiles) ? data.profiles[0] : (data.profiles as Record<string, unknown> | null);
+    const decodedText = String(data.content || "")
+      .replace(/<!--CHAUPAL_META:[\s\S]*?-->/g, "")
+      .replace(/<[^>]+>/g, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+    let title = decodedText.slice(0, 140) || "चौपाल चर्चा";
+    const metaMatch = String(data.content || "").match(/<!--CHAUPAL_META:([\s\S]*?)-->/);
+    if (metaMatch?.[1]) {
+      try {
+        const parsed = JSON.parse(metaMatch[1]) as { title?: string };
+        if (parsed.title && parsed.title.trim()) title = parsed.title.trim().slice(0, 180);
+      } catch {
+        // Ignore malformed envelope metadata
+      }
+    }
+    result.set(key, {
+      sourceType: "chaupal_post",
+      sourceId: String(data.id),
+      sourceSlug: String(data.id),
+      status: "available",
+      title,
+      authorName: String(author?.name || "सदस्य"),
+      authorUsername: (author?.username || null) as string | null,
+      coverImage: data.media_url ? safeUrl(String(data.media_url), "") || null : null,
+      canonicalUrl: `/community/discussion/thread/${encodeURIComponent(String(data.id))}`,
+      categoryName: "चौपाल",
+      publishedAt: String(data.updated_at || data.created_at || ""),
+    });
   }
 
   return result;
