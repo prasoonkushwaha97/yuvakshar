@@ -194,21 +194,76 @@ export const getCachedPublishedMagazines = unstable_cache(
   async () => {
     const supabase = getPublicSupabaseClient();
     if (!supabase) return [];
-    const { data, error } = await supabase
-      .from("magazine_issues")
-      .select("id, title, slug, cover_image, volume, issue_number, month, year, editorial_note, status, published_at, created_at")
-      .in("status", ["published", "Published"])
-      .order("published_at", { ascending: false });
-    if (error || !data) return [];
-    return data.map((m) => ({
-      ...m,
-      status: "Published",
-      coverImage: m.cover_image,
-      cover_url: m.cover_image,
-    }));
+
+    const [magRes, pubRes] = await Promise.all([
+      supabase
+        .from("magazine_issues")
+        .select(
+          "id, title, slug, publication_type, cover_image, volume, issue_number, month, year, editorial_note, status, published_at, created_at"
+        )
+        .in("status", ["published", "Published"])
+        .order("published_at", { ascending: false }),
+      supabase
+        .from("publications")
+        .select(
+          "id, title, slug, subtitle, summary, publication_type, format, cover_url, status, download_policy, published_at, created_at"
+        )
+        .eq("status", "published")
+        .neq("download_policy", "private_editorial")
+        .order("published_at", { ascending: false }),
+    ]);
+
+    const seenSlugs = new Set<string>();
+    const combined: Array<Record<string, any>> = [];
+
+    for (const m of magRes.data || []) {
+      const slug = String(m.slug || m.id).trim();
+      if (!slug || seenSlugs.has(slug)) continue;
+      seenSlugs.add(slug);
+      combined.push({
+        ...m,
+        source: "magazine",
+        slug,
+        status: "Published",
+        publication_type: m.publication_type || "magazine",
+        coverImage: m.cover_image,
+        cover_url: m.cover_image,
+        published_at: m.published_at || m.created_at || null,
+        href: `/magazine/${encodeURIComponent(slug)}`,
+      });
+    }
+
+    for (const p of pubRes.data || []) {
+      const slug = String(p.slug || p.id).trim();
+      if (!slug || seenSlugs.has(slug)) continue;
+      seenSlugs.add(slug);
+      combined.push({
+        id: `pub:${p.id}`,
+        source: "publication",
+        slug,
+        title: p.title,
+        subtitle: p.subtitle || null,
+        summary: p.summary || null,
+        publication_type: p.publication_type || "report",
+        status: "Published",
+        cover_image: p.cover_url || null,
+        coverImage: p.cover_url || null,
+        cover_url: p.cover_url || null,
+        published_at: p.published_at || p.created_at || null,
+        href: `/publications/${encodeURIComponent(slug)}`,
+      });
+    }
+
+    combined.sort((a, b) => {
+      const ta = a.published_at ? Date.parse(String(a.published_at)) : 0;
+      const tb = b.published_at ? Date.parse(String(b.published_at)) : 0;
+      return tb - ta;
+    });
+
+    return combined;
   },
   ["public-magazine-issues"],
-  { revalidate: 300, tags: ["magazines"] }
+  { revalidate: 300, tags: ["magazines", "publications"] }
 );
 
 /**
