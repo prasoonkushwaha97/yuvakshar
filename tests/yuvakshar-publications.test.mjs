@@ -18,6 +18,13 @@ import {
   isValidPdfSignature,
   getAdaptiveShelfMode,
   normalizePublicationSortParam,
+  isValidImageMagicBytes,
+  isSafePublicationStoragePath,
+  validatePublicationUploadFile,
+  getCategoryFieldGroup,
+  PUBLICATION_TYPE_LABELS,
+  MAX_PUBLICATION_PDF_BYTES,
+  MAX_PUBLICATION_COVER_BYTES,
 } from "../src/lib/publications/publicationsCore.ts";
 
 const ROOT = process.cwd();
@@ -238,4 +245,106 @@ test("Hybrid Digital Publication Library supports adaptive layouts, sorting, and
   assert.match(client, /aria-modal="true"/);
   assert.match(client, /loadRecentReadingPositions/);
   assert.match(client, /ArrowRight/);
+});
+
+test("Upload validators enforce allowlist, size limits, magic bytes, and path safety", () => {
+  // Valid cover & PDF
+  assert.equal(
+    validatePublicationUploadFile({
+      kind: "cover",
+      mimeType: "image/webp",
+      fileSize: 1024 * 500,
+      fileName: "cover.webp",
+    }).ok,
+    true
+  );
+  assert.equal(
+    validatePublicationUploadFile({
+      kind: "pdf",
+      mimeType: "application/pdf",
+      fileSize: 1024 * 1024 * 2,
+      fileName: "report.pdf",
+    }).ok,
+    true
+  );
+
+  // Oversize cover (>5MB) and oversize PDF (>50MB)
+  assert.equal(
+    validatePublicationUploadFile({
+      kind: "cover",
+      mimeType: "image/jpeg",
+      fileSize: MAX_PUBLICATION_COVER_BYTES + 1,
+      fileName: "big.jpg",
+    }).ok,
+    false
+  );
+  assert.equal(
+    validatePublicationUploadFile({
+      kind: "pdf",
+      mimeType: "application/pdf",
+      fileSize: MAX_PUBLICATION_PDF_BYTES + 1,
+      fileName: "huge.pdf",
+    }).ok,
+    false
+  );
+
+  // Unsupported MIME types
+  assert.equal(
+    validatePublicationUploadFile({
+      kind: "cover",
+      mimeType: "image/svg+xml",
+      fileSize: 1000,
+      fileName: "evil.svg",
+    }).ok,
+    false
+  );
+  assert.equal(
+    validatePublicationUploadFile({
+      kind: "pdf",
+      mimeType: "application/x-msdownload",
+      fileSize: 1000,
+      fileName: "bad.exe",
+    }).ok,
+    false
+  );
+
+  // Magic bytes verification (JPEG, PNG, WebP)
+  const jpeg = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0, 0, 0, 0, 0, 0, 0, 0]);
+  const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0]);
+  const webp = new Uint8Array([0x52, 0x49, 0x46, 0x46, 0, 0, 0, 0, 0x57, 0x45, 0x42, 0x50]);
+  const fake = new Uint8Array([0x3c, 0x73, 0x76, 0x67, 0, 0, 0, 0, 0, 0, 0, 0]);
+  assert.equal(isValidImageMagicBytes(jpeg, "image/jpeg"), true);
+  assert.equal(isValidImageMagicBytes(png, "image/png"), true);
+  assert.equal(isValidImageMagicBytes(webp, "image/webp"), true);
+  assert.equal(isValidImageMagicBytes(fake, "image/jpeg"), false);
+
+  // Storage path traversal & cross-prefix protection
+  assert.equal(isSafePublicationStoragePath("drafts/user-1/cover-1.webp", "drafts/user-1/"), true);
+  assert.equal(isSafePublicationStoragePath("drafts/user-2/cover-1.webp", "drafts/user-1/"), false);
+  assert.equal(isSafePublicationStoragePath("drafts/user-1/../user-2/a.pdf", "drafts/user-1/"), false);
+  assert.equal(isSafePublicationStoragePath("/drafts/user-1/a.pdf", "drafts/user-1/"), false);
+});
+
+test("Category field groups and composer drawer match unified upload spec", () => {
+  assert.equal(getCategoryFieldGroup("magazine"), "issue");
+  assert.equal(getCategoryFieldGroup("special_issue"), "issue");
+  assert.equal(getCategoryFieldGroup("report"), "document");
+  assert.equal(getCategoryFieldGroup("document"), "document");
+  assert.equal(getCategoryFieldGroup("research_publication"), "document");
+  assert.equal(getCategoryFieldGroup("booklet"), "book");
+  assert.equal(getCategoryFieldGroup("literary_collection"), "book");
+  assert.equal(getCategoryFieldGroup("special_story"), "general");
+  assert.equal(getCategoryFieldGroup(""), "general");
+
+  assert.equal(PUBLICATION_TYPE_LABELS.booklet.hi, "पुस्तक / पुस्तिका");
+  assert.equal(PUBLICATION_TYPE_LABELS.document.hi, "दस्तावेज़");
+
+  const drawer = read("src/components/admin/publications/PublicationComposerDrawer.tsx");
+  assert.match(drawer, /श्रेणी चुनें/);
+  assert.match(drawer, /कवर अपलोड करें/);
+  assert.match(drawer, /PDF अपलोड करें/);
+  assert.match(drawer, /URL से जोड़ें/);
+  assert.match(drawer, /pb-\[max\(0\.75rem,env\(safe-area-inset-bottom\)\)\]/);
+  assert.match(drawer, /createPublicationUploadSignedUrl/);
+  assert.match(drawer, /finalizePublicationUpload/);
 });

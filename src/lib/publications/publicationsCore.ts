@@ -62,9 +62,9 @@ export const PUBLICATION_TYPE_LABELS: Record<PublicationType, { hi: string; en: 
   special_story: { hi: "विशेष स्टोरी", en: "Special Story" },
   research_publication: { hi: "शोध प्रकाशन", en: "Research Publication" },
   report: { hi: "प्रतिवेदन", en: "Report" },
-  document: { hi: "दस्तावेज", en: "Document" },
+  document: { hi: "दस्तावेज़", en: "Document" },
   literary_collection: { hi: "साहित्यिक संग्रह", en: "Literary Collection" },
-  booklet: { hi: "पुस्तिका", en: "Booklet" },
+  booklet: { hi: "पुस्तक / पुस्तिका", en: "Book / Booklet" },
 };
 
 export const PUBLICATION_FORMAT_LABELS: Record<PublicationFormat, { hi: string; en: string }> = {
@@ -361,3 +361,156 @@ export function isPublicationTableMissingError(err: unknown): boolean {
   const msg = String((err as { message?: unknown }).message || "").toLowerCase();
   return code === "42P01" || code === "PGRST205" || msg.includes("does not exist") || msg.includes("schema cache");
 }
+
+// Reuses existing Supabase Storage buckets (no new buckets required).
+export const PUBLICATIONS_PRIVATE_BUCKET = "publications-private";
+export const PUBLICATIONS_PUBLIC_BUCKET = "publications-public";
+export const MAX_PUBLICATION_PDF_BYTES = 50 * 1024 * 1024; // 50 MB (matches bucket limit)
+export const MAX_PUBLICATION_COVER_BYTES = 5 * 1024 * 1024; // 5 MB (matches magazine cover limit)
+
+export const ALLOWED_PUBLICATION_COVER_MIME_TYPES = [
+  "image/jpeg",
+  "image/jpg",
+  "image/png",
+  "image/webp",
+] as const;
+
+export const ALLOWED_PUBLICATION_PDF_MIME_TYPES = ["application/pdf"] as const;
+
+export type PublicationUploadKind = "cover" | "pdf";
+export type CategoryFieldGroup = "issue" | "document" | "book" | "general";
+
+export function getCategoryFieldGroup(type: PublicationType | "" | null | undefined): CategoryFieldGroup {
+  if (type === "magazine" || type === "special_issue") return "issue";
+  if (type === "report" || type === "document" || type === "research_publication") return "document";
+  if (type === "booklet" || type === "literary_collection") return "book";
+  return "general";
+}
+
+export function formatFileSizeHindi(bytes: number | null | undefined): string {
+  if (!bytes || !Number.isFinite(bytes) || bytes <= 0) return "";
+  if (bytes < 1024) return `${Math.round(bytes)} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+}
+
+export function validatePublicationUploadFile(input: {
+  kind: PublicationUploadKind;
+  mimeType: string;
+  fileSize: number;
+  fileName?: string;
+}): { ok: boolean; errorHi?: string; errorEn?: string } {
+  const mime = (input.mimeType || "").trim().toLowerCase();
+  const ext = (input.fileName || "").trim().toLowerCase().split(".").pop() || "";
+
+  if (input.kind === "cover") {
+    const allowedMime = (ALLOWED_PUBLICATION_COVER_MIME_TYPES as readonly string[]).includes(mime);
+    const allowedExt = ["jpg", "jpeg", "png", "webp"].includes(ext);
+    if (!allowedMime && !(mime === "" && allowedExt)) {
+      return {
+        ok: false,
+        errorHi: "केवल JPEG, PNG या WebP कवर छवि स्वीकार्य है।",
+        errorEn: "Only JPEG, PNG, or WebP cover images are allowed.",
+      };
+    }
+    if (!Number.isFinite(input.fileSize) || input.fileSize <= 0) {
+      return {
+        ok: false,
+        errorHi: "खाली फ़ाइल अपलोड नहीं की जा सकती।",
+        errorEn: "Empty files cannot be uploaded.",
+      };
+    }
+    if (input.fileSize > MAX_PUBLICATION_COVER_BYTES) {
+      return {
+        ok: false,
+        errorHi: "कवर छवि का आकार अधिकतम 5 MB हो सकता है।",
+        errorEn: "Cover image size cannot exceed 5 MB.",
+      };
+    }
+    return { ok: true };
+  }
+
+  // PDF upload
+  const isPdfMime = (ALLOWED_PUBLICATION_PDF_MIME_TYPES as readonly string[]).includes(mime);
+  const isPdfExt = ext === "pdf";
+  if (!isPdfMime && !(mime === "" && isPdfExt)) {
+    return {
+      ok: false,
+      errorHi: "केवल PDF फ़ाइल (.pdf) स्वीकार्य है।",
+      errorEn: "Only PDF files (.pdf) are allowed.",
+    };
+  }
+  if (!Number.isFinite(input.fileSize) || input.fileSize <= 0) {
+    return {
+      ok: false,
+      errorHi: "खाली PDF फ़ाइल अपलोड नहीं की जा सकती।",
+      errorEn: "Empty PDF files cannot be uploaded.",
+    };
+  }
+  if (input.fileSize > MAX_PUBLICATION_PDF_BYTES) {
+    return {
+      ok: false,
+      errorHi: "PDF फ़ाइल का आकार अधिकतम 50 MB हो सकता है।",
+      errorEn: "PDF file size cannot exceed 50 MB.",
+    };
+  }
+  return { ok: true };
+}
+
+/**
+ * Validates actual image magic bytes (JPEG, PNG, WebP) so server never trusts client MIME headers.
+ */
+export function isValidImageMagicBytes(bytes: Uint8Array, mimeType?: string): boolean {
+  if (!bytes || bytes.length < 12) return false;
+  const isJpeg = bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
+  const isPng =
+    bytes[0] === 0x89 &&
+    bytes[1] === 0x50 &&
+    bytes[2] === 0x4e &&
+    bytes[3] === 0x47 &&
+    bytes[4] === 0x0d &&
+    bytes[5] === 0x0a &&
+    bytes[6] === 0x1a &&
+    bytes[7] === 0x0a;
+  const isWebp =
+    bytes[0] === 0x52 && // R
+    bytes[1] === 0x49 && // I
+    bytes[2] === 0x46 && // F
+    bytes[3] === 0x46 && // F
+    bytes[8] === 0x57 && // W
+    bytes[9] === 0x45 && // E
+    bytes[10] === 0x42 && // B
+    bytes[11] === 0x50; // P
+
+  const m = (mimeType || "").trim().toLowerCase();
+  if (m === "image/jpeg" || m === "image/jpg") return isJpeg;
+  if (m === "image/png") return isPng;
+  if (m === "image/webp") return isWebp;
+  return isJpeg || isPng || isWebp;
+}
+
+/**
+ * Rejects path traversal, leading slashes, backslashes, and paths outside expectedPrefix.
+ */
+export function isSafePublicationStoragePath(path: string, expectedPrefix: string): boolean {
+  if (!path || typeof path !== "string") return false;
+  if (!expectedPrefix || typeof expectedPrefix !== "string") return false;
+  if (path.startsWith("/") || path.includes("\\") || path.includes("..") || path.includes("\0")) {
+    return false;
+  }
+  const normalizedPrefix = expectedPrefix.endsWith("/") ? expectedPrefix : `${expectedPrefix}/`;
+  return path.startsWith(normalizedPrefix) && path.length > normalizedPrefix.length;
+}
+
+export function sanitizeUploadFilename(raw: string, fallbackExt: string): string {
+  const base = (raw || "file")
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9._-]/g, "-")
+    .replace(/-+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 64);
+  if (!base) return `file${fallbackExt}`;
+  return base.endsWith(fallbackExt) ? base : `${base.replace(/\.[^.]+$/, "")}${fallbackExt}`;
+}
+
