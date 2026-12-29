@@ -1820,35 +1820,19 @@ export function CmsProvider({
   };
 
 
-  const likeComment = async (id: string) => {
-    if (supabaseConfigured) {
-      // In a real app this might use an RPC or edge function to increment.
-      const comment = comments.find(c => c.id === id);
-      if (comment) {
-        await supabase.from("comments").update({ likes: (comment.likes || 0) + 1 }).eq("id", id);
-      }
-    } else {
-      const updated = comments.map(c => c.id === id ? { ...c, likes: (c.likes || 0) + 1 } : c);
-      setComments(updated);
-    }
+  const likeComment = async (_id: string) => {
+    // Standalone article comments are permanently disabled (Migration 067).
+    return;
   };
 
-  const editComment = async (id: string, newContent: string) => {
-    if (supabaseConfigured) {
-      await supabase.from("comments").update({ content: newContent }).eq("id", id);
-    } else {
-      const updated = comments.map(c => c.id === id ? { ...c, content: newContent } : c);
-      setComments(updated);
-    }
+  const editComment = async (_id: string, _newContent: string) => {
+    // Standalone article comments are permanently disabled (Migration 067).
+    return;
   };
 
-  const deleteComment = async (id: string) => {
-    if (supabaseConfigured) {
-      await supabase.from("comments").delete().eq("id", id);
-    } else {
-      const updated = comments.filter(c => c.id !== id);
-      setComments(updated);
-    }
+  const deleteComment = async (_id: string) => {
+    // Standalone article comments are permanently disabled (Migration 067).
+    return;
   };
 
 
@@ -2005,52 +1989,19 @@ export function CmsProvider({
     logActivity(`Submission status updated for ${id} to ${status}`);
   };
 
-  // 7. Comment Operations
-  const addComment = async (articleId: string, name: string, content: string, parentId?: string | null) => {
-    const newComment: Comment = {
-      id: `comm-${Date.now()}`,
-      article_id: articleId,
-      parent_id: parentId || null,
-      name,
-      content,
-      likes: 0,
-      status: "approved", // auto-approve for now
-      is_reported: false,
-      created_at: new Date().toISOString()
-    };
-
-    if (supabaseConfigured) {
-      await supabase.from("comments").insert({
-        article_id: articleId,
-        parent_id: parentId || null,
-        name,
-        content,
-        status: "approved"
-      });
-    } else {
-      const updated = [newComment, ...comments];
-      setComments(updated);
-    }
-    logActivity(`Comment added to article ${articleId} by ${name}`);
+  // 7. Standalone Article Comments — permanently disabled (Migration 067). Use Chaupal.
+  const addComment = async (_articleId: string, _name: string, _content: string, _parentId?: string | null) => {
+    throw new Error("Standalone article comments are disabled. Please discuss on Chaupal.");
   };
 
-  const moderateComment = async (id: string, status: Comment["status"]) => {
-    if (supabaseConfigured) {
-      await supabase.from("comments").update({ status }).eq("id", id);
-    } else {
-      const updated = comments.map(c => c.id === id ? { ...c, status } : c);
-      setComments(updated);
-    }
-    logActivity(`Comment moderated: ${id} status updated to ${status}`);
+  const moderateComment = async (_id: string, _status: Comment["status"]) => {
+    // Standalone article comments are permanently disabled (Migration 067).
+    return;
   };
 
-  const reportComment = async (id: string) => {
-    if (supabaseConfigured) {
-      await supabase.from("comments").update({ is_reported: true }).eq("id", id);
-    } else {
-      const updated = comments.map(c => c.id === id ? { ...c, is_reported: true } : c);
-      setComments(updated);
-    }
+  const reportComment = async (_id: string) => {
+    // Standalone article comments are permanently disabled (Migration 067).
+    return;
   };
 
   // 8. Ads Operations

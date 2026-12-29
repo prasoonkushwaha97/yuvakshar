@@ -38,5 +38,7 @@ test("Migration 067 scopes deletion strictly to public.comments and protects Cha
   assert.doesNotMatch(sql, /DELETE FROM public\.editorial_comments/i);
   assert.doesNotMatch(sql, /DELETE FROM public\.articles/i);
   assert.doesNotMatch(sql, /DELETE FROM public\.profiles/i);
-  assert.match(sql, /PENDING EXPLICIT OWNER APPROVAL/);
+  assert.match(sql, /EXECUTED & VERIFIED ON PRODUCTION/);
+  assert.match(sql, /REVOKE INSERT, UPDATE, DELETE ON public\.comments FROM anon, authenticated;/);
+  assert.match(sql, /Standalone article comments permanently disabled/);
 });
