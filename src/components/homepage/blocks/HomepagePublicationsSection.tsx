@@ -13,6 +13,9 @@ export interface HomepagePublicationItem {
   source?: "magazine" | "publication";
   slug?: string | null;
   title?: string | null;
+  subtitle?: string | null;
+  summary?: string | null;
+  editorial_note?: string | null;
   publication_type?: string | null;
   cover_image?: string | null;
   coverImage?: string | null;
@@ -51,6 +54,12 @@ function resolveHref(pub: HomepagePublicationItem): string {
   return getMagazineUrl({ slug: pub.slug || undefined, id: pub.id });
 }
 
+function resolveDescription(pub: HomepagePublicationItem): string | null {
+  const raw = pub.summary || pub.editorial_note || pub.subtitle || "";
+  const clean = typeof raw === "string" ? raw.trim() : "";
+  return clean.length > 0 ? clean : null;
+}
+
 export default function HomepagePublicationsSection({
   publications,
 }: {
@@ -61,19 +70,19 @@ export default function HomepagePublicationsSection({
 
   const gridClass =
     items.length === 1
-      ? "grid grid-cols-1 max-w-3xl"
+      ? "grid grid-cols-1 max-w-2xl"
       : items.length === 2
-        ? "grid grid-cols-1 md:grid-cols-2 gap-4 lg:gap-5"
-        : "grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 lg:gap-5";
+        ? "grid grid-cols-1 md:grid-cols-2 gap-3.5 lg:gap-4"
+        : "grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5 lg:gap-4";
 
   return (
     <section
       aria-labelledby="homepage-publications-heading"
-      className="w-full py-8 lg:py-10 bg-[#FAF8F3] dark:bg-[#151619] border-t border-stone-200/70 dark:border-[#303238]"
+      className="w-full py-6 lg:py-8 bg-[#FAF8F3] dark:bg-[#151619] border-t border-stone-200/70 dark:border-[#303238]"
     >
       <div className="max-w-[1400px] mx-auto px-4 md:px-8">
         {/* Compact Section Header */}
-        <div className="flex items-center justify-between gap-4 mb-5">
+        <div className="flex items-center justify-between gap-4 mb-4">
           <h2
             id="homepage-publications-heading"
             className="text-xl sm:text-2xl font-serif font-bold text-stone-900 dark:text-[#F5F5F5] leading-tight"
@@ -89,12 +98,13 @@ export default function HomepagePublicationsSection({
           </Link>
         </div>
 
-        {/* Adaptive Horizontal Editorial Cards */}
+        {/* Adaptive Compact Horizontal Editorial Cards */}
         <div className={gridClass}>
           {items.map((pub) => {
             const coverSrc = pub.cover_image || pub.coverImage || pub.cover_url || null;
             const categoryHi = resolveCategoryLabelHi(pub.publication_type);
             const dateHi = formatPublicationDateHi(pub.published_at || pub.created_at);
+            const description = resolveDescription(pub);
             const href = resolveHref(pub);
             const isSingle = items.length === 1;
 
@@ -102,14 +112,14 @@ export default function HomepagePublicationsSection({
               <Link
                 key={pub.id}
                 href={href}
-                className="group flex items-stretch gap-4 rounded-2xl border border-stone-200/80 dark:border-[#303238] bg-white dark:bg-[#1C1E22] p-3.5 sm:p-4 hover:border-[#F97316]/40 dark:hover:border-[#F97316]/40 transition-colors"
+                className="group flex items-start gap-3.5 rounded-xl border border-stone-200/80 dark:border-[#303238] bg-white dark:bg-[#1C1E22] p-3 sm:p-3.5 hover:border-[#F97316]/50 dark:hover:border-[#F97316]/50 transition-colors"
               >
-                {/* Cover preserving original aspect ratio */}
+                {/* Cover preserving original aspect ratio without cropping or distortion */}
                 <div
-                  className={`relative shrink-0 overflow-hidden rounded-xl bg-stone-100 dark:bg-[#151619] border border-stone-200/60 dark:border-[#303238] ${
+                  className={`relative shrink-0 overflow-hidden rounded-lg bg-stone-100 dark:bg-[#151619] border border-stone-200/60 dark:border-[#303238] ${
                     isSingle
-                      ? "w-[116px] sm:w-[140px] aspect-[3/4]"
-                      : "w-[88px] sm:w-[104px] aspect-[3/4]"
+                      ? "w-[96px] sm:w-[116px] aspect-[3/4]"
+                      : "w-[76px] sm:w-[88px] aspect-[3/4]"
                   }`}
                 >
                   {coverSrc ? (
@@ -120,39 +130,43 @@ export default function HomepagePublicationsSection({
                       unoptimized
                       loading="lazy"
                       className="object-contain transition-transform duration-300 group-hover:scale-[1.03]"
-                      sizes={isSingle ? "(max-width: 640px) 116px, 140px" : "(max-width: 640px) 88px, 104px"}
+                      sizes={isSingle ? "(max-width: 640px) 96px, 116px" : "(max-width: 640px) 76px, 88px"}
                     />
                   ) : (
-                    <div className="w-full h-full flex items-center justify-center text-stone-500 dark:text-[#A1A1AA] font-serif text-xs px-2 text-center">
+                    <div className="w-full h-full flex items-center justify-center text-stone-500 dark:text-[#A1A1AA] font-serif text-[11px] px-1.5 text-center">
                       युवाक्षर
                     </div>
                   )}
                 </div>
 
-                {/* Publication Metadata */}
-                <div className="flex min-w-0 flex-1 flex-col justify-between py-0.5">
-                  <div className="space-y-1.5">
-                    <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px] font-sans">
-                      <span className="font-bold text-[#C2410C] dark:text-[#FB923C]">
-                        {categoryHi}
+                {/* Balanced Publication Metadata */}
+                <div className="flex min-w-0 flex-1 flex-col gap-1.5 py-0.5">
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] font-sans">
+                    <span className="font-bold text-[#C2410C] dark:text-[#FB923C]">
+                      {categoryHi}
+                    </span>
+                    {dateHi && (
+                      <span className="text-stone-600 dark:text-[#A1A1AA] tabular-nums">
+                        {dateHi}
                       </span>
-                      {dateHi && (
-                        <span className="text-stone-600 dark:text-[#A1A1AA] tabular-nums">
-                          {dateHi}
-                        </span>
-                      )}
-                    </div>
-
-                    <h3
-                      className={`font-serif font-bold text-stone-900 dark:text-[#F5F5F5] leading-snug line-clamp-2 group-hover:text-[#C2410C] dark:group-hover:text-[#FB923C] transition-colors ${
-                        isSingle ? "text-lg sm:text-xl" : "text-[15px] sm:text-base"
-                      }`}
-                    >
-                      {pub.title}
-                    </h3>
+                    )}
                   </div>
 
-                  <span className="mt-2.5 inline-flex items-center gap-1 text-xs font-sans font-semibold text-stone-700 dark:text-[#D4D4D8] group-hover:text-[#C2410C] dark:group-hover:text-[#FB923C] transition-colors">
+                  <h3
+                    className={`font-serif font-bold text-stone-900 dark:text-[#F5F5F5] leading-snug line-clamp-2 group-hover:text-[#C2410C] dark:group-hover:text-[#FB923C] transition-colors ${
+                      isSingle ? "text-lg sm:text-xl" : "text-[15px] sm:text-base"
+                    }`}
+                  >
+                    {pub.title}
+                  </h3>
+
+                  {description && (
+                    <p className="text-xs font-serif text-stone-600 dark:text-[#A1A1AA] leading-relaxed line-clamp-2">
+                      {description}
+                    </p>
+                  )}
+
+                  <span className="pt-1 inline-flex items-center gap-1 text-xs font-sans font-semibold text-stone-700 dark:text-[#D4D4D8] group-hover:text-[#C2410C] dark:group-hover:text-[#FB923C] transition-colors">
                     <span>पढ़ें</span>
                     <ChevronRight
                       className="w-3.5 h-3.5 transition-transform duration-150 group-hover:translate-x-0.5"
