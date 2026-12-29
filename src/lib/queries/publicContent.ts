@@ -29,7 +29,7 @@ function normalizePublicArticle(art: Record<string, any>): any {
     category_hi: cat?.name || "समाचार",
     category_id: art.category_id,
     categories: cat ? { id: cat.id, name: cat.name, name_hi: cat.name, slug: cat.slug } : null,
-    author: prof?.name || "युवाक्षर डेस्क",
+    author: prof?.name || "युवाक्षर",
     author_id: art.author_id,
     authorProfile: prof || null,
     profiles: prof || null,

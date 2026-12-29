@@ -178,7 +178,7 @@ export default function EditorClient({
     published_at: article?.published_at || new Date().toISOString(),
     created_at: article?.created_at || new Date().toISOString(),
     categories: article?.categories || { id: category, name_hi: "संपादकीय" },
-    profiles: article?.profiles || { id: author, name: "युवाक्षर डेस्क" },
+    profiles: article?.profiles || { id: author, name: "युवाक्षर" },
   };
 
   const handleSave = async (e?: React.FormEvent, customStatus?: string) => {

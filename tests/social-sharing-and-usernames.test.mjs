@@ -93,7 +93,7 @@ test("Public profile metadata never selects private email or phone fields", () =
 });
 
 test("Reserved usernames protect brand/admin/system/routes and allow @yuvakshar strictly for official UUID", () => {
-  assert.equal(OFFICIAL_YUVAKSHAR_USER_ID, "7a94ff5a-998a-4edf-a1b0-3cf84c0144ff");
+  assert.equal(OFFICIAL_YUVAKSHAR_USER_ID, "2ffe02cb-b76e-4b4b-a1ba-65b5f3529c46");
   for (const name of [
     "yuvakshar",
     "admin",
