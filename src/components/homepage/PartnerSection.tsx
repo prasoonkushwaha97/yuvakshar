@@ -25,7 +25,7 @@ export default function PartnerSection() {
           {/* Logo */}
           <div className="relative w-[160px] h-[160px] md:w-[200px] md:h-[200px] shrink-0">
             <Image
-              src="/images/partners/kaalchakra-logo.png"
+              src="/images/partners/kaalchakra-logo.svg"
               alt="The Kaalchakra Logo"
               fill
               className="object-contain drop-shadow-sm group-hover:scale-[1.03] transition-transform duration-500"
