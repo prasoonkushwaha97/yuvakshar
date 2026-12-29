@@ -5,6 +5,8 @@ import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { getCurrentUser, hasAnyRole } from "@/lib/rbacService";
 import { extractStorageObjectPath, isUuid, safeUrl } from "@/lib/security/safe";
 import { logGovernanceAction } from "./governanceAuditActions";
+import { processUploadedImage } from "@/lib/media/imageProcessor";
+import { MEDIA_PROFILES, type MediaProfileId } from "@/lib/media/mediaOptimizer";
 
 export interface MediaAssetItem {
   id: string;
@@ -193,35 +195,187 @@ export async function uploadMediaAsset(formData: FormData): Promise<{
 
   const bucket = isPdf ? "magazine-private" : "yuvakshar-media";
   const safeName = sanitizeFileName(file.name);
-  const objectPath = `${user.id}/library/${Date.now()}-${safeName}`;
-  const buffer = Buffer.from(await file.arrayBuffer());
+  const stamp = Date.now();
+  const baseNoExt = safeName.replace(/\.[^.]+$/, "") || "asset";
+  const rawBuffer = Buffer.from(await file.arrayBuffer());
 
-  const { error: uploadErr } = await supabaseAdmin.storage.from(bucket).upload(objectPath, buffer, {
-    contentType: isPdf ? "application/pdf" : file.type,
-    upsert: false,
-  });
+  if (isPdf) {
+    const objectPath = `${user.id}/library/${stamp}-${safeName}`;
+    const { error: uploadErr } = await supabaseAdmin.storage.from(bucket).upload(objectPath, rawBuffer, {
+      contentType: "application/pdf",
+      cacheControl: "3600",
+      upsert: false,
+    });
+    if (uploadErr) {
+      return { success: false, error: uploadErr.message };
+    }
+    const storedUrl = `storage://${bucket}/${objectPath}`;
+    const { data: inserted, error: dbErr } = await supabaseAdmin
+      .from("media_assets")
+      .insert({
+        filename: file.name.slice(0, 180),
+        url: storedUrl,
+        thumbnail_url: null,
+        type: "pdf",
+        metadata: {
+          bucket,
+          storage_path: objectPath,
+          mime_type: "application/pdf",
+          size_bytes: file.size,
+          alt_text: altText,
+        },
+        tags: [],
+        usage_count: 0,
+        uploaded_by: user.id,
+      })
+      .select("id, filename, url, thumbnail_url, type, metadata, tags, usage_count, uploaded_by, created_at")
+      .single();
 
-  if (uploadErr) {
-    return { success: false, error: uploadErr.message };
+    if (dbErr || !inserted) {
+      await supabaseAdmin.storage.from(bucket).remove([objectPath]).catch(() => {});
+      return { success: false, error: dbErr?.message || "Failed to save asset metadata" };
+    }
+
+    await logGovernanceAction("MEDIA_UPLOADED", "media_assets", inserted.id, {
+      filename: file.name,
+      bucket,
+      size_bytes: file.size,
+    });
+
+    revalidatePath("/admin/media");
+    revalidatePath("/admin/performance");
+    return {
+      success: true,
+      asset: {
+        id: inserted.id,
+        filename: inserted.filename,
+        url: inserted.url,
+        thumbnail_url: null,
+        type: inserted.type,
+        mime_type: "application/pdf",
+        size_bytes: file.size,
+        width: null,
+        height: null,
+        alt_text: altText,
+        tags: [],
+        usage_count: 0,
+        bucket,
+        uploaded_by: user.id,
+        uploader_name: "You",
+        created_at: inserted.created_at,
+        is_duplicate: false,
+      },
+    };
   }
 
-  const storedUrl = isPdf
-    ? `storage://${bucket}/${objectPath}`
-    : supabaseAdmin.storage.from(bucket).getPublicUrl(objectPath).data.publicUrl;
+  // Image upload: process through Sharp pipeline
+  const requestedProfile = String(formData.get("profile") || "article_cover") as MediaProfileId;
+  const profileId: MediaProfileId = Object.prototype.hasOwnProperty.call(MEDIA_PROFILES, requestedProfile)
+    ? requestedProfile
+    : "article_cover";
+
+  let processed;
+  try {
+    processed = await processUploadedImage(rawBuffer, file.type, profileId);
+  } catch (err) {
+    return {
+      success: false,
+      error: err instanceof Error ? err.message : "Invalid or corrupted image file",
+    };
+  }
+
+  const uploadedPaths: string[] = [];
+  const cleanup = async () => {
+    if (uploadedPaths.length > 0) {
+      await supabaseAdmin.storage.from(bucket).remove(uploadedPaths).catch(() => {});
+    }
+  };
+
+  // Preserve original copy only when transformed
+  let originalPath: string | null = null;
+  let originalUrl: string | null = null;
+  if (!processed.bypassed) {
+    originalPath = `originals/${user.id}/library/${stamp}-${safeName}`;
+    const { error: origErr } = await supabaseAdmin.storage.from(bucket).upload(originalPath, rawBuffer, {
+      contentType: file.type,
+      cacheControl: "31536000",
+      upsert: false,
+    });
+    if (!origErr) {
+      uploadedPaths.push(originalPath);
+      originalUrl = supabaseAdmin.storage.from(bucket).getPublicUrl(originalPath).data.publicUrl;
+    } else {
+      originalPath = null;
+    }
+  }
+
+  // Upload primary optimized image
+  const primaryPath = `${user.id}/library/${stamp}-${baseNoExt}.${processed.primary.ext}`;
+  const { error: primaryErr } = await supabaseAdmin.storage.from(bucket).upload(primaryPath, processed.primary.buffer, {
+    contentType: processed.primary.mimeType,
+    cacheControl: "31536000",
+    upsert: false,
+  });
+  if (primaryErr) {
+    await cleanup();
+    return { success: false, error: primaryErr.message };
+  }
+  uploadedPaths.push(primaryPath);
+  const storedUrl = supabaseAdmin.storage.from(bucket).getPublicUrl(primaryPath).data.publicUrl;
+
+  // Upload responsive smaller variants (non-fatal if an extra variant fails)
+  const variantUrls: Record<string, string> = {};
+  let thumbnailUrl = storedUrl;
+  for (const v of processed.variants) {
+    if (v.width === processed.primary.width && v.bytes === processed.primary.bytes) {
+      variantUrls[String(v.width)] = storedUrl;
+      continue;
+    }
+    const vPath = `${user.id}/library/${stamp}-${baseNoExt}-${v.width}w.${v.ext}`;
+    const { error: vErr } = await supabaseAdmin.storage.from(bucket).upload(vPath, v.buffer, {
+      contentType: v.mimeType,
+      cacheControl: "31536000",
+      upsert: false,
+    });
+    if (!vErr) {
+      uploadedPaths.push(vPath);
+      const vUrl = supabaseAdmin.storage.from(bucket).getPublicUrl(vPath).data.publicUrl;
+      variantUrls[String(v.width)] = vUrl;
+      // Pick the smallest variant >= 320px (or smallest available) for fast CMS thumbnails
+      if (thumbnailUrl === storedUrl || v.width >= 320 && v.width <= 640) {
+        thumbnailUrl = vUrl;
+      }
+    }
+  }
 
   const { data: inserted, error: dbErr } = await supabaseAdmin
     .from("media_assets")
     .insert({
       filename: file.name.slice(0, 180),
       url: storedUrl,
-      thumbnail_url: isPdf ? null : storedUrl,
-      type: isPdf ? "pdf" : "image",
+      thumbnail_url: thumbnailUrl,
+      type: "image",
       metadata: {
         bucket,
-        storage_path: objectPath,
-        mime_type: isPdf ? "application/pdf" : file.type,
-        size_bytes: file.size,
+        storage_path: primaryPath,
+        mime_type: processed.primary.mimeType,
+        size_bytes: processed.primary.bytes,
+        width: processed.primary.width || processed.originalWidth,
+        height: processed.primary.height || processed.originalHeight,
         alt_text: altText,
+        optimization: {
+          profile_id: processed.profileId,
+          bypassed: processed.bypassed,
+          bypass_reason: processed.bypassReason || null,
+          original_bytes: processed.originalBytes,
+          optimized_bytes: processed.primary.bytes,
+          savings_bytes: processed.savingsBytes,
+          savings_percent: processed.savingsPercent,
+          original_path: originalPath,
+          original_url: originalUrl,
+          variants: variantUrls,
+          cache_control: "public, max-age=31536000, immutable",
+        },
       },
       tags: [],
       usage_count: 0,
@@ -231,17 +385,21 @@ export async function uploadMediaAsset(formData: FormData): Promise<{
     .single();
 
   if (dbErr || !inserted) {
-    await supabaseAdmin.storage.from(bucket).remove([objectPath]).catch(() => {});
+    await cleanup();
     return { success: false, error: dbErr?.message || "Failed to save asset metadata" };
   }
 
   await logGovernanceAction("MEDIA_UPLOADED", "media_assets", inserted.id, {
     filename: file.name,
     bucket,
-    size_bytes: file.size,
+    profile: processed.profileId,
+    original_bytes: processed.originalBytes,
+    optimized_bytes: processed.primary.bytes,
+    savings_percent: processed.savingsPercent,
   });
 
   revalidatePath("/admin/media");
+  revalidatePath("/admin/performance");
   return {
     success: true,
     asset: {
@@ -250,10 +408,10 @@ export async function uploadMediaAsset(formData: FormData): Promise<{
       url: inserted.url,
       thumbnail_url: inserted.thumbnail_url,
       type: inserted.type,
-      mime_type: isPdf ? "application/pdf" : file.type,
-      size_bytes: file.size,
-      width: null,
-      height: null,
+      mime_type: processed.primary.mimeType,
+      size_bytes: processed.primary.bytes,
+      width: processed.primary.width || processed.originalWidth,
+      height: processed.primary.height || processed.originalHeight,
       alt_text: altText,
       tags: [],
       usage_count: 0,
