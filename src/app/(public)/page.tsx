@@ -109,7 +109,7 @@ export default async function HomePage() {
 
       {/* 2. EDITORIAL PICKS */}
       {picks.length > 0 && (
-        <section className="w-full max-w-[1400px] mx-auto px-4 md:px-8 pt-4 pb-8 lg:pt-6 lg:pb-10">
+        <section className="w-full max-w-[1400px] mx-auto px-4 md:px-8 pt-5 pb-4 lg:pt-7 lg:pb-5">
           <div className="flex items-center justify-between mb-6 border-b border-stone-200 dark:border-[#303238] pb-3">
             <div className="flex items-center space-x-2">
               <Award className="w-5 h-5 text-stone-800 dark:text-stone-300" aria-hidden="true" />
@@ -178,7 +178,7 @@ export default async function HomePage() {
 
       {/* 3. LATEST NEWS */}
       {latestNews.length > 0 && (
-        <section className="w-full max-w-[1400px] mx-auto px-4 md:px-8 py-8 lg:py-12">
+        <section className="w-full max-w-[1400px] mx-auto px-4 md:px-8 pt-4 pb-8 lg:pt-6 lg:pb-10">
           <div className="flex items-center justify-between mb-6 border-b border-stone-200 dark:border-[#303238] pb-3">
             <div className="flex items-center space-x-2">
               <span className="w-2 h-2 rounded-full bg-[#c2410c]" aria-hidden="true" />

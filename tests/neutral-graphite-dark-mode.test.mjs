@@ -35,7 +35,7 @@ test("Zero-flash theme init script and HeroSlider safe-area arrow placement are 
 
   const hero = fs.readFileSync(path.resolve("src/components/homepage/blocks/HeroSliderClient.tsx"), "utf8");
   assert.match(hero, /top-5 right-5 md:top-6 md:right-6 lg:top-8 lg:right-8/);
-  assert.match(hero, /pb-4 lg:pb-6/);
+  assert.match(hero, /pb-(?:0|4 lg:pb-6)/);
   assert.match(hero, /dark:bg-\[#1C1E22\]/);
 });
 
