@@ -14,7 +14,6 @@ import {
   History,
   Image as ImageIcon,
   ShieldAlert,
-  Sparkles,
 } from "lucide-react";
 
 export const dynamic = "force-dynamic";
@@ -201,9 +200,8 @@ export default async function PerformanceCentrePage() {
       {/* Sharp Server-Side Optimization Stats */}
       <section className="rounded-xl border border-[var(--admin-border)] bg-[var(--admin-surface)] p-4">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pb-3 border-b border-[var(--admin-border)]">
-          <h2 className="text-sm font-bold text-[var(--admin-text)] flex items-center gap-2">
-            <Sparkles className="h-4 w-4 text-[var(--admin-accent)]" aria-hidden="true" />
-            <span>Sharp सर्वर-साइड इमेज ऑप्टिमाइज़ेशन पाइपलाइन</span>
+          <h2 className="text-sm font-bold text-[var(--admin-text)]">
+            Sharp सर्वर-साइड इमेज ऑप्टिमाइज़ेशन पाइपलाइन
           </h2>
           <span className="text-[11px] font-medium text-emerald-700 dark:text-emerald-400">
             WebP • रिस्पॉन्सिव वेरिएंट्स • EXIF क्लीनअप • 1-वर्ष कैश

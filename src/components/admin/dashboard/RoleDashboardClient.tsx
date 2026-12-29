@@ -20,7 +20,7 @@ import {
   PenTool,
   RotateCcw,
   SlidersHorizontal,
-  Sparkles,
+  Sliders,
 } from "lucide-react";
 import { type DashboardStats } from "@/lib/dashboardAnalyticsService";
 import { useAdmin } from "@/components/admin/providers/AdminProviders";
@@ -378,7 +378,7 @@ export default function RoleDashboardClient({ data }: { data: DashboardStats }) 
         return (
           <section className="os-glass rounded-2xl border p-4 sm:p-5 h-full flex flex-col gap-3">
             <div className="flex items-center gap-2">
-              <Sparkles className="h-4 w-4 text-[var(--admin-accent)]" aria-hidden="true" />
+              <Sliders className="h-4 w-4 text-[var(--admin-accent)]" aria-hidden="true" />
               <h2 className="font-serif text-base font-semibold text-[var(--admin-text)]">
                 {hi ? "त्वरित कार्य लॉन्चपैड" : "Quick Launchpad"}
               </h2>
