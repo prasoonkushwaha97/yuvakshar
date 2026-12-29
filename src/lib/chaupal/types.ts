@@ -263,8 +263,11 @@ export interface ChaupalResourceFields {
   copyrightNote?: string;
 }
 
-/** EXT-02 / EXT-03: Reference-based editorial source attachment (never duplicates editorial article). */
-export type EditorialSourceType = "article" | "magazine_issue" | "magazine_article";
+/** EXT-02 / EXT-03: Reference-based editorial & community source attachment (never duplicates source). */
+export type EditorialSourceType = "article" | "magazine_issue" | "magazine_article" | "chaupal_post";
+
+/** Context-aware composer modes: full independent post vs simplified repost / discussion. */
+export type ChaupalComposerMode = "independent" | "repost" | "discussion";
 
 export interface EditorialSourceRef {
   sourceType: EditorialSourceType;
@@ -280,6 +283,38 @@ export interface EditorialSourceRef {
   canonicalUrl?: string;
   categoryName?: string | null;
   publishedAt?: string | null;
+}
+
+/**
+ * Deterministically maps an existing editorial category name (Hindi or English)
+ * to a canonical Chaupal topic key without inventing or duplicating categories.
+ */
+export function resolveChaupalTopicFromCategory(categoryName?: string | null): string | null {
+  if (!categoryName) return null;
+  const norm = categoryName.trim().toLowerCase();
+  if (!norm) return null;
+
+  const rules: Array<{ key: string; patterns: string[] }> = [
+    { key: "politics-governance", patterns: ["राजनीति", "शासन", "सरकार", "नीति", "politics", "governance", "policy", "national", "देश"] },
+    { key: "constitution-law", patterns: ["संविधान", "विधि", "कानून", "न्याय", "law", "constitution", "legal", "court"] },
+    { key: "economy", patterns: ["अर्थ", "व्यापार", "बजट", "economy", "business", "finance", "market", "रोजगार"] },
+    { key: "education-research", patterns: ["शिक्षा", "शोध", "कैरियर", "education", "research", "career", "academic"] },
+    { key: "journalism-media", patterns: ["पत्रकारिता", "मीडिया", "तथ्य", "media", "journalism", "press"] },
+    { key: "literature-culture", patterns: ["साहित्य", "संस्कृति", "कला", "कविता", "कहानी", "literature", "culture", "art", "book", "पुस्तक"] },
+    { key: "science-technology", patterns: ["विज्ञान", "तकनीक", "प्रौद्योगिकी", "science", "tech", "ai", "digital"] },
+    { key: "environment", patterns: ["पर्यावरण", "जलवायु", "प्रकृति", "environment", "climate", "nature"] },
+    { key: "international-relations", patterns: ["अंतर्राष्ट्रीय", "विदेश", "विश्व", "international", "world", "global", "foreign"] },
+    { key: "society-development", patterns: ["समाज", "विकास", "स्वास्थ्य", "society", "social", "health", "युवा", "youth", "खेल", "sports"] },
+    { key: "history-philosophy", patterns: ["इतिहास", "दर्शन", "विचार", "history", "philosophy", "opinion", "संपादकीय", "editorial"] },
+    { key: "local-rural", patterns: ["स्थानीय", "ग्रामीण", "राज्य", "local", "rural", "state", "regional"] },
+  ];
+
+  for (const rule of rules) {
+    if (rule.patterns.some((p) => norm.includes(p))) {
+      return rule.key;
+    }
+  }
+  return null;
 }
 
 export interface ChaupalEditRevision {

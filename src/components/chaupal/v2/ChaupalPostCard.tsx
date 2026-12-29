@@ -3,6 +3,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
+import dynamic from "next/dynamic";
 import {
   Bookmark,
   BookMarked,
@@ -16,6 +17,7 @@ import {
   MoreHorizontal,
   Paperclip,
   Pin,
+  Repeat2,
   Scale,
   Share2,
   Trash2,
@@ -25,8 +27,9 @@ import {
   CHAUPAL_POST_TYPE_MAP,
   CHAUPAL_TOPIC_MAP,
   type ChaupalPostItem,
+  type EditorialSourceRef,
 } from "@/lib/chaupal/types";
-import { formatRelativeTimeHi, sanitizeChaupalHtml, toSafeVideoEmbedUrl } from "@/lib/chaupal/codec";
+import { formatRelativeTimeHi, sanitizeChaupalHtml, stripHtmlToText, toSafeVideoEmbedUrl } from "@/lib/chaupal/codec";
 import {
   deletePost,
   hidePost,
@@ -41,6 +44,10 @@ import { useCms } from "@/store/CmsContext";
 import { toast } from "sonner";
 import ChaupalEditorialCard from "./ChaupalEditorialCard";
 import ChaupalPollWidget from "./ChaupalPollWidget";
+
+const ChaupalQuickComposer = dynamic(() => import("./ChaupalQuickComposer"), {
+  ssr: false,
+});
 
 interface ChaupalPostCardProps {
   post: ChaupalPostItem;
@@ -62,6 +69,7 @@ const ChaupalPostCard = React.memo(function ChaupalPostCard({ post, isDetail = f
   const [isLocked, setIsLocked] = useState(post.isLocked);
   const [menuOpen, setMenuOpen] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
+  const [repostOpen, setRepostOpen] = useState(false);
   const [reportReason, setReportReason] = useState("");
   const [historyOpen, setHistoryOpen] = useState(false);
   const [hiddenLocally, setHiddenLocally] = useState(false);
@@ -605,6 +613,21 @@ const ChaupalPostCard = React.memo(function ChaupalPostCard({ post, isDetail = f
 
           <button
             type="button"
+            onClick={() => {
+              if (!currentUser) {
+                openAuthModal();
+                return;
+              }
+              setRepostOpen(true);
+            }}
+            aria-label="चौपाल पर रीपोस्ट करें"
+            className="inline-flex items-center gap-1 hover:text-[#f97316] transition-colors cursor-pointer min-h-[34px]"
+          >
+            <Repeat2 className="w-[17px] h-[17px]" strokeWidth={1.7} />
+          </button>
+
+          <button
+            type="button"
             onClick={handleBookmark}
             aria-label={isSaved ? "बुकमार्क हटाएँ" : "बुकमार्क करें"}
             className={`inline-flex items-center gap-1 transition-colors cursor-pointer min-h-[34px] ${
@@ -737,6 +760,27 @@ const ChaupalPostCard = React.memo(function ChaupalPostCard({ post, isDetail = f
             </div>
           </div>
         </div>
+      )}
+
+      {repostOpen && (
+        <ChaupalQuickComposer
+          mode="repost"
+          asModal={true}
+          source={
+            {
+              sourceType: "chaupal_post",
+              sourceId: post.id,
+              sourceSlug: post.id,
+              status: "available",
+              title: post.title || stripHtmlToText(post.body, 140) || "चौपाल चर्चा",
+              categoryName: post.topic ? CHAUPAL_TOPIC_MAP[post.topic]?.labelHi || "चौपाल" : "चौपाल",
+              coverImage: post.mediaUrl || null,
+              canonicalUrl: threadUrl,
+            } satisfies EditorialSourceRef
+          }
+          onClose={() => setRepostOpen(false)}
+          onSuccess={() => setRepostOpen(false)}
+        />
       )}
     </article>
   );
