@@ -23,7 +23,8 @@
 |---|---|---|---|
 | **Medium** | `Content-Security-Policy` is currently `Report-Only` and includes `'unsafe-inline' 'unsafe-eval'` | Open (Planned) | Review violations before promoting to enforcing CSP compatible with TipTap/PDF.js |
 | **Low / Moderate** | `npm audit --omit=dev` reports 2 moderate build-time transitive advisories in `postcss-selector-parser` via `@tailwindcss/typography` (0 high, 0 critical) | Open | Monitor upstream `@tailwindcss/typography`; avoid breaking downgrade (`0.5.4`) |
-| **Info** | Writing Studio extended metadata (`privateNotes`, `checklist`) currently operates in session only; must NOT be added to public `articles` columns | Mitigated (Proposal Ready) | Apply `docs/proposals/069_writing_studio_metadata_proposal.sql` after owner approval (separate RLS-protected `article_editorial_meta` table) |
+| **Low / Info** | Legacy RLS policy `"Articles are viewable by everyone if published"` on `public.articles` still references removed role names (`Super Admin`, `Editor-in-Chief`, `Managing Editor`, `Section Editor`, `Author`) | Open (Owner approval required) | Drop or align with canonical `articles_select` policy in a future approved RLS cleanup |
+| **Info** | Migration `069` preconditions verified (`auth_has_any_role()` exists, `article_editorial_meta` and `article_type` do not exist, `0` public views reference `public.articles`) | Ready for owner approval | Apply `docs/proposals/069_writing_studio_metadata_proposal.sql` after approval (`REVOKE ALL FROM anon`, `GRANT` to `authenticated`, RLS reusing `auth_has_any_role()`) |
 
 ## 3. Secrets & Credentials
 - Zero secrets or tokens committed in this branch.

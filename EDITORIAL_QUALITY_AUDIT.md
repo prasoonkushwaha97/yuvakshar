@@ -1,7 +1,8 @@
 # Editorial Quality Audit — Yuvakshar
 
 **Audit Date:** 2026-12-29  
-**Scope:** Read-only audit of live `public.articles` (`status = 'Published'`) and `public.magazine_issues` in production Supabase (`fbvffiotmlxypxmtlrsz`).  
+**Scope:** Read-only audit of all `105` live `public.articles` (`status = 'Published'`) and `public.magazine_issues` in production Supabase (`fbvffiotmlxypxmtlrsz`).  
+**Article-by-Article Register:** See [EDITORIAL_CORRECTION_REGISTER.md](./EDITORIAL_CORRECTION_REGISTER.md) for all 105 entries prioritized for human editorial review.  
 **No published content or metadata was modified.**
 
 ## 1. Published Articles Inventory Summary
