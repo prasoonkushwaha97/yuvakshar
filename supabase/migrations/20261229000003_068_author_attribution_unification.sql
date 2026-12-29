@@ -1,4 +1,4 @@
--- Migration 067: Author Attribution and Official Profile Unification
+-- Migration 068: Author Attribution and Official Profile Unification
 -- Date: 2026-12-29
 -- Purpose:
 --   1. Normalize the existing official Yuvakshar profile (2ffe02cb-b76e-4b4b-a1ba-65b5f3529c46):
@@ -12,7 +12,7 @@
 --      - Individual author प्रसून कुशवाहा (159aabd0-1087-49c3-a2e7-4bb85924d230): 4 articles untouched.
 --      - Already-linked official Yuvakshar article (c3ba9f7a-375c-4b72-991b-978823f0c662): 1 article untouched.
 --      - Flagged uncertain authorship (b9762b41-8821-4b3e-a4f2-ba70265c7812, slug: contrib-1783721851330-91): left NULL for manual review.
--- Rollback: supabase/rollbacks/20261229000002_067_rollback.sql
+-- Rollback: supabase/rollbacks/20261229000002_068_rollback.sql
 
 BEGIN;
 

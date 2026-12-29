@@ -1,4 +1,4 @@
--- Rollback for Migration 067: Author Attribution and Official Profile Unification
+-- Rollback for Migration 068: Author Attribution and Official Profile Unification
 -- Date: 2026-12-29
 -- Restores:
 --   1. Official Yuvakshar profile username/slug back to 'yuvakshar.' (preserving updated_at).
