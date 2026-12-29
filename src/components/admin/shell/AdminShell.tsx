@@ -228,6 +228,7 @@ function SidebarContent({
                     <Link
                       key={item.id}
                       href={item.href}
+                      prefetch={true}
                       onClick={onNavigate}
                       title={collapsed ? label : undefined}
                       aria-current={active ? "page" : undefined}

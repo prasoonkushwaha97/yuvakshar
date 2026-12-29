@@ -63,9 +63,7 @@ import { useAdmin } from "@/components/admin/providers/AdminProviders";
 import { WEBSITE_WORKSPACE_TABS } from "@/config/adminNav";
 import { AdminWorkspaceNav } from "@/components/admin/ui/primitives";
 import dynamic from "next/dynamic";
-import AdCreativeStudio from "./AdCreativeStudio";
-import AdCreativeLibraryPanel from "./AdCreativeLibraryPanel";
-import AdAnalyticsCharts from "./AdAnalyticsCharts";
+import { AdsCentreSkeleton, ModuleWorkspaceSkeleton } from "@/components/admin/ui/NolaSkeletons";
 import {
   getSlotRequiredDimensions,
   isCreativeCompatibleWithSlot,
@@ -73,6 +71,15 @@ import {
   type CreativeDevice,
 } from "@/lib/ads/creativeRegistry";
 
+const AdCreativeStudio = dynamic(() => import("./AdCreativeStudio"), {
+  loading: () => <ModuleWorkspaceSkeleton cards={0} rows={4} />,
+});
+const AdCreativeLibraryPanel = dynamic(() => import("./AdCreativeLibraryPanel"), {
+  loading: () => <ModuleWorkspaceSkeleton cards={0} rows={4} />,
+});
+const AdAnalyticsCharts = dynamic(() => import("./AdAnalyticsCharts"), {
+  loading: () => <ModuleWorkspaceSkeleton cards={2} rows={4} />,
+});
 const AdCreativeEditorModal = dynamic(() => import("./AdCreativeEditorModal"), { ssr: false });
 
 type ModuleTab =
@@ -101,12 +108,16 @@ const SUPPRESSION_HI: Record<string, string> = {
   duplicate_campaign_on_page: "दोहराव रोका गया",
 };
 
-export default function AdManagerV2Client() {
+export default function AdManagerV2Client({
+  initialState = null,
+}: {
+  initialState?: AdManagerV2State | null;
+}) {
   const { locale } = useAdmin();
   const hi = locale === "hi";
   const [tab, setTab] = useState<ModuleTab>("overview");
-  const [state, setState] = useState<AdManagerV2State | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [state, setState] = useState<AdManagerV2State | null>(initialState);
+  const [loading, setLoading] = useState(!initialState);
   const [busy, setBusy] = useState(false);
 
   // Campaign builder state (Multi-slot!)
@@ -186,8 +197,10 @@ export default function AdManagerV2Client() {
   }, [hi]);
 
   useEffect(() => {
-    load();
-  }, [load]);
+    if (!initialState) {
+      load();
+    }
+  }, [initialState, load]);
 
   const toggleSlotInCampaign = (id: AdSlotId) => {
     setCampSlots((prev) => (prev.includes(id) ? prev.filter((s) => s !== id) : [...prev, id]));
@@ -366,11 +379,7 @@ export default function AdManagerV2Client() {
   ];
 
   if (loading || !state) {
-    return (
-      <div className="p-6 text-sm text-zinc-500 animate-pulse">
-        {hi ? "युवाक्षर विज्ञापन केंद्र 2.0 लोड हो रहा है..." : "Loading Yuvakshar Ad Manager 2.0..."}
-      </div>
-    );
+    return <AdsCentreSkeleton />;
   }
 
   const { config, advertisers, rateCards, packages, bookings, billing, dailyMetrics, diagnostics } = state;
