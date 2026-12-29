@@ -159,7 +159,7 @@ function SearchPageContent() {
           placeholder="खोजने के लिए शब्द लिखें..."
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          className="w-full bg-white dark:bg-[#0E1322] border-2 border-slate-200 dark:border-slate-800 rounded-2xl px-6 py-5 text-lg font-hindi text-slate-800 dark:text-slate-200 pl-14 pr-24 focus:outline-none focus:border-[#ea580c] shadow-sm transition-all"
+          className="w-full bg-white dark:bg-[#1C1E22] border-2 border-slate-200 dark:border-[#303238] rounded-2xl px-6 py-5 text-lg font-hindi text-slate-800 dark:text-slate-200 pl-14 pr-24 focus:outline-none focus:border-[#ea580c] shadow-sm transition-all"
         />
         <SearchIcon className="w-6 h-6 text-slate-400 absolute left-5 top-5" />
         
@@ -176,7 +176,7 @@ function SearchPageContent() {
               className={`p-2.5 rounded-xl transition-all duration-300 flex items-center justify-center relative group ${
                 isListening 
                   ? 'bg-red-50 text-red-500 dark:bg-red-500/10' 
-                  : 'bg-slate-100 text-slate-500 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-400 dark:hover:bg-slate-700'
+                  : 'bg-slate-100 text-slate-500 hover:bg-slate-200 dark:bg-slate-800 dark:text-[#A1A1AA] dark:hover:bg-slate-700'
               }`}
               title={isListening ? "सुनना बंद करें" : "बोलकर खोजें"}
             >
@@ -262,7 +262,7 @@ function SearchPageContent() {
                       </h3>
                       
                       {res.subtitle && (
-                        <p className="text-sm md:text-base text-slate-600 dark:text-slate-400 font-hindi line-clamp-2 mt-1">
+                        <p className="text-sm md:text-base text-slate-600 dark:text-[#A1A1AA] font-hindi line-clamp-2 mt-1">
                           {res.subtitle}
                         </p>
                       )}

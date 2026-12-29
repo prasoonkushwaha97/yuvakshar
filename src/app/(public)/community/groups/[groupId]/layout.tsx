@@ -28,9 +28,9 @@ export default function GroupLayout({ children, params }: { children: React.Reac
         {/* If we had an image it would go here */}
       </div>
 
-      <div className="px-4 sm:px-6 relative pb-6 border-b border-slate-200 dark:border-slate-800">
+      <div className="px-4 sm:px-6 relative pb-6 border-b border-slate-200 dark:border-[#303238]">
         <div className="flex justify-between items-end -mt-10 sm:-mt-12 mb-4">
-          <div className="p-1 bg-white dark:bg-[#0F172A] rounded-full">
+          <div className="p-1 bg-white dark:bg-[#1C1E22] rounded-full">
             <UserIdentity user={{ name: "रवि कुमार शर्मा" }} variant="hero" avatarSize={48} showUsername={false} clickable={false} />
           </div>
           <button className={`${CH_CLASS.buttonPrimary}`}>
@@ -41,7 +41,7 @@ export default function GroupLayout({ children, params }: { children: React.Reac
         <h1 className="font-serif font-bold text-2xl text-slate-900 dark:text-white">
           युवा लेखक संघ
         </h1>
-        <p className="text-slate-500 dark:text-slate-400 font-sans text-sm mt-2 max-w-2xl">
+        <p className="text-slate-500 dark:text-[#A1A1AA] font-sans text-sm mt-2 max-w-2xl">
           उभरते लेखकों का एक समूह जहाँ हम अपनी रचनाएँ साझा करते हैं और रचनात्मक आलोचना प्राप्त करते हैं।
         </p>
 

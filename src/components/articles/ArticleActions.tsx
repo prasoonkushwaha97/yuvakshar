@@ -144,7 +144,7 @@ export default function ArticleActions({ articleId, slug, title }: ArticleAction
             onClick={handleBookmark}
             disabled={isProcessing}
             aria-label={isBookmarked ? "बुकमार्क हटाएँ" : "बुकमार्क करें"}
-            className="w-11 h-11 flex items-center justify-center bg-slate-50 dark:bg-slate-900 rounded-full hover:text-[#f97316] hover:bg-slate-100 dark:hover:bg-slate-800 transition-all hover:-translate-y-0.5 hover:shadow-sm cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[#f97316]"
+            className="w-11 h-11 flex items-center justify-center bg-slate-50 dark:bg-[#1C1E22] rounded-full hover:text-[#f97316] hover:bg-slate-100 dark:hover:bg-[#23252A] transition-all hover:-translate-y-0.5 hover:shadow-sm cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[#f97316]"
           >
             <Bookmark 
               className="w-5 h-5 transition-colors" 
@@ -166,7 +166,7 @@ export default function ArticleActions({ articleId, slug, title }: ArticleAction
             rel="noopener noreferrer"
             onClick={() => handleShareClick("WhatsApp")}
             aria-label="WhatsApp पर साझा करें"
-            className="w-11 h-11 flex items-center justify-center bg-slate-50 dark:bg-slate-900 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 transition-all hover:-translate-y-0.5 hover:shadow-sm cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[#25D366]"
+            className="w-11 h-11 flex items-center justify-center bg-slate-50 dark:bg-[#1C1E22] rounded-full hover:bg-slate-100 dark:hover:bg-[#23252A] transition-all hover:-translate-y-0.5 hover:shadow-sm cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[#25D366]"
           >
             <WhatsAppIcon />
           </a>
@@ -183,7 +183,7 @@ export default function ArticleActions({ articleId, slug, title }: ArticleAction
             rel="noopener noreferrer"
             onClick={() => handleShareClick("Facebook")}
             aria-label="Facebook पर साझा करें"
-            className="w-11 h-11 flex items-center justify-center bg-slate-50 dark:bg-slate-900 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 transition-all hover:-translate-y-0.5 hover:shadow-sm cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[#1877F2]"
+            className="w-11 h-11 flex items-center justify-center bg-slate-50 dark:bg-[#1C1E22] rounded-full hover:bg-slate-100 dark:hover:bg-[#23252A] transition-all hover:-translate-y-0.5 hover:shadow-sm cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[#1877F2]"
           >
             <FacebookIcon />
           </a>
@@ -200,7 +200,7 @@ export default function ArticleActions({ articleId, slug, title }: ArticleAction
             rel="noopener noreferrer"
             onClick={() => handleShareClick("X")}
             aria-label="X पर साझा करें"
-            className="w-11 h-11 flex items-center justify-center bg-slate-50 dark:bg-slate-900 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 transition-all hover:-translate-y-0.5 hover:shadow-sm cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-black dark:focus-visible:ring-white"
+            className="w-11 h-11 flex items-center justify-center bg-slate-50 dark:bg-[#1C1E22] rounded-full hover:bg-slate-100 dark:hover:bg-[#23252A] transition-all hover:-translate-y-0.5 hover:shadow-sm cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-black dark:focus-visible:ring-white"
           >
             <XIcon />
           </a>
@@ -214,7 +214,7 @@ export default function ArticleActions({ articleId, slug, title }: ArticleAction
           <button 
             onClick={handleMoreShare}
             aria-label="अन्य साझा विकल्प"
-            className="w-11 h-11 flex items-center justify-center bg-slate-50 dark:bg-slate-900 rounded-full text-slate-500 hover:text-primary hover:bg-slate-100 dark:hover:bg-slate-800 transition-all hover:-translate-y-0.5 hover:shadow-sm cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-primary"
+            className="w-11 h-11 flex items-center justify-center bg-slate-50 dark:bg-[#1C1E22] rounded-full text-slate-500 hover:text-primary hover:bg-slate-100 dark:hover:bg-[#23252A] transition-all hover:-translate-y-0.5 hover:shadow-sm cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-primary"
           >
             <Share2 className="w-5 h-5" />
           </button>

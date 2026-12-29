@@ -109,12 +109,12 @@ export default function CategoryDetailClient({
           {subLabel ? `${categoryName} — ${subLabel}` : categoryName}
         </h1>
         {categoryDescription && (
-          <p className="text-sm text-slate-600 dark:text-slate-400 font-hindi">{categoryDescription}</p>
+          <p className="text-sm text-slate-600 dark:text-[#A1A1AA] font-hindi">{categoryDescription}</p>
         )}
       </header>
 
       {/* Filter & Sort Controls */}
-      <div className="flex flex-col md:flex-row gap-4 items-center justify-between bg-slate-50 dark:bg-[#0F172A]/35 p-4 rounded-2xl border border-border">
+      <div className="flex flex-col md:flex-row gap-4 items-center justify-between bg-slate-50 dark:bg-[#1C1E22]/35 p-4 rounded-2xl border border-border">
         <div className="relative w-full md:max-w-md">
           <label htmlFor="category-search" className="sr-only">इस श्रेणी में खोजें</label>
           <input
@@ -167,7 +167,7 @@ export default function CategoryDetailClient({
                   </Link>
 
                   <div className="p-6 space-y-3">
-                    <div className="pt-2 border-t border-slate-200 dark:border-slate-800/80">
+                    <div className="pt-2 border-t border-slate-200 dark:border-[#303238]/80">
                       <MetaInfo
                         articleId={art.id}
                         slug={art.slug}
@@ -183,7 +183,7 @@ export default function CategoryDetailClient({
                         {stripMarkdown(art.title)}
                       </h2>
                     </Link>
-                    <p className="text-xs text-slate-600 dark:text-slate-400 font-light leading-relaxed line-clamp-3">
+                    <p className="text-xs text-slate-600 dark:text-[#A1A1AA] font-light leading-relaxed line-clamp-3">
                       {stripMarkdown(art.summary)}
                     </p>
                   </div>
@@ -194,7 +194,7 @@ export default function CategoryDetailClient({
                     {((art as any).tags || []).slice(0, 2).map((t: string, idx: number) => (
                       <span
                         key={idx}
-                        className="text-[9px] text-slate-500 font-mono bg-slate-50 dark:bg-slate-900/50 px-2 py-0.5 rounded border border-border shrink-0"
+                        className="text-[9px] text-slate-500 font-mono bg-slate-50 dark:bg-[#1C1E22]/50 px-2 py-0.5 rounded border border-border shrink-0"
                       >
                         #{t}
                       </span>

@@ -92,7 +92,7 @@ export default function NotificationCentre() {
       <div className="max-w-2xl mx-auto px-4 py-16 text-center">
         <Bell className="w-10 h-10 mx-auto text-slate-300 dark:text-slate-600 mb-3" />
         <h1 className="font-serif text-2xl font-bold text-slate-900 dark:text-white mb-2">सूचना केंद्र</h1>
-        <p className="text-sm text-slate-600 dark:text-slate-400 mb-6">
+        <p className="text-sm text-slate-600 dark:text-[#A1A1AA] mb-6">
           अपनी व्यक्तिगत, संपादकीय और चौपाल सूचनाएँ देखने के लिए कृपया लॉगिन करें।
         </p>
         <button
@@ -125,7 +125,7 @@ export default function NotificationCentre() {
             type="button"
             onClick={() => loadPage(0, false)}
             aria-label="ताज़ा करें"
-            className="p-2 rounded-xl border border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 cursor-pointer"
+            className="p-2 rounded-xl border border-slate-200 dark:border-[#303238] hover:bg-slate-50 dark:hover:bg-[#23252A] text-slate-600 dark:text-slate-300 cursor-pointer"
           >
             <RefreshCw className="w-4 h-4" />
           </button>
@@ -141,7 +141,7 @@ export default function NotificationCentre() {
           )}
           <Link
             href="/settings/notifications"
-            className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-bold text-slate-700 dark:text-slate-200"
+            className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-200 dark:border-[#303238] hover:bg-slate-50 dark:hover:bg-[#23252A] text-xs font-bold text-slate-700 dark:text-slate-200"
           >
             <Settings className="w-4 h-4" />
             सेटिंग्स
@@ -171,7 +171,7 @@ export default function NotificationCentre() {
       </div>
 
       {/* Notification List */}
-      <div className="bg-white dark:bg-[#0F172A] border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden divide-y divide-slate-100 dark:divide-slate-800">
+      <div className="bg-white dark:bg-[#1C1E22] border border-slate-200 dark:border-[#303238] rounded-2xl overflow-hidden divide-y divide-slate-100 dark:divide-[#303238]">
         {loading ? (
           <div className="py-16 flex justify-center text-slate-400">
             <Loader2 className="w-6 h-6 animate-spin" />
@@ -201,7 +201,7 @@ export default function NotificationCentre() {
               key={item.id}
               className={`flex items-start gap-3.5 px-4 sm:px-5 py-4 transition-colors ${
                 item.isRead
-                  ? "hover:bg-slate-50/70 dark:hover:bg-slate-800/30"
+                  ? "hover:bg-slate-50/70 dark:hover:bg-[#23252A]/30"
                   : "bg-orange-50/40 dark:bg-orange-950/15 hover:bg-orange-50/70"
               }`}
             >
@@ -211,7 +211,7 @@ export default function NotificationCentre() {
 
               <div className="flex-1 min-w-0">
                 <div className="flex flex-wrap items-center gap-2 mb-0.5">
-                  <span className="text-[11px] font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                  <span className="text-[11px] font-bold uppercase tracking-wide text-slate-500 dark:text-[#A1A1AA]">
                     {UNIFIED_NOTIFICATION_CATEGORIES.find((c) => c.id === item.category)?.labelHi || item.category}
                   </span>
                   <span className="text-[11px] text-slate-400">· {formatRelativeTimeHi(item.createdAt)}</span>

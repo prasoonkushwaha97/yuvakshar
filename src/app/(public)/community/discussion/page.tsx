@@ -36,7 +36,7 @@ export default function DiscussionRoomsDirectoryPage() {
   return (
     <div className="pt-3">
       {/* Compact filter & propose row */}
-      <div className="flex items-center gap-2 pb-3 border-b border-slate-100 dark:border-slate-800/80">
+      <div className="flex items-center gap-2 pb-3 border-b border-slate-100 dark:border-[#303238]/80">
         <div className="relative flex-1 min-w-0">
           <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
           <input
@@ -45,7 +45,7 @@ export default function DiscussionRoomsDirectoryPage() {
             onChange={(e) => setQuery(e.target.value)}
             placeholder="चर्चा कक्ष खोजें..."
             aria-label="चर्चा कक्ष खोजें"
-            className="w-full rounded-full border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/60 pl-8 pr-3 py-1.5 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#f97316]"
+            className="w-full rounded-full border border-slate-200 dark:border-[#303238] bg-slate-50/70 dark:bg-[#1C1E22]/60 pl-8 pr-3 py-1.5 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#f97316]"
           />
         </div>
         <Link
@@ -59,15 +59,15 @@ export default function DiscussionRoomsDirectoryPage() {
       </div>
 
       {loading ? (
-        <div className="divide-y divide-slate-100 dark:divide-slate-800/80">
+        <div className="divide-y divide-slate-100 dark:divide-[#303238]/80">
           <SkeletonLoader type="room-item" count={6} />
         </div>
       ) : filtered.length === 0 ? (
-        <div className="py-12 text-center text-sm text-slate-500 dark:text-slate-400">
+        <div className="py-12 text-center text-sm text-slate-500 dark:text-[#A1A1AA]">
           आपकी खोज के अनुरूप कोई चर्चा कक्ष नहीं मिला।
         </div>
       ) : (
-        <ul className="divide-y divide-slate-200/70 dark:divide-slate-800/70">
+        <ul className="divide-y divide-slate-200/70 dark:divide-[#303238]/70">
           {filtered.map((room) => {
             const href = room.id.startsWith("topic:")
               ? `/community?topic=${encodeURIComponent(room.topicKey || "")}`
@@ -83,7 +83,7 @@ export default function DiscussionRoomsDirectoryPage() {
                       {room.title}
                     </h2>
                     {room.description && (
-                      <p className="text-xs sm:text-[13px] text-slate-500 dark:text-slate-400 mt-0.5 line-clamp-2 leading-relaxed">
+                      <p className="text-xs sm:text-[13px] text-slate-500 dark:text-[#A1A1AA] mt-0.5 line-clamp-2 leading-relaxed">
                         {room.description}
                       </p>
                     )}

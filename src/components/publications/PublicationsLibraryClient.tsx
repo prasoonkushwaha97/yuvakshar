@@ -186,7 +186,7 @@ function DetailContent({
 
   return (
     <div className="space-y-5">
-      <div className="flex items-center justify-between border-b border-stone-200 dark:border-zinc-800 pb-3">
+      <div className="flex items-center justify-between border-b border-stone-200 dark:border-[#303238] pb-3">
         <span className={`text-xs font-sans font-semibold tracking-wide ${accent.text}`}>
           {PUBLICATION_TYPE_LABELS[item.publicationType].hi}
           <span className="mx-1.5 text-stone-400">•</span>
@@ -221,7 +221,7 @@ function DetailContent({
             )}
           </div>
 
-          <dl className="divide-y divide-stone-200/70 dark:divide-zinc-800 border-y border-stone-200/80 dark:border-zinc-800 text-xs font-sans">
+          <dl className="divide-y divide-stone-200/70 dark:divide-zinc-800 border-y border-stone-200/80 dark:border-[#303238] text-xs font-sans">
             {item.creditName && (
               <div className="flex items-center justify-between gap-3 py-2">
                 <dt className="text-stone-500 dark:text-zinc-400">प्रकाशक / श्रेय</dt>
@@ -270,7 +270,7 @@ function DetailContent({
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center gap-2.5 pt-2 border-t border-stone-200/80 dark:border-zinc-800">
+      <div className="flex flex-wrap items-center gap-2.5 pt-2 border-t border-stone-200/80 dark:border-[#303238]">
         <Link
           href={readUrl}
           className="inline-flex min-h-[44px] flex-1 sm:flex-none sm:min-w-[180px] items-center justify-center gap-2 rounded-lg bg-[#c2410c] px-5 py-2.5 text-sm font-sans font-semibold text-white transition-colors duration-150 hover:bg-[#9a3412]"
@@ -282,7 +282,7 @@ function DetailContent({
         {continueUrl && (
           <Link
             href={continueUrl}
-            className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-lg border border-stone-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-4 py-2 text-xs font-sans font-semibold text-stone-800 dark:text-zinc-200 hover:border-[#c2410c]"
+            className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-lg border border-stone-300 dark:border-zinc-700 bg-white dark:bg-[#1C1E22] px-4 py-2 text-xs font-sans font-semibold text-stone-800 dark:text-zinc-200 hover:border-[#c2410c]"
           >
             पृष्ठ {continuePage} से जारी रखें
           </Link>
@@ -291,7 +291,7 @@ function DetailContent({
         <button
           type="button"
           onClick={() => onShare(item)}
-          className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-lg border border-stone-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-4 py-2 text-xs font-sans font-medium text-stone-700 dark:text-zinc-300 hover:bg-stone-100 dark:hover:bg-zinc-800"
+          className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-lg border border-stone-300 dark:border-zinc-700 bg-white dark:bg-[#1C1E22] px-4 py-2 text-xs font-sans font-medium text-stone-700 dark:text-zinc-300 hover:bg-stone-100 dark:hover:bg-zinc-800"
         >
           <Share2 className="h-3.5 w-3.5" aria-hidden="true" />
           <span>साझा करें</span>
@@ -534,7 +534,7 @@ export default function PublicationsLibraryClient({
                 onChange={(e) => setSearchInput(e.target.value)}
                 placeholder="खोजें..."
                 aria-label="प्रकाशन खोजें"
-                className="w-full rounded-full border border-stone-300/90 dark:border-zinc-700 bg-white dark:bg-zinc-900 pl-8 pr-3 py-1.5 text-xs text-stone-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-[#c2410c]/30 focus:border-[#c2410c]"
+                className="w-full rounded-full border border-stone-300/90 dark:border-zinc-700 bg-white dark:bg-[#1C1E22] pl-8 pr-3 py-1.5 text-xs text-stone-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-[#c2410c]/30 focus:border-[#c2410c]"
               />
             </form>
 
@@ -542,7 +542,7 @@ export default function PublicationsLibraryClient({
               type="button"
               onClick={() => setFilterOpen(true)}
               aria-label="फ़िल्टर और क्रम खोलें"
-              className="inline-flex min-h-[34px] items-center gap-1.5 rounded-full border border-stone-300/90 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-3 py-1.5 text-xs font-sans font-medium text-stone-700 dark:text-zinc-200 hover:border-[#c2410c]/60 transition-colors"
+              className="inline-flex min-h-[34px] items-center gap-1.5 rounded-full border border-stone-300/90 dark:border-zinc-700 bg-white dark:bg-[#1C1E22] px-3 py-1.5 text-xs font-sans font-medium text-stone-700 dark:text-zinc-200 hover:border-[#c2410c]/60 transition-colors"
             >
               <SlidersHorizontal className="h-3.5 w-3.5" />
               <span className="hidden sm:inline">फ़िल्टर</span>
@@ -565,7 +565,7 @@ export default function PublicationsLibraryClient({
         {/* ADAPTIVE EDITORIAL EXHIBITION GALLERY */}
         {items.length === 0 ? (
           /* 0 Publications: Refined compact empty state */
-          <div className="py-10 px-5 text-center border-y border-stone-200/80 dark:border-zinc-800">
+          <div className="py-10 px-5 text-center border-y border-stone-200/80 dark:border-[#303238]">
             <p className="font-serif text-base text-stone-700 dark:text-zinc-300">
               {totalAllPublished === 0 && !hasActiveFilters && !hasSourceError
                 ? "कोई प्रकाशित सामग्री उपलब्ध नहीं है।"
@@ -591,7 +591,7 @@ export default function PublicationsLibraryClient({
             const readUrl = item.readHref || item.href;
             return (
               <article className="mx-auto max-w-3xl">
-                <div className={`grid grid-cols-1 md:grid-cols-[240px_1fr] gap-7 md:gap-10 items-center rounded-xl p-6 sm:p-8 border border-stone-200/80 dark:border-zinc-800/80 ${accent.matte}`}>
+                <div className={`grid grid-cols-1 md:grid-cols-[240px_1fr] gap-7 md:gap-10 items-center rounded-xl p-6 sm:p-8 border border-stone-200/80 dark:border-[#303238]/80 ${accent.matte}`}>
                   <button
                     type="button"
                     onClick={() => openDetail(item)}
@@ -633,7 +633,7 @@ export default function PublicationsLibraryClient({
                       <button
                         type="button"
                         onClick={() => openDetail(item)}
-                        className="inline-flex min-h-[42px] items-center gap-1.5 rounded-lg border border-stone-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-4 py-2 text-xs font-sans font-semibold text-stone-800 dark:text-zinc-200 hover:border-[#c2410c]"
+                        className="inline-flex min-h-[42px] items-center gap-1.5 rounded-lg border border-stone-300 dark:border-zinc-700 bg-white dark:bg-[#1C1E22] px-4 py-2 text-xs font-sans font-semibold text-stone-800 dark:text-zinc-200 hover:border-[#c2410c]"
                       >
                         विवरण देखें
                       </button>
@@ -653,7 +653,7 @@ export default function PublicationsLibraryClient({
               return (
                 <article
                   key={item.id}
-                  className={`group grid grid-cols-[118px_1fr] sm:grid-cols-[164px_1fr] lg:grid-cols-[185px_1fr] gap-5 sm:gap-6 items-center rounded-xl p-4 sm:p-6 border border-stone-200/80 dark:border-zinc-800/80 transition-colors duration-200 motion-reduce:transition-none hover:border-stone-300 dark:hover:border-zinc-700 ${accent.matte}`}
+                  className={`group grid grid-cols-[118px_1fr] sm:grid-cols-[164px_1fr] lg:grid-cols-[185px_1fr] gap-5 sm:gap-6 items-center rounded-xl p-4 sm:p-6 border border-stone-200/80 dark:border-[#303238]/80 transition-colors duration-200 motion-reduce:transition-none hover:border-stone-300 dark:hover:border-zinc-700 ${accent.matte}`}
                 >
                   <button
                     type="button"
@@ -744,7 +744,7 @@ export default function PublicationsLibraryClient({
                   <button
                     type="button"
                     onClick={() => openDetail(item)}
-                    className={`block w-full p-4 sm:p-5 rounded-lg border border-stone-200/70 dark:border-zinc-800/70 mb-3.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#c2410c] ${accent.matte}`}
+                    className={`block w-full p-4 sm:p-5 rounded-lg border border-stone-200/70 dark:border-[#303238]/70 mb-3.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#c2410c] ${accent.matte}`}
                   >
                     <div className="mx-auto max-w-[190px]">
                       <EditorialCover item={item} priority={idx < 3} />
@@ -802,13 +802,13 @@ export default function PublicationsLibraryClient({
         {totalPages > 1 && (
           <nav
             aria-label="पृष्ठ नेविगेशन"
-            className="mt-10 pt-6 border-t border-stone-200 dark:border-zinc-800 flex items-center justify-center gap-3 text-xs font-sans"
+            className="mt-10 pt-6 border-t border-stone-200 dark:border-[#303238] flex items-center justify-center gap-3 text-xs font-sans"
           >
             {page > 1 && (
               <button
                 type="button"
                 onClick={() => navigateWithFilters({ page: page - 1 })}
-                className="inline-flex items-center gap-1 rounded-full border border-stone-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-4 py-1.5 hover:border-[#c2410c]"
+                className="inline-flex items-center gap-1 rounded-full border border-stone-300 dark:border-zinc-700 bg-white dark:bg-[#1C1E22] px-4 py-1.5 hover:border-[#c2410c]"
               >
                 <ChevronLeft className="h-3.5 w-3.5" />
                 <span>पिछला</span>
@@ -821,7 +821,7 @@ export default function PublicationsLibraryClient({
               <button
                 type="button"
                 onClick={() => navigateWithFilters({ page: page + 1 })}
-                className="inline-flex items-center gap-1 rounded-full border border-stone-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-4 py-1.5 hover:border-[#c2410c]"
+                className="inline-flex items-center gap-1 rounded-full border border-stone-300 dark:border-zinc-700 bg-white dark:bg-[#1C1E22] px-4 py-1.5 hover:border-[#c2410c]"
               >
                 <span>अगला</span>
                 <ChevronRight className="h-3.5 w-3.5" />
@@ -839,7 +839,7 @@ export default function PublicationsLibraryClient({
             role="dialog"
             aria-modal="true"
             aria-label={detailItem.title}
-            className="relative z-10 w-full md:max-w-xl max-h-[88vh] overflow-y-auto rounded-t-2xl md:rounded-2xl border border-stone-200 dark:border-zinc-800 bg-[#FAF8F4] dark:bg-[#191714] px-5 pt-4 md:p-6 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-2xl transition-all duration-200 motion-reduce:transition-none"
+            className="relative z-10 w-full md:max-w-xl max-h-[88vh] overflow-y-auto rounded-t-2xl md:rounded-2xl border border-stone-200 dark:border-[#303238] bg-[#FAF8F4] dark:bg-[#191714] px-5 pt-4 md:p-6 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-2xl transition-all duration-200 motion-reduce:transition-none"
           >
             <div className="md:hidden mx-auto mb-3 h-1 w-10 rounded-full bg-stone-300 dark:bg-zinc-700" />
             <DetailContent
@@ -860,9 +860,9 @@ export default function PublicationsLibraryClient({
             role="dialog"
             aria-modal="true"
             aria-label="फ़िल्टर और क्रम"
-            className="relative z-10 w-full md:max-w-sm rounded-t-2xl md:rounded-2xl border border-stone-200 dark:border-zinc-800 bg-[#FAF8F4] dark:bg-[#191714] px-5 pt-4 md:p-6 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-2xl space-y-4"
+            className="relative z-10 w-full md:max-w-sm rounded-t-2xl md:rounded-2xl border border-stone-200 dark:border-[#303238] bg-[#FAF8F4] dark:bg-[#191714] px-5 pt-4 md:p-6 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-2xl space-y-4"
           >
-            <div className="flex items-center justify-between border-b border-stone-200 dark:border-zinc-800 pb-2.5">
+            <div className="flex items-center justify-between border-b border-stone-200 dark:border-[#303238] pb-2.5">
               <h2 className="text-sm font-sans font-bold text-[#1E1C1A] dark:text-[#F4F1EC]">
                 फ़िल्टर और क्रम
               </h2>
@@ -885,7 +885,7 @@ export default function PublicationsLibraryClient({
                     setFilterOpen(false);
                     navigateWithFilters({ year: e.target.value, page: 1 });
                   }}
-                  className="w-full rounded-lg border border-stone-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-3 py-2 text-sm"
+                  className="w-full rounded-lg border border-stone-300 dark:border-zinc-700 bg-white dark:bg-[#1C1E22] px-3 py-2 text-sm"
                 >
                   <option value="">सभी वर्ष</option>
                   {years.map((y) => (
@@ -905,7 +905,7 @@ export default function PublicationsLibraryClient({
                   setFilterOpen(false);
                   navigateWithFilters({ sort: e.target.value, page: 1 });
                 }}
-                className="w-full rounded-lg border border-stone-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-3 py-2 text-sm"
+                className="w-full rounded-lg border border-stone-300 dark:border-zinc-700 bg-white dark:bg-[#1C1E22] px-3 py-2 text-sm"
               >
                 <option value="latest">नवीनतम</option>
                 <option value="oldest">सबसे पुराना</option>
@@ -922,7 +922,7 @@ export default function PublicationsLibraryClient({
                     setFilterOpen(false);
                     navigateWithFilters({ subject: e.target.value, page: 1 });
                   }}
-                  className="w-full rounded-lg border border-stone-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-3 py-2 text-sm"
+                  className="w-full rounded-lg border border-stone-300 dark:border-zinc-700 bg-white dark:bg-[#1C1E22] px-3 py-2 text-sm"
                 >
                   <option value="all">सभी विषय</option>
                   {subjects.map((s) => (
@@ -939,7 +939,7 @@ export default function PublicationsLibraryClient({
                 <button
                   type="button"
                   onClick={clearAllFilters}
-                  className="flex-1 rounded-lg border border-stone-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-4 py-2 text-xs font-sans font-semibold"
+                  className="flex-1 rounded-lg border border-stone-300 dark:border-zinc-700 bg-white dark:bg-[#1C1E22] px-4 py-2 text-xs font-sans font-semibold"
                 >
                   फ़िल्टर हटाएँ
                 </button>

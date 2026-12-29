@@ -21,9 +21,9 @@ export default function ArticleCardLarge({ article }: ArticleCardLargeProps) {
   const imageUrl = getArticleImage(article);
 
   return (
-    <div className="group flex flex-col w-full h-full bg-white dark:bg-zinc-900/40 rounded-2xl p-3 border border-slate-200/60 dark:border-zinc-800/50 hover:border-[#f97316]/30 dark:hover:border-[#f97316]/30 hover:-translate-y-1 hover:shadow-md transition-all duration-300">
+    <div className="group flex flex-col w-full h-full bg-white dark:bg-[#1C1E22]/40 rounded-2xl p-3 border border-slate-200/60 dark:border-[#303238]/50 hover:border-[#f97316]/30 dark:hover:border-[#f97316]/30 hover:-translate-y-1 hover:shadow-md transition-all duration-300">
       {/* Image Block */}
-      <Link href={getArticleUrl(article)} className="block relative aspect-[16/10] w-full overflow-hidden rounded-xl bg-slate-100 dark:bg-zinc-900 shrink-0">
+      <Link href={getArticleUrl(article)} className="block relative aspect-[16/10] w-full overflow-hidden rounded-xl bg-slate-100 dark:bg-[#1C1E22] shrink-0">
         <Image src={imageUrl} alt={title} onError={handleImageError} className="w-full h-full object-cover group-hover:scale-[1.025] transition-transform duration-500 ease-out" loading="lazy" fill unoptimized sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 600px" />
         <div className="absolute top-3 left-3 z-10">
           <CategoryBadge category={article.category} />

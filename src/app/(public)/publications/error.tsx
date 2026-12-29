@@ -11,8 +11,8 @@ export default function PublicationsError({
   reset: () => void;
 }) {
   return (
-    <div className="w-full min-h-[60vh] bg-[#FAFAF9] dark:bg-[#1C1917] flex items-center justify-center px-4 py-16">
-      <div className="max-w-md w-full rounded-2xl border border-stone-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-8 text-center space-y-4">
+    <div className="w-full min-h-[60vh] bg-[#FAFAF9] dark:bg-[#101114] flex items-center justify-center px-4 py-16">
+      <div className="max-w-md w-full rounded-2xl border border-stone-200 dark:border-[#303238] bg-white dark:bg-[#1C1E22] p-8 text-center space-y-4">
         <AlertCircle
           className="w-9 h-9 mx-auto text-[#c2410c] dark:text-[#fb923c]"
           strokeWidth={1.5}
@@ -21,7 +21,7 @@ export default function PublicationsError({
         <h1 className="text-xl font-serif font-bold text-stone-900 dark:text-stone-100">
           प्रकाशन सूची लोड नहीं हो सकी
         </h1>
-        <p className="text-sm font-serif text-stone-600 dark:text-stone-400">
+        <p className="text-sm font-serif text-stone-600 dark:text-[#A1A1AA]">
           अस्थायी तकनीकी समस्या के कारण सामग्री प्रदर्शित नहीं हो पाई। कृपया पुनः प्रयास करें।
         </p>
         <div className="flex items-center justify-center gap-3 pt-2">

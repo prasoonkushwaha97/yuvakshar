@@ -188,7 +188,7 @@ export default function AppDrawer({
                   : { y: -6, scale: 0.97, opacity: 0 }
               }
               transition={panelTransition}
-              className="fixed z-10 inset-x-0 bottom-0 sm:inset-x-auto sm:bottom-auto sm:top-[60px] lg:top-[76px] sm:right-4 md:right-8 w-full sm:w-[304px] h-auto max-h-[82vh] sm:max-h-[calc(100vh-5.5rem)] overflow-y-auto overflow-x-hidden rounded-t-2xl sm:rounded-2xl bg-[#FDFCF7] dark:bg-[#0D111A] border-t sm:border border-stone-200/90 dark:border-stone-800/90 shadow-[0_-12px_36px_-12px_rgba(15,23,42,0.22)] sm:shadow-[0_14px_42px_-12px_rgba(15,23,42,0.2)] dark:shadow-[0_18px_50px_-12px_rgba(0,0,0,0.65)]"
+              className="fixed z-10 inset-x-0 bottom-0 sm:inset-x-auto sm:bottom-auto sm:top-[60px] lg:top-[76px] sm:right-4 md:right-8 w-full sm:w-[304px] h-auto max-h-[82vh] sm:max-h-[calc(100vh-5.5rem)] overflow-y-auto overflow-x-hidden rounded-t-2xl sm:rounded-2xl bg-[#FDFCF7] dark:bg-[#1C1E22] border-t sm:border border-stone-200/90 dark:border-[#303238]/90 shadow-[0_-12px_36px_-12px_rgba(15,23,42,0.22)] sm:shadow-[0_14px_42px_-12px_rgba(15,23,42,0.2)] dark:shadow-[0_18px_50px_-12px_rgba(0,0,0,0.65)]"
               style={{
                 paddingBottom: isMobile ? "max(0.5rem, env(safe-area-inset-bottom))" : "0.5rem",
               }}
@@ -200,7 +200,7 @@ export default function AppDrawer({
 
               {/* Compact Identity Header */}
               {currentUser && (
-                <div className="px-4 pt-3 pb-3 sm:pt-3.5 border-b border-stone-200/75 dark:border-stone-800/80 flex items-center gap-3">
+                <div className="px-4 pt-3 pb-3 sm:pt-3.5 border-b border-stone-200/75 dark:border-[#303238]/80 flex items-center gap-3">
                   <Avatar
                     url={currentUser.avatar_url}
                     name={currentUser.name || currentUser.email}
@@ -217,7 +217,7 @@ export default function AppDrawer({
                           className={`shrink-0 text-[10px] font-medium px-1.5 py-0.5 rounded-md leading-none ${
                             canOpenCms
                               ? "bg-[#C2410C]/10 text-[#C2410C] dark:bg-[#FB923C]/15 dark:text-[#FB923C]"
-                              : "bg-stone-100 text-stone-500 dark:bg-stone-800 dark:text-stone-400"
+                              : "bg-stone-100 text-stone-500 dark:bg-stone-800 dark:text-[#A1A1AA]"
                           }`}
                         >
                           {roleLabel}
@@ -225,7 +225,7 @@ export default function AppDrawer({
                       )}
                     </div>
                     {currentUser.email && (
-                      <p className="text-[11.5px] text-stone-500 dark:text-stone-400 truncate mt-0.5">
+                      <p className="text-[11.5px] text-stone-500 dark:text-[#A1A1AA] truncate mt-0.5">
                         {currentUser.email}
                       </p>
                     )}
@@ -265,7 +265,7 @@ export default function AppDrawer({
                             ? "bg-[#C2410C]/10 text-[#C2410C] dark:bg-[#FB923C]/12 dark:text-[#FB923C] font-semibold"
                             : isCmsEntry
                             ? "text-stone-900 dark:text-stone-100 hover:bg-[#C2410C]/8 hover:text-[#C2410C] dark:hover:bg-[#FB923C]/10 dark:hover:text-[#FB923C] font-semibold"
-                            : "text-stone-700 dark:text-stone-300 hover:bg-stone-100/90 dark:hover:bg-stone-800/70 hover:text-stone-950 dark:hover:text-stone-50 font-medium"
+                            : "text-stone-700 dark:text-stone-300 hover:bg-stone-100/90 dark:hover:bg-[#23252A]/70 hover:text-stone-950 dark:hover:text-stone-50 font-medium"
                         }`}
                       >
                         <span className="flex items-center gap-2.5 min-w-0">
@@ -290,21 +290,21 @@ export default function AppDrawer({
                       </Link>
 
                       {isCmsEntry && idx < primaryAccountItems.length - 1 && (
-                        <div className="my-1 mx-2.5 border-t border-stone-200/70 dark:border-stone-800/70" />
+                        <div className="my-1 mx-2.5 border-t border-stone-200/70 dark:border-[#303238]/70" />
                       )}
                     </React.Fragment>
                   );
                 })}
 
                 {logoutAction && (
-                  <div className="pt-1 mt-1 border-t border-stone-200/75 dark:border-stone-800/80">
+                  <div className="pt-1 mt-1 border-t border-stone-200/75 dark:border-[#303238]/80">
                     <button
                       type="button"
                       onClick={() => {
                         onClose();
                         onLogout?.();
                       }}
-                      className="group w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-[13.5px] font-medium leading-snug text-stone-600 dark:text-stone-400 hover:bg-red-50/80 hover:text-red-600 dark:hover:bg-red-950/25 dark:hover:text-red-400 transition-colors min-h-[40px] text-left cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-red-500/40"
+                      className="group w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-[13.5px] font-medium leading-snug text-stone-600 dark:text-[#A1A1AA] hover:bg-red-50/80 hover:text-red-600 dark:hover:bg-red-950/25 dark:hover:text-red-400 transition-colors min-h-[40px] text-left cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-red-500/40"
                     >
                       <logoutAction.icon
                         className="w-[17px] h-[17px] shrink-0 text-stone-400 dark:text-stone-500 group-hover:text-red-600 dark:group-hover:text-red-400 transition-colors"
@@ -348,7 +348,7 @@ export default function AppDrawer({
             animate={{ x: 0 }}
             exit={{ x: "100%" }}
             transition={panelTransition}
-            className="relative z-10 w-[min(320px,calc(100vw-2rem))] sm:w-[320px] h-full bg-[#FDFCF7] dark:bg-[#0D111A] border-l border-stone-200/80 dark:border-stone-800/80 shadow-xl flex flex-col overflow-x-hidden"
+            className="relative z-10 w-[min(320px,calc(100vw-2rem))] sm:w-[320px] h-full bg-[#FDFCF7] dark:bg-[#1C1E22] border-l border-stone-200/80 dark:border-[#303238]/80 shadow-xl flex flex-col overflow-x-hidden"
             style={{
               paddingTop: "env(safe-area-inset-top)",
               paddingBottom: "env(safe-area-inset-bottom)",
@@ -375,14 +375,14 @@ export default function AppDrawer({
                 ref={closeBtnRef}
                 type="button"
                 onClick={onClose}
-                className="w-9 h-9 -mr-1.5 rounded-full flex items-center justify-center text-stone-500 dark:text-stone-400 hover:bg-stone-200/60 dark:hover:bg-stone-800/70 hover:text-stone-900 dark:hover:text-stone-100 transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#C2410C]/60"
+                className="w-9 h-9 -mr-1.5 rounded-full flex items-center justify-center text-stone-500 dark:text-[#A1A1AA] hover:bg-stone-200/60 dark:hover:bg-[#23252A]/70 hover:text-stone-900 dark:hover:text-stone-100 transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#C2410C]/60"
                 aria-label={locale === "hi" ? "मेनू बंद करें" : "Close menu"}
               >
                 <X className="w-[18px] h-[18px]" strokeWidth={1.75} />
               </button>
             </div>
 
-            <nav className="flex-1 overflow-y-auto scrollbar-none px-4 py-3 space-y-2 border-t border-stone-200/75 dark:border-stone-800/80">
+            <nav className="flex-1 overflow-y-auto scrollbar-none px-4 py-3 space-y-2 border-t border-stone-200/75 dark:border-[#303238]/80">
               {(() => {
                 const navLinks = [...primaryLinks];
                 const newsLinkIndex = navLinks.findIndex((l) => l.href === "/current-affairs");
@@ -410,7 +410,7 @@ export default function AppDrawer({
                   return (
                     <div key={link.href} className="flex flex-col">
                       <div
-                        className="flex items-center justify-between px-3 py-2.5 rounded-lg hover:bg-stone-100 dark:hover:bg-stone-800/70 text-stone-700 hover:text-[#C2410C] dark:text-stone-300 dark:hover:text-[#FB923C] transition-colors min-h-[42px] cursor-pointer"
+                        className="flex items-center justify-between px-3 py-2.5 rounded-lg hover:bg-stone-100 dark:hover:bg-[#23252A]/70 text-stone-700 hover:text-[#C2410C] dark:text-stone-300 dark:hover:text-[#FB923C] transition-colors min-h-[42px] cursor-pointer"
                         onClick={() => {
                           if (hasSubLinks) {
                             setExpandedItem(isExpanded ? null : link.href);
@@ -455,7 +455,7 @@ export default function AppDrawer({
                               animate={{ height: "auto", opacity: 1 }}
                               exit={{ height: 0, opacity: 0 }}
                               transition={{ duration: prefersReducedMotion ? 0 : 0.18 }}
-                              className="overflow-hidden ml-8 border-l border-stone-200 dark:border-stone-800"
+                              className="overflow-hidden ml-8 border-l border-stone-200 dark:border-[#303238]"
                             >
                               <div className="flex flex-col py-1 space-y-0.5">
                                 {link.subLinks!.map((sub) => (
@@ -463,7 +463,7 @@ export default function AppDrawer({
                                     key={sub.href}
                                     href={sub.href}
                                     onClick={onClose}
-                                    className="block px-3.5 py-2 text-[13px] font-medium text-stone-600 dark:text-stone-400 hover:text-[#C2410C] dark:hover:text-[#FB923C] transition-colors"
+                                    className="block px-3.5 py-2 text-[13px] font-medium text-stone-600 dark:text-[#A1A1AA] hover:text-[#C2410C] dark:hover:text-[#FB923C] transition-colors"
                                   >
                                     {locale === "hi" ? sub.labelHi : sub.labelEn}
                                   </Link>

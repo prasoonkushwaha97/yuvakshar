@@ -97,7 +97,7 @@ export default function NotFoundPage() {
   return (
     <div className="w-full bg-[#FAFAF9] dark:bg-[#0c0f17] text-slate-900 dark:text-slate-100 min-h-screen">
       {/* Hero Editorial Section */}
-      <section className="relative w-full border-b border-gray-200 dark:border-gray-800 bg-gradient-to-b from-orange-50/40 via-white to-[#FAFAF9] dark:from-slate-950 dark:via-[#0c0f17] dark:to-[#0c0f17] pt-12 pb-16 md:pt-20 md:pb-24 overflow-hidden">
+      <section className="relative w-full border-b border-gray-200 dark:border-[#303238] bg-gradient-to-b from-orange-50/40 via-white to-[#FAFAF9] dark:from-slate-950 dark:via-[#0c0f17] dark:to-[#0c0f17] pt-12 pb-16 md:pt-20 md:pb-24 overflow-hidden">
         {/* Subtle Ambient Background */}
         <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full max-w-7xl h-96 bg-gradient-to-r from-orange-400/10 via-amber-500/15 to-orange-400/10 blur-3xl pointer-events-none" />
 
@@ -140,7 +140,7 @@ export default function NotFoundPage() {
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="युवाक्षर पर समाचार, लेख या विषय खोजें..."
-                className="w-full pl-12 pr-28 py-4 rounded-2xl bg-white dark:bg-slate-900 border-2 border-orange-500/30 focus:border-[#ea580c] dark:border-slate-800 dark:focus:border-[#ea580c] text-slate-900 dark:text-white placeholder-slate-400 font-sans text-sm md:text-base shadow-lg transition-all outline-none"
+                className="w-full pl-12 pr-28 py-4 rounded-2xl bg-white dark:bg-[#1C1E22] border-2 border-orange-500/30 focus:border-[#ea580c] dark:border-[#303238] dark:focus:border-[#ea580c] text-slate-900 dark:text-white placeholder-slate-400 font-sans text-sm md:text-base shadow-lg transition-all outline-none"
               />
               <Search className="absolute left-4 w-5 h-5 text-slate-400" />
               <button
@@ -165,7 +165,7 @@ export default function NotFoundPage() {
             <button
               onClick={handleGoBack}
               type="button"
-              className="px-6 py-3.5 rounded-xl bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-800 font-sans font-bold text-sm shadow-sm flex items-center gap-2 transition-all hover:-translate-y-0.5"
+              className="px-6 py-3.5 rounded-xl bg-white dark:bg-[#1C1E22] hover:bg-slate-100 dark:hover:bg-[#23252A] text-slate-800 dark:text-slate-200 border border-slate-200 dark:border-[#303238] font-sans font-bold text-sm shadow-sm flex items-center gap-2 transition-all hover:-translate-y-0.5"
             >
               <ArrowLeft className="w-4 h-4 text-[#ea580c]" />
               <span>पिछले पृष्ठ पर जाएँ</span>
@@ -177,7 +177,7 @@ export default function NotFoundPage() {
       {/* Database Categories Grid */}
       {activeCategories.length > 0 && (
         <section className="w-full max-w-[1400px] mx-auto px-4 md:px-8 py-10">
-          <div className="flex items-center justify-between mb-6 border-b border-gray-200 dark:border-gray-800 pb-3">
+          <div className="flex items-center justify-between mb-6 border-b border-gray-200 dark:border-[#303238] pb-3">
             <div className="flex items-center space-x-2">
               <span className="w-2.5 h-2.5 rounded-full bg-[#ea580c]" />
               <h2 className="font-serif font-black text-lg md:text-xl text-gray-900 dark:text-white uppercase tracking-tight">
@@ -206,7 +206,7 @@ export default function NotFoundPage() {
                 <Link
                   key={cat.id || cat.slug}
                   href={`/category/${encodeURIComponent(cat.slug)}`}
-                  className="group p-4 rounded-2xl bg-white dark:bg-slate-900 border border-gray-200/80 dark:border-gray-800 hover:border-[#ea580c]/50 dark:hover:border-[#ea580c]/50 shadow-sm hover:shadow-md transition-all flex flex-col items-center text-center space-y-2"
+                  className="group p-4 rounded-2xl bg-white dark:bg-[#1C1E22] border border-gray-200/80 dark:border-[#303238] hover:border-[#ea580c]/50 dark:hover:border-[#ea580c]/50 shadow-sm hover:shadow-md transition-all flex flex-col items-center text-center space-y-2"
                 >
                   <div
                     className="w-10 h-10 rounded-xl flex items-center justify-center text-white font-bold shadow-sm group-hover:scale-110 transition-transform"
@@ -231,7 +231,7 @@ export default function NotFoundPage() {
 
       {/* Editorial Picks Section */}
       {finalEditorial.length > 0 && (
-        <SectionContainer bgClassName="bg-[#FAFAF9] dark:bg-[#1C1917]">
+        <SectionContainer bgClassName="bg-[#FAFAF9] dark:bg-[#101114]">
           <div className="w-full">
             <SectionTitle title="संपादकीय चयन" link="/current-affairs" />
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
@@ -246,7 +246,7 @@ export default function NotFoundPage() {
       {/* Latest Articles Section ("पढ़ते रहें") */}
       {latestArticles.length > 0 && (
         <section className="w-full max-w-[1400px] mx-auto px-4 md:px-8 py-12">
-          <div className="flex items-center justify-between mb-8 border-b border-gray-200 dark:border-gray-800 pb-3">
+          <div className="flex items-center justify-between mb-8 border-b border-gray-200 dark:border-[#303238] pb-3">
             <div className="flex items-center space-x-2">
               <span className="w-2.5 h-2.5 rounded-full bg-[#ea580c]" />
               <h2 className="font-serif font-black text-lg md:text-xl text-gray-900 dark:text-white uppercase tracking-tight">

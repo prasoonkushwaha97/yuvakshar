@@ -42,7 +42,7 @@ test("ChaupalQuickComposer contains exact required strings, zero forbidden strin
   assert.match(src, /submitLockRef/);
   assert.match(src, /rounded-t-2xl/);
   assert.match(src, /safe-area-inset-bottom/);
-  assert.match(src, /bg-white dark:bg-\[#0F172A\]/);
+  assert.match(src, /bg-white dark:bg-\[#1C1E22\]/);
 });
 
 test("ChaupalMinimalSourceCard is fully clickable, saves draft before navigate, and hides redundant metadata", () => {

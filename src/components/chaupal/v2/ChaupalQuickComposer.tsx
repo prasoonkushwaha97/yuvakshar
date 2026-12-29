@@ -196,13 +196,13 @@ export default function ChaupalQuickComposer({
   const surfaceContent = (
     <form
       onSubmit={handleSubmit}
-      className="flex flex-col w-full bg-white dark:bg-[#0F172A] text-slate-900 dark:text-white rounded-t-2xl sm:rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden max-h-[90dvh] pb-[env(safe-area-inset-bottom)]"
+      className="flex flex-col w-full bg-white dark:bg-[#1C1E22] text-slate-900 dark:text-white rounded-t-2xl sm:rounded-2xl border border-slate-200 dark:border-[#303238] shadow-2xl overflow-hidden max-h-[90dvh] pb-[env(safe-area-inset-bottom)]"
       role="dialog"
       aria-modal={asModal ? "true" : undefined}
       aria-labelledby="chaupal-quick-composer-title"
     >
       {/* Compact Header */}
-      <div className="flex items-center justify-between px-4 py-3 border-b border-slate-200 dark:border-slate-800 shrink-0">
+      <div className="flex items-center justify-between px-4 py-3 border-b border-slate-200 dark:border-[#303238] shrink-0">
         <h2
           id="chaupal-quick-composer-title"
           className="font-serif text-base font-bold text-slate-900 dark:text-white"
@@ -214,7 +214,7 @@ export default function ChaupalQuickComposer({
           onClick={handleClose}
           disabled={submitting}
           aria-label="बंद करें"
-          className="inline-flex h-8 w-8 items-center justify-center rounded-full text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white transition-colors cursor-pointer disabled:opacity-50"
+          className="inline-flex h-8 w-8 items-center justify-center rounded-full text-slate-500 hover:bg-slate-100 dark:hover:bg-[#23252A] hover:text-slate-900 dark:hover:text-white transition-colors cursor-pointer disabled:opacity-50"
         >
           <X className="w-4 h-4" />
         </button>
@@ -268,7 +268,7 @@ export default function ChaupalQuickComposer({
       </div>
 
       {/* Single Primary Action */}
-      <div className="px-4 py-3 border-t border-slate-100 dark:border-slate-800/80 flex justify-end shrink-0 bg-white dark:bg-[#0F172A]">
+      <div className="px-4 py-3 border-t border-slate-100 dark:border-[#303238]/80 flex justify-end shrink-0 bg-white dark:bg-[#1C1E22]">
         <button
           type="submit"
           disabled={

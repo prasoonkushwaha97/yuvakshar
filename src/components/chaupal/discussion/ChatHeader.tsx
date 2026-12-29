@@ -15,7 +15,7 @@ interface ChatHeaderProps {
 
 export default function ChatHeader({ room }: ChatHeaderProps) {
   return (
-    <div className="flex items-center justify-between px-4 h-16 bg-white/95 dark:bg-[#0F172A]/95 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 shrink-0 z-10">
+    <div className="flex items-center justify-between px-4 h-16 bg-white/95 dark:bg-[#1C1E22]/95 backdrop-blur-md border-b border-slate-200 dark:border-[#303238] shrink-0 z-10">
       <div className="flex items-center gap-3">
         <UserIdentity user={{ name: room.title }} variant="inline" avatarSize={40} showUsername={false} clickable={false} />
         <div className="flex flex-col">
@@ -36,10 +36,10 @@ export default function ChatHeader({ room }: ChatHeaderProps) {
       </div>
 
       <div className="flex items-center gap-1">
-        <button className={`p-2 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 hover:text-slate-900 dark:hover:text-white ${CH_ANIMATIONS.transition}`}>
+        <button className={`p-2 rounded-full hover:bg-slate-100 dark:hover:bg-[#23252A] text-slate-500 hover:text-slate-900 dark:hover:text-white ${CH_ANIMATIONS.transition}`}>
           <Info className="w-5 h-5" />
         </button>
-        <button className={`p-2 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 hover:text-slate-900 dark:hover:text-white ${CH_ANIMATIONS.transition}`}>
+        <button className={`p-2 rounded-full hover:bg-slate-100 dark:hover:bg-[#23252A] text-slate-500 hover:text-slate-900 dark:hover:text-white ${CH_ANIMATIONS.transition}`}>
           <MoreVertical className="w-5 h-5" />
         </button>
       </div>

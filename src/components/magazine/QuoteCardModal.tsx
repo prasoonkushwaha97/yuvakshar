@@ -240,8 +240,8 @@ export default function QuoteCardModal({
       aria-modal="true"
       aria-label="पत्रिका साझा करें"
     >
-      <div className="w-full sm:max-w-lg bg-[#FAF8F3] dark:bg-[#0F172A] text-stone-900 dark:text-stone-100 rounded-t-2xl sm:rounded-2xl border border-stone-200 dark:border-stone-800 shadow-2xl max-h-[90vh] overflow-y-auto">
-        <div className="flex items-center justify-between px-5 py-4 border-b border-stone-200/80 dark:border-stone-800">
+      <div className="w-full sm:max-w-lg bg-[#FAF8F3] dark:bg-[#1C1E22] text-stone-900 dark:text-stone-100 rounded-t-2xl sm:rounded-2xl border border-stone-200 dark:border-[#303238] shadow-2xl max-h-[90vh] overflow-y-auto">
+        <div className="flex items-center justify-between px-5 py-4 border-b border-stone-200/80 dark:border-[#303238]">
           <h2 className="font-serif font-bold text-base flex items-center gap-2">
             <Share2 className="w-4 h-4 text-[#C2410C]" />
             साझा करें
@@ -250,7 +250,7 @@ export default function QuoteCardModal({
             type="button"
             onClick={onClose}
             aria-label="बंद करें"
-            className="p-1.5 rounded-full hover:bg-stone-200/70 dark:hover:bg-stone-800"
+            className="p-1.5 rounded-full hover:bg-stone-200/70 dark:hover:bg-[#23252A]"
           >
             <X className="w-4 h-4" />
           </button>
@@ -258,7 +258,7 @@ export default function QuoteCardModal({
 
         <div className="p-5 space-y-4">
           {/* Mode Switcher */}
-          <div className="flex gap-2 border-b border-stone-200 dark:border-stone-800 pb-3 text-xs font-semibold">
+          <div className="flex gap-2 border-b border-stone-200 dark:border-[#303238] pb-3 text-xs font-semibold">
             {[
               { id: "edition", label: "पूरा अंक" },
               { id: "page", label: `पृष्ठ ${pageNumber}` },
@@ -271,7 +271,7 @@ export default function QuoteCardModal({
                 className={`px-3 py-1.5 rounded-full transition-colors cursor-pointer ${
                   mode === item.id
                     ? "bg-[#1C1917] dark:bg-stone-100 text-white dark:text-stone-900"
-                    : "text-stone-600 dark:text-stone-400 hover:bg-stone-200/60 dark:hover:bg-stone-800"
+                    : "text-stone-600 dark:text-[#A1A1AA] hover:bg-stone-200/60 dark:hover:bg-[#23252A]"
                 }`}
               >
                 {item.label}
@@ -287,7 +287,7 @@ export default function QuoteCardModal({
                 rows={3}
                 maxLength={420}
                 placeholder="साझा करने के लिए पत्रिका का छोटा अंश यहाँ लिखें या चुनें..."
-                className="w-full rounded-xl border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-900 p-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#C2410C]"
+                className="w-full rounded-xl border border-stone-300 dark:border-stone-700 bg-white dark:bg-[#1C1E22] p-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#C2410C]"
               />
               <div className="text-[11px] text-stone-500 flex justify-between">
                 <span>केवल सटीक संक्षिप्त अंश साझा करें।</span>
@@ -308,7 +308,7 @@ export default function QuoteCardModal({
           )}
 
           {/* Link Copy */}
-          <div className="flex items-center gap-2 rounded-xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 px-3 py-2">
+          <div className="flex items-center gap-2 rounded-xl border border-stone-200 dark:border-[#303238] bg-white dark:bg-[#1C1E22] px-3 py-2">
             <input
               type="text"
               readOnly
@@ -331,7 +331,7 @@ export default function QuoteCardModal({
             <button
               type="button"
               onClick={handleNativeShare}
-              className="flex flex-col items-center gap-1 py-2.5 rounded-xl border border-stone-200 dark:border-stone-800 hover:bg-stone-100 dark:hover:bg-stone-800 cursor-pointer"
+              className="flex flex-col items-center gap-1 py-2.5 rounded-xl border border-stone-200 dark:border-[#303238] hover:bg-stone-100 dark:hover:bg-[#23252A] cursor-pointer"
             >
               <Share2 className="w-4 h-4" />
               <span>अन्य</span>
@@ -341,7 +341,7 @@ export default function QuoteCardModal({
               target="_blank"
               rel="noopener noreferrer"
               onClick={() => onShared?.()}
-              className="flex flex-col items-center gap-1 py-2.5 rounded-xl border border-stone-200 dark:border-stone-800 hover:bg-stone-100 dark:hover:bg-stone-800"
+              className="flex flex-col items-center gap-1 py-2.5 rounded-xl border border-stone-200 dark:border-[#303238] hover:bg-stone-100 dark:hover:bg-[#23252A]"
             >
               <ExternalLink className="w-4 h-4 text-emerald-600" />
               <span>WhatsApp</span>
@@ -351,7 +351,7 @@ export default function QuoteCardModal({
               target="_blank"
               rel="noopener noreferrer"
               onClick={() => onShared?.()}
-              className="flex flex-col items-center gap-1 py-2.5 rounded-xl border border-stone-200 dark:border-stone-800 hover:bg-stone-100 dark:hover:bg-stone-800"
+              className="flex flex-col items-center gap-1 py-2.5 rounded-xl border border-stone-200 dark:border-[#303238] hover:bg-stone-100 dark:hover:bg-[#23252A]"
             >
               <ExternalLink className="w-4 h-4 text-sky-600" />
               <span>Telegram</span>
@@ -361,7 +361,7 @@ export default function QuoteCardModal({
               target="_blank"
               rel="noopener noreferrer"
               onClick={() => onShared?.()}
-              className="flex flex-col items-center gap-1 py-2.5 rounded-xl border border-stone-200 dark:border-stone-800 hover:bg-stone-100 dark:hover:bg-stone-800"
+              className="flex flex-col items-center gap-1 py-2.5 rounded-xl border border-stone-200 dark:border-[#303238] hover:bg-stone-100 dark:hover:bg-[#23252A]"
             >
               <ExternalLink className="w-4 h-4 text-blue-600" />
               <span>Facebook</span>
@@ -371,7 +371,7 @@ export default function QuoteCardModal({
               target="_blank"
               rel="noopener noreferrer"
               onClick={() => onShared?.()}
-              className="flex flex-col items-center gap-1 py-2.5 rounded-xl border border-stone-200 dark:border-stone-800 hover:bg-stone-100 dark:hover:bg-stone-800"
+              className="flex flex-col items-center gap-1 py-2.5 rounded-xl border border-stone-200 dark:border-[#303238] hover:bg-stone-100 dark:hover:bg-[#23252A]"
             >
               <ExternalLink className="w-4 h-4" />
               <span>X</span>
@@ -379,7 +379,7 @@ export default function QuoteCardModal({
           </div>
 
           {/* Share to Chaupal */}
-          <div className="pt-3 border-t border-stone-200 dark:border-stone-800 space-y-2">
+          <div className="pt-3 border-t border-stone-200 dark:border-[#303238] space-y-2">
             <label className="text-xs font-semibold text-stone-700 dark:text-stone-300 block">
               चौपाल पर साझा करें (वैकल्पिक टिप्पणी)
             </label>
@@ -388,7 +388,7 @@ export default function QuoteCardModal({
               value={commentary}
               onChange={(e) => setCommentary(e.target.value.slice(0, 500))}
               placeholder="इस अंक या अंश पर संक्षिप्त विचार लिखें..."
-              className="w-full rounded-xl border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-900 px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-[#C2410C]"
+              className="w-full rounded-xl border border-stone-200 dark:border-stone-700 bg-white dark:bg-[#1C1E22] px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-[#C2410C]"
             />
             <button
               type="button"

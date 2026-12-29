@@ -133,7 +133,7 @@ export default function PostCard({
   };
 
   return (
-    <GlassCard className="p-4 sm:p-5 border-b border-slate-200/60 dark:border-slate-800/40 rounded-none sm:rounded-2xl border-x-0 sm:border-x border-t-0 sm:border-t space-y-4 hover:border-slate-300 dark:hover:border-slate-700 transition-colors w-full">
+    <GlassCard className="p-4 sm:p-5 border-b border-slate-200/60 dark:border-[#303238]/40 rounded-none sm:rounded-2xl border-x-0 sm:border-x border-t-0 sm:border-t space-y-4 hover:border-slate-300 dark:hover:border-slate-700 transition-colors w-full">
       
       {/* Thread Indication Header (if it's a part of a thread) */}
       {(post as any).thread_part && (
@@ -198,11 +198,11 @@ export default function PostCard({
               {showMenu && (
                 <>
                   <div className="fixed inset-0 z-40" onClick={() => setShowMenu(false)} />
-                  <div className="absolute right-0 mt-1 w-36 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-lg py-1 z-50 text-xs font-hindi">
+                  <div className="absolute right-0 mt-1 w-36 bg-white dark:bg-[#1C1E22] border border-slate-200 dark:border-[#303238] rounded-xl shadow-lg py-1 z-50 text-xs font-hindi">
                     {canEdit && (
                       <button
                         onClick={() => { setIsEditing(true); setShowMenu(false); }}
-                        className="w-full text-left px-3 py-2 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center gap-2 cursor-pointer border-none bg-transparent"
+                        className="w-full text-left px-3 py-2 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-[#23252A] flex items-center gap-2 cursor-pointer border-none bg-transparent"
                       >
                         <FileEdit className="w-3.5 h-3.5" />
                         <span>संपादित करें</span>
@@ -224,24 +224,24 @@ export default function PostCard({
       </div>
 
       {isEditing ? (
-        <div className="space-y-3 p-3 bg-slate-50 dark:bg-slate-900/60 rounded-xl border border-slate-200/50 dark:border-slate-800/40">
+        <div className="space-y-3 p-3 bg-slate-50 dark:bg-[#1C1E22]/60 rounded-xl border border-slate-200/50 dark:border-[#303238]/40">
           <input 
             type="text"
             placeholder="शीर्षक (वैकल्पिक)..."
             value={editTitle}
             onChange={(e) => setEditTitle(e.target.value)}
-            className="w-full bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-hindi focus:outline-none focus:border-primary"
+            className="w-full bg-white dark:bg-[#101114] border border-slate-200 dark:border-[#303238] rounded-lg px-3 py-2 text-xs font-hindi focus:outline-none focus:border-primary"
           />
           <textarea
             value={editContent}
             onChange={(e) => setEditContent(e.target.value)}
             rows={4}
-            className="w-full bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg p-3 text-xs font-hindi focus:outline-none focus:border-primary"
+            className="w-full bg-white dark:bg-[#101114] border border-slate-200 dark:border-[#303238] rounded-lg p-3 text-xs font-hindi focus:outline-none focus:border-primary"
           />
           <div className="flex justify-end space-x-2 text-xs">
             <button
               onClick={() => setIsEditing(false)}
-              className="px-3 py-1.5 border border-slate-200 dark:border-slate-800 rounded-lg text-slate-500 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer flex items-center gap-1.5"
+              className="px-3 py-1.5 border border-slate-200 dark:border-[#303238] rounded-lg text-slate-500 hover:bg-slate-50 dark:hover:bg-[#23252A] cursor-pointer flex items-center gap-1.5"
             >
               <X className="w-3 h-3" /> रद्द करें
             </button>
@@ -272,7 +272,7 @@ export default function PostCard({
 
       {/* Render Poll type */}
       {post.post_type === "poll" && post.poll_question && post.poll_options && (
-        <div className="p-4 bg-slate-50 dark:bg-[#111827] rounded-2xl border border-slate-200 dark:border-slate-800 space-y-3">
+        <div className="p-4 bg-slate-50 dark:bg-[#111827] rounded-2xl border border-slate-200 dark:border-[#303238] space-y-3">
           <p className="text-sm font-bold text-slate-800 dark:text-white font-serif font-hindi">{post.poll_question}</p>
           <div className="space-y-2">
             {post.poll_options?.map((opt, idx) => {
@@ -287,7 +287,7 @@ export default function PostCard({
                   type="button"
                   onClick={() => onPollVote(post.id, idx)}
                   disabled={!!hasVoted}
-                  className="w-full relative flex items-center justify-between p-3 rounded-xl border border-slate-200 dark:border-slate-700 text-sm transition-all overflow-hidden bg-white dark:bg-[#0A0F1D] cursor-pointer disabled:cursor-default"
+                  className="w-full relative flex items-center justify-between p-3 rounded-xl border border-slate-200 dark:border-slate-700 text-sm transition-all overflow-hidden bg-white dark:bg-[#101114] cursor-pointer disabled:cursor-default"
                 >
                   <div 
                     className="absolute top-0 left-0 bottom-0 bg-primary/10 dark:bg-primary/20 transition-all duration-500"
@@ -307,7 +307,7 @@ export default function PostCard({
 
       {/* Render Image attachment */}
       {post.post_type === "image" && post.media_url && (
-        <div className="relative w-full aspect-video overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-900 flex items-center justify-center">
+        <div className="relative w-full aspect-video overflow-hidden rounded-2xl border border-slate-200 dark:border-[#303238] bg-slate-100 dark:bg-[#1C1E22] flex items-center justify-center">
           <Image src={post.media_url} alt="Post Attachment" className="w-full h-full object-cover" fill sizes="(max-width: 768px) 100vw, 600px" />
         </div>
       )}
@@ -324,7 +324,7 @@ export default function PostCard({
       )}
 
       {/* Post Footer Actions */}
-      <div className="flex items-center justify-between pt-4 border-t border-slate-200/60 dark:border-slate-800/60">
+      <div className="flex items-center justify-between pt-4 border-t border-slate-200/60 dark:border-[#303238]/60">
         <div className="flex items-center space-x-6">
           
           {/* Likes */}

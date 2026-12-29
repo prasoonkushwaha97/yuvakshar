@@ -30,7 +30,7 @@ export default function LatestNews({ excludeIds = [] }: LatestNewsProps) {
   if (visibleArticles.length === 0) return null;
 
   return (
-    <SectionContainer bgClassName="bg-[#FAFAF9] dark:bg-[#1C1917]">
+    <SectionContainer bgClassName="bg-[#FAFAF9] dark:bg-[#101114]">
       <div className="w-full">
       {/* Section Header */}
       <div className="flex items-center justify-between mb-6 border-b border-gray-150 dark:border-gray-850 pb-3">

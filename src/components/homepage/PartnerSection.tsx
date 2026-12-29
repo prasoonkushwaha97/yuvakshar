@@ -18,7 +18,7 @@ export default function PartnerSection() {
         href="https://www.thekaalchakra.com/hindi"
         target="_blank"
         rel="noopener noreferrer"
-        className="group block w-full max-w-4xl mx-auto bg-white dark:bg-[#111827] rounded-[32px] border border-slate-100 dark:border-slate-800 shadow-sm hover:shadow-2xl hover:-translate-y-[2px] transition-all duration-300 ease-out p-8 md:p-12 overflow-hidden relative cursor-pointer"
+        className="group block w-full max-w-4xl mx-auto bg-white dark:bg-[#111827] rounded-[32px] border border-slate-100 dark:border-[#303238] shadow-sm hover:shadow-2xl hover:-translate-y-[2px] transition-all duration-300 ease-out p-8 md:p-12 overflow-hidden relative cursor-pointer"
       >
         <div className="flex flex-col items-center justify-center text-center gap-4 md:gap-6 h-full w-full">
           

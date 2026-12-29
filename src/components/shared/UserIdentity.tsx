@@ -143,7 +143,7 @@ export default function UserIdentity({
         </div>
         
         {(showUsername || (variant === "card" || variant === "hero")) && (
-          <span className={`text-slate-500 dark:text-slate-400 font-sans ${variant === "hero" ? "text-base" : "text-xs"}`}>
+          <span className={`text-slate-500 dark:text-[#A1A1AA] font-sans ${variant === "hero" ? "text-base" : "text-xs"}`}>
             @{username}
           </span>
         )}
@@ -153,8 +153,8 @@ export default function UserIdentity({
 
   const wrapperClasses = `
     group inline-flex items-center gap-2.5 
-    ${variant === "card" ? "p-4 border border-slate-200 dark:border-slate-800 rounded-xl bg-white dark:bg-slate-900 hover:shadow-md transition-shadow w-full" : ""}
-    ${variant === "chip" ? "py-1.5 px-2 bg-slate-50 dark:bg-slate-800/50 rounded-full border border-slate-200/50 dark:border-slate-700/50 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors" : ""}
+    ${variant === "card" ? "p-4 border border-slate-200 dark:border-[#303238] rounded-xl bg-white dark:bg-[#1C1E22] hover:shadow-md transition-shadow w-full" : ""}
+    ${variant === "chip" ? "py-1.5 px-2 bg-slate-50 dark:bg-slate-800/50 rounded-full border border-slate-200/50 dark:border-slate-700/50 hover:bg-slate-100 dark:hover:bg-[#23252A] transition-colors" : ""}
     ${variant === "hero" ? "flex-col text-center items-center gap-4" : ""}
     ${className}
   `;

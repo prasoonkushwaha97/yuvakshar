@@ -100,12 +100,12 @@ export default function QnaListPage() {
   return (
     <div className="flex flex-col gap-6 p-4 sm:p-6 font-sans min-h-screen">
       {/* Page Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-100 dark:border-slate-800">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-100 dark:border-[#303238]">
         <div>
           <h1 className="font-serif font-extrabold text-2xl sm:text-3xl lg:text-[42px] text-slate-900 dark:text-white tracking-tight leading-[1.4]">
             प्रश्नोत्तर
           </h1>
-          <p className="text-[#6B7280] dark:text-slate-400 text-base mt-2.5">
+          <p className="text-[#6B7280] dark:text-[#A1A1AA] text-base mt-2.5">
             युवाक्षर समुदाय से प्रश्न पूछें, समाधान पाएँ और अपना ज्ञान साझा करें।
           </p>
         </div>
@@ -146,7 +146,7 @@ export default function QnaListPage() {
             <h3 className="font-serif font-extrabold text-xl text-slate-900 dark:text-white">
               अभी तक कोई प्रश्न नहीं पूछा गया।
             </h3>
-            <p className="text-slate-500 dark:text-slate-400 text-sm leading-relaxed">
+            <p className="text-slate-500 dark:text-[#A1A1AA] text-sm leading-relaxed">
               सबसे पहला प्रश्न पूछें और चौपाल में एक सार्थक चर्चा की शुरुआत करें।
             </p>
           </div>

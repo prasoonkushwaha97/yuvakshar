@@ -70,7 +70,7 @@ function EditionCover({
 
   return (
     <div
-      className={`relative w-full aspect-[3/4] overflow-hidden rounded-[3px] bg-[#EFE9DD] dark:bg-stone-900 border border-[#E5DEC9] dark:border-stone-800/90 ${shadowClass}`}
+      className={`relative w-full aspect-[3/4] overflow-hidden rounded-[3px] bg-[#EFE9DD] dark:bg-[#1C1E22] border border-[#E5DEC9] dark:border-[#303238]/90 ${shadowClass}`}
     >
       {edition.cover_image ? (
         <Image
@@ -287,7 +287,7 @@ export default function MagazineLibraryClient({
     <main className="min-h-screen bg-[#FAF7F2] dark:bg-[#0B0F17] text-[#1C1917] dark:text-stone-100 pt-20 sm:pt-24 pb-24">
       <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Quiet Editorial Header */}
-        <header className="mb-10 sm:mb-12 pb-5 border-b border-[#E7E0D2] dark:border-stone-800/80 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <header className="mb-10 sm:mb-12 pb-5 border-b border-[#E7E0D2] dark:border-[#303238]/80 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
           <div>
             <p className="text-[11px] font-semibold tracking-[0.18em] uppercase text-[#C2410C] mb-1.5">
               डिजिटल संस्करण
@@ -295,12 +295,12 @@ export default function MagazineLibraryClient({
             <h1 className="font-serif font-bold text-3xl sm:text-4xl tracking-tight text-[#1C1917] dark:text-stone-50">
               पत्रिका
             </h1>
-            <p className="mt-1.5 text-sm text-[#57534E] dark:text-stone-400">
+            <p className="mt-1.5 text-sm text-[#57534E] dark:text-[#A1A1AA]">
               युवाक्षर की मासिक डिजिटल साहित्यिक पत्रिका — निःशुल्क ऑनलाइन पढ़ें।
             </p>
           </div>
           {allEditions.length > 0 && (
-            <p className="text-xs text-[#78716C] dark:text-stone-400 tabular-nums shrink-0">
+            <p className="text-xs text-[#78716C] dark:text-[#A1A1AA] tabular-nums shrink-0">
               {allEditions.length} प्रकाशित अंक
             </p>
           )}
@@ -309,7 +309,7 @@ export default function MagazineLibraryClient({
         {!prominent ? (
           <div className="py-24 text-center">
             <BookOpen className="w-10 h-10 mx-auto text-[#B5A996] dark:text-stone-600 mb-3" strokeWidth={1.5} />
-            <p className="font-serif text-base text-stone-600 dark:text-stone-400">
+            <p className="font-serif text-base text-stone-600 dark:text-[#A1A1AA]">
               अभी कोई प्रकाशित पत्रिका अंक उपलब्ध नहीं है।
             </p>
           </div>
@@ -347,7 +347,7 @@ export default function MagazineLibraryClient({
                     </p>
                   )}
 
-                  <div className="mt-3 flex flex-wrap items-center justify-center md:justify-start gap-x-4 gap-y-1 text-xs text-[#78716C] dark:text-stone-400">
+                  <div className="mt-3 flex flex-wrap items-center justify-center md:justify-start gap-x-4 gap-y-1 text-xs text-[#78716C] dark:text-[#A1A1AA]">
                     {prominent.published_at && (
                       <span>{formatPublishedDateHi(prominent.published_at)}</span>
                     )}
@@ -401,17 +401,17 @@ export default function MagazineLibraryClient({
             {/* Section 2: Continue Reading (Only shown when local history exists) */}
             {!hasFiltersActive && continueReadingItems.length > 0 && (
               <section aria-labelledby="continue-reading-heading">
-                <div className="flex items-center justify-between mb-4 pb-2 border-b border-[#E7E0D2] dark:border-stone-800">
+                <div className="flex items-center justify-between mb-4 pb-2 border-b border-[#E7E0D2] dark:border-[#303238]">
                   <h2
                     id="continue-reading-heading"
-                    className="text-xs font-semibold tracking-[0.12em] uppercase text-[#78716C] dark:text-stone-400"
+                    className="text-xs font-semibold tracking-[0.12em] uppercase text-[#78716C] dark:text-[#A1A1AA]"
                   >
                     पढ़ना जारी रखें
                   </h2>
                   <button
                     type="button"
                     onClick={handleClearHistory}
-                    className="inline-flex items-center gap-1 text-[11px] text-[#78716C] hover:text-[#C2410C] dark:text-stone-400 dark:hover:text-[#FB923C] transition-colors cursor-pointer"
+                    className="inline-flex items-center gap-1 text-[11px] text-[#78716C] hover:text-[#C2410C] dark:text-[#A1A1AA] dark:hover:text-[#FB923C] transition-colors cursor-pointer"
                   >
                     <RotateCcw className="w-3 h-3" />
                     इतिहास हटाएं
@@ -430,7 +430,7 @@ export default function MagazineLibraryClient({
                       <Link
                         key={edition.id}
                         href={getEditionReaderUrl(edition.slug || edition.id, page)}
-                        className="group flex items-center gap-4 p-3 rounded-lg border border-[#E7E0D2] dark:border-stone-800 bg-white/70 dark:bg-stone-900/50 hover:border-[#C2410C]/45 transition-colors"
+                        className="group flex items-center gap-4 p-3 rounded-lg border border-[#E7E0D2] dark:border-[#303238] bg-white/70 dark:bg-[#1C1E22]/50 hover:border-[#C2410C]/45 transition-colors"
                       >
                         <div className="w-14 shrink-0">
                           <EditionCover edition={edition} size="compact" />
@@ -439,7 +439,7 @@ export default function MagazineLibraryClient({
                           <p className="font-serif font-semibold text-sm text-[#1C1917] dark:text-stone-100 truncate group-hover:text-[#C2410C] transition-colors">
                             {label}
                           </p>
-                          <p className="mt-0.5 text-xs text-[#78716C] dark:text-stone-400 tabular-nums">
+                          <p className="mt-0.5 text-xs text-[#78716C] dark:text-[#A1A1AA] tabular-nums">
                             पृष्ठ {page}
                             {totalPages ? ` / ${totalPages}` : ""}
                           </p>
@@ -464,7 +464,7 @@ export default function MagazineLibraryClient({
               <section aria-labelledby="bookmarked-editions-heading">
                 <h2
                   id="bookmarked-editions-heading"
-                  className="text-xs font-semibold tracking-[0.12em] uppercase text-[#78716C] dark:text-stone-400 mb-4 pb-2 border-b border-[#E7E0D2] dark:border-stone-800"
+                  className="text-xs font-semibold tracking-[0.12em] uppercase text-[#78716C] dark:text-[#A1A1AA] mb-4 pb-2 border-b border-[#E7E0D2] dark:border-[#303238]"
                 >
                   सहेजे गए अंक
                 </h2>
@@ -487,7 +487,7 @@ export default function MagazineLibraryClient({
                           {label}
                         </p>
                         {page && page > 1 && (
-                          <p className="mt-0.5 text-[11px] text-[#78716C] dark:text-stone-400 tabular-nums">
+                          <p className="mt-0.5 text-[11px] text-[#78716C] dark:text-[#A1A1AA] tabular-nums">
                             पृष्ठ {page}
                           </p>
                         )}
@@ -501,10 +501,10 @@ export default function MagazineLibraryClient({
             {/* Section 4: Archive / Search & Filter */}
             {(previous.length > 0 || showFilterBar) && (
               <section aria-labelledby="previous-editions-heading">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6 pb-3 border-b border-[#E7E0D2] dark:border-stone-800">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6 pb-3 border-b border-[#E7E0D2] dark:border-[#303238]">
                   <h2
                     id="previous-editions-heading"
-                    className="text-xs font-semibold tracking-[0.12em] uppercase text-[#78716C] dark:text-stone-400"
+                    className="text-xs font-semibold tracking-[0.12em] uppercase text-[#78716C] dark:text-[#A1A1AA]"
                   >
                     {hasFiltersActive ? "खोज परिणाम" : "पिछले अंक"}
                   </h2>
@@ -522,7 +522,7 @@ export default function MagazineLibraryClient({
                           onChange={(e) => setSearchQuery(e.target.value)}
                           placeholder="अंक खोजें..."
                           aria-label="पत्रिका अंक खोजें"
-                          className="w-full sm:w-48 pl-8 pr-7 py-1.5 rounded-full border border-[#DDD4C4] dark:border-stone-700 bg-white/80 dark:bg-stone-900 text-xs text-[#1C1917] dark:text-stone-100 placeholder:text-[#A8A29E] focus:outline-none focus:ring-2 focus:ring-[#C2410C]/40"
+                          className="w-full sm:w-48 pl-8 pr-7 py-1.5 rounded-full border border-[#DDD4C4] dark:border-stone-700 bg-white/80 dark:bg-[#1C1E22] text-xs text-[#1C1917] dark:text-stone-100 placeholder:text-[#A8A29E] focus:outline-none focus:ring-2 focus:ring-[#C2410C]/40"
                         />
                         {searchQuery && (
                           <button
@@ -544,7 +544,7 @@ export default function MagazineLibraryClient({
                             setSelectedMonth("all");
                           }}
                           aria-label="वर्ष चुनें"
-                          className="px-3 py-1.5 rounded-full border border-[#DDD4C4] dark:border-stone-700 bg-white/80 dark:bg-stone-900 text-xs text-[#1C1917] dark:text-stone-100 focus:outline-none focus:ring-2 focus:ring-[#C2410C]/40"
+                          className="px-3 py-1.5 rounded-full border border-[#DDD4C4] dark:border-stone-700 bg-white/80 dark:bg-[#1C1E22] text-xs text-[#1C1917] dark:text-stone-100 focus:outline-none focus:ring-2 focus:ring-[#C2410C]/40"
                         >
                           <option value="all">सभी वर्ष</option>
                           {availableYears.map((yr) => (
@@ -560,7 +560,7 @@ export default function MagazineLibraryClient({
                           value={selectedMonth}
                           onChange={(e) => setSelectedMonth(e.target.value)}
                           aria-label="माह चुनें"
-                          className="px-3 py-1.5 rounded-full border border-[#DDD4C4] dark:border-stone-700 bg-white/80 dark:bg-stone-900 text-xs text-[#1C1917] dark:text-stone-100 focus:outline-none focus:ring-2 focus:ring-[#C2410C]/40"
+                          className="px-3 py-1.5 rounded-full border border-[#DDD4C4] dark:border-stone-700 bg-white/80 dark:bg-[#1C1E22] text-xs text-[#1C1917] dark:text-stone-100 focus:outline-none focus:ring-2 focus:ring-[#C2410C]/40"
                         >
                           <option value="all">सभी माह</option>
                           {availableMonths.map((mo) => (
@@ -576,7 +576,7 @@ export default function MagazineLibraryClient({
 
                 {filteredArchive.length === 0 ? (
                   <div className="py-14 text-center">
-                    <p className="text-sm text-[#78716C] dark:text-stone-400">
+                    <p className="text-sm text-[#78716C] dark:text-[#A1A1AA]">
                       आपकी खोज से मेल खाने वाला कोई अंक नहीं मिला।
                     </p>
                     <button
@@ -612,7 +612,7 @@ export default function MagazineLibraryClient({
                             {label}
                           </p>
                           {edition.page_count && edition.page_count > 0 && (
-                            <p className="mt-0.5 text-[11px] text-[#78716C] dark:text-stone-400 tabular-nums">
+                            <p className="mt-0.5 text-[11px] text-[#78716C] dark:text-[#A1A1AA] tabular-nums">
                               {edition.page_count} पृष्ठ
                             </p>
                           )}

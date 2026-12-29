@@ -22,10 +22,10 @@ export default function ArticleCardMedium({ article, showImage = true }: Article
   const cleanDate = formatDisplayDate(article.date);
 
   return (
-    <div className="group flex flex-col h-full bg-white dark:bg-zinc-900/40 rounded-2xl p-3 border border-slate-200/60 dark:border-zinc-800/50 hover:border-[#f97316]/30 dark:hover:border-[#f97316]/30 hover:-translate-y-1 hover:shadow-md transition-all duration-300">
+    <div className="group flex flex-col h-full bg-white dark:bg-[#1C1E22]/40 rounded-2xl p-3 border border-slate-200/60 dark:border-[#303238]/50 hover:border-[#f97316]/30 dark:hover:border-[#f97316]/30 hover:-translate-y-1 hover:shadow-md transition-all duration-300">
       
       {showImage && (
-        <Link href={getArticleUrl(article)} className="block relative w-full aspect-[16/10] mb-3 shrink-0 overflow-hidden rounded-xl bg-slate-100 dark:bg-zinc-900">
+        <Link href={getArticleUrl(article)} className="block relative w-full aspect-[16/10] mb-3 shrink-0 overflow-hidden rounded-xl bg-slate-100 dark:bg-[#1C1E22]">
           <Image src={imageUrl} alt={title} onError={handleImageError} className="w-full h-full object-cover group-hover:scale-[1.025] transition-transform duration-500 ease-out" loading="lazy" fill unoptimized sizes="(max-width: 768px) 100vw, (max-width: 1200px) 33vw, 400px" />
         </Link>
       )}
@@ -47,7 +47,7 @@ export default function ArticleCardMedium({ article, showImage = true }: Article
         </div>
 
         {/* Bottom Metadata Row */}
-        <div className="mt-auto pt-2.5 border-t border-slate-100/80 dark:border-zinc-800/60">
+        <div className="mt-auto pt-2.5 border-t border-slate-100/80 dark:border-[#303238]/60">
           <MetaInfo
             articleId={article.id}
             slug={article.slug}

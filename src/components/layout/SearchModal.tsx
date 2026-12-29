@@ -215,10 +215,10 @@ export default function SearchModal({ open, onClose }: SearchModalProps) {
           animate={{ opacity: 1, scale: 1 }}
           exit={{ opacity: 0, scale: 0.98 }}
           transition={{ duration: 0.2, ease: "easeOut" }}
-          className="fixed inset-0 z-[60] bg-white/95 dark:bg-[#0A0F1D]/95 backdrop-blur-xl flex flex-col items-center pt-safe"
+          className="fixed inset-0 z-[60] bg-white/95 dark:bg-[#101114]/95 backdrop-blur-xl flex flex-col items-center pt-safe"
         >
           {/* Main Search Container */}
-          <div className="w-full max-w-5xl mx-auto flex flex-col h-full lg:h-auto lg:mt-24 lg:rounded-2xl lg:shadow-2xl lg:border lg:border-slate-200 lg:dark:border-slate-800 bg-white dark:bg-[#0E1322] overflow-hidden">
+          <div className="w-full max-w-5xl mx-auto flex flex-col h-full lg:h-auto lg:mt-24 lg:rounded-2xl lg:shadow-2xl lg:border lg:border-slate-200 lg:dark:border-[#303238] bg-white dark:bg-[#1C1E22] overflow-hidden">
             
             {/* Header with search input */}
             <form onSubmit={(e) => {
@@ -226,7 +226,7 @@ export default function SearchModal({ open, onClose }: SearchModalProps) {
               if (query.trim().length >= 2) {
                 handleSelectResult(`/search?q=${encodeURIComponent(query.trim())}`, query.trim());
               }
-            }} className="flex items-center gap-3 px-4 lg:px-6 py-4 border-b border-slate-100 dark:border-slate-800 shrink-0">
+            }} className="flex items-center gap-3 px-4 lg:px-6 py-4 border-b border-slate-100 dark:border-[#303238] shrink-0">
               <div className="flex-grow relative flex items-center">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-6 h-6 text-[#ea580c] pointer-events-none" />
                 <input
@@ -251,7 +251,7 @@ export default function SearchModal({ open, onClose }: SearchModalProps) {
                     className={`absolute right-3 top-1/2 -translate-y-1/2 p-2 rounded-full transition-colors flex items-center justify-center ${
                       isListening 
                         ? "text-white bg-[#ea580c] animate-pulse" 
-                        : "text-slate-400 hover:text-[#ea580c] hover:bg-slate-100 dark:hover:bg-slate-800"
+                        : "text-slate-400 hover:text-[#ea580c] hover:bg-slate-100 dark:hover:bg-[#23252A]"
                     }`}
                     title={isListening ? "वॉइस सर्च बंद करें" : "वॉइस सर्च (Voice Search)"}
                   >
@@ -302,7 +302,7 @@ export default function SearchModal({ open, onClose }: SearchModalProps) {
                                   data-search-item="true"
                                   onKeyDown={handleKeyboardNav}
                                   onClick={() => handleSelectResult(article.url, query)}
-                                  className="w-full text-left group flex items-start gap-3 p-3 rounded-xl hover:bg-slate-50 focus:bg-slate-50 focus:outline-none dark:hover:bg-slate-800/50 dark:focus:bg-slate-800/50 transition-colors"
+                                  className="w-full text-left group flex items-start gap-3 p-3 rounded-xl hover:bg-slate-50 focus:bg-slate-50 focus:outline-none dark:hover:bg-[#23252A]/50 dark:focus:bg-slate-800/50 transition-colors"
                                 >
                                   <div className="flex-grow min-w-0">
                                     <h4 className="text-slate-900 dark:text-slate-100 font-medium font-hindi text-base line-clamp-1 group-hover:text-[#ea580c] transition-colors">
@@ -336,7 +336,7 @@ export default function SearchModal({ open, onClose }: SearchModalProps) {
                                   data-search-item="true"
                                   onKeyDown={handleKeyboardNav}
                                   onClick={() => handleSelectResult(post.url, query)}
-                                  className="w-full text-left group flex items-start gap-3 p-3 rounded-xl hover:bg-slate-50 focus:bg-slate-50 focus:outline-none dark:hover:bg-slate-800/50 dark:focus:bg-slate-800/50 transition-colors"
+                                  className="w-full text-left group flex items-start gap-3 p-3 rounded-xl hover:bg-slate-50 focus:bg-slate-50 focus:outline-none dark:hover:bg-[#23252A]/50 dark:focus:bg-slate-800/50 transition-colors"
                                 >
                                   {post.type === 'chaupal_post' && (
                                     post.thumbnail ? (
@@ -381,7 +381,7 @@ export default function SearchModal({ open, onClose }: SearchModalProps) {
                             </h3>
                             <div className="space-y-2">
                               {authors.slice(0, 3).map(author => (
-                                <div key={author.id} className="flex items-center gap-2 group w-full p-2 rounded-xl hover:bg-slate-50 focus-within:bg-slate-50 dark:hover:bg-slate-800/50 dark:focus-within:bg-slate-800/50 transition-colors">
+                                <div key={author.id} className="flex items-center gap-2 group w-full p-2 rounded-xl hover:bg-slate-50 focus-within:bg-slate-50 dark:hover:bg-[#23252A]/50 dark:focus-within:bg-slate-800/50 transition-colors">
                                   <button
                                     data-search-item="true"
                                     onKeyDown={handleKeyboardNav}
@@ -440,7 +440,7 @@ export default function SearchModal({ open, onClose }: SearchModalProps) {
                                   data-search-item="true"
                                   onKeyDown={handleKeyboardNav}
                                   onClick={() => handleSelectResult(mag.url, query)}
-                                  className="w-full text-left group flex items-center gap-3 p-3 rounded-xl hover:bg-slate-50 focus:bg-slate-50 focus:outline-none dark:hover:bg-slate-800/50 dark:focus:bg-slate-800/50 transition-colors"
+                                  className="w-full text-left group flex items-center gap-3 p-3 rounded-xl hover:bg-slate-50 focus:bg-slate-50 focus:outline-none dark:hover:bg-[#23252A]/50 dark:focus:bg-slate-800/50 transition-colors"
                                 >
                                   <div className="w-12 h-16 bg-slate-200 dark:bg-slate-700 rounded overflow-hidden shrink-0">
                                     {mag.thumbnail && (
@@ -471,7 +471,7 @@ export default function SearchModal({ open, onClose }: SearchModalProps) {
                                   data-search-item="true"
                                   onKeyDown={handleKeyboardNav}
                                   onClick={() => handleSelectResult(tax.url, query)}
-                                  className="w-full text-left group flex items-center gap-3 p-3 rounded-xl hover:bg-slate-50 focus:bg-slate-50 focus:outline-none dark:hover:bg-slate-800/50 dark:focus:bg-slate-800/50 transition-colors"
+                                  className="w-full text-left group flex items-center gap-3 p-3 rounded-xl hover:bg-slate-50 focus:bg-slate-50 focus:outline-none dark:hover:bg-[#23252A]/50 dark:focus:bg-slate-800/50 transition-colors"
                                 >
                                   <div className="w-8 h-8 rounded bg-slate-100 dark:bg-slate-800 flex items-center justify-center shrink-0">
                                     {tax.type === 'category' ? <Folder className="w-4 h-4 text-slate-500" /> : <Tag className="w-4 h-4 text-slate-500" />}
@@ -592,7 +592,7 @@ export default function SearchModal({ open, onClose }: SearchModalProps) {
                                 data-search-item="true"
                                 onKeyDown={handleKeyboardNav}
                                 onClick={() => handleSelectResult(getCanonicalProfileUrl(author))}
-                                className="w-full text-left group flex items-center gap-3 p-3 rounded-xl hover:bg-slate-50 focus:bg-slate-50 focus:outline-none dark:hover:bg-slate-800/50 transition-colors"
+                                className="w-full text-left group flex items-center gap-3 p-3 rounded-xl hover:bg-slate-50 focus:bg-slate-50 focus:outline-none dark:hover:bg-[#23252A]/50 transition-colors"
                               >
                                 {author.avatar_url ? (
                                   <img src={author.avatar_url} alt={author.name} className="w-10 h-10 rounded-full object-cover" />
@@ -635,7 +635,7 @@ export default function SearchModal({ open, onClose }: SearchModalProps) {
                                 data-search-item="true"
                                 onKeyDown={handleKeyboardNav}
                                 onClick={() => handleSelectResult(getArticleUrl(article))}
-                                className="w-full text-left group flex items-start gap-3 p-3 rounded-xl hover:bg-slate-50 focus:bg-slate-50 focus:outline-none dark:hover:bg-slate-800/50 transition-colors"
+                                className="w-full text-left group flex items-start gap-3 p-3 rounded-xl hover:bg-slate-50 focus:bg-slate-50 focus:outline-none dark:hover:bg-[#23252A]/50 transition-colors"
                               >
                                 <div className="flex-grow min-w-0">
                                   <h4 className="text-slate-900 dark:text-slate-100 font-medium font-hindi text-base line-clamp-2 group-hover:text-[#ea580c] transition-colors">
@@ -656,7 +656,7 @@ export default function SearchModal({ open, onClose }: SearchModalProps) {
 
             {/* Sticky Bottom Actions */}
             {query.trim().length >= 2 && (
-              <div className="border-t border-slate-100 dark:border-slate-800 p-4 bg-slate-50 dark:bg-slate-900/50 text-center shrink-0">
+              <div className="border-t border-slate-100 dark:border-[#303238] p-4 bg-slate-50 dark:bg-[#1C1E22]/50 text-center shrink-0">
                 <button
                   data-search-item="true"
                   onKeyDown={handleKeyboardNav}

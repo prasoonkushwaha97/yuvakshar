@@ -24,7 +24,7 @@ export default async function ChaupalThreadDetailPage({
     <div className="space-y-4">
       <Link
         href={post.roomId ? `/community/discussion/${post.roomId}` : "/community"}
-        className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-600 dark:text-slate-400 hover:text-[#f97316]"
+        className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-600 dark:text-[#A1A1AA] hover:text-[#f97316]"
       >
         <ArrowLeft className="w-4 h-4" />
         {post.roomTitle ? `${post.roomTitle} पर लौटें` : "मुख्य चौपाल पर लौटें"}

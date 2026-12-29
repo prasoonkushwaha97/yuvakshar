@@ -463,7 +463,7 @@ export default function MagazineFlipbook({
         }}
         disabled={!canPrev}
         aria-label="पिछला पृष्ठ"
-        className="hidden sm:flex items-center justify-center absolute left-3 md:left-5 top-1/2 -translate-y-1/2 z-30 w-10 h-10 rounded-full bg-white/85 dark:bg-stone-900/85 border border-[#DDD4C4] dark:border-stone-700 text-[#1C1917] dark:text-stone-100 shadow-sm hover:border-[#C2410C] hover:text-[#C2410C] disabled:opacity-20 disabled:pointer-events-none transition-all cursor-pointer"
+        className="hidden sm:flex items-center justify-center absolute left-3 md:left-5 top-1/2 -translate-y-1/2 z-30 w-10 h-10 rounded-full bg-white/85 dark:bg-[#1C1E22]/85 border border-[#DDD4C4] dark:border-stone-700 text-[#1C1917] dark:text-stone-100 shadow-sm hover:border-[#C2410C] hover:text-[#C2410C] disabled:opacity-20 disabled:pointer-events-none transition-all cursor-pointer"
       >
         <ChevronLeft className="w-5 h-5" />
       </button>
@@ -476,7 +476,7 @@ export default function MagazineFlipbook({
         }}
         disabled={!canNext}
         aria-label="अगला पृष्ठ"
-        className="hidden sm:flex items-center justify-center absolute right-3 md:right-5 top-1/2 -translate-y-1/2 z-30 w-10 h-10 rounded-full bg-white/85 dark:bg-stone-900/85 border border-[#DDD4C4] dark:border-stone-700 text-[#1C1917] dark:text-stone-100 shadow-sm hover:border-[#C2410C] hover:text-[#C2410C] disabled:opacity-20 disabled:pointer-events-none transition-all cursor-pointer"
+        className="hidden sm:flex items-center justify-center absolute right-3 md:right-5 top-1/2 -translate-y-1/2 z-30 w-10 h-10 rounded-full bg-white/85 dark:bg-[#1C1E22]/85 border border-[#DDD4C4] dark:border-stone-700 text-[#1C1917] dark:text-stone-100 shadow-sm hover:border-[#C2410C] hover:text-[#C2410C] disabled:opacity-20 disabled:pointer-events-none transition-all cursor-pointer"
       >
         <ChevronRight className="w-5 h-5" />
       </button>

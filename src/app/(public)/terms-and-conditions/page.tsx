@@ -30,35 +30,35 @@ export default function TermsAndConditionsPage() {
             "विचार जब शब्दों का रूप लेते हैं, तो उनके साथ जिम्मेदारी भी आती है। युवाक्षर पर प्रस्तुत प्रत्येक शब्द की गरिमा और सत्यता हमारे मंच की नींव है।"
           </p>
 
-          <h2 className="font-serif text-xl md:text-2xl font-bold font-hindi text-slate-900 dark:text-white pt-4 border-b border-slate-100 dark:border-slate-800 pb-2">
+          <h2 className="font-serif text-xl md:text-2xl font-bold font-hindi text-slate-900 dark:text-white pt-4 border-b border-slate-100 dark:border-[#303238] pb-2">
             1. उपयोगकर्ता द्वारा निर्मित सामग्री
           </h2>
           <p>
             वेबसाइट पर उपयोगकर्ता द्वारा निर्मित सामग्री के संबंध में उपयोगकर्ता स्वयं पूर्ण रूप से उत्तरदायी होगा। यदि कोई व्यक्ति लेख, टिप्पणी, चित्र, वीडियो, दस्तावेज़, शोध सामग्री, पुस्तक समीक्षा, अनुवाद, कविता, कहानी अथवा अन्य किसी प्रकार की सामग्री प्रस्तुत करता है, तो वह यह घोषित करता है कि प्रस्तुत सामग्री उसकी जानकारी के अनुसार मौलिक, वैध और किसी तीसरे पक्ष के अधिकारों का उल्लंघन नहीं करती। यदि भविष्य में किसी कॉपीराइट विवाद, मानहानि दावे, बौद्धिक संपदा उल्लंघन, गोपनीयता भंग या अन्य कानूनी विवाद की स्थिति उत्पन्न होती है, तो प्राथमिक उत्तरदायित्व सामग्री प्रस्तुत करने वाले व्यक्ति का होगा। युवाक्षर आवश्यक समझे जाने पर संबंधित सामग्री को बिना पूर्व सूचना हटाने, संपादित करने, प्रतिबंधित करने या अस्थायी रूप से अप्रकाशित करने का अधिकार सुरक्षित रखता है।
           </p>
 
-          <h2 className="font-serif text-xl md:text-2xl font-bold font-hindi text-slate-900 dark:text-white pt-4 border-b border-slate-100 dark:border-slate-800 pb-2">
+          <h2 className="font-serif text-xl md:text-2xl font-bold font-hindi text-slate-900 dark:text-white pt-4 border-b border-slate-100 dark:border-[#303238] pb-2">
             2. बौद्धिक संपदा और स्वामित्व
           </h2>
           <p>
             युवाक्षर पर उपलब्ध सभी दृश्य, श्रव्य, पाठ्य और डिजिटल संसाधन, जिनमें वेबसाइट की संरचना, डिज़ाइन, लोगो, ब्रांड पहचान, ग्राफिक तत्व, संपादकीय सामग्री, विशेष लेख, पत्रिका संस्करण, डेटाबेस संरचना, श्रेणीकरण प्रणाली, प्रकाशन प्रारूप और अन्य बौद्धिक संपदा शामिल हैं, संबंधित कॉपीराइट और अन्य अधिकारों द्वारा संरक्षित हो सकते हैं। किसी भी व्यक्ति को बिना पूर्व लिखित अनुमति के इन संसाधनों का पुनर्प्रकाशन, व्यावसायिक उपयोग, बड़े पैमाने पर पुनर्वितरण, स्वचालित डेटा संग्रह, सामग्री की प्रतिलिपि बनाना या उसे किसी अन्य मंच पर प्रकाशित करना अनुमत नहीं होगा। सीमित उद्धरण, समीक्षा, शैक्षणिक संदर्भ या निष्पक्ष उपयोग की परिस्थितियाँ लागू कानूनों के अनुसार मान्य हो सकती हैं, बशर्ते उचित स्रोत का उल्लेख किया जाए।
           </p>
 
-          <h2 className="font-serif text-xl md:text-2xl font-bold font-hindi text-slate-900 dark:text-white pt-4 border-b border-slate-100 dark:border-slate-800 pb-2">
+          <h2 className="font-serif text-xl md:text-2xl font-bold font-hindi text-slate-900 dark:text-white pt-4 border-b border-slate-100 dark:border-[#303238] pb-2">
             3. मंच पर शिष्टाचार और व्यवहार संहिता
           </h2>
           <p>
             युवाक्षर स्वस्थ, सम्मानजनक और विचारोत्तेजक संवाद को प्रोत्साहित करता है। इसलिए टिप्पणी अनुभाग, चर्चा मंच, प्रतिक्रिया प्रपत्र और सार्वजनिक संवाद सुविधाओं का उपयोग करते समय उपयोगकर्ताओं से अपेक्षा की जाती है कि वे सभ्य भाषा का प्रयोग करें और किसी भी प्रकार की घृणा, हिंसा, धमकी, उत्पीड़न, जातीय या धार्मिक विद्वेष, लैंगिक भेदभाव, अश्लीलता, दुष्प्रचार, स्पैम या अवैध गतिविधियों को बढ़ावा देने वाली सामग्री प्रकाशित न करें। ऐसी किसी भी सामग्री की पहचान होने पर उसे तत्काल हटाया जा सकता है और संबंधित उपयोगकर्ता के खाते पर प्रतिबंधात्मक कार्रवाई की जा सकती है। गंभीर मामलों में कानूनी प्राधिकारियों को सूचना देना भी आवश्यक हो सकता है।
           </p>
 
-          <h2 className="font-serif text-xl md:text-2xl font-bold font-hindi text-slate-900 dark:text-white pt-4 border-b border-slate-100 dark:border-slate-800 pb-2">
+          <h2 className="font-serif text-xl md:text-2xl font-bold font-hindi text-slate-900 dark:text-white pt-4 border-b border-slate-100 dark:border-[#303238] pb-2">
             4. नीतियों और सेवा की शर्तों में परिवर्तन
           </h2>
           <p>
             युवाक्षर समय-समय पर अपनी सेवाओं, तकनीकी संरचना, प्रकाशन नीतियों, सदस्यता प्रणालियों, विज्ञापन नीतियों, लेख प्रस्तुति प्रक्रियाओं, संपादकीय दिशानिर्देशों और उपयोग की शर्तों में परिवर्तन कर सकता है। ऐसे परिवर्तन वेबसाइट पर प्रकाशित होने के बाद प्रभावी माने जाएंगे। उपयोगकर्ताओं की जिम्मेदारी होगी कि वे समय-समय पर इन नियमों एवं शर्तों की समीक्षा करें। वेबसाइट का निरंतर उपयोग यह माना जाएगा कि उपयोगकर्ता संशोधित शर्तों को स्वीकार करता है।
           </p>
 
-          <h2 className="font-serif text-xl md:text-2xl font-bold font-hindi text-slate-900 dark:text-white pt-4 border-b border-slate-100 dark:border-slate-800 pb-2">
+          <h2 className="font-serif text-xl md:text-2xl font-bold font-hindi text-slate-900 dark:text-white pt-4 border-b border-slate-100 dark:border-[#303238] pb-2">
             5. सामाजिक और सांस्कृतिक विमर्श के प्रति प्रतिबद्धता
           </h2>
           <p>
@@ -66,7 +66,7 @@ export default function TermsAndConditionsPage() {
           </p>
 
           {/* Contact Details Card */}
-          <div className="bg-[#FAF8F3] dark:bg-[#0F172A]/50 border border-[#E7E2D8] dark:border-slate-800 rounded-2xl p-6 sm:p-8 space-y-4 mt-8">
+          <div className="bg-[#FAF8F3] dark:bg-[#1C1E22]/50 border border-[#E7E2D8] dark:border-[#303238] rounded-2xl p-6 sm:p-8 space-y-4 mt-8">
             <h3 className="font-serif text-lg md:text-xl font-bold text-slate-900 dark:text-white border-l-2 border-orange-600 pl-3">
               संपादकीय विभाग से संपर्क करें
             </h3>

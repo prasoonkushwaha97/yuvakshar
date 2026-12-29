@@ -143,10 +143,10 @@ export default function DashboardLayout({ children, role: workspace }: Dashboard
 
   const navSections = getWorkspaceNav();
 
-  if (!mounted) return <div className="min-h-screen bg-slate-50 dark:bg-slate-900" />;
+  if (!mounted) return <div className="min-h-screen bg-slate-50 dark:bg-[#1C1E22]" />;
 
   return (
-    <div className="flex h-screen overflow-hidden bg-slate-50 dark:bg-slate-900 font-sans text-slate-800 dark:text-slate-200">
+    <div className="flex h-screen overflow-hidden bg-slate-50 dark:bg-[#1C1E22] font-sans text-slate-800 dark:text-slate-200">
       
       {/* MOBILE OVERLAY */}
       <AnimatePresence>
@@ -162,8 +162,8 @@ export default function DashboardLayout({ children, role: workspace }: Dashboard
       </AnimatePresence>
 
       {/* SIDEBAR */}
-      <aside className={`fixed inset-y-0 left-0 z-50 w-64 bg-white dark:bg-slate-950 border-r border-slate-200 dark:border-slate-800 transform transition-transform duration-300 lg:relative lg:translate-x-0 flex flex-col ${sidebarOpen ? 'translate-x-0' : '-translate-x-full'}`}>
-        <div className="h-16 flex items-center justify-between px-6 border-b border-slate-200 dark:border-slate-800 shrink-0">
+      <aside className={`fixed inset-y-0 left-0 z-50 w-64 bg-white dark:bg-[#101114] border-r border-slate-200 dark:border-[#303238] transform transition-transform duration-300 lg:relative lg:translate-x-0 flex flex-col ${sidebarOpen ? 'translate-x-0' : '-translate-x-full'}`}>
+        <div className="h-16 flex items-center justify-between px-6 border-b border-slate-200 dark:border-[#303238] shrink-0">
           <Link href="/" className="font-serif font-bold text-xl text-primary tracking-wide">
             युवाक्षर CMS
           </Link>
@@ -197,7 +197,7 @@ export default function DashboardLayout({ children, role: workspace }: Dashboard
                         className={`flex items-center gap-3 px-3 py-2 rounded-md text-sm font-medium transition-colors ${
                           isActive 
                             ? "bg-primary/10 text-primary" 
-                            : "text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/50 hover:text-slate-900 dark:hover:text-white"
+                            : "text-slate-600 dark:text-[#A1A1AA] hover:bg-slate-100 dark:hover:bg-[#23252A]/50 hover:text-slate-900 dark:hover:text-white"
                         }`}
                       >
                         <item.icon className={`w-4 h-4 ${isActive ? 'text-primary' : 'text-slate-400'}`} />
@@ -216,12 +216,12 @@ export default function DashboardLayout({ children, role: workspace }: Dashboard
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
         
         {/* HEADER */}
-        <header className="h-16 bg-white dark:bg-slate-950 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between px-4 lg:px-8 shrink-0 z-30">
+        <header className="h-16 bg-white dark:bg-[#101114] border-b border-slate-200 dark:border-[#303238] flex items-center justify-between px-4 lg:px-8 shrink-0 z-30">
           <div className="flex items-center gap-4">
-            <button onClick={() => setSidebarOpen(true)} className="lg:hidden p-2 text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-md">
+            <button onClick={() => setSidebarOpen(true)} className="lg:hidden p-2 text-slate-500 hover:bg-slate-100 dark:hover:bg-[#23252A] rounded-md">
               <Menu className="w-5 h-5" />
             </button>
-            <div className="hidden md:flex items-center bg-slate-100 dark:bg-slate-900 rounded-md px-3 py-1.5 w-64 border border-transparent focus-within:border-primary focus-within:ring-1 focus-within:ring-primary">
+            <div className="hidden md:flex items-center bg-slate-100 dark:bg-[#1C1E22] rounded-md px-3 py-1.5 w-64 border border-transparent focus-within:border-primary focus-within:ring-1 focus-within:ring-primary">
               <Search className="w-4 h-4 text-slate-400 mr-2" />
               <input 
                 type="text" 
@@ -232,10 +232,10 @@ export default function DashboardLayout({ children, role: workspace }: Dashboard
           </div>
 
           <div className="flex items-center gap-2 sm:gap-4">
-            <button className="p-2 text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-full">
+            <button className="p-2 text-slate-500 hover:bg-slate-100 dark:hover:bg-[#23252A] rounded-full">
               <Bell className="w-5 h-5" />
             </button>
-            <button className="p-2 text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-full">
+            <button className="p-2 text-slate-500 hover:bg-slate-100 dark:hover:bg-[#23252A] rounded-full">
               <Moon className="w-5 h-5" />
             </button>
             
@@ -245,10 +245,10 @@ export default function DashboardLayout({ children, role: workspace }: Dashboard
             <div className="relative">
               <button 
                 onClick={() => setProfileOpen(!profileOpen)}
-                className="flex items-center gap-2 p-1 pl-2 pr-3 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-full transition-colors"
+                className="flex items-center gap-2 p-1 pl-2 pr-3 hover:bg-slate-100 dark:hover:bg-[#23252A] rounded-full transition-colors"
               >
                 <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-[#FF5A1F] to-amber-400 p-[1.5px] overflow-hidden shrink-0 flex items-center justify-center">
-                  <div className="w-full h-full rounded-full bg-white dark:bg-slate-900 flex items-center justify-center overflow-hidden">
+                  <div className="w-full h-full rounded-full bg-white dark:bg-[#1C1E22] flex items-center justify-center overflow-hidden">
                     <Avatar url={currentUser?.avatar_url} alt={currentUser?.name} name={currentUser?.name} className="w-full h-full" />
                   </div>
                 </div>
@@ -267,9 +267,9 @@ export default function DashboardLayout({ children, role: workspace }: Dashboard
                       initial={{ opacity: 0, y: 10, scale: 0.95 }}
                       animate={{ opacity: 1, y: 0, scale: 1 }}
                       exit={{ opacity: 0, y: 10, scale: 0.95 }}
-                      className="absolute right-0 mt-2 w-56 bg-white dark:bg-slate-950 rounded-lg shadow-xl border border-slate-200 dark:border-slate-800 py-1 z-50 overflow-hidden"
+                      className="absolute right-0 mt-2 w-56 bg-white dark:bg-[#101114] rounded-lg shadow-xl border border-slate-200 dark:border-[#303238] py-1 z-50 overflow-hidden"
                     >
-                      <div className="px-4 py-3 border-b border-slate-100 dark:border-slate-800">
+                      <div className="px-4 py-3 border-b border-slate-100 dark:border-[#303238]">
                         <p className="text-sm font-medium text-slate-900 dark:text-white">{currentUser?.name}</p>
                         <p className="text-xs text-slate-500 truncate">{currentUser?.email}</p>
                       </div>
@@ -283,7 +283,7 @@ export default function DashboardLayout({ children, role: workspace }: Dashboard
                           Settings
                         </Link>
                       </div>
-                      <div className="py-1 border-t border-slate-100 dark:border-slate-800">
+                      <div className="py-1 border-t border-slate-100 dark:border-[#303238]">
                         <button 
                           onClick={handleLogout}
                           className="flex items-center w-full px-4 py-2 text-sm text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30"
@@ -301,7 +301,7 @@ export default function DashboardLayout({ children, role: workspace }: Dashboard
         </header>
 
         {/* PAGE CONTENT */}
-        <main className="flex-1 overflow-y-auto p-4 lg:p-8 bg-slate-50/50 dark:bg-slate-900">
+        <main className="flex-1 overflow-y-auto p-4 lg:p-8 bg-slate-50/50 dark:bg-[#1C1E22]">
           <div className="max-w-7xl mx-auto">
             {children}
           </div>

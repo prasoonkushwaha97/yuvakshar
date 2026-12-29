@@ -72,8 +72,8 @@ export default function AdminSidebar() {
   );
 
   return (
-    <aside className="w-64 bg-white dark:bg-[#0F172A] border-r border-slate-200 dark:border-slate-800 hidden md:flex flex-col h-screen sticky top-0">
-      <div className="p-6 border-b border-slate-200 dark:border-slate-800 flex items-center">
+    <aside className="w-64 bg-white dark:bg-[#1C1E22] border-r border-slate-200 dark:border-[#303238] hidden md:flex flex-col h-screen sticky top-0">
+      <div className="p-6 border-b border-slate-200 dark:border-[#303238] flex items-center">
         <h1 className="text-2xl font-serif font-black text-primary tracking-tight whitespace-nowrap">युवाक्षर <span className="text-slate-800 dark:text-white text-lg font-sans">एडमिन</span></h1>
       </div>
       
@@ -91,7 +91,7 @@ export default function AdminSidebar() {
               className={`flex items-center gap-3 px-3 py-2.5 rounded-xl font-medium transition-all ${
                 isActive 
                   ? "bg-primary/10 text-primary dark:bg-primary/20" 
-                  : "text-slate-600 hover:bg-slate-50 dark:text-slate-400 dark:hover:bg-slate-800/50"
+                  : "text-slate-600 hover:bg-slate-50 dark:text-[#A1A1AA] dark:hover:bg-[#23252A]/50"
               }`}
             >
               <Icon className="w-5 h-5 shrink-0" />
@@ -110,9 +110,9 @@ export default function AdminSidebar() {
         })}
       </div>
       
-      <div className="p-4 border-t border-slate-200 dark:border-slate-800">
+      <div className="p-4 border-t border-slate-200 dark:border-[#303238]">
         <div className="flex items-center gap-3 px-3 py-2">
-          <div className="relative w-8 h-8 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden shrink-0 border border-slate-200 dark:border-slate-800">
+          <div className="relative w-8 h-8 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden shrink-0 border border-slate-200 dark:border-[#303238]">
              <Avatar url={currentUser?.avatar_url} alt={currentUser?.name} name={currentUser?.name} className="w-full h-full" />
           </div>
           <div className="flex flex-col min-w-0">

@@ -23,7 +23,7 @@ interface MessageBubbleProps {
 
 export default function MessageBubble({ message, onReplyClick }: MessageBubbleProps) {
   return (
-    <div className={`flex gap-3 px-4 py-2 group hover:bg-slate-50 dark:hover:bg-slate-800/30 transition-colors ${message.isOwnMessage ? 'flex-row-reverse' : ''}`}>
+    <div className={`flex gap-3 px-4 py-2 group hover:bg-slate-50 dark:hover:bg-[#23252A]/30 transition-colors ${message.isOwnMessage ? 'flex-row-reverse' : ''}`}>
       <UserIdentity user={{ name: message.sender.name }} variant="inline" avatarSize={32} showUsername={false} clickable={false} />
       
       <div className={`flex flex-col max-w-[85%] ${message.isOwnMessage ? 'items-end' : 'items-start'}`}>
@@ -38,7 +38,7 @@ export default function MessageBubble({ message, onReplyClick }: MessageBubblePr
           </span>
         </div>
         
-        <div className={`text-[15px] font-sans text-slate-800 dark:text-slate-200 leading-snug whitespace-pre-wrap ${message.isOwnMessage ? 'bg-[#F97316] text-white rounded-2xl rounded-tr-sm px-4 py-2' : 'bg-white dark:bg-[#1E293B] border border-slate-100 dark:border-slate-800 rounded-2xl rounded-tl-sm px-4 py-2 shadow-sm'}`}>
+        <div className={`text-[15px] font-sans text-slate-800 dark:text-slate-200 leading-snug whitespace-pre-wrap ${message.isOwnMessage ? 'bg-[#F97316] text-white rounded-2xl rounded-tr-sm px-4 py-2' : 'bg-white dark:bg-[#1E293B] border border-slate-100 dark:border-[#303238] rounded-2xl rounded-tl-sm px-4 py-2 shadow-sm'}`}>
           {message.content}
         </div>
 
@@ -50,7 +50,7 @@ export default function MessageBubble({ message, onReplyClick }: MessageBubblePr
               className={`flex items-center gap-1 text-[11px] px-1.5 py-0.5 rounded-full border ${
                 reaction.active 
                   ? 'bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800 text-blue-600 dark:text-blue-400' 
-                  : 'bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700'
+                  : 'bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-[#A1A1AA] hover:bg-slate-100 dark:hover:bg-slate-700'
               }`}
             >
               <span>{reaction.emoji}</span>

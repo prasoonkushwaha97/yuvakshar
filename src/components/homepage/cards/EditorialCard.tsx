@@ -35,7 +35,7 @@ export default function EditorialCard({ article }: EditorialCardProps) {
   );
 
   return (
-    <div className="group flex flex-col items-center text-center bg-white dark:bg-[#0E1322] p-6 rounded-3xl border border-gray-150/80 dark:border-gray-850/80 shadow-[0_8px_30px_rgba(0,0,0,0.02)] dark:shadow-[0_8px_30px_rgba(0,0,0,0.12)] hover:shadow-[0_16px_40px_rgba(0,0,0,0.06)] dark:hover:shadow-[0_16px_40px_rgba(0,0,0,0.25)] hover:-translate-y-1 hover:border-[#f97316]/30 transition-all duration-300">
+    <div className="group flex flex-col items-center text-center bg-white dark:bg-[#1C1E22] p-6 rounded-3xl border border-gray-150/80 dark:border-gray-850/80 shadow-[0_8px_30px_rgba(0,0,0,0.02)] dark:shadow-[0_8px_30px_rgba(0,0,0,0.12)] hover:shadow-[0_16px_40px_rgba(0,0,0,0.06)] dark:hover:shadow-[0_16px_40px_rgba(0,0,0,0.25)] hover:-translate-y-1 hover:border-[#f97316]/30 transition-all duration-300">
       <AuthorLink author={article.authorProfile || { name: article.author }} className="group/avatar flex justify-center cursor-pointer">
         {innerContent}
       </AuthorLink>
@@ -47,7 +47,7 @@ export default function EditorialCard({ article }: EditorialCardProps) {
         </h4>
       </Link>
 
-      <p className="text-gray-500 dark:text-gray-400 text-xs font-serif line-clamp-2 leading-relaxed mb-4">
+      <p className="text-gray-500 dark:text-[#A1A1AA] text-xs font-serif line-clamp-2 leading-relaxed mb-4">
         {summary}
       </p>
 

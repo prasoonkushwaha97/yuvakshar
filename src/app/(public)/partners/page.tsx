@@ -28,7 +28,7 @@ export const metadata: Metadata = {
 
 export default function PartnersPage() {
   return (
-    <div className="min-h-screen bg-[#FAFAFA] dark:bg-[#0E1322] pb-32">
+    <div className="min-h-screen bg-[#FAFAFA] dark:bg-[#1C1E22] pb-32">
       
       {/* Hero Section */}
       <section className="pt-24 pb-16 px-6 md:px-12 text-center">
@@ -36,7 +36,7 @@ export default function PartnersPage() {
           <h1 className="text-4xl md:text-5xl font-black font-hindi text-slate-900 dark:text-white tracking-wide">
             हमारे सहयोगी
           </h1>
-          <p className="text-xl md:text-2xl text-slate-600 dark:text-slate-400 font-hindi leading-relaxed max-w-2xl mx-auto font-medium">
+          <p className="text-xl md:text-2xl text-slate-600 dark:text-[#A1A1AA] font-hindi leading-relaxed max-w-2xl mx-auto font-medium">
             युवाक्षर उन संस्थानों और संगठनों के साथ कार्य करता है जो स्वतंत्र पत्रकारिता, ज्ञान और सामाजिक उत्तरदायित्व के मूल्यों को आगे बढ़ाने के लिए प्रतिबद्ध हैं।
           </p>
         </div>
@@ -44,7 +44,7 @@ export default function PartnersPage() {
 
       {/* Premium Partner Showcase */}
       <section className="px-4 md:px-8 max-w-5xl mx-auto">
-        <div className="bg-white dark:bg-[#151B2B] rounded-[24px] border border-slate-50 dark:border-slate-800/50 shadow-sm hover:shadow-md p-10 md:p-20 flex flex-col items-center text-center transition-all duration-500">
+        <div className="bg-white dark:bg-[#151B2B] rounded-[24px] border border-slate-50 dark:border-[#303238]/50 shadow-sm hover:shadow-md p-10 md:p-20 flex flex-col items-center text-center transition-all duration-500">
           
           {/* Logo */}
           <div className="relative w-[196px] h-[196px] md:w-[264px] md:h-[264px] shrink-0 mb-6">
@@ -84,7 +84,7 @@ export default function PartnersPage() {
               ].map((area, index) => (
                 <div key={index} className="flex items-center gap-3">
                   <div className="flex items-center justify-center w-6 h-6 rounded-full bg-slate-100 dark:bg-slate-800 shrink-0">
-                    <Check className="w-3.5 h-3.5 text-slate-600 dark:text-slate-400" />
+                    <Check className="w-3.5 h-3.5 text-slate-600 dark:text-[#A1A1AA]" />
                   </div>
                   <span className="text-lg font-hindi text-slate-700 dark:text-slate-300 font-medium">{area}</span>
                 </div>
@@ -111,7 +111,7 @@ export default function PartnersPage() {
           <h2 className="text-3xl md:text-4xl font-black font-hindi text-slate-900 dark:text-white">
             क्या आपका संस्थान युवाक्षर के साथ सहयोग करना चाहता है?
           </h2>
-          <p className="text-xl text-slate-600 dark:text-slate-400 font-hindi leading-relaxed max-w-2xl mx-auto font-medium">
+          <p className="text-xl text-slate-600 dark:text-[#A1A1AA] font-hindi leading-relaxed max-w-2xl mx-auto font-medium">
             यदि आप मीडिया, शिक्षा, शोध, संस्कृति या समाजहित के क्षेत्र में कार्यरत हैं, तो हम आपके साथ सार्थक साझेदारी का स्वागत करते हैं।
           </p>
           <div className="pt-4">

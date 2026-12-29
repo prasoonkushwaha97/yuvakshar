@@ -36,7 +36,7 @@ export default function MyChaupalPostsPage() {
     return (
       <div className="py-14 text-center space-y-3">
         <FileText className="w-8 h-8 mx-auto text-slate-300 dark:text-slate-600" strokeWidth={1.6} />
-        <p className="text-sm text-slate-600 dark:text-slate-400">
+        <p className="text-sm text-slate-600 dark:text-[#A1A1AA]">
           अपनी पोस्ट और ड्राफ्ट देखने के लिए कृपया लॉगिन करें।
         </p>
         <button
@@ -52,7 +52,7 @@ export default function MyChaupalPostsPage() {
 
   return (
     <div className="pt-2">
-      <div className="flex items-center justify-between gap-3 pb-2 border-b border-slate-100 dark:border-slate-800/80 text-xs">
+      <div className="flex items-center justify-between gap-3 pb-2 border-b border-slate-100 dark:border-[#303238]/80 text-xs">
         <div className="flex items-center gap-4">
           <button
             type="button"
@@ -95,7 +95,7 @@ export default function MyChaupalPostsPage() {
           {tab === "drafts" ? "अभी कोई ड्राफ्ट सहेजा नहीं गया है।" : "आपने अभी कोई प्रस्तुति प्रकाशित नहीं की है।"}
         </div>
       ) : (
-        <div className="divide-y divide-slate-200/80 dark:divide-slate-800/80">
+        <div className="divide-y divide-slate-200/80 dark:divide-[#303238]/80">
           {posts.map((post) => (
             <ChaupalPostCard
               key={post.id}

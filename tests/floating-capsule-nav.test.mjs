@@ -34,7 +34,7 @@ test("FloatingCapsuleNav uses lightweight CSS sliding capsule, opaque dropdowns,
   assert.match(src, /translateX\(/, "Sliding active capsule indicator must use compositor-friendly translateX");
   assert.match(src, /duration-\[190ms\]/, "Transition duration should be in 150-220ms range");
   assert.match(src, /motion-reduce:transition-none/, "Must respect prefers-reduced-motion");
-  assert.match(src, /bg-white dark:bg-\[#0F172A\]/, "Dropdowns must use fully opaque theme-aware backgrounds");
+  assert.match(src, /bg-white dark:bg-\[#1C1E22\]/, "Dropdowns must use fully opaque Neutral Graphite backgrounds");
   assert.match(src, /grid-cols-2/, "Multi-column editorial layout for dropdowns with many categories");
   assert.match(src, /aria-current=/);
   assert.match(src, /aria-haspopup=/);

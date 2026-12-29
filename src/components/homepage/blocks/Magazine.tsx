@@ -28,7 +28,7 @@ export default function Magazine() {
   const showcaseMags = publishedMags.slice(0, 4);
 
   return (
-    <section className="w-full py-14 lg:py-20 bg-[#F5F4EF] dark:bg-[#1A1814] transition-colors duration-300 border-t border-stone-200/60 dark:border-stone-800/40">
+    <section className="w-full py-14 lg:py-20 bg-[#F5F4EF] dark:bg-[#1A1814] transition-colors duration-300 border-t border-stone-200/60 dark:border-[#303238]/40">
       <div className="max-w-[1400px] mx-auto px-4 md:px-8">
 
         {/* ── Section Header ── */}
@@ -48,7 +48,7 @@ export default function Magazine() {
             </h2>
 
             {/* Subtitle */}
-            <p className="text-sm md:text-base font-serif text-stone-500 dark:text-stone-400 max-w-md">
+            <p className="text-sm md:text-base font-serif text-stone-500 dark:text-[#A1A1AA] max-w-md">
               युवाक्षर के नवीनतम अंक पढ़ें
             </p>
           </div>
@@ -56,7 +56,7 @@ export default function Magazine() {
           {/* View All Link */}
           <Link
             href="/magazine"
-            className="group flex items-center space-x-1.5 text-xs font-sans font-bold uppercase tracking-widest text-stone-500 dark:text-stone-400 hover:text-[#f97316] transition-colors duration-300 shrink-0 self-start sm:self-auto"
+            className="group flex items-center space-x-1.5 text-xs font-sans font-bold uppercase tracking-widest text-stone-500 dark:text-[#A1A1AA] hover:text-[#f97316] transition-colors duration-300 shrink-0 self-start sm:self-auto"
           >
             <span>सभी अंक देखें</span>
             <ChevronRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform duration-300" />

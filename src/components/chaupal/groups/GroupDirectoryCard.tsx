@@ -34,7 +34,7 @@ export default function GroupDirectoryCard({ group }: GroupDirectoryCardProps) {
             )}
           </div>
           
-          <p className="text-sm text-slate-500 dark:text-slate-400 font-sans mt-1 line-clamp-2">
+          <p className="text-sm text-slate-500 dark:text-[#A1A1AA] font-sans mt-1 line-clamp-2">
             {group.description}
           </p>
           

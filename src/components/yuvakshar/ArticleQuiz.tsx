@@ -143,7 +143,7 @@ export default function ArticleQuiz({ articleId }: ArticleQuizProps) {
 
   if (!currentUser) {
     return (
-      <div id="ai-quiz-root" className="pt-8 border-t border-slate-200 dark:border-slate-800 space-y-6">
+      <div id="ai-quiz-root" className="pt-8 border-t border-slate-200 dark:border-[#303238] space-y-6">
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
           <div>
             <h3 className="font-serif text-xl sm:text-2xl font-bold text-slate-800 dark:text-white border-l-3 border-primary pl-2 flex items-center space-x-2">
@@ -158,7 +158,7 @@ export default function ArticleQuiz({ articleId }: ArticleQuizProps) {
             बेहतर परिणाम के लिए पहले लेख पढ़ें।
           </span>
         </div>
-        <div className="bg-white dark:bg-slate-900/10 border border-slate-200 dark:border-slate-800 p-8 rounded-3xl text-center space-y-4">
+        <div className="bg-white dark:bg-[#1C1E22]/10 border border-slate-200 dark:border-[#303238] p-8 rounded-3xl text-center space-y-4">
           <Lock className="w-10 h-10 text-primary mx-auto animate-bounce" />
           <div className="space-y-2">
             <h4 className="font-serif text-base font-bold text-slate-800 dark:text-white">कृपया पहले लॉगिन करें</h4>
@@ -428,7 +428,7 @@ export default function ArticleQuiz({ articleId }: ArticleQuizProps) {
   };
 
   return (
-    <div id="ai-quiz-root" className="pt-8 border-t border-slate-200 dark:border-slate-800 space-y-6">
+    <div id="ai-quiz-root" className="pt-8 border-t border-slate-200 dark:border-[#303238] space-y-6">
       
       {/* 1. QUIZ SECTION TITLE HEADER */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
@@ -458,8 +458,8 @@ export default function ArticleQuiz({ articleId }: ArticleQuizProps) {
 
       {/* Locked scroll notification box */}
       {!hasScrolledEnough && !isUnlocked && !isQuizStarted && (
-        <div className="bg-slate-50 dark:bg-slate-900/40 border border-slate-200 dark:border-slate-800 p-6 rounded-2xl flex flex-col sm:flex-row items-center justify-between gap-4 text-center sm:text-left">
-          <div className="flex items-center space-x-3 text-xs leading-relaxed text-slate-500 dark:text-slate-400">
+        <div className="bg-slate-50 dark:bg-[#1C1E22]/40 border border-slate-200 dark:border-[#303238] p-6 rounded-2xl flex flex-col sm:flex-row items-center justify-between gap-4 text-center sm:text-left">
+          <div className="flex items-center space-x-3 text-xs leading-relaxed text-slate-500 dark:text-[#A1A1AA]">
             <Lock className="w-5 h-5 text-primary shrink-0 animate-bounce" />
             <p>
               लेख का ध्यानपूर्वक अध्ययन करें। 70% स्क्रॉल पूरा करने पर मूल्यांकन स्वतः सक्रिय हो जायेगा।
@@ -518,7 +518,7 @@ export default function ArticleQuiz({ articleId }: ArticleQuizProps) {
           {isQuizStarted && !isQuizCompleted && (
             <div className="space-y-6">
               {/* Header metrics */}
-              <div className="flex justify-between items-center border-b border-slate-200 dark:border-slate-800 pb-3">
+              <div className="flex justify-between items-center border-b border-slate-200 dark:border-[#303238] pb-3">
                 <div className="space-y-1">
                   <span className="text-[10px] uppercase font-mono font-bold text-slate-400">क्वेश्चन पूल प्रोग्रेस</span>
                   <p className="text-xs font-bold font-serif">प्रश्न {currentQuestionIndex + 1} / {activeQuestions.length}</p>
@@ -556,7 +556,7 @@ export default function ArticleQuiz({ articleId }: ArticleQuizProps) {
                   const isCorrectAnswer = opt === activeQuestions[currentQuestionIndex].correctAnswer;
                   const isAnyAnswerSelected = selectedAnswers[currentQuestionIndex] !== undefined;
 
-                  let optStyle = "border-slate-200 dark:border-slate-800 hover:border-primary hover:bg-primary/5 text-slate-700 dark:text-slate-300";
+                  let optStyle = "border-slate-200 dark:border-[#303238] hover:border-primary hover:bg-primary/5 text-slate-700 dark:text-slate-300";
                   let labelText = "";
                   let Icon = null;
 
@@ -602,7 +602,7 @@ export default function ArticleQuiz({ articleId }: ArticleQuizProps) {
               </div>
 
               {/* Navigation controls */}
-              <div className="flex justify-between items-center pt-4 border-t border-slate-200 dark:border-slate-800">
+              <div className="flex justify-between items-center pt-4 border-t border-slate-200 dark:border-[#303238]">
                 <div className="flex space-x-2">
                   <button
                     disabled={currentQuestionIndex === 0}
@@ -671,7 +671,7 @@ export default function ArticleQuiz({ articleId }: ArticleQuizProps) {
                   { label: "गलत उत्तर", val: wrongAnswers, color: "text-red-500" },
                   { label: "कुल समय", val: formatTimer(elapsedTime), color: "text-primary font-bold" }
                 ]?.map((ind, idx) => (
-                  <div key={idx} className="bg-slate-50/50 dark:bg-slate-900/30 border border-slate-100 dark:border-slate-800/80 p-3.5 rounded-xl space-y-1">
+                  <div key={idx} className="bg-slate-50/50 dark:bg-[#1C1E22]/30 border border-slate-100 dark:border-[#303238]/80 p-3.5 rounded-xl space-y-1">
                     <span className="text-[10px] text-slate-400 block">{ind.label}</span>
                     <p className={`text-base font-serif ${ind.color}`}>{ind.val}</p>
                   </div>
@@ -679,7 +679,7 @@ export default function ArticleQuiz({ articleId }: ArticleQuizProps) {
               </div>
 
               {/* Dynamic Cognitive Capabilites meters */}
-              <div className="bg-slate-50/50 dark:bg-slate-900/30 border border-slate-200 dark:border-slate-800 p-5 rounded-2xl space-y-4">
+              <div className="bg-slate-50/50 dark:bg-[#1C1E22]/30 border border-slate-200 dark:border-[#303238] p-5 rounded-2xl space-y-4">
                 <h5 className="font-serif text-xs font-bold text-primary flex items-center space-x-1.5">
                   <Brain className="w-4 h-4" />
                   <span>आपकी अध्ययन क्षमता (Cognitive Metrics)</span>
@@ -733,7 +733,7 @@ export default function ArticleQuiz({ articleId }: ArticleQuizProps) {
               )}
 
               {/* Section 8: Answer review details */}
-              <div className="pt-6 border-t border-slate-200 dark:border-slate-800 space-y-4">
+              <div className="pt-6 border-t border-slate-200 dark:border-[#303238] space-y-4">
                 <h5 className="font-serif text-sm font-bold text-slate-800 dark:text-white border-l-2 border-primary pl-2">
                   सही उत्तर एवं व्याख्या (Review Mode)
                 </h5>
@@ -746,7 +746,7 @@ export default function ArticleQuiz({ articleId }: ArticleQuizProps) {
                     return (
                       <div 
                         key={idx} 
-                        className={`p-4 rounded-xl border text-xs leading-relaxed space-y-3 bg-white dark:bg-slate-900/10 ${
+                        className={`p-4 rounded-xl border text-xs leading-relaxed space-y-3 bg-white dark:bg-[#1C1E22]/10 ${
                           isCorrect 
                             ? "border-green-500/20 bg-green-500/[0.02]" 
                             : "border-red-500/20 bg-red-500/[0.02]"
@@ -779,7 +779,7 @@ export default function ArticleQuiz({ articleId }: ArticleQuizProps) {
                         </div>
 
                         {/* Explanation & Fact */}
-                        <div className="border-t border-slate-100 dark:border-slate-800 pt-2.5 space-y-2">
+                        <div className="border-t border-slate-100 dark:border-[#303238] pt-2.5 space-y-2">
                           <p className="text-slate-500 font-light">
                             <strong className="text-primary font-serif">व्याख्या: </strong>
                             {q.explanation}
@@ -796,7 +796,7 @@ export default function ArticleQuiz({ articleId }: ArticleQuizProps) {
               </div>
 
               {/* Bottom Actions retry */}
-              <div className="flex justify-center pt-4 border-t border-slate-200 dark:border-slate-800">
+              <div className="flex justify-center pt-4 border-t border-slate-200 dark:border-[#303238]">
                 <button 
                   onClick={handleRetry}
                   className="border border-border text-slate-400 hover:text-primary px-6 py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center space-x-1.5"

@@ -142,7 +142,7 @@ export default function UserProfile() {
     : `${SITE_URL}/u/${user.username || user.id}`;
 
   return (
-    <div className="min-h-screen bg-[#FDFCF7] dark:bg-[#0B0F19] text-slate-900 dark:text-slate-100 transition-colors duration-300 pb-20">
+    <div className="min-h-screen bg-[#FDFCF7] dark:bg-[#101114] text-slate-900 dark:text-slate-100 transition-colors duration-300 pb-20">
       
       {/* Cover Banner */}
       <ProfileCover
@@ -181,7 +181,7 @@ export default function UserProfile() {
                 
                 {/* 1. Featured pinned Article */}
                 {featuredArticle && (
-                  <div className="bg-[#FAF9F6] dark:bg-[#0E1322] border border-slate-100 dark:border-slate-800 rounded-3xl p-6 md:p-8 shadow-sm">
+                  <div className="bg-[#FAF9F6] dark:bg-[#1C1E22] border border-slate-100 dark:border-[#303238] rounded-3xl p-6 md:p-8 shadow-sm">
                     <span className="text-[10px] text-[#F97316] font-bold uppercase tracking-wider block mb-3">★ पिन किया गया लेख (Featured)</span>
                     <ProfileArticleCard article={featuredArticle} />
                   </div>
@@ -242,8 +242,8 @@ export default function UserProfile() {
       {/* CONTACT MODAL SIMULATOR */}
       {contactOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 dark:bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
-          <div className="w-full max-w-md bg-white dark:bg-[#0F172A] rounded-[2rem] border border-slate-100 dark:border-slate-800 shadow-2xl overflow-hidden font-sans">
-            <div className="px-8 py-6 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+          <div className="w-full max-w-md bg-white dark:bg-[#1C1E22] rounded-[2rem] border border-slate-100 dark:border-[#303238] shadow-2xl overflow-hidden font-sans">
+            <div className="px-8 py-6 border-b border-slate-100 dark:border-[#303238] flex items-center justify-between">
               <div>
                 <h3 className="font-extrabold font-serif text-lg text-slate-900 dark:text-white">संपर्क करें (Contact Author)</h3>
                 <span className="text-[10px] text-slate-400 mt-1 block">लेखक: {user.name}</span>

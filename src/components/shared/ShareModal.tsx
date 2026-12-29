@@ -114,10 +114,10 @@ export default function ShareModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 dark:bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
-      <div className="w-full max-w-md bg-white dark:bg-[#0F172A] rounded-[2rem] border border-slate-100 dark:border-slate-800 shadow-2xl overflow-hidden font-sans">
+      <div className="w-full max-w-md bg-white dark:bg-[#1C1E22] rounded-[2rem] border border-slate-100 dark:border-[#303238] shadow-2xl overflow-hidden font-sans">
         
         {/* Header */}
-        <div className="px-6 py-5 border-b border-slate-100 dark:border-slate-800/80 flex items-center justify-between">
+        <div className="px-6 py-5 border-b border-slate-100 dark:border-[#303238]/80 flex items-center justify-between">
           <div>
             <h3 className="font-extrabold font-serif text-lg text-slate-900 dark:text-white">
               साझा करें (Share)
@@ -159,10 +159,10 @@ export default function ShareModal({
 
           {/* Copy Link Section */}
           <div className="space-y-2">
-            <label className="text-[11px] font-bold text-slate-500 dark:text-slate-400 block">
+            <label className="text-[11px] font-bold text-slate-500 dark:text-[#A1A1AA] block">
               सामग्री लिंक (Content Link)
             </label>
-            <div className="flex gap-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-2 items-center">
+            <div className="flex gap-2 bg-slate-50 dark:bg-[#1C1E22] border border-slate-200 dark:border-[#303238] rounded-xl p-2 items-center">
               <input
                 type="text"
                 readOnly

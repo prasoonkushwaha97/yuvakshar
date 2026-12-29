@@ -79,7 +79,7 @@ export default async function MagazineReaderRoute({
           <h1 className="font-serif font-bold text-xl text-stone-900 dark:text-stone-100">
             यह पत्रिका अंक उपलब्ध नहीं है
           </h1>
-          <p className="text-sm text-stone-600 dark:text-stone-400">
+          <p className="text-sm text-stone-600 dark:text-[#A1A1AA]">
             यह अंक अप्रकाशित किया गया हो सकता है या लिंक सही नहीं है।
           </p>
           <Link
@@ -108,7 +108,7 @@ export default async function MagazineReaderRoute({
           <h1 className="font-serif font-bold text-xl text-stone-900 dark:text-stone-100">
             {label}
           </h1>
-          <p className="text-sm text-stone-600 dark:text-stone-400">
+          <p className="text-sm text-stone-600 dark:text-[#A1A1AA]">
             इस अंक की डिजिटल PDF फ़ाइल अभी अपलोड नहीं हुई है। कृपया कुछ समय बाद पुनः जाँचें।
           </p>
           <Link

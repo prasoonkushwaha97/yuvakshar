@@ -21,9 +21,9 @@ export default function ArticleCardHero({ article }: ArticleCardHeroProps) {
   const imageUrl = getArticleImage(article);
 
   return (
-    <div className="group flex flex-col w-full h-full bg-white dark:bg-zinc-900/40 rounded-2xl overflow-hidden border border-slate-200/60 dark:border-zinc-800/50 hover:border-[#f97316]/30 dark:hover:border-[#f97316]/30 hover:-translate-y-1 hover:shadow-lg transition-all duration-300">
+    <div className="group flex flex-col w-full h-full bg-white dark:bg-[#1C1E22]/40 rounded-2xl overflow-hidden border border-slate-200/60 dark:border-[#303238]/50 hover:border-[#f97316]/30 dark:hover:border-[#f97316]/30 hover:-translate-y-1 hover:shadow-lg transition-all duration-300">
       {/* 1. Cover Image */}
-      <Link href={getArticleUrl(article)} className="block relative aspect-[16/10] w-full overflow-hidden bg-slate-100 dark:bg-zinc-900 border-b border-slate-100 dark:border-zinc-800/50 shrink-0">
+      <Link href={getArticleUrl(article)} className="block relative aspect-[16/10] w-full overflow-hidden bg-slate-100 dark:bg-[#1C1E22] border-b border-slate-100 dark:border-[#303238]/50 shrink-0">
         <Image src={imageUrl} alt={title} onError={handleImageError} className="w-full h-full object-cover group-hover:scale-[1.025] transition-transform duration-500 ease-out" loading="eager" fill unoptimized sizes="(max-width: 768px) 100vw, (max-width: 1200px) 66vw, 800px" />
         <div className="absolute top-4 left-4 z-10">
           <CategoryBadge category={article.category || "समाचार"} />

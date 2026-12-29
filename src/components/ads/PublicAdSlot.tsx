@@ -157,7 +157,7 @@ export default function PublicAdSlot({
             viewNonceRef.current || createNonce()
           )
         }
-        className="block max-w-full overflow-hidden rounded-lg border border-zinc-200/80 dark:border-zinc-800 bg-white dark:bg-zinc-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#c2410c]"
+        className="block max-w-full overflow-hidden rounded-lg border border-zinc-200/80 dark:border-[#303238] bg-white dark:bg-[#1C1E22] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#c2410c]"
       >
         <img
           src={imgSrc}

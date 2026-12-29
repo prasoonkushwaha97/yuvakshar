@@ -126,8 +126,8 @@ function ResetPasswordContent() {
   };
 
   return (
-    <div className="min-h-[80vh] bg-[#FDFCF7] dark:bg-[#0B0F19] flex items-center justify-center p-4">
-      <div className="w-full max-w-[460px] bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-3xl p-8 shadow-xl space-y-6">
+    <div className="min-h-[80vh] bg-[#FDFCF7] dark:bg-[#101114] flex items-center justify-center p-4">
+      <div className="w-full max-w-[460px] bg-white dark:bg-[#101114] border border-slate-200 dark:border-[#303238] rounded-3xl p-8 shadow-xl space-y-6">
         <div className="text-center space-y-2">
           <div className="flex justify-center mb-4">
             <Image
@@ -142,7 +142,7 @@ function ResetPasswordContent() {
           <h1 className="font-serif text-2xl font-bold text-slate-900 dark:text-white">
             नया पासवर्ड सेट करें
           </h1>
-          <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
+          <p className="text-xs sm:text-sm text-slate-500 dark:text-[#A1A1AA]">
             अपने युवाक्षर खाते के लिए सुरक्षित पासवर्ड बनाएँ।
           </p>
         </div>
@@ -180,7 +180,7 @@ function ResetPasswordContent() {
             <h2 className="font-bold text-lg text-emerald-700 dark:text-emerald-400">
               पासवर्ड सफलतापूर्वक सेट हो गया!
             </h2>
-            <p className="text-sm text-slate-600 dark:text-slate-400">
+            <p className="text-sm text-slate-600 dark:text-[#A1A1AA]">
               अब आप अपने ईमेल और नए पासवर्ड से लॉगिन कर सकते हैं। आपको मुख्य पृष्ठ पर भेजा जा रहा है...
             </p>
             <Link href="/" className="inline-block text-sm font-bold text-[#f97316] hover:underline">
@@ -206,7 +206,7 @@ function ResetPasswordContent() {
                   autoComplete="new-password"
                   required
                   disabled={submitting}
-                  className="w-full bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-3.5 pr-12 text-sm focus:outline-none focus:ring-2 focus:ring-[#f97316]/30 focus:border-[#f97316]"
+                  className="w-full bg-slate-50 dark:bg-[#1C1E22] border border-slate-200 dark:border-[#303238] rounded-xl p-3.5 pr-12 text-sm focus:outline-none focus:ring-2 focus:ring-[#f97316]/30 focus:border-[#f97316]"
                 />
                 <button
                   type="button"
@@ -234,7 +234,7 @@ function ResetPasswordContent() {
                   autoComplete="new-password"
                   required
                   disabled={submitting}
-                  className="w-full bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-3.5 pr-12 text-sm focus:outline-none focus:ring-2 focus:ring-[#f97316]/30 focus:border-[#f97316]"
+                  className="w-full bg-slate-50 dark:bg-[#1C1E22] border border-slate-200 dark:border-[#303238] rounded-xl p-3.5 pr-12 text-sm focus:outline-none focus:ring-2 focus:ring-[#f97316]/30 focus:border-[#f97316]"
                 />
                 <button
                   type="button"

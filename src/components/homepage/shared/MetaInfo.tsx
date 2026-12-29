@@ -46,12 +46,12 @@ export default function MetaInfo({
           className="text-slate-800 dark:text-slate-200 font-medium"
         />
         <span className="text-slate-400 dark:text-slate-600">•</span>
-        <span className="text-slate-500 dark:text-slate-400">{cleanDate}</span>
+        <span className="text-slate-500 dark:text-[#A1A1AA]">{cleanDate}</span>
       </div>
 
       {/* Right: Actions */}
       {showActions && articleId && (
-        <div className="flex items-center space-x-1 border-l border-slate-200 dark:border-slate-800 pl-2 ml-auto shrink-0">
+        <div className="flex items-center space-x-1 border-l border-slate-200 dark:border-[#303238] pl-2 ml-auto shrink-0">
           <BookmarkButton articleId={articleId} />
           <ShareButton articleId={articleId} slug={slug} title={title || ""} />
         </div>

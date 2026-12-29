@@ -17,7 +17,7 @@ const MOCK_DRAFTS = [
 const getStatusBadge = (status: string) => {
   switch (status) {
     case "draft":
-      return <span className="flex items-center gap-1 text-xs font-bold text-slate-500 bg-slate-100 dark:bg-slate-800 dark:text-slate-400 px-2 py-1 rounded-full"><FileEdit className="w-3 h-3" /> ड्राफ्ट</span>;
+      return <span className="flex items-center gap-1 text-xs font-bold text-slate-500 bg-slate-100 dark:bg-slate-800 dark:text-[#A1A1AA] px-2 py-1 rounded-full"><FileEdit className="w-3 h-3" /> ड्राफ्ट</span>;
     case "submitted":
       return <span className="flex items-center gap-1 text-xs font-bold text-blue-600 bg-blue-50 dark:bg-blue-900/20 dark:text-blue-400 px-2 py-1 rounded-full"><FileText className="w-3 h-3" /> समीक्षा के लिए</span>;
     case "revision_required":
@@ -43,7 +43,7 @@ export default function ProfileDraftsTab({ user }: ProfileDraftsTabProps) {
 
       <div className="grid grid-cols-1 gap-4">
         {MOCK_DRAFTS.map((draft) => (
-          <div key={draft.id} className="bg-white dark:bg-[#0F172A] p-5 rounded-2xl border border-slate-100 dark:border-slate-800 hover:shadow-md transition-shadow group flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div key={draft.id} className="bg-white dark:bg-[#1C1E22] p-5 rounded-2xl border border-slate-100 dark:border-[#303238] hover:shadow-md transition-shadow group flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="flex-1 min-w-0">
               <div className="flex items-center gap-3 mb-2">
                 {getStatusBadge(draft.status)}

@@ -89,7 +89,7 @@ export default function PushPermissionPrompt() {
     <div
       role="dialog"
       aria-label="युवाक्षर सूचना अनुमति"
-      className="fixed bottom-20 sm:bottom-5 left-3 right-3 sm:left-auto sm:right-5 sm:max-w-sm z-40 bg-white dark:bg-[#0F172A] border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xl p-4"
+      className="fixed bottom-20 sm:bottom-5 left-3 right-3 sm:left-auto sm:right-5 sm:max-w-sm z-40 bg-white dark:bg-[#1C1E22] border border-slate-200 dark:border-[#303238] rounded-2xl shadow-xl p-4"
     >
       <div className="flex items-start gap-3">
         <div className="p-2 rounded-xl bg-orange-50 dark:bg-orange-950/40 text-[#EA580C] shrink-0">
@@ -115,7 +115,7 @@ export default function PushPermissionPrompt() {
             <button
               type="button"
               onClick={handleDismiss}
-              className="px-3 py-1.5 rounded-full border border-slate-200 dark:border-slate-700 text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer"
+              className="px-3 py-1.5 rounded-full border border-slate-200 dark:border-slate-700 text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-[#23252A] cursor-pointer"
             >
               अभी नहीं
             </button>

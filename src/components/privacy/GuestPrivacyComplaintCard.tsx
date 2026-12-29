@@ -43,7 +43,7 @@ export function GuestPrivacyComplaintCard() {
   return (
     <section
       id="privacy-complaint"
-      className="mt-10 rounded-3xl border border-stone-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 sm:p-8 space-y-4"
+      className="mt-10 rounded-3xl border border-stone-200 dark:border-[#303238] bg-white dark:bg-[#1C1E22] p-6 sm:p-8 space-y-4"
     >
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="space-y-1">
@@ -51,7 +51,7 @@ export function GuestPrivacyComplaintCard() {
             <Shield className="w-5 h-5 text-[#c2410c]" />
             गोपनीयता अनुरोध एवं शिकायत
           </h2>
-          <p className="text-sm text-stone-600 dark:text-slate-400">
+          <p className="text-sm text-stone-600 dark:text-[#A1A1AA]">
             बिना खाता बनाए भी आप गोपनीयता संबंधी शिकायत या प्रश्न दर्ज कर सकते हैं। पंजीकृत सदस्य{" "}
             <Link href="/settings/privacy" className="text-[#c2410c] underline">
               गोपनीयता एवं डेटा अधिकार
@@ -66,7 +66,7 @@ export function GuestPrivacyComplaintCard() {
         <button
           type="button"
           onClick={() => setOpen((v) => !v)}
-          className="px-4 py-2 rounded-xl border border-stone-300 dark:border-slate-700 text-sm font-semibold hover:bg-stone-50 dark:hover:bg-slate-800"
+          className="px-4 py-2 rounded-xl border border-stone-300 dark:border-slate-700 text-sm font-semibold hover:bg-stone-50 dark:hover:bg-[#23252A]"
         >
           {open ? "फ़ॉर्म बंद करें" : "गोपनीयता शिकायत दर्ज करें"}
         </button>
@@ -82,7 +82,7 @@ export function GuestPrivacyComplaintCard() {
       )}
 
       {open && (
-        <form onSubmit={handleSubmit} className="space-y-4 pt-3 border-t border-stone-200 dark:border-slate-800">
+        <form onSubmit={handleSubmit} className="space-y-4 pt-3 border-t border-stone-200 dark:border-[#303238]">
           <p className="text-xs text-stone-500">
             कृपया इस फ़ॉर्म में पासवर्ड, OTP, MFA कोड, रिकवरी कोड या अनावश्यक पहचान पत्र साझा न करें।
           </p>
@@ -93,7 +93,7 @@ export function GuestPrivacyComplaintCard() {
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="आपका नाम"
-              className="rounded-xl border border-stone-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2.5 text-sm"
+              className="rounded-xl border border-stone-300 dark:border-slate-700 bg-white dark:bg-[#101114] px-3 py-2.5 text-sm"
             />
             <input
               type="email"
@@ -101,14 +101,14 @@ export function GuestPrivacyComplaintCard() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="आपका ईमेल पता"
-              className="rounded-xl border border-stone-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2.5 text-sm"
+              className="rounded-xl border border-stone-300 dark:border-slate-700 bg-white dark:bg-[#101114] px-3 py-2.5 text-sm"
             />
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <select
               value={category}
               onChange={(e) => setCategory(e.target.value as PrivacyComplaintCategory)}
-              className="rounded-xl border border-stone-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2.5 text-sm"
+              className="rounded-xl border border-stone-300 dark:border-slate-700 bg-white dark:bg-[#101114] px-3 py-2.5 text-sm"
             >
               {PRIVACY_COMPLAINT_CATEGORIES.map((c) => (
                 <option key={c} value={c}>
@@ -123,7 +123,7 @@ export function GuestPrivacyComplaintCard() {
               value={subject}
               onChange={(e) => setSubject(e.target.value)}
               placeholder="शिकायत का संक्षिप्त विषय"
-              className="rounded-xl border border-stone-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2.5 text-sm"
+              className="rounded-xl border border-stone-300 dark:border-slate-700 bg-white dark:bg-[#101114] px-3 py-2.5 text-sm"
             />
           </div>
           <textarea
@@ -133,7 +133,7 @@ export function GuestPrivacyComplaintCard() {
             value={description}
             onChange={(e) => setDescription(e.target.value)}
             placeholder="अपनी गोपनीयता शिकायत या अनुरोध का स्पष्ट विवरण लिखें..."
-            className="w-full rounded-xl border border-stone-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2.5 text-sm"
+            className="w-full rounded-xl border border-stone-300 dark:border-slate-700 bg-white dark:bg-[#101114] px-3 py-2.5 text-sm"
           />
           {err && (
             <p role="alert" className="text-xs text-rose-600 flex items-center gap-1.5">

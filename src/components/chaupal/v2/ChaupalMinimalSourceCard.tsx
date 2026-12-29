@@ -25,7 +25,7 @@ export default function ChaupalMinimalSourceCard({
 
   if (source.status === "unavailable" || !source.canonicalUrl) {
     return (
-      <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/60 px-3.5 py-3 flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+      <div className="rounded-xl border border-slate-200 dark:border-[#303238] bg-slate-50 dark:bg-[#1C1E22]/60 px-3.5 py-3 flex items-center gap-2 text-xs text-slate-500 dark:text-[#A1A1AA]">
         <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
         <span>यह मूल सामग्री अब उपलब्ध नहीं है।</span>
       </div>
@@ -37,7 +37,7 @@ export default function ChaupalMinimalSourceCard({
       href={source.canonicalUrl}
       onClick={() => onBeforeNavigate?.()}
       aria-label={source.title || "मूल सामग्री"}
-      className="group flex items-center justify-between gap-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/50 hover:border-[#f97316]/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f97316] focus-visible:ring-offset-2 dark:focus-visible:ring-offset-[#0F172A] p-3 transition-colors"
+      className="group flex items-center justify-between gap-3 rounded-xl border border-slate-200 dark:border-[#303238] bg-slate-50/70 dark:bg-[#1C1E22]/50 hover:border-[#f97316]/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f97316] focus-visible:ring-offset-2 dark:focus-visible:ring-offset-[#0F172A] p-3 transition-colors"
     >
       <div className="flex-1 min-w-0">
         {source.categoryName && (
@@ -63,7 +63,7 @@ export default function ChaupalMinimalSourceCard({
         </div>
       ) : (
         <div
-          className="w-12 h-12 shrink-0 rounded-lg bg-slate-200/70 dark:bg-slate-800 flex items-center justify-center text-slate-500 dark:text-slate-400"
+          className="w-12 h-12 shrink-0 rounded-lg bg-slate-200/70 dark:bg-slate-800 flex items-center justify-center text-slate-500 dark:text-[#A1A1AA]"
           aria-hidden="true"
         >
           {isMagazine ? (
