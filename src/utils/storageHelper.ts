@@ -41,7 +41,7 @@ export async function uploadImage(file: File, folder: StorageFolder = STORAGE_CO
     const { error: uploadError } = await supabase.storage
       .from(STORAGE_CONFIG.BUCKET_NAME)
       .upload(filePath, file, {
-        cacheControl: "3600",
+        cacheControl: "31536000",
         upsert: false,
       });
 

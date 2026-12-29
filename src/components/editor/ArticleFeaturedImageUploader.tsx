@@ -61,7 +61,7 @@ export default function ArticleFeaturedImageUploader({
         const { error: uploadError } = await supabase.storage
           .from("articles")
           .upload(path, compressedFile, {
-            cacheControl: "3600",
+            cacheControl: "31536000",
             upsert: false,
             contentType: compressedFile.type
           });
