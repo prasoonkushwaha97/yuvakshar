@@ -141,6 +141,7 @@ export async function getPublicPublicationsHub(filters?: {
   subject?: string;
   year?: string;
   q?: string;
+  sort?: "latest" | "oldest" | "title";
   page?: number;
   pageSize?: number;
 }): Promise<{
@@ -149,6 +150,7 @@ export async function getPublicPublicationsHub(filters?: {
   total: number;
   totalAllPublished: number;
   availableTypes: PublicationType[];
+  categoryCounts: Record<string, number>;
   years: string[];
   subjects: string[];
   page: number;
@@ -157,12 +159,13 @@ export async function getPublicPublicationsHub(filters?: {
 }> {
   const pageSize = Math.min(Math.max(filters?.pageSize || 12, 1), 48);
   const page = Math.max(filters?.page || 1, 1);
+  const sort = filters?.sort || "latest";
 
   const fetchPublishedMagazines = async () => {
     const withType = await supabaseAdmin
       .from("magazine_issues")
       .select(
-        "id, slug, title, publication_type, editorial_note, edition_label, volume, issue_number, month, year, cover_image, published_at, created_at, is_featured, status"
+        "id, slug, title, publication_type, editorial_note, edition_label, volume, issue_number, month, year, cover_image, page_count, published_at, created_at, is_featured, status"
       )
       .in("status", ["published", "Published"])
       .order("published_at", { ascending: false, nullsFirst: false })
@@ -172,7 +175,7 @@ export async function getPublicPublicationsHub(filters?: {
       return supabaseAdmin
         .from("magazine_issues")
         .select(
-          "id, slug, title, editorial_note, edition_label, volume, issue_number, month, year, cover_image, published_at, created_at, is_featured, status"
+          "id, slug, title, editorial_note, edition_label, volume, issue_number, month, year, cover_image, page_count, published_at, created_at, is_featured, status"
         )
         .in("status", ["published", "Published"])
         .order("published_at", { ascending: false, nullsFirst: false })
@@ -186,7 +189,7 @@ export async function getPublicPublicationsHub(filters?: {
     supabaseAdmin
       .from("publications")
       .select(
-        "id, slug, title, subtitle, summary, publication_type, format, cover_url, institutional_credit, subject, published_at, created_at, is_featured, status, download_policy"
+        "id, slug, title, subtitle, summary, publication_type, format, cover_url, page_count, institutional_credit, subject, published_at, created_at, is_featured, status, download_policy"
       )
       .eq("status", "published")
       .neq("download_policy", "private_editorial")
@@ -220,6 +223,7 @@ export async function getPublicPublicationsHub(filters?: {
           month: typeof m.month === "number" ? m.month : null,
           year: typeof m.year === "number" ? m.year : null,
           cover_image: (m.cover_image as string | null) || null,
+          page_count: typeof m.page_count === "number" ? m.page_count : null,
           published_at: (m.published_at as string | null) || null,
           created_at: (m.created_at as string | null) || null,
           is_featured: Boolean(m.is_featured),
@@ -232,6 +236,7 @@ export async function getPublicPublicationsHub(filters?: {
       : (pubRes.data || []).map((p) => {
           const slug = String(p.slug);
           const format = (p.format as PublicationFormat) || "pdf";
+          const rawPages = (p as unknown as Record<string, unknown>).page_count;
           return {
             id: `pub:${p.id}`,
             source: "publication" as const,
@@ -244,6 +249,10 @@ export async function getPublicPublicationsHub(filters?: {
             coverUrl: (p.cover_url as string | null) || null,
             creditName: (p.institutional_credit as string | null) || "युवाक्षर प्रकाशन",
             subject: (p.subject as string | null) || null,
+            pageCount:
+              typeof rawPages === "number" && Number.isFinite(rawPages) && rawPages > 0
+                ? Math.floor(rawPages)
+                : null,
             publishedAt: (p.published_at as string | null) || (p.created_at as string | null) || null,
             isFeatured: Boolean(p.is_featured),
             href: `/publications/${encodeURIComponent(slug)}`,
@@ -264,12 +273,20 @@ export async function getPublicPublicationsHub(filters?: {
   }
 
   combined.sort((a, b) => {
+    if (sort === "title") {
+      return a.title.localeCompare(b.title, "hi");
+    }
     const ta = a.publishedAt ? new Date(a.publishedAt).getTime() : 0;
     const tb = b.publishedAt ? new Date(b.publishedAt).getTime() : 0;
     const safeTa = Number.isNaN(ta) ? 0 : ta;
     const safeTb = Number.isNaN(tb) ? 0 : tb;
-    return safeTb - safeTa;
+    return sort === "oldest" ? safeTa - safeTb : safeTb - safeTa;
   });
+
+  const categoryCounts: Record<string, number> = { all: combined.length };
+  for (const item of combined) {
+    categoryCounts[item.publicationType] = (categoryCounts[item.publicationType] || 0) + 1;
+  }
 
   const years = Array.from(
     new Set(
@@ -326,6 +343,7 @@ export async function getPublicPublicationsHub(filters?: {
     total: filtered.length,
     totalAllPublished: combined.length,
     availableTypes,
+    categoryCounts,
     years,
     subjects,
     page,

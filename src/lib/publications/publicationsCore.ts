@@ -105,6 +105,8 @@ export const PRIVACY_REVIEW_LABELS: Record<DocumentPrivacyReviewStatus, { hi: st
   redacted_copy_ready: { hi: "संशोधित (Redacted) प्रति तैयार", en: "Redacted Copy Ready" },
 };
 
+export type PublicationSortOption = "latest" | "oldest" | "title";
+
 export interface UnifiedPublicationSummary {
   id: string;
   source: "magazine" | "publication";
@@ -117,6 +119,7 @@ export interface UnifiedPublicationSummary {
   coverUrl: string | null;
   creditName: string | null;
   subject: string | null;
+  pageCount: number | null;
   publishedAt: string | null;
   isFeatured: boolean;
   href: string;
@@ -131,6 +134,7 @@ export interface LegacyMagazineLike {
   editorial_note?: string | null;
   description?: string | null;
   cover_image?: string | null;
+  page_count?: number | null;
   published_at?: string | null;
   created_at?: string | null;
   is_featured?: boolean | null;
@@ -210,6 +214,23 @@ export function isMissingColumnError(err: unknown, columnName: string): boolean 
   );
 }
 
+export function normalizePublicationSortParam(raw?: string | null): PublicationSortOption {
+  const s = (raw || "").trim().toLowerCase();
+  if (s === "oldest") return "oldest";
+  if (s === "title") return "title";
+  return "latest";
+}
+
+export type AdaptiveShelfMode = "empty" | "single" | "single-shelf" | "multi-shelf" | "paginated";
+
+export function getAdaptiveShelfMode(count: number): AdaptiveShelfMode {
+  if (count <= 0) return "empty";
+  if (count === 1) return "single";
+  if (count <= 4) return "single-shelf";
+  if (count <= 12) return "multi-shelf";
+  return "paginated";
+}
+
 /**
  * Adapts a `magazine_issues` row into the unified public publication read model
  * without duplicating records or breaking `/magazine/read/[slug]` links.
@@ -234,6 +255,10 @@ export function adaptMagazineToPublicationSummary(mag: LegacyMagazineLike): Unif
     coverUrl: mag.cover_image || null,
     creditName: mag.editorial_author_name || "युवाक्षर",
     subject: null,
+    pageCount:
+      typeof mag.page_count === "number" && Number.isFinite(mag.page_count) && mag.page_count > 0
+        ? Math.floor(mag.page_count)
+        : null,
     publishedAt: mag.published_at || mag.created_at || null,
     isFeatured: Boolean(mag.is_featured),
     href: `/magazine/${encodeURIComponent(slugOrId)}`,

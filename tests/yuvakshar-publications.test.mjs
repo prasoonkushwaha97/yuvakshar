@@ -16,6 +16,8 @@ import {
   isValidPublicationSlug,
   sanitizePublicationSlug,
   isValidPdfSignature,
+  getAdaptiveShelfMode,
+  normalizePublicationSortParam,
 } from "../src/lib/publications/publicationsCore.ts";
 
 const ROOT = process.cwd();
@@ -181,8 +183,9 @@ test("Public navigation, About page, sitemap, /magazine redirect, and ad-free ru
   assert.match(sitemap, /\/publications/);
   assert.match(magPage, /redirect\("\/publications\?category=magazine"\)/);
   assert.doesNotMatch(pubPage, /PublicAdSlot|AD07|AD08/);
-  assert.match(pubPage, /फ़िल्टर हटाएँ/);
-  assert.match(pubPage, /कोई प्रकाशित सामग्री उपलब्ध नहीं है/);
+  const client = read("src/components/publications/PublicationsLibraryClient.tsx");
+  assert.match(client, /फ़िल्टर हटाएँ/);
+  assert.match(client, /कोई प्रकाशित सामग्री उपलब्ध नहीं है/);
 });
 
 test("Migration 065 and unified admin publication management preserve records and remove duplicate studio button", () => {
@@ -207,7 +210,32 @@ test("Migration 065 and unified admin publication management preserve records an
     slug: "annual-special",
     title: "वार्षिक विशेषांक",
     publication_type: "special_issue",
+    page_count: 29,
   });
   assert.equal(special.publicationType, "special_issue");
+  assert.equal(special.pageCount, 29);
   assert.equal(special.readHref, "/magazine/read/annual-special");
+});
+
+test("Hybrid Digital Publication Library supports adaptive layouts, sorting, and accessible overlays", () => {
+  assert.equal(getAdaptiveShelfMode(0), "empty");
+  assert.equal(getAdaptiveShelfMode(1), "single");
+  assert.equal(getAdaptiveShelfMode(2), "single-shelf");
+  assert.equal(getAdaptiveShelfMode(4), "single-shelf");
+  assert.equal(getAdaptiveShelfMode(12), "multi-shelf");
+  assert.equal(getAdaptiveShelfMode(13), "paginated");
+
+  assert.equal(normalizePublicationSortParam(undefined), "latest");
+  assert.equal(normalizePublicationSortParam("oldest"), "oldest");
+  assert.equal(normalizePublicationSortParam("title"), "title");
+  assert.equal(normalizePublicationSortParam("invalid"), "latest");
+
+  const client = read("src/components/publications/PublicationsLibraryClient.tsx");
+  assert.match(client, /प्रकाशन पढ़ें/);
+  assert.match(client, /साझा करें/);
+  assert.match(client, /motion-reduce:transition-none/);
+  assert.match(client, /bg-white dark:bg-zinc-900/);
+  assert.match(client, /aria-modal="true"/);
+  assert.match(client, /loadRecentReadingPositions/);
+  assert.match(client, /ArrowRight/);
 });
