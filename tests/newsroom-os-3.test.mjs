@@ -128,3 +128,23 @@ test("All interactive CMS overlays use fully opaque backgrounds, body portals, a
   const opaqueCount = (primitives.match(/os-overlay-opaque/g) || []).length;
   assert.ok(opaqueCount >= 4, `Expected >=4 opaque overlay surfaces in primitives.tsx, got ${opaqueCount}`);
 });
+
+test("Three Core Workspaces reconstruction wires real interactive Analytics, Ad Control Room, and Editorial Inspector", () => {
+  const analytics = fs.readFileSync(path.resolve("src/components/admin/analytics/AnalyticsCenterClient.tsx"), "utf8");
+  assert.match(analytics, /MonthlyAreaChart/);
+  assert.match(analytics, /CategoryDonutChart/);
+  assert.match(analytics, /selectedCategory/, "Analytics must support live cross-filtering");
+  assert.match(analytics, /viewMode/, "Analytics must support Chart/Table switching");
+
+  const ads = fs.readFileSync(path.resolve("src/components/ads/AdManagerV2Client.tsx"), "utf8");
+  assert.match(ads, /Commercial Control Room/);
+  assert.match(ads, /collectedPaise/, "Ad Control Room header must surface real collected revenue");
+
+  const inspector = fs.readFileSync(path.resolve("src/components/admin/editorial/EditorialQuickInspector.tsx"), "utf8");
+  assert.match(inspector, /os-overlay-opaque/, "Editorial Inspector must use opaque surface");
+  assert.match(inspector, /setSplitUrl/, "Editorial Inspector must launch Split-Screen view");
+
+  const desk = fs.readFileSync(path.resolve("src/components/admin/editorial/EditorialDeskClient.tsx"), "utf8");
+  assert.match(desk, /EditorialQuickInspector/);
+  assert.match(desk, /setInspectedArticle/);
+});
