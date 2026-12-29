@@ -7,6 +7,7 @@ import {
   CheckCircle2,
   Copy,
   Edit2,
+  Layers,
   LayoutGrid,
   List,
   Plus,
@@ -23,15 +24,18 @@ import {
   type CreativeUsageRef,
 } from "@/lib/ads/creativeRegistry";
 import { formatFileSize } from "@/lib/ads/creativeOptimizer";
-import type { AdPrivateAdvertiser, AdSlotId } from "@/lib/ads/adEngine";
+import type { AdCenterConfig, AdPrivateAdvertiser, AdSlotId } from "@/lib/ads/adEngine";
+import type { AdBookingRecord, AdPackage, AdRateCard } from "@/lib/ads/adManagerTypes";
+import type { MultiSlotSelectionKey } from "@/lib/ads/multiSlotAssignment";
 import {
   archiveAdCreativeAsset,
   deleteAdCreativeAsset,
   duplicateAdCreativeAsset,
 } from "@/lib/actions/adCreativeActions";
 
-// Lazy-load heavy Canvas image editor only when opened
+// Lazy-load heavy Canvas image editor & multi-slot panel only when opened
 const AdCreativeEditorModal = dynamic(() => import("./AdCreativeEditorModal"), { ssr: false });
+const MultiSlotAssignPanel = dynamic(() => import("./MultiSlotAssignPanel"), { ssr: false });
 
 interface AdCreativeLibraryPanelProps {
   hi: boolean;
@@ -43,6 +47,12 @@ interface AdCreativeLibraryPanelProps {
   pickerSlotId?: AdSlotId | null;
   pickerDevice?: CreativeDevice | null;
   onSelectCreative?: (creative: AdCreativeAsset) => void;
+  /** Optional Ad Manager state enabling one-click Multi-Slot Assignment directly from Library / post-upload. */
+  config?: AdCenterConfig;
+  bookings?: AdBookingRecord[];
+  rateCards?: AdRateCard[];
+  packages?: AdPackage[];
+  onStartNewCampaignWithSlots?: (creative: AdCreativeAsset, targets: MultiSlotSelectionKey[]) => void;
 }
 
 export default function AdCreativeLibraryPanel({
@@ -54,6 +64,11 @@ export default function AdCreativeLibraryPanel({
   pickerSlotId = null,
   pickerDevice = null,
   onSelectCreative,
+  config,
+  bookings = [],
+  rateCards = [],
+  packages = [],
+  onStartNewCampaignWithSlots,
 }: AdCreativeLibraryPanelProps) {
   const [view, setView] = useState<"grid" | "list">("grid");
   const [query, setQuery] = useState("");
@@ -63,6 +78,7 @@ export default function AdCreativeLibraryPanel({
 
   const [editorOpen, setEditorOpen] = useState(false);
   const [editingCreative, setEditingCreative] = useState<AdCreativeAsset | null>(null);
+  const [multiSlotCreative, setMultiSlotCreative] = useState<AdCreativeAsset | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
 
   const advertiserName = (id?: string | null) =>
@@ -288,6 +304,18 @@ export default function AdCreativeLibraryPanel({
                       </button>
                     ) : null}
 
+                    {config && cr.status === "active" && !onSelectCreative && (
+                      <button
+                        type="button"
+                        onClick={() => setMultiSlotCreative(cr)}
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#c2410c]/10 text-[#c2410c] font-semibold hover:bg-[#c2410c] hover:text-white transition-colors cursor-pointer"
+                        title={hi ? "एकाधिक अनुकूल स्लॉट में असाइन करें" : "Assign to multiple compatible slots"}
+                      >
+                        <Layers className="w-3.5 h-3.5" />
+                        <span>{hi ? "स्लॉट असाइन" : "Assign"}</span>
+                      </button>
+                    )}
+
                     <button
                       type="button"
                       onClick={() => {
@@ -356,6 +384,15 @@ export default function AdCreativeLibraryPanel({
                     <td className="p-2.5 uppercase">{cr.format} · {formatFileSize(cr.sizeBytes)}</td>
                     <td className="p-2.5 tabular-nums">{activeUsage.length}</td>
                     <td className="p-2.5 text-right space-x-2">
+                      {config && cr.status === "active" && !onSelectCreative && (
+                        <button
+                          type="button"
+                          onClick={() => setMultiSlotCreative(cr)}
+                          className="text-[#c2410c] font-semibold hover:underline cursor-pointer"
+                        >
+                          {hi ? "स्लॉट असाइन" : "Assign Slots"}
+                        </button>
+                      )}
                       <button
                         type="button"
                         onClick={() => {
@@ -396,9 +433,34 @@ export default function AdCreativeLibraryPanel({
               : 0
           }
           onClose={() => setEditorOpen(false)}
-          onSaved={async () => {
+          onSaved={async (savedCreative) => {
             await onRefresh();
+            if (config && !onSelectCreative && !editingCreative && savedCreative) {
+              setMultiSlotCreative(savedCreative);
+            }
           }}
+        />
+      )}
+
+      {multiSlotCreative && config && (
+        <MultiSlotAssignPanel
+          hi={hi}
+          creative={multiSlotCreative}
+          config={config}
+          bookings={bookings}
+          rateCards={rateCards}
+          packages={packages}
+          asModal
+          onStartNewCampaign={
+            onStartNewCampaignWithSlots
+              ? (cr, targets) => {
+                  setMultiSlotCreative(null);
+                  onStartNewCampaignWithSlots(cr, targets);
+                }
+              : undefined
+          }
+          onAssigned={onRefresh}
+          onClose={() => setMultiSlotCreative(null)}
         />
       )}
     </div>
