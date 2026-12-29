@@ -34,15 +34,15 @@ export default function ArticleCardMedium({ article, showImage = true }: Article
       <div className="flex-1 flex flex-col justify-between min-h-0">
         <div className="flex flex-col min-h-0 px-0.5">
           {/* Category Row */}
-          <div className="flex items-center mb-1.5 text-[11px] uppercase tracking-wider font-bold text-[#F97316] w-full overflow-hidden">
+          <div className="flex items-center mb-1.5 text-[11px] uppercase tracking-wider font-bold text-[#C2410C] dark:text-[#FB923C] w-full overflow-hidden">
             <span className="truncate">{article.category || "समाचार"}</span>
           </div>
 
           {/* Title */}
           <Link href={getArticleUrl(article)} className="block min-h-0">
-            <h4 className="font-bold font-serif text-base sm:text-[17px] leading-[1.5] text-slate-900 dark:text-zinc-100 line-clamp-3 mb-2.5">
+            <h3 className="font-bold font-serif text-base sm:text-[17px] leading-[1.5] text-slate-900 dark:text-zinc-100 line-clamp-3 mb-2.5">
               {title}
-            </h4>
+            </h3>
           </Link>
         </div>
 

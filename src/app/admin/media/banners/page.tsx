@@ -9,7 +9,6 @@ import {
   EyeOff,
   Plus,
   Search,
-  Sparkles,
   Trash2,
 } from "lucide-react";
 import type { BannerGalleryItem } from "@/store/types";
@@ -193,7 +192,7 @@ export default function AdminBannerGallery() {
       {isLoading ? (
         <AdminLoadingSkeleton rows={3} />
       ) : filteredBanners.length === 0 ? (
-        <AdminEmptyState icon={Sparkles} title={t("common.emptyDefault")} />
+        <AdminEmptyState title={t("common.emptyDefault")} />
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
           {filteredBanners.map((banner, idx) => (

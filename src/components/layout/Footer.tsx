@@ -72,7 +72,7 @@ export default function Footer() {
               width={80} 
               height={36} 
             />
-            <p className="text-slate-500 dark:text-[#A1A1AA] font-serif text-[11px]">
+            <p className="text-slate-600 dark:text-[#A1A1AA] font-serif text-[11px]">
               लेखन, चिंतन और परिवर्तन
             </p>
           </div>
@@ -80,7 +80,7 @@ export default function Footer() {
           <hr className="border-[#E7E2D8] dark:border-[#303238] w-12 mx-auto mb-3" />
 
           {/* Vertical Links */}
-          <nav className="flex flex-col space-y-2 mb-3 text-[13px] text-slate-500 dark:text-[#A1A1AA] font-medium">
+          <nav className="flex flex-col space-y-2 mb-3 text-[13px] text-slate-600 dark:text-[#A1A1AA] font-medium">
             <Link href="/publications" className="hover:text-primary transition-colors">प्रकाशन</Link>
             <Link href="/about" className="hover:text-primary transition-colors">हमारे बारे में</Link>
             <Link href="/advertising-policy" className="hover:text-primary transition-colors">विज्ञापन नीति</Link>
@@ -93,7 +93,7 @@ export default function Footer() {
           {socialLinks.length > 0 && (
             <div className="flex justify-center space-x-6 mb-3">
               {socialLinks.map((s) => (
-                <a key={s.key} href={s.url} target="_blank" rel="noopener noreferrer" aria-label={s.label} className={`text-slate-400 ${s.hover} transition-colors`}>
+                <a key={s.key} href={s.url} target="_blank" rel="noopener noreferrer" aria-label={s.label} className={`text-slate-600 dark:text-[#A1A1AA] ${s.hover} transition-colors`}>
                   {s.icon}
                 </a>
               ))}
@@ -103,7 +103,7 @@ export default function Footer() {
           <hr className="border-[#E7E2D8] dark:border-[#303238] w-12 mx-auto mb-3" />
 
           {/* Copyright */}
-          <div className="text-slate-400 text-[11px] font-medium">
+          <div className="text-slate-600 dark:text-[#A1A1AA] text-[11px] font-medium">
             <p>© 2026 युवाक्षर। भारत के युवाओं के लिए समर्पित।</p>
           </div>
         </div>
@@ -142,7 +142,7 @@ export default function Footer() {
 
             {/* Column 2: About / Policies */}
             <div className="flex flex-col col-span-1">
-              <nav className="flex flex-col space-y-3 text-[14px] text-slate-500 dark:text-[#A1A1AA] font-medium pt-2">
+              <nav className="flex flex-col space-y-3 text-[14px] text-slate-600 dark:text-[#A1A1AA] font-medium pt-2">
                 <Link href="/about" className="hover:text-primary transition-colors w-fit">हमारे बारे में</Link>
                 <Link href="/editorial-policy" className="hover:text-primary transition-colors w-fit">संपादकीय नीति</Link>
                 <Link href="/advertising-policy" className="hover:text-primary transition-colors w-fit">विज्ञापन नीति</Link>
@@ -153,7 +153,7 @@ export default function Footer() {
 
             {/* Column 3: Resources */}
             <div className="flex flex-col col-span-1">
-              <nav className="flex flex-col space-y-3 text-[14px] text-slate-500 dark:text-[#A1A1AA] font-medium pt-2">
+              <nav className="flex flex-col space-y-3 text-[14px] text-slate-600 dark:text-[#A1A1AA] font-medium pt-2">
                 <Link href="/" className="hover:text-primary transition-colors w-fit">समाचार</Link>
                 <Link href="/current-affairs" className="hover:text-primary transition-colors w-fit">समसामयिकी</Link>
                 <Link href="/publications" className="hover:text-primary transition-colors w-fit">प्रकाशन</Link>
@@ -163,13 +163,13 @@ export default function Footer() {
 
             {/* Column 4: Contact & Socials */}
             <div className="flex flex-col col-span-1">
-              <nav className="flex flex-col space-y-3 text-[14px] text-slate-500 dark:text-[#A1A1AA] font-medium pt-2">
+              <nav className="flex flex-col space-y-3 text-[14px] text-slate-600 dark:text-[#A1A1AA] font-medium pt-2">
                 <Link href="/contact" className="hover:text-primary transition-colors w-fit">संपर्क करें</Link>
                 
                 {socialLinks.length > 0 && (
                   <div className="flex space-x-4 pt-1">
                     {socialLinks.map((s) => (
-                      <a key={s.key} href={s.url} target="_blank" rel="noopener noreferrer" aria-label={s.label} className={`text-slate-400 ${s.hover} transition-colors hover:scale-110 transform`}>
+                      <a key={s.key} href={s.url} target="_blank" rel="noopener noreferrer" aria-label={s.label} className={`text-slate-600 dark:text-[#A1A1AA] ${s.hover} transition-colors hover:scale-110 transform`}>
                         {s.icon}
                       </a>
                     ))}
@@ -180,7 +180,7 @@ export default function Footer() {
           </div>
 
           {/* Desktop Copyright */}
-          <div className="mt-8 pt-6 border-t border-[#E7E2D8] dark:border-[#303238] text-center text-slate-500 text-[13px] font-medium">
+          <div className="mt-8 pt-6 border-t border-[#E7E2D8] dark:border-[#303238] text-center text-slate-600 dark:text-[#A1A1AA] text-[13px] font-medium">
             <p>© 2026 युवाक्षर। भारत के युवाओं के लिए समर्पित।</p>
           </div>
         </div>

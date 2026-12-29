@@ -53,7 +53,7 @@ export default function CategoryBadge({ category, className = "" }: CategoryBadg
   })();
 
   return (
-    <span className={`inline-block bg-[#f97316]/10 text-[#f97316] font-sans font-extrabold uppercase text-[10px] tracking-wider px-2 py-0.5 rounded-sm border border-[#f97316]/20 select-none ${className}`}>
+    <span className={`inline-block bg-[#f97316]/10 text-[#C2410C] dark:text-[#FB923C] font-sans font-extrabold uppercase text-[10px] tracking-wider px-2 py-0.5 rounded-sm border border-[#f97316]/20 select-none ${className}`}>
       {displayCategory}
     </span>
   );
