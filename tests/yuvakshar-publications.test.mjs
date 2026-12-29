@@ -224,7 +224,7 @@ test("Migration 065 and unified admin publication management preserve records an
   assert.equal(special.readHref, "/magazine/read/annual-special");
 });
 
-test("Hybrid Digital Publication Library supports adaptive layouts, sorting, and accessible overlays", () => {
+test("Editorial Publication Gallery supports adaptive layouts, horizontal nav, and contextual explorer", () => {
   assert.equal(getAdaptiveShelfMode(0), "empty");
   assert.equal(getAdaptiveShelfMode(1), "single");
   assert.equal(getAdaptiveShelfMode(2), "single-shelf");
@@ -238,13 +238,16 @@ test("Hybrid Digital Publication Library supports adaptive layouts, sorting, and
   assert.equal(normalizePublicationSortParam("invalid"), "latest");
 
   const client = read("src/components/publications/PublicationsLibraryClient.tsx");
+  // Editorial introduction & no permanent sidebars
+  assert.match(client, /विचारों की दुनिया।/);
+  assert.doesNotMatch(client, /<aside/);
   assert.match(client, /प्रकाशन पढ़ें/);
   assert.match(client, /साझा करें/);
   assert.match(client, /motion-reduce:transition-none/);
-  assert.match(client, /bg-white dark:bg-zinc-900/);
+  assert.match(client, /bg-\[#FAF8F4\] dark:bg-\[#191714\]/);
   assert.match(client, /aria-modal="true"/);
   assert.match(client, /loadRecentReadingPositions/);
-  assert.match(client, /ArrowRight/);
+  assert.match(client, /popstate/);
 });
 
 test("Upload validators enforce allowlist, size limits, magic bytes, and path safety", () => {
