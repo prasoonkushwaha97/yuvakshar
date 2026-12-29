@@ -1,21 +1,25 @@
 "use client";
 
 import React, { useState, useRef } from "react";
-import { AlertTriangle, CheckCircle2, ImagePlus, Upload, Sparkles } from "lucide-react";
+import { AlertTriangle, CheckCircle2, ImagePlus, Layers, Upload } from "lucide-react";
 import { toast } from "sonner";
 import { AD_SLOT_SPECS, ALL_AD_SLOT_IDS, type AdSlotId } from "@/lib/ads/adEngine";
-import { getCompatibleSlotsForDimensions } from "@/lib/ads/creativeRegistry";
+import {
+  getCompatibleSlotsForDimensions,
+  type AdCreativeAsset,
+  type CreativeDevice,
+} from "@/lib/ads/creativeRegistry";
 import {
   computeCompressionSavingsPercent,
   computeContainLayout,
   formatFileSize,
   type ContainLayout,
 } from "@/lib/ads/creativeOptimizer";
-import { uploadAdCreative } from "@/lib/actions/adCenterActions";
+import { saveAdCreativeAsset } from "@/lib/actions/adCreativeActions";
 
 interface OptimizedVariant {
   slotId: AdSlotId;
-  device: "desktop" | "mobile";
+  device: CreativeDevice;
   width: number;
   height: number;
   blob: Blob;
@@ -23,14 +27,26 @@ interface OptimizedVariant {
   sizeBytes: number;
   layout: ContainLayout;
   uploadedUrl?: string;
+  uploadedCreative?: AdCreativeAsset;
 }
 
 export default function AdCreativeStudio({
   hi,
   onCreativeUploaded,
+  onAssignToSlots,
 }: {
   hi: boolean;
-  onCreativeUploaded?: (slotId: AdSlotId, device: "desktop" | "mobile", url: string) => void;
+  onCreativeUploaded?: (
+    slotId: AdSlotId,
+    device: CreativeDevice,
+    url: string,
+    creative?: AdCreativeAsset
+  ) => void;
+  onAssignToSlots?: (
+    creative: AdCreativeAsset,
+    slotId: AdSlotId,
+    device: CreativeDevice
+  ) => void;
 }) {
   const inputRef = useRef<HTMLInputElement | null>(null);
   const [sourceFile, setSourceFile] = useState<File | null>(null);
@@ -148,18 +164,32 @@ export default function AdCreativeStudio({
     setBusy(true);
     try {
       const fd = new FormData();
+      const baseName = sourceFile?.name?.replace(/\.[^.]+$/, "") || "Studio Creative";
       const file = new File([v.blob], `${v.slotId.toLowerCase()}-${v.device}-${v.width}x${v.height}.webp`, {
         type: "image/webp",
       });
       fd.append("file", file);
-      const res = await uploadAdCreative(fd);
-      if (!res.success || !res.url) {
+      fd.append("name", `${baseName} (${v.slotId} ${v.device})`.slice(0, 140));
+      fd.append("expectedWidth", String(v.width));
+      fd.append("expectedHeight", String(v.height));
+      fd.append("deviceHint", v.device);
+      const res = await saveAdCreativeAsset(fd);
+      if (!res.success || !res.creative) {
         toast.error(res.error || (hi ? "अपलोड विफल।" : "Upload failed."));
         return;
       }
-      setVariants((prev) => prev.map((item, i) => (i === idx ? { ...item, uploadedUrl: res.url } : item)));
-      onCreativeUploaded?.(v.slotId, v.device, res.url);
-      toast.success(hi ? `${v.slotId} (${v.device}) अपलोड हो गया!` : `${v.slotId} (${v.device}) uploaded!`);
+      const saved = res.creative;
+      setVariants((prev) =>
+        prev.map((item, i) =>
+          i === idx ? { ...item, uploadedUrl: saved.publicUrl, uploadedCreative: saved } : item
+        )
+      );
+      onCreativeUploaded?.(v.slotId, v.device, saved.publicUrl, saved);
+      toast.success(
+        hi
+          ? `${v.slotId} (${v.device}) क्रिएटिव लाइब्रेरी में सहेजा गया!`
+          : `${v.slotId} (${v.device}) saved to Creative Library!`
+      );
     } finally {
       setBusy(false);
     }
@@ -171,7 +201,7 @@ export default function AdCreativeStudio({
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h3 className="font-semibold text-base text-zinc-900 dark:text-zinc-100 flex items-center gap-2">
-              <Sparkles className="w-4 h-4 text-[#c2410c]" />
+              <Layers className="w-4 h-4 text-[#c2410c]" />
               {hi ? "क्रिएटिव स्टूडियो — बिना क्रॉप / बिना खिंचाव (NO-CROP)" : "Creative Studio — NO-CROP Optimizer"}
             </h3>
             <p className="text-xs text-zinc-500 mt-0.5">
@@ -319,12 +349,24 @@ export default function AdCreativeStudio({
                   </p>
                 ))}
 
-                <div className="flex items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   {v.uploadedUrl ? (
-                    <span className="text-xs font-semibold text-emerald-700 dark:text-emerald-400 flex items-center gap-1">
-                      <CheckCircle2 className="w-3.5 h-3.5" />
-                      {hi ? "स्टोरेज में सहेजा गया" : "Saved to storage"}
-                    </span>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-xs font-semibold text-emerald-700 dark:text-emerald-400 flex items-center gap-1">
+                        <CheckCircle2 className="w-3.5 h-3.5" />
+                        {hi ? "लाइब्रेरी में सहेजा गया" : "Saved to Library"}
+                      </span>
+                      {v.uploadedCreative && onAssignToSlots && (
+                        <button
+                          type="button"
+                          onClick={() => onAssignToSlots(v.uploadedCreative!, v.slotId, v.device)}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-[#c2410c]/10 text-[#c2410c] hover:bg-[#c2410c] hover:text-white transition-colors cursor-pointer"
+                        >
+                          <Layers className="w-3 h-3" />
+                          <span>{hi ? "स्लॉट असाइन" : "Assign Slots"}</span>
+                        </button>
+                      )}
+                    </div>
                   ) : (
                     <button
                       type="button"
@@ -333,7 +375,7 @@ export default function AdCreativeStudio({
                       className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#c2410c] text-white hover:bg-[#9a3412] disabled:opacity-50"
                     >
                       <Upload className="w-3.5 h-3.5" />
-                      {hi ? "अपलोड करें" : "Upload Variant"}
+                      {hi ? "लाइब्रेरी में सहेजें" : "Save to Library"}
                     </button>
                   )}
                   <span className="text-[11px] text-zinc-400 font-mono">
@@ -342,10 +384,10 @@ export default function AdCreativeStudio({
                 </div>
                 {(() => {
                   const compat = getCompatibleSlotsForDimensions(v.width, v.height, v.device);
-                  if (compat.length <= 1) return null;
+                  if (compat.length === 0) return null;
                   return (
                     <p className="text-[11px] text-zinc-500 dark:text-[#A1A1AA] font-mono">
-                      {hi ? "अन्य अनुकूल स्लॉट:" : "Also fits:"}{" "}
+                      {hi ? "अनुकूल स्लॉट:" : "Compatible slots:"}{" "}
                       <span className="text-[#c2410c] font-semibold">
                         {compat.map((c) => c.slotId).join(", ")}
                       </span>

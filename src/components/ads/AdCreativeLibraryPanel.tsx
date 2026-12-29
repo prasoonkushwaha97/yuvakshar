@@ -284,6 +284,15 @@ export default function AdCreativeLibraryPanel({
                       {activeUsage.length} {hi ? "प्लेसमेंट" : "active"}
                     </span>
                   </p>
+                  {activeUsage.length > 0 && (
+                    <p className="text-[11px] text-[#c2410c] font-mono">
+                      {hi ? "असाइन स्लॉट:" : "Assigned:"}{" "}
+                      {activeUsage
+                        .map((u) => u.slotId)
+                        .filter((v, i, a) => a.indexOf(v) === i)
+                        .join(", ")}
+                    </p>
+                  )}
 
                   {disabledInPicker && pickerCheck?.reasonHi && (
                     <p className="text-[11px] text-rose-600 dark:text-rose-400">
@@ -382,7 +391,17 @@ export default function AdCreativeLibraryPanel({
                     <td className="p-2.5 font-semibold">{cr.name}</td>
                     <td className="p-2.5 font-mono">{cr.width} × {cr.height} px</td>
                     <td className="p-2.5 uppercase">{cr.format} · {formatFileSize(cr.sizeBytes)}</td>
-                    <td className="p-2.5 tabular-nums">{activeUsage.length}</td>
+                    <td className="p-2.5 tabular-nums">
+                      <span>{activeUsage.length}</span>
+                      {activeUsage.length > 0 && (
+                        <span className="block text-[10px] font-mono text-[#c2410c]">
+                          {activeUsage
+                            .map((u) => u.slotId)
+                            .filter((v, i, a) => a.indexOf(v) === i)
+                            .join(", ")}
+                        </span>
+                      )}
+                    </td>
                     <td className="p-2.5 text-right space-x-2">
                       {config && cr.status === "active" && !onSelectCreative && (
                         <button
