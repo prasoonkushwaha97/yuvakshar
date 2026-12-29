@@ -3,6 +3,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
+import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
 import { Command } from "cmdk";
 import {
@@ -82,7 +83,7 @@ function SidebarContent({
   const pathname = usePathname();
   const { user, t, locale, badges, toggleSidebar } = useAdmin();
   const hi = locale === "hi";
-  const [showAll, setShowAll] = useState(false);
+  const [showAll, setShowAll] = useState(true);
   const visibleItems = useMemo(() => getVisibleNavItems(user.role), [user.role]);
   const activeWsId = resolveActiveWorkspace(pathname);
   const activeWs = NEWSROOM_WORKSPACES.find((w) => w.id === activeWsId) || NEWSROOM_WORKSPACES[0];
@@ -97,33 +98,60 @@ function SidebarContent({
         "flex h-full flex-col overflow-hidden",
         onNavigate
           ? "os-overlay-opaque"
-          : "os-glass md:rounded-2xl md:border md:shadow-lg md:shadow-slate-900/5 dark:md:shadow-black/30"
+          : "bg-[var(--admin-sidebar,var(--admin-surface))] md:rounded-[24px] md:border md:border-[var(--admin-border)] md:shadow-sm"
       )}
     >
-      {/* Brand header */}
+      {/* Official Brand Logo Header — no letter-mark, no redundant brand text */}
       <div
         className={cn(
-          "flex h-14 shrink-0 items-center border-b border-[var(--admin-border)]",
-          collapsed ? "justify-center px-2" : "justify-between px-4"
+          "flex h-16 shrink-0 items-center",
+          collapsed ? "justify-center px-2" : "justify-between px-5"
         )}
       >
         <Link
           href="/admin"
           onClick={onNavigate}
-          className="flex min-w-0 items-center gap-2.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--admin-accent)] rounded-md"
+          aria-label="Yuvakshar"
+          className="flex min-w-0 items-center focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--admin-accent)] rounded-lg"
         >
-          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[var(--admin-accent)] font-serif text-sm font-bold text-white shadow-sm shadow-[var(--admin-accent-glow)]">
-            यु
-          </span>
-          {!collapsed && (
-            <div className="min-w-0 leading-tight">
-              <div className="truncate font-serif text-sm font-bold text-[var(--admin-text)]">
-                {hi ? "युवाक्षर" : "Yuvakshar"}
-              </div>
-              <div className="truncate text-[11px] text-[var(--admin-text-muted)]">
-                {hi ? activeWs.labelHi : activeWs.labelEn}
-              </div>
-            </div>
+          {collapsed ? (
+            <>
+              <Image
+                src="/yuvakshar_logo_header.webp"
+                alt="युवाक्षर"
+                width={38}
+                height={18}
+                className="h-5 w-auto object-contain dark:hidden"
+                priority
+              />
+              <Image
+                src="/yuvakshar_logo_header_dark.webp"
+                alt="युवाक्षर"
+                width={38}
+                height={18}
+                className="hidden h-5 w-auto object-contain dark:block"
+                priority
+              />
+            </>
+          ) : (
+            <>
+              <Image
+                src="/yuvakshar_logo_header.webp"
+                alt="युवाक्षर"
+                width={108}
+                height={42}
+                className="h-9 w-auto object-contain dark:hidden"
+                priority
+              />
+              <Image
+                src="/yuvakshar_logo_header_dark.webp"
+                alt="युवाक्षर"
+                width={108}
+                height={42}
+                className="hidden h-9 w-auto object-contain dark:block"
+                priority
+              />
+            </>
           )}
         </Link>
         {!onNavigate && !collapsed && (
@@ -132,7 +160,7 @@ function SidebarContent({
             onClick={toggleSidebar}
             title={t("shell.collapseSidebar")}
             aria-label={t("shell.collapseSidebar")}
-            className="hidden md:inline-flex h-8 w-8 items-center justify-center rounded-lg text-[var(--admin-text-muted)] hover:bg-[var(--admin-surface-subtle)] hover:text-[var(--admin-text)] cursor-pointer"
+            className="hidden md:inline-flex h-8 w-8 items-center justify-center rounded-xl text-[var(--admin-text-muted)] hover:bg-[var(--admin-surface-subtle)] hover:text-[var(--admin-text)] cursor-pointer transition-colors"
           >
             <PanelLeftClose className="h-4 w-4" aria-hidden="true" />
           </button>
@@ -141,43 +169,21 @@ function SidebarContent({
 
       {/* Expand button when collapsed */}
       {!onNavigate && collapsed && (
-        <div className="hidden md:flex justify-center border-b border-[var(--admin-border)] py-2">
+        <div className="hidden md:flex justify-center pb-2">
           <button
             type="button"
             onClick={toggleSidebar}
             title={t("shell.expandSidebar")}
             aria-label={t("shell.expandSidebar")}
-            className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[var(--admin-text-muted)] hover:bg-[var(--admin-surface-subtle)] hover:text-[var(--admin-text)] cursor-pointer"
+            className="inline-flex h-8 w-8 items-center justify-center rounded-xl text-[var(--admin-text-muted)] hover:bg-[var(--admin-surface-subtle)] hover:text-[var(--admin-text)] cursor-pointer transition-colors"
           >
             <PanelLeftOpen className="h-4 w-4" aria-hidden="true" />
           </button>
         </div>
       )}
 
-      {/* Adaptive Contextual / All toggle */}
-      {!collapsed && (
-        <div className="px-3 pt-2.5">
-          <button
-            type="button"
-            onClick={() => setShowAll((prev) => !prev)}
-            className="flex w-full items-center justify-between rounded-lg border border-[var(--admin-border)] bg-[var(--admin-surface-subtle)]/50 px-2.5 py-1.5 text-[11px] font-medium text-[var(--admin-text-muted)] hover:text-[var(--admin-text)] cursor-pointer transition-colors"
-          >
-            <span className="truncate">
-              {showAll
-                ? hi
-                  ? "सभी मॉड्यूल"
-                  : "All Modules"
-                : hi
-                  ? `${activeWs.labelHi} कार्यक्षेत्र`
-                  : `${activeWs.labelEn} Context`}
-            </span>
-            <LayoutGrid className="h-3.5 w-3.5 shrink-0 text-[var(--admin-accent)]" aria-hidden="true" />
-          </button>
-        </div>
-      )}
-
       {/* Navigation */}
-      <nav aria-label={t("brand.subtitle")} className="flex-1 overflow-y-auto px-2 py-3 space-y-3 scrollbar-none">
+      <nav aria-label={t("brand.subtitle")} className="flex-1 overflow-y-auto px-3 py-2 space-y-4 scrollbar-none">
         {!showAll && !collapsed ? (
           <div className="space-y-1">
             {adaptiveItems.map((item) => {
@@ -191,18 +197,12 @@ function SidebarContent({
                   onClick={onNavigate}
                   aria-current={active ? "page" : undefined}
                   className={cn(
-                    "flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium transition-all duration-[var(--os-dur-sidebar,220ms)]",
+                    "flex items-center gap-2.5 rounded-2xl px-3.5 py-2.5 text-[14px] font-medium transition-all duration-150",
                     active
-                      ? "bg-[var(--admin-accent-soft)] text-[var(--admin-accent)] shadow-sm"
-                      : "text-[var(--admin-text-muted)] hover:bg-[var(--admin-surface-subtle)]/70 hover:text-[var(--admin-text)]"
+                      ? "bg-[#181818] text-white dark:bg-[#F97316] dark:text-white shadow-sm"
+                      : "text-[var(--admin-text-muted)] hover:bg-[var(--admin-surface-subtle)] hover:text-[var(--admin-text)]"
                   )}
                 >
-                  <span
-                    className={cn(
-                      "h-1.5 w-1.5 rounded-full shrink-0",
-                      active ? "bg-[var(--admin-accent)]" : "bg-[var(--admin-border-strong)]"
-                    )}
-                  />
                   <span className="truncate">{hi ? item.labelHi : item.labelEn}</span>
                 </Link>
               );
@@ -213,9 +213,9 @@ function SidebarContent({
             const groupItems = visibleItems.filter((item) => item.group === group.id);
             if (groupItems.length === 0) return null;
             return (
-              <div key={group.id} className="space-y-0.5">
+              <div key={group.id} className="space-y-1">
                 {!collapsed && (
-                  <div className="px-2.5 pb-1 text-[10px] font-semibold uppercase tracking-wider text-[var(--admin-text-muted)]">
+                  <div className="px-3.5 pb-1 text-[11px] font-semibold uppercase tracking-wider text-[var(--admin-text-muted)]">
                     {t(group.labelKey)}
                   </div>
                 )}
@@ -232,19 +232,26 @@ function SidebarContent({
                       title={collapsed ? label : undefined}
                       aria-current={active ? "page" : undefined}
                       className={cn(
-                        "group relative flex items-center gap-2.5 rounded-xl text-sm font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--admin-accent)]",
-                        collapsed ? "justify-center px-2 py-2.5" : "px-2.5 py-2",
+                        "group relative flex items-center gap-2.5 rounded-2xl text-[14px] font-medium transition-all duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--admin-accent)]",
+                        collapsed ? "justify-center px-2 py-2.5" : "px-3.5 py-2.5",
                         active
-                          ? "bg-[var(--admin-accent-soft)] text-[var(--admin-accent)]"
+                          ? "bg-[#181818] text-white dark:bg-[#F97316] dark:text-white shadow-sm"
                           : "text-[var(--admin-text-muted)] hover:bg-[var(--admin-surface-subtle)] hover:text-[var(--admin-text)]"
                       )}
                     >
-                      <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                      <Icon className="h-[18px] w-[18px] shrink-0" aria-hidden="true" />
                       {!collapsed && (
                         <>
                           <span className="flex-1 truncate">{label}</span>
                           {count > 0 && (
-                            <span className="rounded bg-[var(--admin-surface-subtle)] px-1.5 py-0.5 text-[11px] font-semibold tabular-nums text-[var(--admin-accent)] border border-[var(--admin-border)]">
+                            <span
+                              className={cn(
+                                "inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-[11px] font-semibold tabular-nums",
+                                active
+                                  ? "bg-[#F97316] text-white dark:bg-[#181818]"
+                                  : "bg-[#F97316] text-white"
+                              )}
+                            >
                               {formatAdminNumber(count, locale)}
                             </span>
                           )}
@@ -253,7 +260,7 @@ function SidebarContent({
                       {collapsed && count > 0 && (
                         <span
                           aria-label={`${count}`}
-                          className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-[var(--admin-accent)]"
+                          className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-[#F97316]"
                         />
                       )}
                     </Link>
@@ -262,6 +269,26 @@ function SidebarContent({
               </div>
             );
           })
+        )}
+
+        {/* Subtle context toggle at bottom of nav */}
+        {!collapsed && (
+          <button
+            type="button"
+            onClick={() => setShowAll((prev) => !prev)}
+            className="flex w-full items-center justify-between rounded-xl px-3.5 py-2 text-[11px] font-medium text-[var(--admin-text-muted)] hover:bg-[var(--admin-surface-subtle)] hover:text-[var(--admin-text)] cursor-pointer transition-colors"
+          >
+            <span className="truncate">
+              {showAll
+                ? hi
+                  ? `${activeWs.labelHi} फ़ोकस दृश्य`
+                  : `${activeWs.labelEn} View`
+                : hi
+                  ? "सभी मॉड्यूल दिखाएँ"
+                  : "Show All Modules"}
+            </span>
+            <LayoutGrid className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          </button>
         )}
       </nav>
 
@@ -373,14 +400,14 @@ function AdminCommandSearch() {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="flex h-9 items-center gap-2 rounded-md border border-[var(--admin-border)] bg-[var(--admin-surface-subtle)] px-2.5 sm:px-3 text-sm text-[var(--admin-text-muted)] hover:border-[var(--admin-border-strong)] hover:text-[var(--admin-text)] transition-colors cursor-pointer sm:w-56 lg:w-72"
+        className="flex h-10 items-center gap-2.5 rounded-2xl border border-[var(--admin-border)] bg-[var(--admin-surface)] px-3 sm:px-3.5 text-sm text-[var(--admin-text-muted)] hover:border-[var(--admin-border-strong)] hover:text-[var(--admin-text)] shadow-[0_1px_2px_rgba(0,0,0,0.03)] transition-colors cursor-pointer sm:w-64 lg:w-80"
         aria-label={t("shell.searchPlaceholder")}
       >
-        <Search className="h-4 w-4 shrink-0" aria-hidden="true" />
-        <span className="hidden sm:inline flex-1 truncate text-left text-xs">
+        <Search className="h-4 w-4 shrink-0 text-[var(--admin-text)]" aria-hidden="true" />
+        <span className="hidden sm:inline flex-1 truncate text-left text-[13px]">
           {t("shell.searchPlaceholder")}
         </span>
-        <kbd className="hidden sm:inline rounded border border-[var(--admin-border)] bg-[var(--admin-surface)] px-1.5 py-0.5 text-[10px] font-medium">
+        <kbd className="hidden sm:inline rounded-lg bg-[#181818] dark:bg-[#23252A] px-2 py-0.5 text-[10px] font-semibold text-white">
           {t("shell.searchShortcut")}
         </kbd>
       </button>
@@ -936,37 +963,65 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
         </div>
       )}
 
-      {/* Main OS Workspace area */}
-      <div className="flex min-w-0 flex-1 flex-col overflow-hidden md:p-2.5 md:gap-2">
+      {/* Main Workspace area */}
+      <div className="flex min-w-0 flex-1 flex-col overflow-hidden md:p-3 md:gap-2.5">
         {!focusMode && (
-          <header className="os-glass relative z-[60] flex h-14 shrink-0 items-center justify-between gap-2 border-b md:rounded-2xl md:border md:shadow-sm px-3 sm:px-5">
+          <header className="relative z-[60] flex h-14 shrink-0 items-center justify-between gap-3 px-3 sm:px-4 md:px-1">
+            {/* Left: Mobile drawer + Official logo on mobile + Search bar on desktop */}
             <div className="flex min-w-0 items-center gap-2.5">
               <button
                 type="button"
                 onClick={() => setMobileMenuOpen(true)}
                 aria-label={t("shell.openMenu")}
-                className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-[var(--admin-text-muted)] hover:bg-[var(--admin-surface-subtle)] hover:text-[var(--admin-text)] md:hidden cursor-pointer"
+                className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-[var(--admin-border)] bg-[var(--admin-surface)] text-[var(--admin-text)] hover:bg-[var(--admin-surface-subtle)] md:hidden cursor-pointer"
               >
                 <Menu className="h-5 w-5" aria-hidden="true" />
               </button>
-              <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-1.5 text-sm">
-                {breadcrumb.map((b, i) => (
-                  <React.Fragment key={`${b.href}-${i}`}>
-                    {i > 0 && <span className="text-[var(--admin-text-muted)]">/</span>}
-                    <Link
-                      href={b.href}
-                      className={cn(
-                        "truncate hover:underline",
-                        i === breadcrumb.length - 1
-                          ? "font-semibold text-[var(--admin-text)]"
-                          : "hidden sm:inline text-[var(--admin-text-muted)]"
-                      )}
-                    >
-                      {b.label}
-                    </Link>
-                  </React.Fragment>
-                ))}
-              </nav>
+              <Link
+                href="/admin"
+                aria-label="Yuvakshar"
+                className="inline-flex md:hidden items-center shrink-0"
+              >
+                <Image
+                  src="/yuvakshar_logo_header.webp"
+                  alt="युवाक्षर"
+                  width={88}
+                  height={34}
+                  className="h-7 w-auto object-contain dark:hidden"
+                  priority
+                />
+                <Image
+                  src="/yuvakshar_logo_header_dark.webp"
+                  alt="युवाक्षर"
+                  width={88}
+                  height={34}
+                  className="hidden h-7 w-auto object-contain dark:block"
+                  priority
+                />
+              </Link>
+              <div className="hidden md:block">
+                <AdminCommandSearch />
+              </div>
+              {breadcrumb.length > 1 && (
+                <nav aria-label="Breadcrumb" className="hidden xl:flex min-w-0 items-center gap-1.5 text-xs pl-2">
+                  {breadcrumb.map((b, i) => (
+                    <React.Fragment key={`${b.href}-${i}`}>
+                      {i > 0 && <span className="text-[var(--admin-text-muted)]">/</span>}
+                      <Link
+                        href={b.href}
+                        className={cn(
+                          "truncate hover:underline",
+                          i === breadcrumb.length - 1
+                            ? "font-semibold text-[var(--admin-text)]"
+                            : "text-[var(--admin-text-muted)]"
+                        )}
+                      >
+                        {b.label}
+                      </Link>
+                    </React.Fragment>
+                  ))}
+                </nav>
+              )}
               <span
                 title={realtimeConnected ? t("shell.liveConnected") : t("shell.liveFallback")}
                 className={cn(
@@ -977,8 +1032,25 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
               />
             </div>
 
-            <div className="flex items-center gap-1 sm:gap-1.5">
-              <AdminCommandSearch />
+            {/* Right: Date pill + Controls + Notifications + Profile */}
+            <div className="flex items-center gap-1.5 sm:gap-2">
+              <div className="hidden lg:inline-flex h-10 items-center gap-2 rounded-2xl border border-[var(--admin-border)] bg-[var(--admin-surface)] px-3.5 text-xs font-medium text-[var(--admin-text-muted)] shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
+                <span className="text-[var(--admin-text)] font-semibold">
+                  {locale === "hi" ? "आज:" : "Today:"}
+                </span>
+                <span className="tabular-nums">
+                  {new Date().toLocaleDateString(locale === "hi" ? "hi-IN" : "en-IN", {
+                    timeZone: "Asia/Kolkata",
+                    weekday: "short",
+                    day: "numeric",
+                    month: "short",
+                  })}
+                </span>
+              </div>
+
+              <div className="md:hidden">
+                <AdminCommandSearch />
+              </div>
 
               {/* Action Inbox button */}
               <button
@@ -986,11 +1058,11 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
                 onClick={() => setActionInboxOpen(true)}
                 title={locale === "hi" ? "कार्य इनबॉक्स" : "Action Inbox"}
                 aria-label={locale === "hi" ? "कार्य इनबॉक्स खोलें" : "Open Action Inbox"}
-                className="relative inline-flex h-9 w-9 items-center justify-center rounded-lg border border-transparent text-[var(--admin-text-muted)] hover:border-[var(--admin-border)] hover:bg-[var(--admin-surface-subtle)] hover:text-[var(--admin-text)] cursor-pointer"
+                className="relative inline-flex h-10 w-10 items-center justify-center rounded-2xl border border-[var(--admin-border)] bg-[var(--admin-surface)] text-[var(--admin-text-muted)] hover:border-[var(--admin-border-strong)] hover:text-[var(--admin-text)] shadow-[0_1px_2px_rgba(0,0,0,0.03)] cursor-pointer transition-colors"
               >
                 <Inbox className="h-4 w-4" aria-hidden="true" />
                 {actionTotal > 0 && (
-                  <span className="absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-[var(--admin-accent)] px-1 text-[10px] font-semibold text-white tabular-nums">
+                  <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#F97316] px-1 text-[10px] font-bold text-white tabular-nums">
                     {actionTotal > 99 ? "99+" : formatAdminNumber(actionTotal, locale)}
                   </span>
                 )}
@@ -1002,9 +1074,9 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
                 onClick={() => setLocale(locale === "hi" ? "en" : "hi")}
                 title={t("shell.languageLabel")}
                 aria-label={t("shell.languageLabel")}
-                className="hidden sm:inline-flex h-9 items-center gap-1 rounded-lg border border-transparent px-2 text-xs font-medium text-[var(--admin-text-muted)] hover:border-[var(--admin-border)] hover:bg-[var(--admin-surface-subtle)] hover:text-[var(--admin-text)] cursor-pointer"
+                className="hidden sm:inline-flex h-10 items-center gap-1.5 rounded-2xl border border-[var(--admin-border)] bg-[var(--admin-surface)] px-3 text-xs font-semibold text-[var(--admin-text)] hover:border-[var(--admin-border-strong)] shadow-[0_1px_2px_rgba(0,0,0,0.03)] cursor-pointer transition-colors"
               >
-                <Globe className="h-3.5 w-3.5" aria-hidden="true" />
+                <Globe className="h-3.5 w-3.5 text-[var(--admin-text-muted)]" aria-hidden="true" />
                 <span>{locale === "hi" ? "हिं" : "EN"}</span>
               </button>
 
@@ -1014,15 +1086,19 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
                 onClick={cycleTheme}
                 title={`${t("shell.themeLabel")}: ${themeLabel}`}
                 aria-label={`${t("shell.themeLabel")}: ${themeLabel}`}
-                className="hidden sm:inline-flex h-9 w-9 items-center justify-center rounded-lg border border-transparent text-[var(--admin-text-muted)] hover:border-[var(--admin-border)] hover:bg-[var(--admin-surface-subtle)] hover:text-[var(--admin-text)] cursor-pointer"
+                className="hidden sm:inline-flex h-10 w-10 items-center justify-center rounded-2xl border border-[var(--admin-border)] bg-[var(--admin-surface)] text-[var(--admin-text-muted)] hover:border-[var(--admin-border-strong)] hover:text-[var(--admin-text)] shadow-[0_1px_2px_rgba(0,0,0,0.03)] cursor-pointer transition-colors"
               >
                 <ThemeIcon className="h-4 w-4" aria-hidden="true" />
               </button>
 
               {(user.roleSlug === "founder" || user.roleSlug === "admin") && <AdminMessagesHeaderButton />}
 
-              <AdminNotificationBell />
-              <AdminProfileMenu />
+              <div className="rounded-2xl border border-[var(--admin-border)] bg-[var(--admin-surface)] shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
+                <AdminNotificationBell />
+              </div>
+              <div className="rounded-2xl border border-[var(--admin-border)] bg-[var(--admin-surface)] shadow-[0_1px_2px_rgba(0,0,0,0.03)] pr-1">
+                <AdminProfileMenu />
+              </div>
             </div>
           </header>
         )}

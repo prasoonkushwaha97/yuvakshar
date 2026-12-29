@@ -88,14 +88,14 @@ export default async function PerformanceCentrePage() {
       )}
 
       {/* Compact KPI Row */}
-      <section className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+      <section className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3.5">
         {kpis.map((k) => (
           <div
             key={k.label}
-            className="rounded-xl border border-[var(--admin-border)] bg-[var(--admin-surface)] p-3.5"
+            className="nola-card rounded-[22px] border p-4"
           >
-            <p className="text-[11px] text-[var(--admin-text-muted)]">{k.label}</p>
-            <p className="mt-1 text-lg font-bold tabular-nums text-[var(--admin-text)]">{k.value}</p>
+            <p className="text-[11px] font-medium text-[var(--admin-text-muted)]">{k.label}</p>
+            <p className="nola-num mt-1.5 text-[24px] font-bold text-[var(--admin-text)] leading-tight">{k.value}</p>
           </div>
         ))}
       </section>

@@ -6,7 +6,6 @@ import {
   ArrowDown,
   ArrowUp,
   ArrowUpRight,
-  BarChart3,
   BookOpen,
   CalendarDays,
   CheckCircle2,
@@ -16,11 +15,9 @@ import {
   Image as ImageIcon,
   Maximize2,
   Megaphone,
-  Newspaper,
   PenTool,
   RotateCcw,
   SlidersHorizontal,
-  Sliders,
 } from "lucide-react";
 import { type DashboardStats } from "@/lib/dashboardAnalyticsService";
 import { useAdmin } from "@/components/admin/providers/AdminProviders";
@@ -39,11 +36,10 @@ import {
 import {
   formatAdminDateTime,
   formatAdminNumber,
-  getAdminGreetingKey,
 } from "@/lib/admin/i18n";
 import { cn } from "@/lib/utils";
 
-const WIDGET_PREFS_KEY = "yuvakshar_home_widgets_v2";
+const WIDGET_PREFS_KEY = "yuvakshar_home_widgets_v3";
 
 interface ExtendedWidgetPref extends HomeWidgetPreference {
   span?: 1 | 2;
@@ -70,17 +66,82 @@ const AUDIT_LABELS: Record<string, { hi: string; en: string }> = {
   UPDATE_USER_ROLE: { hi: "उपयोगकर्ता भूमिका बदली गई", en: "User role updated" },
   SUSPEND_USER: { hi: "खाता निलंबित किया गया", en: "User account suspended" },
   DELETE_MEDIA_ASSET: { hi: "मीडिया फ़ाइल हटाई गई", en: "Media asset removed" },
+  MEDIA_UPLOADED: { hi: "मीडिया फ़ाइल अपलोड की गई", en: "Media asset uploaded" },
 };
 
 function buildInitialWidgets(role: "founder" | "admin" | "editor"): ExtendedWidgetPref[] {
   return getDefaultHomeWidgets(role).map((w) => ({
     ...w,
-    span: w.id === "priorities" || w.id === "publication_pulse" ? 2 : 1,
+    span: w.id === "publication_pulse" ? 2 : 1,
   }));
 }
 
+/**
+ * Lightweight, NOLA-inspired SVG donut chart driven strictly by real database counts.
+ */
+function NolaDonutChart({
+  primaryValue,
+  secondaryValue,
+  centerLabel,
+  centerValue,
+}: {
+  primaryValue: number;
+  secondaryValue: number;
+  centerLabel: string;
+  centerValue: string;
+}) {
+  const total = Math.max(0, primaryValue) + Math.max(0, secondaryValue);
+  const radius = 58;
+  const stroke = 20;
+  const circumference = 2 * Math.PI * radius;
+  const primaryRatio = total > 0 ? Math.min(1, Math.max(0, primaryValue / total)) : 0;
+  const primaryDash = primaryRatio * circumference;
+
+  return (
+    <div className="relative flex h-[168px] w-[168px] shrink-0 items-center justify-center">
+      <svg
+        viewBox="0 0 160 160"
+        className="h-full w-full -rotate-90"
+        role="img"
+        aria-label={`${centerLabel}: ${centerValue}`}
+      >
+        <circle
+          cx="80"
+          cy="80"
+          r={radius}
+          fill="none"
+          stroke="var(--admin-text)"
+          strokeWidth={stroke}
+          strokeOpacity={total > 0 ? 0.92 : 0.14}
+        />
+        {total > 0 && primaryRatio > 0 && (
+          <circle
+            cx="80"
+            cy="80"
+            r={radius}
+            fill="none"
+            stroke="#F97316"
+            strokeWidth={stroke}
+            strokeLinecap="round"
+            strokeDasharray={`${primaryDash} ${circumference}`}
+            className="transition-all duration-300"
+          />
+        )}
+      </svg>
+      <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
+        <span className="nola-num text-[26px] font-bold leading-none text-[var(--admin-text)]">
+          {centerValue}
+        </span>
+        <span className="mt-1 text-[11px] font-medium text-[var(--admin-text-muted)] max-w-[84px] truncate">
+          {centerLabel}
+        </span>
+      </div>
+    </div>
+  );
+}
+
 export default function RoleDashboardClient({ data }: { data: DashboardStats }) {
-  const { user, t, locale, toggleFocusMode } = useAdmin();
+  const { t, locale, toggleFocusMode } = useAdmin();
   const hi = locale === "hi";
   const [activityTab, setActivityTab] = useState<"notifications" | "audit">("notifications");
   const [pulseRange, setPulseRange] = useState<7 | 30 | 90>(30);
@@ -89,7 +150,6 @@ export default function RoleDashboardClient({ data }: { data: DashboardStats }) 
     buildInitialWidgets(data.roleSlug)
   );
 
-  // Hydrate persisted widget layout preferences (UI-only, zero sensitive data)
   useEffect(() => {
     try {
       const raw = localStorage.getItem(`${WIDGET_PREFS_KEY}_${data.roleSlug}`);
@@ -143,34 +203,13 @@ export default function RoleDashboardClient({ data }: { data: DashboardStats }) 
     persistWidgets(widgets.map((w) => (w.id === id ? { ...w, visible: !w.visible } : w)));
   };
 
-  const toggleWidgetSpan = (id: HomeWidgetId) => {
-    persistWidgets(
-      widgets.map((w) => (w.id === id ? { ...w, span: w.span === 2 ? 1 : 2 } : w))
-    );
-  };
-
   const resetWidgets = () => {
     persistWidgets(buildInitialWidgets(data.roleSlug));
   };
 
-  const greetingText = `${t(getAdminGreetingKey())}, ${user.name}`;
-  const todayIst = useMemo(() => {
-    try {
-      return new Date().toLocaleDateString(hi ? "hi-IN" : "en-IN", {
-        timeZone: "Asia/Kolkata",
-        weekday: "long",
-        day: "numeric",
-        month: "long",
-        year: "numeric",
-      });
-    } catch {
-      return "";
-    }
-  }, [hi]);
-
   const publicationTrend = useMemo(() => {
     const now = Date.now();
-    const bucketCount = pulseRange === 7 ? 7 : pulseRange === 30 ? 10 : 12;
+    const bucketCount = pulseRange === 7 ? 7 : pulseRange === 30 ? 6 : 9;
     const windowMs = pulseRange * 24 * 60 * 60 * 1000;
     const bucketMs = windowMs / bucketCount;
     const startMs = now - windowMs;
@@ -242,10 +281,10 @@ export default function RoleDashboardClient({ data }: { data: DashboardStats }) 
     if (data.missingImageArticles > 0) {
       items.push({
         id: "missing-images",
-        title: hi ? "बिना मुख्य छवि वाले प्रकाशित लेख" : "Published articles missing cover image",
+        title: hi ? "बिना कवर छवि वाले प्रकाशित लेख" : "Published articles missing cover image",
         description: hi
-          ? "सोशल शेयरिंग और होमपेज गुणवत्ता के लिए छवि जोड़ें।"
-          : "Add a featured image for optimal homepage and social previews.",
+          ? "होमपेज और सोशल शेयरिंग गुणवत्ता के लिए कवर जोड़ें।"
+          : "Add a cover image for homepage and social previews.",
         count: data.missingImageArticles,
         href: "/admin/articles?status=Published",
       });
@@ -253,20 +292,50 @@ export default function RoleDashboardClient({ data }: { data: DashboardStats }) 
     return items;
   }, [data, t, hi]);
 
-  const summaryItems =
-    data.roleSlug === "editor"
-      ? [
-          { label: t("overview.summaryPublished"), value: data.publishedArticles, href: "/admin/articles?status=Published" },
-          { label: t("dashboard.metric.myDrafts"), value: data.myDrafts, href: "/admin/articles?status=Draft" },
-          { label: t("overview.summaryScheduled"), value: data.scheduledArticles, href: "/admin/editorial/calendar" },
-          { label: t("overview.summaryMagazines"), value: data.magazinePublishedIssues, href: "/admin/magazine" },
-        ]
-      : [
-          { label: t("overview.summaryPublished"), value: data.publishedArticles, href: "/admin/articles?status=Published" },
-          { label: t("overview.summaryScheduled"), value: data.scheduledArticles, href: "/admin/editorial/calendar" },
-          { label: t("overview.summaryMagazines"), value: data.magazinePublishedIssues, href: "/admin/magazine" },
-          { label: t("dashboard.metric.totalUsers"), value: data.totalUsers, href: "/admin/users" },
-        ];
+  // Real counts for NOLA Row 1 Hero Bento Cards (zero invented deltas)
+  const topCards = [
+    {
+      id: "published",
+      label: hi ? "प्रकाशित लेख" : "Published Articles",
+      value: data.publishedArticles,
+      sub: hi ? `${data.pendingReview} समीक्षा में लंबित` : `${data.pendingReview} pending review`,
+      href: "/admin/articles?status=Published",
+      featured: true,
+    },
+    {
+      id: "publications",
+      label: hi ? "प्रकाशन" : "Publications",
+      value: data.magazinePublishedIssues,
+      sub: hi ? "प्रकाशित अंक एवं दस्तावेज़" : "Published issues & documents",
+      href: "/admin/publications",
+      featured: false,
+    },
+    {
+      id: "members",
+      label: data.roleSlug === "editor" ? (hi ? "मेरे ड्राफ्ट" : "My Drafts") : (hi ? "पंजीकृत सदस्य" : "Registered Members"),
+      value: data.roleSlug === "editor" ? data.myDrafts : data.totalUsers,
+      sub: data.roleSlug === "editor"
+        ? (hi ? "संपादन के लिए तैयार" : "In progress drafts")
+        : (hi ? "कुल सक्रिय एवं पंजीकृत खाते" : "Total registered accounts"),
+      href: data.roleSlug === "editor" ? "/admin/articles?status=Draft" : "/admin/users",
+      featured: false,
+    },
+    {
+      id: "scheduled",
+      label: hi ? "निर्धारित लेख" : "Scheduled Articles",
+      value: data.scheduledArticles,
+      sub: hi ? "संपादकीय कैलेंडर में अनुसूचित" : "Queued in editorial calendar",
+      href: "/admin/editorial/calendar",
+      featured: false,
+    },
+  ];
+
+  // Donut breakdown: Published vs. Active Pipeline (Pending Review + Scheduled)
+  const pipelineCount = (data.pendingReview || 0) + (data.scheduledArticles || 0);
+  const totalTracked = (data.publishedArticles || 0) + pipelineCount;
+  const publishedSharePct = totalTracked > 0 ? Math.round((data.publishedArticles / totalTracked) * 100) : 0;
+
+  const recentRows = data.upcomingScheduled.length > 0 ? data.upcomingScheduled : data.myRecentArticles;
 
   const feedTabs =
     data.roleSlug === "founder"
@@ -279,266 +348,421 @@ export default function RoleDashboardClient({ data }: { data: DashboardStats }) 
   const quickActions = useMemo(() => {
     const base = [
       { href: "/admin/articles/new", icon: PenTool, hi: "नया लेख लिखें", en: "Write Article" },
-      { href: "/admin/editorial", icon: Newspaper, hi: "संपादन डेस्क", en: "Editorial Desk" },
-      { href: "/admin/publications", icon: BookOpen, hi: "प्रकाशन स्टूडियो", en: "Publications" },
-      { href: "/admin/media", icon: ImageIcon, hi: "मीडिया लाइब्रेरी", en: "Media Library" },
-      { href: "/admin/analytics", icon: BarChart3, hi: "विश्लेषण स्टूडियो", en: "Analytics" },
+      { href: "/admin/publications", icon: BookOpen, hi: "प्रकाशन जोड़ें", en: "Add Publication" },
+      { href: "/admin/media", icon: ImageIcon, hi: "मीडिया अपलोड करें", en: "Upload Media" },
     ];
     if (data.roleSlug === "founder" || data.roleSlug === "admin") {
-      base.splice(3, 0, { href: "/admin/cms/ads", icon: Megaphone, hi: "विज्ञापन केंद्र", en: "Ad Manager" });
+      base.splice(2, 0, { href: "/admin/cms/ads", icon: Megaphone, hi: "विज्ञापन बनाएँ", en: "Create Ad" });
     }
     return base;
   }, [data.roleSlug]);
 
-  const roleLabel =
-    data.roleSlug === "founder"
-      ? hi ? "संस्थापक" : "Founder"
-      : data.roleSlug === "admin"
-        ? hi ? "प्रशासक" : "Admin"
-        : hi ? "संपादक" : "Editor";
+  const showPriorities = widgets.find((w) => w.id === "priorities")?.visible !== false;
+  const showActivity = widgets.find((w) => w.id === "activity")?.visible !== false;
+  const showPulse = widgets.find((w) => w.id === "publication_pulse")?.visible !== false;
+  const showUpcoming = widgets.find((w) => w.id === "upcoming")?.visible !== false;
+  const showQuick = widgets.find((w) => w.id === "quick_actions")?.visible !== false;
 
-  const renderWidget = (w: ExtendedWidgetPref) => {
-    switch (w.id) {
-      case "priorities":
-        return (
-          <section className="os-glass rounded-2xl border p-4 sm:p-5 h-full flex flex-col gap-3">
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <span className="h-2 w-2 rounded-full bg-[var(--admin-accent)] shadow-[0_0_8px_var(--admin-accent)]" />
-                <h2 className="font-serif text-base font-semibold text-[var(--admin-text)]">
-                  {t("overview.needsAttention")}
-                </h2>
+  return (
+    <div className="space-y-5">
+      {/* Compact Workspace Action Strip (replaces oversized greeting banner) */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-[26px] sm:text-[28px] font-bold tracking-tight text-[var(--admin-text)] leading-tight">
+            {hi ? "अवलोकन" : "Overview"}
+          </h1>
+          <p className="text-[13px] text-[var(--admin-text-muted)]">
+            {hi ? "युवाक्षर संपादकीय, प्रकाशन एवं प्रबंधन कार्यक्षेत्र" : "Yuvakshar editorial, publishing, and operations workspace"}
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={() => setCustomizing((v) => !v)}
+            className={cn(
+              "inline-flex h-10 items-center gap-1.5 rounded-2xl border px-3.5 text-xs font-semibold cursor-pointer transition-colors",
+              customizing
+                ? "border-[#181818] bg-[#181818] text-white dark:border-[#F97316] dark:bg-[#F97316]"
+                : "border-[var(--admin-border)] bg-[var(--admin-surface)] text-[var(--admin-text)] hover:border-[var(--admin-border-strong)]"
+            )}
+          >
+            <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>{hi ? "लेआउट" : "Customize"}</span>
+          </button>
+          <button
+            type="button"
+            onClick={toggleFocusMode}
+            className="hidden lg:inline-flex h-10 items-center gap-1.5 rounded-2xl border border-[var(--admin-border)] bg-[var(--admin-surface)] px-3.5 text-xs font-semibold text-[var(--admin-text)] hover:border-[var(--admin-border-strong)] cursor-pointer transition-colors"
+          >
+            <Maximize2 className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>{hi ? "फ़ोकस" : "Focus"}</span>
+          </button>
+          <Link
+            href="/admin/articles/new"
+            className="inline-flex h-10 items-center gap-1.5 rounded-2xl bg-[#F97316] px-4 text-xs font-bold text-white shadow-sm hover:bg-[#EA580C] transition-colors"
+          >
+            <PenTool className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>{hi ? "नया लेख" : "New Article"}</span>
+          </Link>
+        </div>
+      </div>
+
+      {/* Live Widget Customizer Panel */}
+      {customizing && (
+        <div className="nola-card rounded-[20px] border p-4 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-sm font-bold text-[var(--admin-text)]">
+              {hi ? "डैशबोर्ड विजेट नियंत्रण" : "Dashboard Widget Controls"}
+            </h2>
+            <button
+              type="button"
+              onClick={resetWidgets}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--admin-border)] bg-[var(--admin-surface-subtle)] px-3 py-1.5 text-xs font-medium text-[var(--admin-text)] hover:border-[var(--admin-border-strong)] cursor-pointer"
+            >
+              <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>{hi ? "डिफ़ॉल्ट रीसेट करें" : "Reset"}</span>
+            </button>
+          </div>
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+            {widgets.map((w, idx) => (
+              <div
+                key={w.id}
+                className="flex items-center justify-between gap-2 rounded-xl border border-[var(--admin-border)] bg-[var(--admin-surface-subtle)] px-3 py-2 text-xs"
+              >
+                <span className={cn("font-medium truncate", w.visible ? "text-[var(--admin-text)]" : "text-[var(--admin-text-muted)] line-through")}>
+                  {hi ? HOME_WIDGET_LABELS[w.id].hi : HOME_WIDGET_LABELS[w.id].en}
+                </span>
+                <div className="flex items-center gap-1 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => moveWidget(idx, -1)}
+                    disabled={idx === 0}
+                    aria-label="Move up"
+                    className="rounded-md p-1 text-[var(--admin-text-muted)] hover:bg-[var(--admin-surface)] disabled:opacity-30 cursor-pointer"
+                  >
+                    <ArrowUp className="h-3 w-3" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => moveWidget(idx, 1)}
+                    disabled={idx === widgets.length - 1}
+                    aria-label="Move down"
+                    className="rounded-md p-1 text-[var(--admin-text-muted)] hover:bg-[var(--admin-surface)] disabled:opacity-30 cursor-pointer"
+                  >
+                    <ArrowDown className="h-3 w-3" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => toggleWidgetVisibility(w.id)}
+                    aria-label={w.visible ? "Hide widget" : "Show widget"}
+                    className="rounded-md p-1 text-[var(--admin-text-muted)] hover:bg-[var(--admin-surface)] cursor-pointer"
+                  >
+                    {w.visible ? <Eye className="h-3.5 w-3.5 text-[#F97316]" /> : <EyeOff className="h-3.5 w-3.5" />}
+                  </button>
+                </div>
               </div>
-              <span className="rounded-full bg-[var(--admin-accent-soft)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--admin-accent)] tabular-nums">
-                {formatAdminNumber(priorities.reduce((acc, p) => acc + p.count, 0), locale)}
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* ROW 1 — 4 NOLA Bento KPI Cards (1 dark halftone feature card + 3 clean neutral cards) */}
+      <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        {topCards.map((card) => (
+          <Link
+            key={card.id}
+            href={card.href}
+            className={cn(
+              "group flex min-h-[146px] flex-col justify-between rounded-[22px] border p-5 transition-transform duration-150 hover:-translate-y-0.5",
+              card.featured
+                ? "nola-feature-card"
+                : "nola-card hover:border-[var(--admin-border-strong)]"
+            )}
+          >
+            <div className="relative z-10 flex items-start justify-between gap-3">
+              <span
+                className={cn(
+                  "text-[15px] font-semibold leading-snug",
+                  card.featured ? "text-white" : "text-[var(--admin-text)]"
+                )}
+              >
+                {card.label}
+              </span>
+              <span
+                className={cn(
+                  "inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl transition-colors",
+                  card.featured
+                    ? "bg-white text-[#181818] group-hover:bg-[#F97316] group-hover:text-white"
+                    : "border border-[var(--admin-border)] bg-[var(--admin-surface)] text-[var(--admin-text)] group-hover:border-[#181818] group-hover:bg-[#181818] group-hover:text-white dark:group-hover:border-[#F97316] dark:group-hover:bg-[#F97316]"
+                )}
+              >
+                <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
               </span>
             </div>
-            {priorities.length === 0 ? (
-              <div className="flex items-center gap-2.5 rounded-xl bg-[var(--admin-surface-subtle)]/50 px-4 py-4 text-sm text-[var(--admin-text-muted)]">
-                <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-500" aria-hidden="true" />
-                <span>{t("overview.allClear")}</span>
+            <div className="relative z-10 mt-5">
+              <div
+                className={cn(
+                  "nola-num text-[38px] font-bold leading-none",
+                  card.featured ? "text-white" : "text-[var(--admin-text)]"
+                )}
+              >
+                {formatAdminNumber(card.value, locale)}
               </div>
-            ) : (
-              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                {priorities.map((item) => (
-                  <Link
-                    key={item.id}
-                    href={item.href}
-                    className="group flex items-center justify-between gap-3 rounded-xl border border-[var(--admin-border)] bg-[var(--admin-surface)]/75 px-3.5 py-3 hover:border-[var(--admin-accent)] transition-all"
-                  >
-                    <div className="min-w-0">
-                      <p className="text-sm font-medium text-[var(--admin-text)] truncate">{item.title}</p>
-                      <p className="text-xs text-[var(--admin-text-muted)] truncate">{item.description}</p>
-                    </div>
-                    <div className="flex items-center gap-1.5 shrink-0">
-                      <span className="font-serif text-xl font-semibold text-[var(--admin-accent)] tabular-nums">
-                        {formatAdminNumber(item.count, locale)}
-                      </span>
-                      <ChevronRight className="h-4 w-4 text-[var(--admin-text-muted)] group-hover:translate-x-0.5 transition-transform" />
-                    </div>
-                  </Link>
-                ))}
-              </div>
-            )}
-          </section>
-        );
+              <p
+                className={cn(
+                  "mt-2 text-[12px] font-medium truncate",
+                  card.featured ? "text-white/80" : "text-[var(--admin-text-muted)]"
+                )}
+              >
+                {card.sub}
+              </p>
+            </div>
+          </Link>
+        ))}
+      </section>
 
-      case "metrics":
-        return (
-          <section className="os-glass rounded-2xl border p-4 sm:p-5 h-full flex flex-col gap-3">
-            <div className="flex items-center justify-between">
-              <h2 className="font-serif text-base font-semibold text-[var(--admin-text)]">
-                {hi ? "मुख्य आँकड़े" : "Key Metrics"}
-              </h2>
-              <Link href="/admin/analytics" className="text-xs font-medium text-[var(--admin-accent)] hover:underline">
-                {t("nav.analytics")} →
-              </Link>
-            </div>
-            <div className="grid grid-cols-2 gap-3 flex-1">
-              {summaryItems.map((item) => (
-                <Link
-                  key={item.label}
-                  href={item.href}
-                  className="group flex flex-col justify-between rounded-xl border border-[var(--admin-border)] bg-[var(--admin-surface)]/70 p-3.5 hover:border-[var(--admin-accent)] transition-all"
-                >
-                  <div className="flex items-center justify-between gap-1 text-[11px] font-medium text-[var(--admin-text-muted)]">
-                    <span className="truncate">{item.label}</span>
-                    <ArrowUpRight className="h-3.5 w-3.5 opacity-0 group-hover:opacity-100 text-[var(--admin-accent)] transition-opacity" />
-                  </div>
-                  <div className="mt-2 font-serif text-3xl font-semibold tracking-tight text-[var(--admin-text)] tabular-nums">
-                    {formatAdminNumber(item.value, locale)}
-                  </div>
-                </Link>
-              ))}
-            </div>
-          </section>
-        );
-
-      case "quick_actions":
-        return (
-          <section className="os-glass rounded-2xl border p-4 sm:p-5 h-full flex flex-col gap-3">
-            <div className="flex items-center gap-2">
-              <Sliders className="h-4 w-4 text-[var(--admin-accent)]" aria-hidden="true" />
-              <h2 className="font-serif text-base font-semibold text-[var(--admin-text)]">
-                {hi ? "त्वरित कार्य लॉन्चपैड" : "Quick Launchpad"}
-              </h2>
-            </div>
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 flex-1">
-              {quickActions.map((qa) => {
-                const Icon = qa.icon;
-                return (
-                  <Link
-                    key={qa.href}
-                    href={qa.href}
-                    className="group flex flex-col items-start justify-center gap-2 rounded-xl border border-[var(--admin-border)] bg-[var(--admin-surface)]/70 p-3 hover:border-[var(--admin-accent)] hover:bg-[var(--admin-accent-soft)] transition-all"
-                  >
-                    <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--admin-accent-soft)] text-[var(--admin-accent)] group-hover:bg-[var(--admin-accent)] group-hover:text-white transition-colors">
-                      <Icon className="h-4 w-4" aria-hidden="true" />
-                    </span>
-                    <span className="text-xs font-medium text-[var(--admin-text)] leading-snug">
-                      {hi ? qa.hi : qa.en}
-                    </span>
-                  </Link>
-                );
-              })}
-            </div>
-          </section>
-        );
-
-      case "publication_pulse":
-        return (
-          <section className="os-glass rounded-2xl border p-4 sm:p-5 h-full flex flex-col gap-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-baseline gap-2.5">
-                <h2 className="font-serif text-base font-semibold text-[var(--admin-text)]">
-                  {hi ? "प्रकाशन गति" : "Publishing Pulse"}
+      {/* ROW 2 — Asymmetrical 12-Col Bento Grid (Publishing Statistic + Recent Editorial Activity) */}
+      {(showPulse || showUpcoming) && (
+        <section className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+          {showPulse && (
+            <div className={cn("nola-card rounded-[22px] border p-5 sm:p-6 flex flex-col justify-between gap-5", showUpcoming ? "lg:col-span-7" : "lg:col-span-12")}>
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <h2 className="text-[18px] font-bold text-[var(--admin-text)]">
+                  {hi ? "प्रकाशन गतिविधि आँकड़े" : "Publishing Activity"}
                 </h2>
-                <span className="text-xs text-[var(--admin-text-muted)] tabular-nums">
-                  {formatAdminNumber(publicationTrend.totalInWindow, locale)}{" "}
-                  {hi ? `लेख (${pulseRange} दिन)` : `published (${pulseRange}d)`}
+                <div className="inline-flex rounded-xl border border-[var(--admin-border)] bg-[var(--admin-surface-subtle)] p-0.5 text-xs">
+                  {([7, 30, 90] as const).map((days) => (
+                    <button
+                      key={days}
+                      type="button"
+                      onClick={() => setPulseRange(days)}
+                      className={cn(
+                        "rounded-lg px-3 py-1 font-semibold transition-all cursor-pointer",
+                        pulseRange === days
+                          ? "bg-[#181818] text-white dark:bg-[#F97316]"
+                          : "text-[var(--admin-text-muted)] hover:text-[var(--admin-text)]"
+                      )}
+                    >
+                      {days}d
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6">
+                {/* Left summary + Rounded Orange Bar Chart */}
+                <div className="flex-1 min-w-0 space-y-4">
+                  <div>
+                    <p className="text-xs font-medium text-[var(--admin-text-muted)]">
+                      {hi ? `कुल प्रकाशित (${pulseRange} दिन)` : `Published in last ${pulseRange} days`}
+                    </p>
+                    <p className="nola-num mt-1 text-[34px] font-bold leading-none text-[var(--admin-text)]">
+                      {formatAdminNumber(publicationTrend.totalInWindow, locale)}
+                    </p>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-4 text-xs">
+                    <span className="inline-flex items-center gap-2 text-[var(--admin-text-muted)]">
+                      <span className="h-2.5 w-2.5 rounded-full bg-[#F97316]" />
+                      <span>{hi ? "प्रकाशित:" : "Published:"}</span>
+                      <strong className="nola-num text-[var(--admin-text)]">{formatAdminNumber(data.publishedArticles, locale)}</strong>
+                    </span>
+                    <span className="inline-flex items-center gap-2 text-[var(--admin-text-muted)]">
+                      <span className="h-2.5 w-2.5 rounded-full bg-[var(--admin-text)]" />
+                      <span>{hi ? "प्रक्रियाधीन:" : "In pipeline:"}</span>
+                      <strong className="nola-num text-[var(--admin-text)]">{formatAdminNumber(pipelineCount, locale)}</strong>
+                    </span>
+                  </div>
+
+                  {publicationTrend.totalInWindow === 0 ? (
+                    <div className="rounded-xl bg-[var(--admin-surface-subtle)] px-4 py-6 text-center text-xs text-[var(--admin-text-muted)]">
+                      {hi
+                        ? `पिछले ${pulseRange} दिनों में कोई लेख प्रकाशित नहीं हुआ।`
+                        : `No articles published in the last ${pulseRange} days.`}
+                    </div>
+                  ) : (
+                    <div
+                      className="flex items-end gap-3 h-[112px] pt-2 border-b border-dashed border-[var(--admin-border)]"
+                      role="img"
+                      aria-label={hi ? "प्रकाशन गतिविधि बार चार्ट" : "Publishing activity bar chart"}
+                    >
+                      {publicationTrend.buckets.map((b, i) => (
+                        <div key={`${b.label}-${i}`} className="flex-1 flex flex-col items-center justify-end gap-1.5 h-full group min-w-0">
+                          <div
+                            title={`${b.label}: ${b.count}`}
+                            style={{ height: `${b.count > 0 ? Math.max(16, b.heightPct) : 6}%` }}
+                            className={cn(
+                              "w-full max-w-[44px] rounded-t-xl rounded-b-sm transition-all duration-200",
+                              b.count > 0
+                                ? "bg-gradient-to-t from-[#EA580C] to-[#FB923C] group-hover:opacity-90"
+                                : "bg-[var(--admin-border)]"
+                            )}
+                          />
+                          <span className="text-[11px] font-medium text-[var(--admin-text-muted)] truncate w-full text-center tabular-nums pb-1">
+                            {b.label}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                {/* Right NOLA Thick Donut Chart */}
+                <div className="flex justify-center sm:justify-end">
+                  <NolaDonutChart
+                    primaryValue={data.publishedArticles}
+                    secondaryValue={pipelineCount}
+                    centerValue={`${publishedSharePct}%`}
+                    centerLabel={hi ? "प्रकाशित दर" : "Published"}
+                  />
+                </div>
+              </div>
+            </div>
+          )}
+
+          {showUpcoming && (
+            <div className={cn("nola-card rounded-[22px] border p-5 sm:p-6 flex flex-col gap-4", showPulse ? "lg:col-span-5" : "lg:col-span-12")}>
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="text-[18px] font-bold text-[var(--admin-text)]">
+                  {data.upcomingScheduled.length > 0 ? t("overview.upcomingTitle") : (hi ? "हाल की संपादकीय गतिविधि" : "Recent Editorial Activity")}
+                </h2>
+                <Link
+                  href={data.upcomingScheduled.length > 0 ? "/admin/editorial/calendar" : "/admin/articles"}
+                  aria-label={t("dashboard.viewAll")}
+                  className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[var(--admin-border)] bg-[var(--admin-surface)] text-[var(--admin-text)] hover:border-[#181818] hover:bg-[#181818] hover:text-white dark:hover:border-[#F97316] dark:hover:bg-[#F97316] transition-colors"
+                >
+                  <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+                </Link>
+              </div>
+
+              {recentRows.length === 0 ? (
+                <div className="flex items-center gap-2 py-8 text-xs text-[var(--admin-text-muted)]">
+                  <CalendarDays className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span>{t("editorial.noScheduled")}</span>
+                </div>
+              ) : (
+                <div className="divide-y divide-[var(--admin-border)]">
+                  <div className="grid grid-cols-[1fr_auto_auto] gap-3 pb-2 text-[11px] font-semibold text-[var(--admin-text-muted)]">
+                    <span>{hi ? "शीर्षक" : "Title"}</span>
+                    <span>{hi ? "स्थिति" : "Status"}</span>
+                    <span className="text-right">{hi ? "तिथि" : "Date"}</span>
+                  </div>
+                  {data.upcomingScheduled.length > 0
+                    ? data.upcomingScheduled.slice(0, 5).map((s) => (
+                        <Link
+                          key={s.id}
+                          href={`/admin/articles/${s.id}`}
+                          className="grid grid-cols-[1fr_auto_auto] items-center gap-3 py-3 hover:bg-[var(--admin-surface-subtle)] -mx-2 px-2 rounded-xl transition-colors"
+                        >
+                          <span className="truncate text-[13px] font-semibold text-[var(--admin-text)]">{s.title}</span>
+                          <AdminStatusText status={s.status} />
+                          <span className="text-[11px] font-medium text-[var(--admin-text-muted)] tabular-nums whitespace-nowrap">
+                            {formatAdminDateTime(s.scheduled_for, locale)}
+                          </span>
+                        </Link>
+                      ))
+                    : data.myRecentArticles.slice(0, 5).map((a) => (
+                        <Link
+                          key={a.id}
+                          href={`/admin/articles/${a.id}`}
+                          className="grid grid-cols-[1fr_auto_auto] items-center gap-3 py-3 hover:bg-[var(--admin-surface-subtle)] -mx-2 px-2 rounded-xl transition-colors"
+                        >
+                          <span className="truncate text-[13px] font-semibold text-[var(--admin-text)]">{a.title}</span>
+                          <AdminStatusText status={a.status} />
+                          <span className="text-[11px] font-medium text-[var(--admin-text-muted)] tabular-nums whitespace-nowrap">
+                            {formatAdminDateTime(a.updated_at, locale)}
+                          </span>
+                        </Link>
+                      ))}
+                </div>
+              )}
+            </div>
+          )}
+        </section>
+      )}
+
+      {/* ROW 3 — Adaptive Quick Actions + Priorities + Notifications/Activity */}
+      <section className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+        {/* Left: Quick Actions + Priorities */}
+        <div className="lg:col-span-7 space-y-4">
+          {showQuick && (
+            <div className="nola-card rounded-[22px] border p-5 space-y-3">
+              <h2 className="text-[16px] font-bold text-[var(--admin-text)]">
+                {hi ? "त्वरित कार्य" : "Quick Actions"}
+              </h2>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                {quickActions.map((qa) => {
+                  const Icon = qa.icon;
+                  return (
+                    <Link
+                      key={qa.href}
+                      href={qa.href}
+                      className="flex items-center gap-2 rounded-2xl border border-[var(--admin-border)] bg-[var(--admin-surface-subtle)] px-3.5 py-3 text-xs font-semibold text-[var(--admin-text)] hover:border-[#181818] hover:bg-[#181818] hover:text-white dark:hover:border-[#F97316] dark:hover:bg-[#F97316] transition-colors"
+                    >
+                      <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                      <span className="truncate">{hi ? qa.hi : qa.en}</span>
+                    </Link>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {showPriorities && (
+            <div className="nola-card rounded-[22px] border p-5 space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="text-[16px] font-bold text-[var(--admin-text)]">
+                  {t("overview.needsAttention")}
+                </h2>
+                <span className="nola-num inline-flex h-6 min-w-6 items-center justify-center rounded-full bg-[#F97316] px-2 text-[11px] font-bold text-white">
+                  {formatAdminNumber(priorities.reduce((acc, p) => acc + p.count, 0), locale)}
                 </span>
               </div>
-              <div className="inline-flex rounded-xl border border-[var(--admin-border)] bg-[var(--admin-surface)]/80 p-0.5 text-xs">
-                {([7, 30, 90] as const).map((days) => (
-                  <button
-                    key={days}
-                    type="button"
-                    onClick={() => setPulseRange(days)}
-                    className={cn(
-                      "rounded-lg px-2.5 py-1 font-medium transition-all cursor-pointer",
-                      pulseRange === days
-                        ? "bg-[var(--admin-accent)] text-white shadow-sm"
-                        : "text-[var(--admin-text-muted)] hover:text-[var(--admin-text)]"
-                    )}
-                  >
-                    {days}d
-                  </button>
-                ))}
-              </div>
+              {priorities.length === 0 ? (
+                <div className="flex items-center gap-2.5 rounded-2xl bg-[var(--admin-surface-subtle)] px-4 py-4 text-sm text-[var(--admin-text-muted)]">
+                  <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+                  <span>{t("overview.allClear")}</span>
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                  {priorities.map((item) => (
+                    <Link
+                      key={item.id}
+                      href={item.href}
+                      className="group flex items-center justify-between gap-3 rounded-2xl border border-[var(--admin-border)] bg-[var(--admin-surface-subtle)] px-4 py-3 hover:border-[#F97316] transition-colors"
+                    >
+                      <div className="min-w-0">
+                        <p className="text-[13px] font-semibold text-[var(--admin-text)] truncate">{item.title}</p>
+                        <p className="text-[11px] text-[var(--admin-text-muted)] truncate">{item.description}</p>
+                      </div>
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <span className="nola-num text-xl font-bold text-[#C2410C] dark:text-[#FB923C]">
+                          {formatAdminNumber(item.count, locale)}
+                        </span>
+                        <ChevronRight className="h-4 w-4 text-[var(--admin-text-muted)] group-hover:translate-x-0.5 transition-transform" />
+                      </div>
+                    </Link>
+                  ))}
+                </div>
+              )}
             </div>
-            {publicationTrend.totalInWindow === 0 ? (
-              <p className="py-8 text-center text-xs text-[var(--admin-text-muted)]">
-                {hi
-                  ? `पिछले ${pulseRange} दिनों में कोई लेख प्रकाशित नहीं हुआ।`
-                  : `No articles published in the last ${pulseRange} days.`}
-              </p>
-            ) : (
-              <div className="flex items-end gap-1.5 sm:gap-2.5 h-32 pt-2" role="img" aria-label={hi ? "प्रकाशन गति चार्ट" : "Publishing trend chart"}>
-                {publicationTrend.buckets.map((b, i) => (
-                  <div key={`${b.label}-${i}`} className="flex-1 flex flex-col items-center gap-1 min-w-0 h-full justify-end group">
-                    <div
-                      title={`${b.label}: ${b.count}`}
-                      style={{ height: `${b.count > 0 ? Math.max(12, b.heightPct) : 4}%` }}
-                      className={cn(
-                        "w-full rounded-t-lg transition-all duration-300",
-                        b.count > 0
-                          ? "bg-[var(--admin-accent)]/85 group-hover:bg-[var(--admin-accent)] group-hover:shadow-[0_0_12px_var(--admin-accent-glow)]"
-                          : "bg-[var(--admin-border)]"
-                      )}
-                    />
-                    <span className="hidden sm:block text-[10px] text-[var(--admin-text-muted)] truncate w-full text-center tabular-nums">
-                      {i === 0 || i === publicationTrend.buckets.length - 1 || i === Math.floor(publicationTrend.buckets.length / 2)
-                        ? b.label
-                        : "\u00A0"}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            )}
-          </section>
-        );
+          )}
+        </div>
 
-      case "upcoming":
-        return (
-          <section className="os-glass rounded-2xl border p-4 sm:p-5 h-full flex flex-col gap-3">
-            <div className="flex items-center justify-between gap-2">
-              <h2 className="font-serif text-base font-semibold text-[var(--admin-text)]">
-                {data.upcomingScheduled.length > 0 ? t("overview.upcomingTitle") : t("nav.articles")}
-              </h2>
-              <Link
-                href={data.upcomingScheduled.length > 0 ? "/admin/editorial/calendar" : "/admin/articles"}
-                className="text-xs font-medium text-[var(--admin-accent)] hover:underline shrink-0"
-              >
-                {t("dashboard.viewAll")}
-              </Link>
-            </div>
-            {(data.upcomingScheduled.length > 0 ? data.upcomingScheduled : data.myRecentArticles).length === 0 ? (
-              <div className="flex items-center gap-2 py-8 text-xs text-[var(--admin-text-muted)]">
-                <CalendarDays className="h-4 w-4 shrink-0" aria-hidden="true" />
-                <span>{t("editorial.noScheduled")}</span>
-              </div>
-            ) : (
-              <div className="divide-y divide-[var(--admin-border)]">
-                {data.upcomingScheduled.length > 0
-                  ? data.upcomingScheduled.map((s) => (
-                      <Link
-                        key={s.id}
-                        href={`/admin/articles/${s.id}`}
-                        className="flex items-center justify-between gap-3 py-2.5 hover:bg-[var(--admin-surface-subtle)]/50 px-2 -mx-2 rounded-lg transition-colors"
-                      >
-                        <div className="min-w-0">
-                          <p className="text-sm font-medium text-[var(--admin-text)] truncate">{s.title}</p>
-                          <p className="mt-0.5 text-xs text-[var(--admin-text-muted)] tabular-nums">
-                            {formatAdminDateTime(s.scheduled_for, locale)}
-                          </p>
-                        </div>
-                        <AdminStatusText status={s.status} />
-                      </Link>
-                    ))
-                  : data.myRecentArticles.map((a) => (
-                      <Link
-                        key={a.id}
-                        href={`/admin/articles/${a.id}`}
-                        className="flex items-center justify-between gap-3 py-2.5 hover:bg-[var(--admin-surface-subtle)]/50 px-2 -mx-2 rounded-lg transition-colors"
-                      >
-                        <div className="min-w-0">
-                          <p className="text-sm font-medium text-[var(--admin-text)] truncate">{a.title}</p>
-                          <p className="mt-0.5 text-xs text-[var(--admin-text-muted)] tabular-nums">
-                            {formatAdminDateTime(a.updated_at, locale)}
-                          </p>
-                        </div>
-                        <AdminStatusText status={a.status} />
-                      </Link>
-                    ))}
-              </div>
-            )}
-          </section>
-        );
-
-      case "activity":
-        return (
-          <section className="os-glass rounded-2xl border p-4 sm:p-5 h-full flex flex-col gap-2">
+        {/* Right: Notifications & Governance Feed */}
+        {showActivity && (
+          <div className="nola-card rounded-[22px] border p-5 lg:col-span-5 flex flex-col gap-3">
             <div className="flex items-center justify-between gap-2">
               {feedTabs.length > 1 ? (
                 <AdminTabs tabs={feedTabs} active={activityTab} onChange={setActivityTab} className="flex-1" />
               ) : (
-                <h2 className="font-serif text-base font-semibold text-[var(--admin-text)]">
+                <h2 className="text-[16px] font-bold text-[var(--admin-text)]">
                   {t("shell.notifications")}
                 </h2>
               )}
               <Link
                 href={activityTab === "audit" && data.roleSlug === "founder" ? "/admin/audit-logs" : "/admin/notifications"}
-                className="text-xs font-medium text-[var(--admin-accent)] hover:underline shrink-0"
+                className="text-xs font-semibold text-[#C2410C] dark:text-[#FB923C] hover:underline shrink-0"
               >
                 {t("dashboard.viewAll")}
               </Link>
@@ -548,17 +772,17 @@ export default function RoleDashboardClient({ data }: { data: DashboardStats }) 
                 <p className="py-8 text-xs text-[var(--admin-text-muted)]">{t("shell.noUnreadNotifications")}</p>
               ) : (
                 <div className="divide-y divide-[var(--admin-border)]">
-                  {data.recentNotifications.map((n) => (
+                  {data.recentNotifications.slice(0, 6).map((n) => (
                     <Link
                       key={n.id}
                       href="/admin/notifications"
-                      className="flex items-start justify-between gap-3 py-2.5 hover:bg-[var(--admin-surface-subtle)]/50 px-2 -mx-2 rounded-lg transition-colors"
+                      className="flex items-start justify-between gap-3 py-2.5 hover:bg-[var(--admin-surface-subtle)] px-2 -mx-2 rounded-xl transition-colors"
                     >
                       <div className="min-w-0">
-                        <p className={`text-[13px] truncate ${!n.is_read ? "font-semibold text-[var(--admin-text)]" : "text-[var(--admin-text)]/80"}`}>
+                        <p className={cn("text-[13px] truncate", !n.is_read ? "font-bold text-[var(--admin-text)]" : "font-medium text-[var(--admin-text)]/80")}>
                           {n.title}
                         </p>
-                        <p className="mt-0.5 text-xs text-[var(--admin-text-muted)] truncate">{n.message}</p>
+                        <p className="mt-0.5 text-[11px] text-[var(--admin-text-muted)] truncate">{n.message}</p>
                       </div>
                       <span className="shrink-0 text-[11px] text-[var(--admin-text-muted)] tabular-nums">
                         {formatAdminDateTime(n.created_at, locale)}
@@ -573,18 +797,18 @@ export default function RoleDashboardClient({ data }: { data: DashboardStats }) 
               </p>
             ) : (
               <div className="divide-y divide-[var(--admin-border)]">
-                {data.recentAudit.map((a) => {
+                {data.recentAudit.slice(0, 6).map((a) => {
                   const friendly = AUDIT_LABELS[a.action]?.[hi ? "hi" : "en"] || a.action.replace(/_/g, " ");
                   return (
                     <Link
                       key={a.id}
                       href="/admin/audit-logs"
                       title={a.action}
-                      className="flex items-center justify-between gap-3 py-2.5 hover:bg-[var(--admin-surface-subtle)]/50 px-2 -mx-2 rounded-lg transition-colors"
+                      className="flex items-center justify-between gap-3 py-2.5 hover:bg-[var(--admin-surface-subtle)] px-2 -mx-2 rounded-xl transition-colors"
                     >
                       <div className="min-w-0">
-                        <p className="text-[13px] font-medium text-[var(--admin-text)] truncate">{friendly}</p>
-                        <p className="text-xs text-[var(--admin-text-muted)] truncate">{a.entityType}</p>
+                        <p className="text-[13px] font-semibold text-[var(--admin-text)] truncate">{friendly}</p>
+                        <p className="text-[11px] text-[var(--admin-text-muted)] truncate">{a.entityType}</p>
                       </div>
                       <span className="shrink-0 text-[11px] text-[var(--admin-text-muted)] tabular-nums">
                         {formatAdminDateTime(a.createdAt, locale)}
@@ -594,160 +818,11 @@ export default function RoleDashboardClient({ data }: { data: DashboardStats }) 
                 })}
               </div>
             )}
-          </section>
-        );
-    }
-  };
-
-  return (
-    <div className="space-y-5">
-      {/* Command Hero Strip */}
-      <div className="os-glass relative overflow-hidden rounded-3xl border px-5 py-5 sm:px-7 sm:py-6">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -right-16 -top-16 h-48 w-48 rounded-full bg-[var(--admin-accent)]/15 blur-3xl"
-        />
-        <div className="relative flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="space-y-1">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="rounded-full bg-[var(--admin-accent-soft)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--admin-accent)]">
-                {roleLabel}
-              </span>
-              {todayIst && (
-                <span className="text-xs text-[var(--admin-text-muted)]">{todayIst}</span>
-              )}
-            </div>
-            <h1 className="font-serif text-2xl sm:text-3xl font-semibold tracking-tight text-[var(--admin-text)]">
-              {greetingText}
-            </h1>
-            <p className="text-xs sm:text-sm text-[var(--admin-text-muted)]">
-              {hi
-                ? "गतिविधि-आधारित कार्यक्षेत्र — अपनी प्राथमिकताएँ, प्रकाशन गति और त्वरित कार्य एक ही दृश्य में।"
-                : "Activity-based workspace — your priorities, publishing pulse, and quick actions in one view."}
-            </p>
           </div>
-          <div className="flex flex-wrap items-center gap-2 shrink-0">
-            <button
-              type="button"
-              onClick={() => setCustomizing((v) => !v)}
-              className={cn(
-                "inline-flex h-9 items-center gap-1.5 rounded-xl border px-3 text-xs font-medium cursor-pointer transition-all",
-                customizing
-                  ? "border-[var(--admin-accent)] bg-[var(--admin-accent-soft)] text-[var(--admin-accent)]"
-                  : "border-[var(--admin-border)] bg-[var(--admin-surface)]/80 text-[var(--admin-text)] hover:border-[var(--admin-accent)]"
-              )}
-            >
-              <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>{hi ? "कार्यक्षेत्र कस्टमाइज़ करें" : "Customize"}</span>
-            </button>
-            <button
-              type="button"
-              onClick={toggleFocusMode}
-              className="hidden lg:inline-flex h-9 items-center gap-1.5 rounded-xl border border-[var(--admin-border)] bg-[var(--admin-surface)]/80 px-3 text-xs font-medium text-[var(--admin-text)] hover:border-[var(--admin-accent)] cursor-pointer transition-all"
-            >
-              <Maximize2 className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>{hi ? "फ़ोकस" : "Focus"}</span>
-            </button>
-            <Link
-              href="/admin/articles/new"
-              className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[var(--admin-accent)] px-4 text-xs font-semibold text-white shadow-md shadow-[var(--admin-accent-glow)] hover:opacity-95 transition-opacity"
-            >
-              <PenTool className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>{hi ? "नया लेख" : "New Article"}</span>
-            </Link>
-          </div>
-        </div>
-      </div>
+        )}
+      </section>
 
-      {/* Live Widget Customizer Panel */}
-      {customizing && (
-        <div className="os-glass rounded-2xl border p-4 space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h2 className="text-sm font-semibold text-[var(--admin-text)]">
-                {hi ? "मॉड्यूलर विजेट लेआउट" : "Modular Widget Layout"}
-              </h2>
-              <p className="text-xs text-[var(--admin-text-muted)]">
-                {hi
-                  ? "विजेट का क्रम, चौड़ाई (1/2 कॉलम) और दृश्यता बदलें। परिवर्तन स्वतः सहेजे जाते हैं।"
-                  : "Reorder, resize (1 or 2 columns), or hide widgets. Changes save automatically."}
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={resetWidgets}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--admin-border)] bg-[var(--admin-surface)] px-3 py-1.5 text-xs font-medium text-[var(--admin-text-muted)] hover:text-[var(--admin-text)] cursor-pointer"
-            >
-              <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>{hi ? "डिफ़ॉल्ट रीसेट करें" : "Reset Default"}</span>
-            </button>
-          </div>
-          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
-            {widgets.map((w, idx) => (
-              <div
-                key={w.id}
-                className="flex items-center justify-between gap-2 rounded-xl border border-[var(--admin-border)] bg-[var(--admin-surface)]/80 px-3 py-2 text-xs"
-              >
-                <span className={cn("font-medium truncate", w.visible ? "text-[var(--admin-text)]" : "text-[var(--admin-text-muted)] line-through")}>
-                  {hi ? HOME_WIDGET_LABELS[w.id].hi : HOME_WIDGET_LABELS[w.id].en}
-                </span>
-                <div className="flex items-center gap-1 shrink-0">
-                  <button
-                    type="button"
-                    onClick={() => toggleWidgetSpan(w.id)}
-                    title={hi ? "आकार बदलें" : "Resize span"}
-                    className="rounded-md bg-[var(--admin-surface-subtle)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--admin-text)] cursor-pointer"
-                  >
-                    {w.span === 2 ? "2×" : "1×"}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => moveWidget(idx, -1)}
-                    disabled={idx === 0}
-                    aria-label="Move up"
-                    className="rounded-md p-1 text-[var(--admin-text-muted)] hover:bg-[var(--admin-surface-subtle)] disabled:opacity-30 cursor-pointer"
-                  >
-                    <ArrowUp className="h-3 w-3" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => moveWidget(idx, 1)}
-                    disabled={idx === widgets.length - 1}
-                    aria-label="Move down"
-                    className="rounded-md p-1 text-[var(--admin-text-muted)] hover:bg-[var(--admin-surface-subtle)] disabled:opacity-30 cursor-pointer"
-                  >
-                    <ArrowDown className="h-3 w-3" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => toggleWidgetVisibility(w.id)}
-                    aria-label={w.visible ? "Hide widget" : "Show widget"}
-                    className="rounded-md p-1 text-[var(--admin-text-muted)] hover:bg-[var(--admin-surface-subtle)] cursor-pointer"
-                  >
-                    {w.visible ? <Eye className="h-3.5 w-3.5 text-[var(--admin-accent)]" /> : <EyeOff className="h-3.5 w-3.5" />}
-                  </button>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {/* Customizable Bento Grid */}
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        {widgets
-          .filter((w) => w.visible)
-          .map((w) => (
-            <div
-              key={w.id}
-              className={cn(w.span === 2 && "lg:col-span-2")}
-            >
-              {renderWidget(w)}
-            </div>
-          ))}
-      </div>
-
-      {/* Collapsible Founder Magazine Delegation Note */}
+      {/* Collapsible Founder Publication Delegation Note */}
       {data.roleSlug === "founder" && (
         <AdminDisclosure
           title={t("dashboard.magazineStatus")}

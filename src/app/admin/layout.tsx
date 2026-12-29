@@ -1,5 +1,6 @@
 import React from "react";
 import { redirect } from "next/navigation";
+import { Manrope } from "next/font/google";
 import {
   canPublishMagazineIssue,
   getCurrentUser,
@@ -10,6 +11,13 @@ import { createClient } from "@/utils/supabase/server";
 import { getAdminShellBadges } from "@/lib/actions/adminShellActions";
 import { AdminProviders, type AdminSessionUser } from "@/components/admin/providers/AdminProviders";
 import { AdminShell } from "@/components/admin/shell/AdminShell";
+
+const manrope = Manrope({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700", "800"],
+  variable: "--font-manrope",
+  display: "swap",
+});
 
 export const metadata = {
   title: "Yuvakshar Newsroom CMS",
@@ -62,8 +70,10 @@ export default async function AdminLayout({
   };
 
   return (
-    <AdminProviders user={sessionUser} initialBadges={badges}>
-      <AdminShell>{children}</AdminShell>
-    </AdminProviders>
+    <div className={`${manrope.variable} nola-cms-root`}>
+      <AdminProviders user={sessionUser} initialBadges={badges}>
+        <AdminShell>{children}</AdminShell>
+      </AdminProviders>
+    </div>
   );
 }
