@@ -76,8 +76,8 @@ export default function MobileBottomNav() {
         <Icon
           className={`w-[19px] h-[19px] transition-colors ${
             isActive
-              ? "text-[#f97316]"
-              : "text-slate-500 dark:text-[#A1A1AA] group-hover:text-slate-900 dark:group-hover:text-white"
+              ? "text-[#C2410C] dark:text-[#FB923C]"
+              : "text-slate-600 dark:text-[#A1A1AA] group-hover:text-slate-900 dark:group-hover:text-white"
           }`}
           strokeWidth={isActive ? 2.2 : 1.75}
         />
@@ -85,8 +85,8 @@ export default function MobileBottomNav() {
         <span
           className={`text-[10px] leading-none transition-colors ${
             isActive
-              ? "font-semibold text-[#f97316]"
-              : "font-medium text-slate-500 dark:text-[#A1A1AA]"
+              ? "font-semibold text-[#C2410C] dark:text-[#FB923C]"
+              : "font-medium text-slate-600 dark:text-[#A1A1AA]"
           }`}
         >
           {locale === "hi" ? link.labelHi : link.labelEn}
