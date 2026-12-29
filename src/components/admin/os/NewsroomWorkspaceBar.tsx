@@ -50,7 +50,7 @@ export function NewsroomWorkspaceBar() {
   }
 
   return (
-    <div className="os-glass flex h-10 shrink-0 items-center justify-between gap-2 border-b px-2.5 sm:px-4">
+    <div className="os-glass flex h-10 shrink-0 items-center justify-between gap-2 border-b md:rounded-xl md:border px-2.5 sm:px-4">
       {/* Multi-Tab Strip */}
       <div
         role="tablist"

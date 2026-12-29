@@ -130,42 +130,42 @@ export default function AnalyticsCenterClient({ initialData }: { initialData: An
         }
       />
 
-      <div className="grid grid-cols-2 gap-x-6 gap-y-5 border-y border-[var(--admin-border)] py-5 sm:grid-cols-3 lg:grid-cols-6">
-        <div>
+      <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 lg:grid-cols-6">
+        <div className="os-glass rounded-2xl border p-4">
           <p className="text-xs text-[var(--admin-text-muted)]">{t("dashboard.metric.published")}</p>
-          <p className="mt-1 font-serif text-2xl font-semibold tabular-nums text-[var(--admin-text)]">
+          <p className="mt-1.5 font-serif text-2xl font-semibold tabular-nums text-[var(--admin-text)]">
             {formatAdminNumber(data.totals.publishedArticles, locale)}
           </p>
         </div>
-        <div>
+        <div className="os-glass rounded-2xl border p-4">
           <p className="text-xs text-[var(--admin-text-muted)]">{locale === "hi" ? "लेख दृश्य" : "Article Views"}</p>
-          <p className="mt-1 font-serif text-2xl font-semibold tabular-nums text-[var(--admin-text)]">
+          <p className="mt-1.5 font-serif text-2xl font-semibold tabular-nums text-[var(--admin-accent)]">
             {formatAdminNumber(data.totals.totalArticleViews, locale)}
           </p>
         </div>
-        <div>
+        <div className="os-glass rounded-2xl border p-4">
           <p className="text-xs text-[var(--admin-text-muted)]">{locale === "hi" ? "पत्रिका सत्र" : "Magazine Sessions"}</p>
-          <p className="mt-1 font-serif text-2xl font-semibold tabular-nums text-[var(--admin-text)]">
+          <p className="mt-1.5 font-serif text-2xl font-semibold tabular-nums text-[var(--admin-text)]">
             {formatAdminNumber(data.totals.magazineUniqueSessions, locale)}
           </p>
         </div>
-        <div>
+        <div className="os-glass rounded-2xl border p-4">
           <p className="text-xs text-[var(--admin-text-muted)]">{locale === "hi" ? "लेख पसंद" : "Likes"}</p>
-          <p className="mt-1 font-serif text-2xl font-semibold tabular-nums text-[var(--admin-text)]">
+          <p className="mt-1.5 font-serif text-2xl font-semibold tabular-nums text-[var(--admin-text)]">
             {formatAdminNumber(data.totals.totalArticleLikes, locale)}
           </p>
         </div>
         {data.totals.registeredUsers !== null && (
-          <div>
+          <div className="os-glass rounded-2xl border p-4">
             <p className="text-xs text-[var(--admin-text-muted)]">{t("dashboard.metric.totalUsers")}</p>
             <p className="mt-1 font-serif text-2xl font-semibold tabular-nums text-[var(--admin-text)]">
               {formatAdminNumber(data.totals.registeredUsers, locale)}
             </p>
           </div>
         )}
-        <div>
+        <div className="os-glass rounded-2xl border p-4">
           <p className="text-xs text-[var(--admin-text-muted)]">{locale === "hi" ? "चौपाल पोस्ट" : "Chaupal Posts"}</p>
-          <p className="mt-1 font-serif text-2xl font-semibold tabular-nums text-[var(--admin-text)]">
+          <p className="mt-1.5 font-serif text-2xl font-semibold tabular-nums text-[var(--admin-text)]">
             {formatAdminNumber(data.totals.chaupalPostsCount, locale)}
           </p>
         </div>

@@ -92,7 +92,7 @@ function SidebarContent({
   );
 
   return (
-    <div className="os-glass flex h-full flex-col">
+    <div className="os-glass flex h-full flex-col md:rounded-2xl md:border md:shadow-lg md:shadow-slate-900/5 dark:md:shadow-black/30 overflow-hidden">
       {/* Brand header */}
       <div
         className={cn(
@@ -110,11 +110,8 @@ function SidebarContent({
           </span>
           {!collapsed && (
             <div className="min-w-0 leading-tight">
-              <div className="flex items-center gap-1.5 truncate font-serif text-sm font-bold text-[var(--admin-text)]">
-                <span>{t("brand.name")}</span>
-                <span className="rounded-md bg-[var(--admin-accent-soft)] px-1 py-0.5 font-sans text-[9px] font-bold tracking-wide text-[var(--admin-accent)]">
-                  OS 3.0
-                </span>
+              <div className="truncate font-serif text-sm font-bold text-[var(--admin-text)]">
+                {hi ? "युवाक्षर" : "Yuvakshar"}
               </div>
               <div className="truncate text-[11px] text-[var(--admin-text-muted)]">
                 {hi ? activeWs.labelHi : activeWs.labelEn}
@@ -821,12 +818,12 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="os-canvas flex h-screen w-full overflow-hidden text-[var(--admin-text)]">
-      {/* Desktop Adaptive Contextual Sidebar (hidden in Focus Mode) */}
+      {/* Desktop Adaptive Floating Glass Sidebar (hidden in Focus Mode) */}
       {!focusMode && (
         <aside
           className={cn(
-            "hidden md:flex shrink-0 flex-col border-r border-[var(--admin-border)] transition-[width] duration-[var(--os-dur-sidebar,220ms)]",
-            sidebarCollapsed ? "w-16" : "w-60"
+            "hidden md:flex shrink-0 flex-col p-2.5 pr-0 transition-[width] duration-[var(--os-dur-sidebar,220ms)]",
+            sidebarCollapsed ? "w-[72px]" : "w-64"
           )}
         >
           <SidebarContent collapsed={sidebarCollapsed} />
@@ -852,9 +849,9 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
       )}
 
       {/* Main OS Workspace area */}
-      <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
+      <div className="flex min-w-0 flex-1 flex-col overflow-hidden md:p-2.5 md:gap-2">
         {!focusMode && (
-          <header className="os-glass flex h-14 shrink-0 items-center justify-between gap-2 border-b px-3 sm:px-5">
+          <header className="os-glass flex h-14 shrink-0 items-center justify-between gap-2 border-b md:rounded-2xl md:border md:shadow-sm px-3 sm:px-5">
             <div className="flex min-w-0 items-center gap-2.5">
               <button
                 type="button"

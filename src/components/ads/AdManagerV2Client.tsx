@@ -370,21 +370,21 @@ export default function AdManagerV2Client() {
           )}
 
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
-            <div className="bg-white dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-4">
-              <p className="text-xs text-zinc-500">{hi ? "सक्रिय अभियान" : "Active Campaigns"}</p>
-              <p className="text-2xl font-bold mt-1 tabular-nums">{activeCount} / {config.campaigns.length}</p>
+            <div className="os-glass rounded-2xl border p-4">
+              <p className="text-xs text-[var(--admin-text-muted)]">{hi ? "सक्रिय अभियान" : "Active Campaigns"}</p>
+              <p className="text-2xl font-bold mt-1 tabular-nums text-[var(--admin-text)]">{activeCount} / {config.campaigns.length}</p>
             </div>
-            <div className="bg-white dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-4">
-              <p className="text-xs text-zinc-500">{hi ? "कुल क्लिक" : "Total Clicks"}</p>
-              <p className="text-2xl font-bold mt-1 tabular-nums text-[#c2410c]">{totalClicks.toLocaleString("en-IN")}</p>
+            <div className="os-glass rounded-2xl border p-4">
+              <p className="text-xs text-[var(--admin-text-muted)]">{hi ? "कुल क्लिक" : "Total Clicks"}</p>
+              <p className="text-2xl font-bold mt-1 tabular-nums text-[var(--admin-accent)]">{totalClicks.toLocaleString("en-IN")}</p>
             </div>
-            <div className="bg-white dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-4">
-              <p className="text-xs text-zinc-500">{hi ? "कुल इंप्रेशन" : "Total Impressions"}</p>
-              <p className="text-2xl font-bold mt-1 tabular-nums">{totalImp.toLocaleString("en-IN")}</p>
+            <div className="os-glass rounded-2xl border p-4">
+              <p className="text-xs text-[var(--admin-text-muted)]">{hi ? "कुल इंप्रेशन" : "Total Impressions"}</p>
+              <p className="text-2xl font-bold mt-1 tabular-nums text-[var(--admin-text)]">{totalImp.toLocaleString("en-IN")}</p>
             </div>
-            <div className="bg-white dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-4">
-              <p className="text-xs text-zinc-500">{hi ? "निजी विज्ञापनदाता" : "Advertisers"}</p>
-              <p className="text-2xl font-bold mt-1 tabular-nums">{advertisers.length}</p>
+            <div className="os-glass rounded-2xl border p-4">
+              <p className="text-xs text-[var(--admin-text-muted)]">{hi ? "निजी विज्ञापनदाता" : "Advertisers"}</p>
+              <p className="text-2xl font-bold mt-1 tabular-nums text-[var(--admin-text)]">{advertisers.length}</p>
             </div>
           </div>
 
@@ -405,7 +405,7 @@ export default function AdManagerV2Client() {
             return (
               <div
                 key={id}
-                className="bg-white dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-4 space-y-3"
+                className="os-glass border rounded-2xl p-4 space-y-3 hover:border-[var(--admin-accent)] transition-colors"
               >
                 <div className="flex items-start justify-between gap-2">
                   <div>
