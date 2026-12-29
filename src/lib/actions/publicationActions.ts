@@ -8,6 +8,8 @@ import { requireStepUpMfaIfEnrolled } from "@/lib/rbacService";
 import { MFA_REQUIRED_CODE } from "@/lib/security/mfaError";
 import { isUuid, normalizeRoleSlug, safeUrl } from "@/lib/security/safe";
 import {
+  PUBLICATIONS_PRIVATE_BUCKET,
+  PUBLICATIONS_PUBLIC_BUCKET,
   PUBLICATION_DOWNLOAD_POLICIES,
   PUBLICATION_FORMATS,
   PUBLICATION_STATUSES,
@@ -16,18 +18,25 @@ import {
   canTransitionPublicationStatus,
   isMissingColumnError,
   isPublicationTableMissingError,
+  isSafePublicationStoragePath,
+  isValidImageMagicBytes,
+  isValidPdfSignature,
   isValidPublicationSlug,
   normalizeMagazineStatusToPublicationStatus,
   sanitizePublicationSlug,
+  sanitizeUploadFilename,
   validatePublicationForPublish,
+  validatePublicationUploadFile,
   type DocumentPrivacyReviewStatus,
   type DocumentRole,
   type PublicationDownloadPolicy,
   type PublicationFormat,
   type PublicationStatus,
   type PublicationType,
+  type PublicationUploadKind,
   type UnifiedPublicationSummary,
 } from "@/lib/publications/publicationsCore";
+import { MAGAZINE_PRIVATE_BUCKET, MAGAZINE_PUBLISHED_BUCKET } from "@/lib/magazine/types";
 
 export interface PublicationRecord {
   id: string;
@@ -141,6 +150,7 @@ export async function getPublicPublicationsHub(filters?: {
   subject?: string;
   year?: string;
   q?: string;
+  sort?: "latest" | "oldest" | "title";
   page?: number;
   pageSize?: number;
 }): Promise<{
@@ -149,6 +159,7 @@ export async function getPublicPublicationsHub(filters?: {
   total: number;
   totalAllPublished: number;
   availableTypes: PublicationType[];
+  categoryCounts: Record<string, number>;
   years: string[];
   subjects: string[];
   page: number;
@@ -157,12 +168,13 @@ export async function getPublicPublicationsHub(filters?: {
 }> {
   const pageSize = Math.min(Math.max(filters?.pageSize || 12, 1), 48);
   const page = Math.max(filters?.page || 1, 1);
+  const sort = filters?.sort || "latest";
 
   const fetchPublishedMagazines = async () => {
     const withType = await supabaseAdmin
       .from("magazine_issues")
       .select(
-        "id, slug, title, publication_type, editorial_note, edition_label, volume, issue_number, month, year, cover_image, published_at, created_at, is_featured, status"
+        "id, slug, title, publication_type, editorial_note, edition_label, volume, issue_number, month, year, cover_image, page_count, published_at, created_at, is_featured, status"
       )
       .in("status", ["published", "Published"])
       .order("published_at", { ascending: false, nullsFirst: false })
@@ -172,7 +184,7 @@ export async function getPublicPublicationsHub(filters?: {
       return supabaseAdmin
         .from("magazine_issues")
         .select(
-          "id, slug, title, editorial_note, edition_label, volume, issue_number, month, year, cover_image, published_at, created_at, is_featured, status"
+          "id, slug, title, editorial_note, edition_label, volume, issue_number, month, year, cover_image, page_count, published_at, created_at, is_featured, status"
         )
         .in("status", ["published", "Published"])
         .order("published_at", { ascending: false, nullsFirst: false })
@@ -186,7 +198,7 @@ export async function getPublicPublicationsHub(filters?: {
     supabaseAdmin
       .from("publications")
       .select(
-        "id, slug, title, subtitle, summary, publication_type, format, cover_url, institutional_credit, subject, published_at, created_at, is_featured, status, download_policy"
+        "id, slug, title, subtitle, summary, publication_type, format, cover_url, page_count, institutional_credit, subject, published_at, created_at, is_featured, status, download_policy"
       )
       .eq("status", "published")
       .neq("download_policy", "private_editorial")
@@ -220,6 +232,7 @@ export async function getPublicPublicationsHub(filters?: {
           month: typeof m.month === "number" ? m.month : null,
           year: typeof m.year === "number" ? m.year : null,
           cover_image: (m.cover_image as string | null) || null,
+          page_count: typeof m.page_count === "number" ? m.page_count : null,
           published_at: (m.published_at as string | null) || null,
           created_at: (m.created_at as string | null) || null,
           is_featured: Boolean(m.is_featured),
@@ -232,6 +245,7 @@ export async function getPublicPublicationsHub(filters?: {
       : (pubRes.data || []).map((p) => {
           const slug = String(p.slug);
           const format = (p.format as PublicationFormat) || "pdf";
+          const rawPages = (p as unknown as Record<string, unknown>).page_count;
           return {
             id: `pub:${p.id}`,
             source: "publication" as const,
@@ -244,6 +258,10 @@ export async function getPublicPublicationsHub(filters?: {
             coverUrl: (p.cover_url as string | null) || null,
             creditName: (p.institutional_credit as string | null) || "युवाक्षर प्रकाशन",
             subject: (p.subject as string | null) || null,
+            pageCount:
+              typeof rawPages === "number" && Number.isFinite(rawPages) && rawPages > 0
+                ? Math.floor(rawPages)
+                : null,
             publishedAt: (p.published_at as string | null) || (p.created_at as string | null) || null,
             isFeatured: Boolean(p.is_featured),
             href: `/publications/${encodeURIComponent(slug)}`,
@@ -264,12 +282,20 @@ export async function getPublicPublicationsHub(filters?: {
   }
 
   combined.sort((a, b) => {
+    if (sort === "title") {
+      return a.title.localeCompare(b.title, "hi");
+    }
     const ta = a.publishedAt ? new Date(a.publishedAt).getTime() : 0;
     const tb = b.publishedAt ? new Date(b.publishedAt).getTime() : 0;
     const safeTa = Number.isNaN(ta) ? 0 : ta;
     const safeTb = Number.isNaN(tb) ? 0 : tb;
-    return safeTb - safeTa;
+    return sort === "oldest" ? safeTa - safeTb : safeTb - safeTa;
   });
+
+  const categoryCounts: Record<string, number> = { all: combined.length };
+  for (const item of combined) {
+    categoryCounts[item.publicationType] = (categoryCounts[item.publicationType] || 0) + 1;
+  }
 
   const years = Array.from(
     new Set(
@@ -326,6 +352,7 @@ export async function getPublicPublicationsHub(filters?: {
     total: filtered.length,
     totalAllPublished: combined.length,
     availableTypes,
+    categoryCounts,
     years,
     subjects,
     page,
@@ -400,7 +427,9 @@ export interface UnifiedAdminPublicationItem {
   format: PublicationFormat;
   status: PublicationStatus;
   cover_url: string | null;
+  cover_storage_path: string | null;
   pdf_url: string | null;
+  pdf_storage_path: string | null;
   web_content: string | null;
   subject: string | null;
   institutional_credit: string | null;
@@ -408,6 +437,10 @@ export interface UnifiedAdminPublicationItem {
   issuing_authority: string | null;
   document_date: string | null;
   reference_number: string | null;
+  volume: number | null;
+  issue_number: number | null;
+  month: number | null;
+  year: number | null;
   is_featured: boolean;
   published_at: string | null;
   updated_at: string;
@@ -455,7 +488,7 @@ export async function getAdminPublicationsOverview(): Promise<
     const withType = await supabaseAdmin
       .from("magazine_issues")
       .select(
-        "id, slug, title, publication_type, editorial_note, edition_label, volume, issue_number, month, year, cover_image, pdf_public_url, pdf_storage_path, status, is_featured, published_at, created_at, updated_at"
+        "id, slug, title, publication_type, editorial_note, edition_label, volume, issue_number, month, year, cover_image, cover_storage_path, pdf_public_url, pdf_storage_path, status, is_featured, published_at, created_at, updated_at"
       )
       .order("updated_at", { ascending: false })
       .limit(200);
@@ -465,7 +498,7 @@ export async function getAdminPublicationsOverview(): Promise<
       return supabaseAdmin
         .from("magazine_issues")
         .select(
-          "id, slug, title, editorial_note, edition_label, volume, issue_number, month, year, cover_image, pdf_public_url, pdf_storage_path, status, is_featured, published_at, created_at, updated_at"
+          "id, slug, title, editorial_note, edition_label, volume, issue_number, month, year, cover_image, cover_storage_path, pdf_public_url, pdf_storage_path, status, is_featured, published_at, created_at, updated_at"
         )
         .order("updated_at", { ascending: false })
         .limit(200);
@@ -504,7 +537,9 @@ export async function getAdminPublicationsOverview(): Promise<
       format: "pdf",
       status: normalizeMagazineStatusToPublicationStatus(m.status as string | null),
       cover_url: (m.cover_image as string | null) || null,
+      cover_storage_path: (m.cover_storage_path as string | null) || null,
       pdf_url: (m.pdf_public_url as string | null) || null,
+      pdf_storage_path: (m.pdf_storage_path as string | null) || null,
       web_content: null,
       subject: null,
       institutional_credit: "युवाक्षर",
@@ -512,6 +547,10 @@ export async function getAdminPublicationsOverview(): Promise<
       issuing_authority: null,
       document_date: null,
       reference_number: null,
+      volume: typeof m.volume === "number" ? m.volume : null,
+      issue_number: typeof m.issue_number === "number" ? m.issue_number : null,
+      month: typeof m.month === "number" ? m.month : null,
+      year: typeof m.year === "number" ? m.year : null,
       is_featured: Boolean(m.is_featured),
       published_at: (m.published_at as string | null) || null,
       updated_at: String(m.updated_at || m.published_at || m.created_at || new Date().toISOString()),
@@ -519,31 +558,40 @@ export async function getAdminPublicationsOverview(): Promise<
     };
   });
 
-  const pubItems: UnifiedAdminPublicationItem[] = publications.map((p) => ({
-    id: p.id,
-    compositeId: `pub:${p.id}`,
-    source: "publication",
-    slug: p.slug,
-    title: p.title,
-    subtitle: p.subtitle,
-    summary: p.summary,
-    publication_type: p.publication_type,
-    format: p.format,
-    status: p.status,
-    cover_url: p.cover_url,
-    pdf_url: p.pdf_url,
-    web_content: p.web_content,
-    subject: p.subject,
-    institutional_credit: p.institutional_credit,
-    download_policy: p.download_policy,
-    issuing_authority: p.issuing_authority,
-    document_date: p.document_date,
-    reference_number: p.reference_number,
-    is_featured: p.is_featured,
-    published_at: p.published_at,
-    updated_at: p.updated_at,
-    reader_href: `/publications/${encodeURIComponent(p.slug)}`,
-  }));
+  const pubItems: UnifiedAdminPublicationItem[] = publications.map((p) => {
+    const pRec = p as unknown as Record<string, unknown>;
+    return {
+      id: p.id,
+      compositeId: `pub:${p.id}`,
+      source: "publication",
+      slug: p.slug,
+      title: p.title,
+      subtitle: p.subtitle,
+      summary: p.summary,
+      publication_type: p.publication_type,
+      format: p.format,
+      status: p.status,
+      cover_url: p.cover_url,
+      cover_storage_path: (pRec.cover_storage_path as string | null) || null,
+      pdf_url: p.pdf_url,
+      pdf_storage_path: p.pdf_storage_path,
+      web_content: p.web_content,
+      subject: p.subject,
+      institutional_credit: p.institutional_credit,
+      download_policy: p.download_policy,
+      issuing_authority: p.issuing_authority,
+      document_date: p.document_date,
+      reference_number: p.reference_number,
+      volume: null,
+      issue_number: null,
+      month: null,
+      year: null,
+      is_featured: p.is_featured,
+      published_at: p.published_at,
+      updated_at: p.updated_at,
+      reader_href: `/publications/${encodeURIComponent(p.slug)}`,
+    };
+  });
 
   const items = [...pubItems, ...magItems].sort((a, b) => {
     const ta = new Date(a.updated_at).getTime();
@@ -579,7 +627,11 @@ export async function createOrUpdatePublication(input: {
   format: PublicationFormat;
   language?: "hi" | "en" | "bilingual";
   coverUrl?: string;
+  coverStoragePath?: string | null;
   pdfUrl?: string;
+  pdfStoragePath?: string | null;
+  removeCover?: boolean;
+  removePdf?: boolean;
   webContent?: string;
   institutionalCredit?: string;
   subject?: string;
@@ -594,6 +646,10 @@ export async function createOrUpdatePublication(input: {
   seoTitle?: string;
   seoDescription?: string;
   revisionNote?: string;
+  volume?: number | null;
+  issueNumber?: number | null;
+  month?: number | null;
+  year?: number | null;
 }): Promise<ActionResult<{ id: string; slug: string }>> {
   const { user, role } = await getCaller();
   if (!user) return { ok: false, code: "UNAUTHORIZED", error: "लॉगिन आवश्यक है।", errorEn: "Sign in required." };
@@ -602,7 +658,7 @@ export async function createOrUpdatePublication(input: {
   }
 
   if (!PUBLICATION_TYPES.includes(input.publicationType)) {
-    return { ok: false, error: "अमान्य प्रकाशन प्रकार।", errorEn: "Invalid publication type." };
+    return { ok: false, error: "कृपया मान्य श्रेणी चुनें।", errorEn: "Please select a valid category." };
   }
   if (!PUBLICATION_FORMATS.includes(input.format)) {
     return { ok: false, error: "अमान्य प्रकाशन प्रारूप।", errorEn: "Invalid publication format." };
@@ -622,12 +678,33 @@ export async function createOrUpdatePublication(input: {
     return { ok: false, error: "कृपया मान्य URL स्लग दर्ज करें।", errorEn: "Please enter a valid URL slug." };
   }
 
-  // Update existing magazine_issues record IN PLACE (zero duplication, preserves PDF storage & reader URLs)
+  const validateSuppliedPath = (path: string | null | undefined, recordId?: string, isMag = false): boolean => {
+    if (!path) return true;
+    const allowedPrefixes = [
+      `drafts/${user.id}/`,
+      ...(recordId ? (isMag ? [`editions/${recordId}/`] : [`items/${recordId}/`]) : []),
+    ];
+    return allowedPrefixes.some((prefix) => isSafePublicationStoragePath(path, prefix));
+  };
+
+  if (
+    !validateSuppliedPath(input.coverStoragePath, input.id, input.source === "magazine") ||
+    !validateSuppliedPath(input.pdfStoragePath, input.id, input.source === "magazine")
+  ) {
+    return {
+      ok: false,
+      code: "FORBIDDEN",
+      error: "अमान्य फ़ाइल संग्रहण पथ। कृपया फ़ाइल को पुनः अपलोड करें।",
+      errorEn: "Invalid storage path. Please re-upload the file.",
+    };
+  }
+
+  // Update existing magazine_issues record IN PLACE (zero duplication, preserves PDF storage, bookmarks & reader URLs)
   if (input.source === "magazine" && input.id) {
     if (!isUuid(input.id)) return { ok: false, error: "अमान्य ID।", errorEn: "Invalid ID." };
     const { data: existingMag, error: loadErr } = await supabaseAdmin
       .from("magazine_issues")
-      .select("id, slug, is_featured")
+      .select("id, slug, status, is_featured, cover_image, cover_storage_path, pdf_public_url, pdf_storage_path")
       .eq("id", input.id)
       .maybeSingle();
 
@@ -635,15 +712,77 @@ export async function createOrUpdatePublication(input: {
       return { ok: false, error: "प्रकाशन रिकॉर्ड नहीं मिला।", errorEn: "Publication record not found." };
     }
 
+    const cleanMonth =
+      typeof input.month === "number" && input.month >= 1 && input.month <= 12
+        ? Math.floor(input.month)
+        : null;
+    const cleanYear =
+      typeof input.year === "number" && input.year >= 2000 && input.year <= 2100
+        ? Math.floor(input.year)
+        : null;
+    const cleanVol =
+      typeof input.volume === "number" && input.volume >= 1 ? Math.floor(input.volume) : null;
+    const cleanIssueNo =
+      typeof input.issueNumber === "number" && input.issueNumber >= 1
+        ? Math.floor(input.issueNumber)
+        : null;
+
     const magPatch: Record<string, unknown> = {
       title,
       edition_label: input.subtitle?.trim().slice(0, 260) || null,
       editorial_note: input.summary?.trim().slice(0, 2000) || null,
       publication_type: input.publicationType,
-      cover_image: input.coverUrl?.trim() ? safeUrl(input.coverUrl.trim(), "") || null : null,
+      volume: cleanVol,
+      issue_number: cleanIssueNo,
+      month: cleanMonth,
+      year: cleanYear,
       updated_by: user.id,
       updated_at: new Date().toISOString(),
     };
+
+    if (input.removeCover) {
+      magPatch.cover_image = null;
+      magPatch.cover_storage_path = null;
+    } else if (input.coverStoragePath && input.coverStoragePath !== existingMag.cover_storage_path) {
+      const isPub = String(existingMag.status || "").toLowerCase() === "published";
+      if (isPub) {
+        // Copy new cover to magazine-published so live public cover never breaks
+        const { data: dl } = await supabaseAdmin.storage
+          .from(MAGAZINE_PRIVATE_BUCKET)
+          .download(input.coverStoragePath);
+        if (!dl) {
+          return {
+            ok: false,
+            error: "अपलोड किया गया कवर पढ़ने में त्रुटि हुई। पुराना कवर सुरक्षित है।",
+            errorEn: "Failed to read uploaded cover. Existing cover preserved.",
+          };
+        }
+        const pubPath = `editions/${existingMag.id}/${Date.now()}-${input.coverStoragePath.split("/").pop() || "cover.webp"}`;
+        const { error: upErr } = await supabaseAdmin.storage
+          .from(MAGAZINE_PUBLISHED_BUCKET)
+          .upload(pubPath, dl, { upsert: true, contentType: dl.type || "image/webp" });
+        if (upErr) {
+          return {
+            ok: false,
+            error: "कवर प्रकाशित बकेट में सहेजा नहीं जा सका। पुराना कवर सुरक्षित है।",
+            errorEn: "Could not publish new cover. Existing cover preserved.",
+          };
+        }
+        const { data: pubUrlData } = supabaseAdmin.storage
+          .from(MAGAZINE_PUBLISHED_BUCKET)
+          .getPublicUrl(pubPath);
+        magPatch.cover_storage_path = pubPath;
+        magPatch.cover_image = pubUrlData.publicUrl;
+      } else {
+        magPatch.cover_storage_path = input.coverStoragePath;
+        if (input.coverUrl?.trim()) {
+          magPatch.cover_image = safeUrl(input.coverUrl.trim(), "") || existingMag.cover_image;
+        }
+      }
+    } else if (input.coverUrl !== undefined) {
+      magPatch.cover_image = input.coverUrl.trim() ? safeUrl(input.coverUrl.trim(), "") || null : null;
+    }
+
     if (role === "founder" || role === "admin") {
       magPatch.is_featured = Boolean(input.isFeatured ?? existingMag.is_featured);
     }
@@ -678,6 +817,55 @@ export async function createOrUpdatePublication(input: {
     return { ok: true, data: { id: data.id, slug: String(data.slug || data.id) } };
   }
 
+  // Standard `publications` table create / update
+  let existingPub: {
+    id: string;
+    slug: string;
+    cover_url: string | null;
+    cover_storage_path: string | null;
+    pdf_url: string | null;
+    pdf_storage_path: string | null;
+    status: string;
+  } | null = null;
+
+  if (input.id) {
+    if (!isUuid(input.id)) return { ok: false, error: "अमान्य ID।", errorEn: "Invalid ID." };
+    const { data } = await supabaseAdmin
+      .from("publications")
+      .select("id, slug, cover_url, cover_storage_path, pdf_url, pdf_storage_path, status")
+      .eq("id", input.id)
+      .maybeSingle();
+    existingPub = data || null;
+  }
+
+  const nextCoverPath = input.removeCover
+    ? null
+    : input.coverStoragePath !== undefined
+    ? input.coverStoragePath
+    : existingPub?.cover_storage_path ?? null;
+
+  const nextCoverUrl = input.removeCover
+    ? null
+    : input.coverUrl !== undefined
+    ? input.coverUrl.trim()
+      ? safeUrl(input.coverUrl.trim(), "") || null
+      : null
+    : existingPub?.cover_url ?? null;
+
+  const nextPdfPath = input.removePdf
+    ? null
+    : input.pdfStoragePath !== undefined
+    ? input.pdfStoragePath
+    : existingPub?.pdf_storage_path ?? null;
+
+  const nextPdfUrl = input.removePdf
+    ? null
+    : input.pdfUrl !== undefined
+    ? input.pdfUrl.trim()
+      ? safeUrl(input.pdfUrl.trim(), "") || null
+      : null
+    : existingPub?.pdf_url ?? null;
+
   const payload: Record<string, unknown> = {
     title,
     slug,
@@ -686,8 +874,10 @@ export async function createOrUpdatePublication(input: {
     publication_type: input.publicationType,
     format: input.format,
     language: input.language || "hi",
-    cover_url: input.coverUrl?.trim() ? safeUrl(input.coverUrl.trim(), "") || null : null,
-    pdf_url: input.pdfUrl?.trim() ? safeUrl(input.pdfUrl.trim(), "") || null : null,
+    cover_url: nextCoverUrl,
+    cover_storage_path: nextCoverPath,
+    pdf_url: nextPdfUrl,
+    pdf_storage_path: nextPdfPath,
     web_content: input.webContent || null,
     institutional_credit: input.institutionalCredit?.trim().slice(0, 160) || "युवाक्षर प्रकाशन",
     subject: input.subject?.trim().slice(0, 120) || null,
@@ -903,6 +1093,46 @@ export async function transitionPublicationStatus(input: {
   }
   if (input.nextStatus === "published") {
     patch.published_at = pub.published_at || now;
+    // Promote draft/review files from publications-private to publications-public only on publish
+    if (
+      pub.cover_storage_path &&
+      (String(pub.cover_storage_path).startsWith("drafts/") || String(pub.cover_storage_path).startsWith("items/"))
+    ) {
+      const { data: coverBlob } = await supabaseAdmin.storage
+        .from(PUBLICATIONS_PRIVATE_BUCKET)
+        .download(String(pub.cover_storage_path));
+      if (coverBlob) {
+        const pubCoverPath = `items/${pub.id}/cover-${Date.now()}-${String(pub.cover_storage_path).split("/").pop() || "cover.webp"}`;
+        const { error: upErr } = await supabaseAdmin.storage
+          .from(PUBLICATIONS_PUBLIC_BUCKET)
+          .upload(pubCoverPath, coverBlob, { upsert: true, contentType: coverBlob.type || "image/webp" });
+        if (!upErr) {
+          const { data: urlData } = supabaseAdmin.storage.from(PUBLICATIONS_PUBLIC_BUCKET).getPublicUrl(pubCoverPath);
+          patch.cover_url = urlData.publicUrl;
+          patch.cover_storage_path = pubCoverPath;
+        }
+      }
+    }
+    if (
+      pub.download_policy !== "private_editorial" &&
+      pub.pdf_storage_path &&
+      (String(pub.pdf_storage_path).startsWith("drafts/") || String(pub.pdf_storage_path).startsWith("items/"))
+    ) {
+      const { data: pdfBlob } = await supabaseAdmin.storage
+        .from(PUBLICATIONS_PRIVATE_BUCKET)
+        .download(String(pub.pdf_storage_path));
+      if (pdfBlob) {
+        const pubPdfPath = `items/${pub.id}/file-${Date.now()}-${String(pub.pdf_storage_path).split("/").pop() || "publication.pdf"}`;
+        const { error: upErr } = await supabaseAdmin.storage
+          .from(PUBLICATIONS_PUBLIC_BUCKET)
+          .upload(pubPdfPath, pdfBlob, { upsert: true, contentType: "application/pdf" });
+        if (!upErr) {
+          const { data: urlData } = supabaseAdmin.storage.from(PUBLICATIONS_PUBLIC_BUCKET).getPublicUrl(pubPdfPath);
+          patch.pdf_url = urlData.publicUrl;
+          patch.pdf_storage_path = pubPdfPath;
+        }
+      }
+    }
   }
   if (input.nextStatus === "scheduled") {
     if (!input.scheduledFor) {
@@ -926,3 +1156,181 @@ export async function transitionPublicationStatus(input: {
   revalidatePath("/sitemap.xml");
   return { ok: true };
 }
+
+/**
+ * Issues a server-owned signed upload URL into the existing private bucket (`publications-private`
+ * or `magazine-private` for existing magazine issues). Draft/review files stay strictly private.
+ * Never trusts client-supplied bucket names or storage paths.
+ */
+export async function createPublicationUploadSignedUrl(input: {
+  kind: PublicationUploadKind;
+  fileName: string;
+  mimeType: string;
+  fileSize: number;
+  recordId?: string;
+  source?: "publication" | "magazine";
+}): Promise<ActionResult<{ signedUrl: string; storagePath: string; bucket: string }>> {
+  const { user, role } = await getCaller();
+  if (!user) return { ok: false, code: "UNAUTHORIZED", error: "लॉगिन आवश्यक है।", errorEn: "Sign in required." };
+  if (!hasPermission(role, "prepare_magazine")) {
+    return { ok: false, code: "FORBIDDEN", error: "फ़ाइल अपलोड करने की अनुमति नहीं है।", errorEn: "Forbidden." };
+  }
+
+  const check = validatePublicationUploadFile({
+    kind: input.kind,
+    mimeType: input.mimeType,
+    fileSize: input.fileSize,
+    fileName: input.fileName,
+  });
+  if (!check.ok) {
+    return { ok: false, error: check.errorHi, errorEn: check.errorEn };
+  }
+
+  const isExistingMag = Boolean(input.source === "magazine" && input.recordId && isUuid(input.recordId));
+  const isExistingPub = Boolean(input.source !== "magazine" && input.recordId && isUuid(input.recordId));
+  const bucket = isExistingMag ? MAGAZINE_PRIVATE_BUCKET : PUBLICATIONS_PRIVATE_BUCKET;
+
+  const mime = (input.mimeType || "").trim().toLowerCase();
+  const fallbackExt =
+    input.kind === "pdf"
+      ? ".pdf"
+      : mime === "image/png"
+      ? ".png"
+      : mime === "image/jpeg" || mime === "image/jpg"
+      ? ".jpg"
+      : ".webp";
+  const safeName = sanitizeUploadFilename(input.fileName, fallbackExt);
+  const revision = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+
+  const storagePath = isExistingMag
+    ? `editions/${input.recordId}/${input.kind}-${revision}-${safeName}`
+    : isExistingPub
+    ? `items/${input.recordId}/${input.kind}-${revision}-${safeName}`
+    : `drafts/${user.id}/${input.kind}-${revision}-${safeName}`;
+
+  const { data, error } = await supabaseAdmin.storage
+    .from(bucket)
+    .createSignedUploadUrl(storagePath);
+
+  if (error || !data?.signedUrl) {
+    return {
+      ok: false,
+      error: "अपलोड लिंक तैयार नहीं हो सका। कृपया पुनः प्रयास करें।",
+      errorEn: error?.message || "Could not create signed upload URL.",
+    };
+  }
+
+  return { ok: true, data: { signedUrl: data.signedUrl, storagePath, bucket } };
+}
+
+/**
+ * Verifies real magic bytes (`%PDF-` or JPEG/PNG/WebP) on the uploaded file inside Supabase Storage.
+ * Deletes invalid files immediately so unsafe/corrupted uploads are never attached to any record.
+ * Returns a short-lived signed preview URL so draft/review files remain private.
+ */
+export async function finalizePublicationUpload(input: {
+  kind: PublicationUploadKind;
+  storagePath: string;
+  mimeType: string;
+  recordId?: string;
+  source?: "publication" | "magazine";
+}): Promise<ActionResult<{ storagePath: string; previewUrl: string; bucket: string }>> {
+  const { user, role } = await getCaller();
+  if (!user) return { ok: false, code: "UNAUTHORIZED", error: "लॉगिन आवश्यक है।", errorEn: "Sign in required." };
+  if (!hasPermission(role, "prepare_magazine")) {
+    return { ok: false, code: "FORBIDDEN", error: "अनुमति नहीं है।", errorEn: "Forbidden." };
+  }
+
+  const isExistingMag = Boolean(input.source === "magazine" && input.recordId && isUuid(input.recordId));
+  const isExistingPub = Boolean(input.source !== "magazine" && input.recordId && isUuid(input.recordId));
+  const bucket = isExistingMag ? MAGAZINE_PRIVATE_BUCKET : PUBLICATIONS_PRIVATE_BUCKET;
+  const expectedPrefix = isExistingMag
+    ? `editions/${input.recordId}/`
+    : isExistingPub
+    ? `items/${input.recordId}/`
+    : `drafts/${user.id}/`;
+
+  if (!isSafePublicationStoragePath(input.storagePath, expectedPrefix)) {
+    return {
+      ok: false,
+      code: "FORBIDDEN",
+      error: "अमान्य फ़ाइल पथ।",
+      errorEn: "Invalid storage path.",
+    };
+  }
+
+  const { data: signedData, error: signErr } = await supabaseAdmin.storage
+    .from(bucket)
+    .createSignedUrl(input.storagePath, 3600);
+
+  if (signErr || !signedData?.signedUrl) {
+    return {
+      ok: false,
+      error: "अपलोड की गई फ़ाइल की पुष्टि नहीं हो सकी। कृपया पुनः प्रयास करें।",
+      errorEn: "Could not verify uploaded file.",
+    };
+  }
+
+  // Verify real file magic bytes using a tiny Range fetch (0-15 bytes)
+  try {
+    const headRes = await fetch(signedData.signedUrl, {
+      headers: { Range: "bytes=0-15" },
+      cache: "no-store",
+    });
+    const buf = new Uint8Array(await headRes.arrayBuffer());
+    const valid =
+      input.kind === "pdf"
+        ? isValidPdfSignature(buf)
+        : isValidImageMagicBytes(buf, input.mimeType);
+
+    if (!valid) {
+      await supabaseAdmin.storage.from(bucket).remove([input.storagePath]).catch(() => {});
+      return {
+        ok: false,
+        error:
+          input.kind === "pdf"
+            ? "चयनित फ़ाइल मान्य PDF नहीं है। कृपया सही .pdf फ़ाइल चुनें।"
+            : "चयनित फ़ाइल मान्य छवि (JPEG/PNG/WebP) नहीं है।",
+        errorEn:
+          input.kind === "pdf"
+            ? "Uploaded file is not a valid PDF."
+            : "Uploaded file is not a valid JPEG/PNG/WebP image.",
+      };
+    }
+  } catch {
+    // Do not crash if range check encounters transient network hiccup; keep private & surface retryable error
+    return {
+      ok: false,
+      error: "फ़ाइल सुरक्षा जाँच पूरी नहीं हो सकी। कृपया पुनः प्रयास करें।",
+      errorEn: "File verification failed. Please retry.",
+    };
+  }
+
+  return {
+    ok: true,
+    data: {
+      storagePath: input.storagePath,
+      previewUrl: signedData.signedUrl,
+      bucket,
+    },
+  };
+}
+
+/**
+ * Deletes a cancelled temporary upload ONLY if it resides strictly inside the caller's own `drafts/<uid>/` prefix.
+ */
+export async function cleanupDraftPublicationUpload(input: {
+  storagePath: string;
+}): Promise<ActionResult> {
+  const { user, role } = await getCaller();
+  if (!user) return { ok: false, code: "UNAUTHORIZED", error: "लॉगिन आवश्यक है।", errorEn: "Sign in required." };
+  if (!hasPermission(role, "prepare_magazine")) {
+    return { ok: false, code: "FORBIDDEN", error: "अनुमति नहीं है।", errorEn: "Forbidden." };
+  }
+  if (!isSafePublicationStoragePath(input.storagePath, `drafts/${user.id}/`)) {
+    return { ok: false, code: "FORBIDDEN", error: "अमान्य फ़ाइल पथ।", errorEn: "Invalid storage path." };
+  }
+  await supabaseAdmin.storage.from(PUBLICATIONS_PRIVATE_BUCKET).remove([input.storagePath]).catch(() => {});
+  return { ok: true };
+}
+

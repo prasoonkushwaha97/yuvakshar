@@ -16,6 +16,15 @@ import {
   isValidPublicationSlug,
   sanitizePublicationSlug,
   isValidPdfSignature,
+  getAdaptiveShelfMode,
+  normalizePublicationSortParam,
+  isValidImageMagicBytes,
+  isSafePublicationStoragePath,
+  validatePublicationUploadFile,
+  getCategoryFieldGroup,
+  PUBLICATION_TYPE_LABELS,
+  MAX_PUBLICATION_PDF_BYTES,
+  MAX_PUBLICATION_COVER_BYTES,
 } from "../src/lib/publications/publicationsCore.ts";
 
 const ROOT = process.cwd();
@@ -181,8 +190,9 @@ test("Public navigation, About page, sitemap, /magazine redirect, and ad-free ru
   assert.match(sitemap, /\/publications/);
   assert.match(magPage, /redirect\("\/publications\?category=magazine"\)/);
   assert.doesNotMatch(pubPage, /PublicAdSlot|AD07|AD08/);
-  assert.match(pubPage, /फ़िल्टर हटाएँ/);
-  assert.match(pubPage, /कोई प्रकाशित सामग्री उपलब्ध नहीं है/);
+  const client = read("src/components/publications/PublicationsLibraryClient.tsx");
+  assert.match(client, /फ़िल्टर हटाएँ/);
+  assert.match(client, /कोई प्रकाशित सामग्री उपलब्ध नहीं है/);
 });
 
 test("Migration 065 and unified admin publication management preserve records and remove duplicate studio button", () => {
@@ -207,7 +217,140 @@ test("Migration 065 and unified admin publication management preserve records an
     slug: "annual-special",
     title: "वार्षिक विशेषांक",
     publication_type: "special_issue",
+    page_count: 29,
   });
   assert.equal(special.publicationType, "special_issue");
+  assert.equal(special.pageCount, 29);
   assert.equal(special.readHref, "/magazine/read/annual-special");
+});
+
+test("Editorial Publication Gallery supports adaptive layouts, horizontal nav, and contextual explorer", () => {
+  assert.equal(getAdaptiveShelfMode(0), "empty");
+  assert.equal(getAdaptiveShelfMode(1), "single");
+  assert.equal(getAdaptiveShelfMode(2), "single-shelf");
+  assert.equal(getAdaptiveShelfMode(4), "single-shelf");
+  assert.equal(getAdaptiveShelfMode(12), "multi-shelf");
+  assert.equal(getAdaptiveShelfMode(13), "paginated");
+
+  assert.equal(normalizePublicationSortParam(undefined), "latest");
+  assert.equal(normalizePublicationSortParam("oldest"), "oldest");
+  assert.equal(normalizePublicationSortParam("title"), "title");
+  assert.equal(normalizePublicationSortParam("invalid"), "latest");
+
+  const client = read("src/components/publications/PublicationsLibraryClient.tsx");
+  // No introductory header, tagline, description, dynamic count, or permanent sidebars
+  assert.doesNotMatch(client, /विचारों की दुनिया।/);
+  assert.doesNotMatch(client, /पत्रिकाएँ, शोध, साहित्य और ज्ञान का संग्रह।/);
+  assert.doesNotMatch(client, /कुल \$\{total\} प्रकाशन/);
+  assert.doesNotMatch(client, /<header/);
+  assert.doesNotMatch(client, /<aside/);
+  assert.match(client, /प्रकाशन पढ़ें/);
+  assert.match(client, /साझा करें/);
+  assert.match(client, /motion-reduce:transition-none/);
+  assert.match(client, /bg-\[#FAF8F4\] dark:bg-\[#191714\]/);
+  assert.match(client, /aria-modal="true"/);
+  assert.match(client, /loadRecentReadingPositions/);
+  assert.match(client, /popstate/);
+});
+
+test("Upload validators enforce allowlist, size limits, magic bytes, and path safety", () => {
+  // Valid cover & PDF
+  assert.equal(
+    validatePublicationUploadFile({
+      kind: "cover",
+      mimeType: "image/webp",
+      fileSize: 1024 * 500,
+      fileName: "cover.webp",
+    }).ok,
+    true
+  );
+  assert.equal(
+    validatePublicationUploadFile({
+      kind: "pdf",
+      mimeType: "application/pdf",
+      fileSize: 1024 * 1024 * 2,
+      fileName: "report.pdf",
+    }).ok,
+    true
+  );
+
+  // Oversize cover (>5MB) and oversize PDF (>50MB)
+  assert.equal(
+    validatePublicationUploadFile({
+      kind: "cover",
+      mimeType: "image/jpeg",
+      fileSize: MAX_PUBLICATION_COVER_BYTES + 1,
+      fileName: "big.jpg",
+    }).ok,
+    false
+  );
+  assert.equal(
+    validatePublicationUploadFile({
+      kind: "pdf",
+      mimeType: "application/pdf",
+      fileSize: MAX_PUBLICATION_PDF_BYTES + 1,
+      fileName: "huge.pdf",
+    }).ok,
+    false
+  );
+
+  // Unsupported MIME types
+  assert.equal(
+    validatePublicationUploadFile({
+      kind: "cover",
+      mimeType: "image/svg+xml",
+      fileSize: 1000,
+      fileName: "evil.svg",
+    }).ok,
+    false
+  );
+  assert.equal(
+    validatePublicationUploadFile({
+      kind: "pdf",
+      mimeType: "application/x-msdownload",
+      fileSize: 1000,
+      fileName: "bad.exe",
+    }).ok,
+    false
+  );
+
+  // Magic bytes verification (JPEG, PNG, WebP)
+  const jpeg = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0, 0, 0, 0, 0, 0, 0, 0]);
+  const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0]);
+  const webp = new Uint8Array([0x52, 0x49, 0x46, 0x46, 0, 0, 0, 0, 0x57, 0x45, 0x42, 0x50]);
+  const fake = new Uint8Array([0x3c, 0x73, 0x76, 0x67, 0, 0, 0, 0, 0, 0, 0, 0]);
+  assert.equal(isValidImageMagicBytes(jpeg, "image/jpeg"), true);
+  assert.equal(isValidImageMagicBytes(png, "image/png"), true);
+  assert.equal(isValidImageMagicBytes(webp, "image/webp"), true);
+  assert.equal(isValidImageMagicBytes(fake, "image/jpeg"), false);
+
+  // Storage path traversal & cross-prefix protection
+  assert.equal(isSafePublicationStoragePath("drafts/user-1/cover-1.webp", "drafts/user-1/"), true);
+  assert.equal(isSafePublicationStoragePath("drafts/user-2/cover-1.webp", "drafts/user-1/"), false);
+  assert.equal(isSafePublicationStoragePath("drafts/user-1/../user-2/a.pdf", "drafts/user-1/"), false);
+  assert.equal(isSafePublicationStoragePath("/drafts/user-1/a.pdf", "drafts/user-1/"), false);
+});
+
+test("Category field groups and composer drawer match unified upload spec", () => {
+  assert.equal(getCategoryFieldGroup("magazine"), "issue");
+  assert.equal(getCategoryFieldGroup("special_issue"), "issue");
+  assert.equal(getCategoryFieldGroup("report"), "document");
+  assert.equal(getCategoryFieldGroup("document"), "document");
+  assert.equal(getCategoryFieldGroup("research_publication"), "document");
+  assert.equal(getCategoryFieldGroup("booklet"), "book");
+  assert.equal(getCategoryFieldGroup("literary_collection"), "book");
+  assert.equal(getCategoryFieldGroup("special_story"), "general");
+  assert.equal(getCategoryFieldGroup(""), "general");
+
+  assert.equal(PUBLICATION_TYPE_LABELS.booklet.hi, "पुस्तक / पुस्तिका");
+  assert.equal(PUBLICATION_TYPE_LABELS.document.hi, "दस्तावेज़");
+
+  const drawer = read("src/components/admin/publications/PublicationComposerDrawer.tsx");
+  assert.match(drawer, /श्रेणी चुनें/);
+  assert.match(drawer, /कवर अपलोड करें/);
+  assert.match(drawer, /PDF अपलोड करें/);
+  assert.match(drawer, /URL से जोड़ें/);
+  assert.match(drawer, /pb-\[max\(0\.75rem,env\(safe-area-inset-bottom\)\)\]/);
+  assert.match(drawer, /createPublicationUploadSignedUrl/);
+  assert.match(drawer, /finalizePublicationUpload/);
 });
