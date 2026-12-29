@@ -46,7 +46,7 @@ export default function ArticleCardHero({ article }: ArticleCardHeroProps) {
         <MetaInfo
           articleId={article.id}
           slug={article.slug}
-          author={article.profiles?.name || article.author || "युवाक्षर डेस्क"}
+          author={article.profiles?.name || article.author || "युवाक्षर"}
           authorProfile={article.profiles || article.authorProfile}
           date={article.date || ""}
           title={title}

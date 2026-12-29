@@ -171,7 +171,7 @@ export default function CategoryDetailClient({
                       <MetaInfo
                         articleId={art.id}
                         slug={art.slug}
-                        author={art.profiles?.name || (art as any).author || "युवाक्षर डेस्क"}
+                        author={art.profiles?.name || (art as any).author || "युवाक्षर"}
                         authorProfile={art.profiles || (art as any).authorProfile}
                         date={(art as any).date || (art as any).created_at}
                         showActions={false}

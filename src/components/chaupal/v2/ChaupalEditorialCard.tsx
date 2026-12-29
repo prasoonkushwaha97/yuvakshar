@@ -53,7 +53,7 @@ export default function ChaupalEditorialCard({ source, compact = false }: Chaupa
           )}
 
           <div className="mt-1.5 flex items-center gap-2 text-[11px] text-slate-500 dark:text-slate-400">
-            <span className="truncate">{source.authorName || "युवाक्षर डेस्क"}</span>
+            <span className="truncate">{source.authorName || "युवाक्षर"}</span>
             <span>·</span>
             <span className="inline-flex items-center gap-0.5 font-medium text-slate-700 dark:text-slate-300 group-hover:text-[#f97316] shrink-0">
               {isMagazine ? "मूल अंक पढ़ें" : "मूल समाचार पढ़ें"}

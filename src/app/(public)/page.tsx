@@ -124,7 +124,7 @@ export default async function HomePage() {
               const title = stripMarkdown(art.title || art.title_hi || "");
               const summary = stripMarkdown(art.summary || art.summary_hi || "");
               const imageUrl = getArticleImage(art);
-              const authorName = art.profiles?.name || art.author || "युवाक्षर डेस्क";
+              const authorName = art.profiles?.name || art.author || "युवाक्षर";
               return (
                 <article
                   key={art.id}
@@ -199,7 +199,7 @@ export default async function HomePage() {
             {latestNews.map((art: any) => {
               const title = stripMarkdown(art.title || art.title_hi || "");
               const imageUrl = getArticleImage(art);
-              const authorName = art.profiles?.name || art.author || "युवाक्षर डेस्क";
+              const authorName = art.profiles?.name || art.author || "युवाक्षर";
               return (
                 <article
                   key={art.id}

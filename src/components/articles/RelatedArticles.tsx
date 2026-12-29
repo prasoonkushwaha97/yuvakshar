@@ -48,7 +48,7 @@ export default function RelatedArticles({ articles }: { articles: Article[] }) {
 
             <div className="mt-auto flex items-center gap-2 text-[12px] text-slate-500 dark:text-slate-500 font-sans">
               <span className="font-semibold text-slate-700 dark:text-slate-300">
-                {article.profiles?.name || "युवाक्षर डेस्क"}
+                {article.profiles?.name || "युवाक्षर"}
               </span>
               <span>•</span>
               <time>

@@ -94,7 +94,7 @@ export default function TopStories() {
                   <MetaInfo
                     articleId={art.id}
                     slug={art.slug}
-                    author={art.profiles?.name || art.author || "युवाक्षर डेस्क"}
+                    author={art.profiles?.name || art.author || "युवाक्षर"}
                     authorProfile={art.profiles || art.authorProfile}
                     date={art.date}
                     showActions={false}

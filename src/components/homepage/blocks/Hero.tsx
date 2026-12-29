@@ -42,7 +42,7 @@ export default function Hero() {
   const currentArticle = slides.length > 0 ? slides[currentIndex] : null;
 
   const { profile: resolvedAuthor, href: authorProfileUrl, name: resolvedAuthorName } = React.useMemo(() => {
-    const authorName = currentArticle?.profiles?.name || currentArticle?.author || "युवाक्षर डेस्क";
+    const authorName = currentArticle?.profiles?.name || currentArticle?.author || "युवाक्षर";
     const authorProfile = currentArticle?.profiles || currentArticle?.authorProfile;
     const resolved = resolveAuthorFromUsers(authorName, authorProfile, users);
     return { ...resolved, name: authorName };
