@@ -2,10 +2,9 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { MessageSquare, Repeat2, ArrowRight, Loader2 } from "lucide-react";
+import { ArrowRight, MessageSquare, Repeat2 } from "lucide-react";
 import { getFeedPosts } from "@/lib/actions/chaupalFeedActions";
-import type { ChaupalPostItem, EditorialSourceType } from "@/lib/chaupal/types";
-import { formatRelativeTimeHi, stripHtmlToText } from "@/lib/chaupal/codec";
+import type { EditorialSourceType } from "@/lib/chaupal/types";
 import { useCms } from "@/store/CmsContext";
 import { useRouter } from "next/navigation";
 
@@ -17,8 +16,11 @@ interface RelatedChaupalDiscussionsProps {
 }
 
 /**
- * EXT-02 / EXT-03: Bidirectional integration shown on published News, Article, and Magazine pages.
- * Lazy-loaded on client so initial SSR article render stays fast.
+ * Compact, high-speed Chaupal integration bar shown on published News, Article,
+ * and Publication pages. Articles are for reading; Chaupal is for discussion.
+ * - Never recreates a full comment feed under the article.
+ * - Hides discussion count when zero related discussions exist.
+ * - Preserves article reference across /login when authentication is required.
  */
 export default function RelatedChaupalDiscussions({
   sourceType,
@@ -27,18 +29,16 @@ export default function RelatedChaupalDiscussions({
 }: RelatedChaupalDiscussionsProps) {
   const { currentUser } = useCms();
   const router = useRouter();
-  const [discussions, setDiscussions] = useState<ChaupalPostItem[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [discussionCount, setDiscussionCount] = useState<number>(0);
 
   useEffect(() => {
     let active = true;
-    getFeedPosts({ sourceType, sourceId, limit: 5, sort: "active" })
+    getFeedPosts({ sourceType, sourceId, limit: 20, sort: "active" })
       .then((res) => {
-        if (active) setDiscussions(res);
+        if (active) setDiscussionCount(Array.isArray(res) ? res.length : 0);
       })
-      .catch(() => {})
-      .finally(() => {
-        if (active) setLoading(false);
+      .catch(() => {
+        // Keep count hidden on error without disrupting article reading
       });
     return () => {
       active = false;
@@ -48,8 +48,9 @@ export default function RelatedChaupalDiscussions({
   const composeHref = `/community/compose?source_type=${encodeURIComponent(sourceType)}&source_id=${encodeURIComponent(sourceId)}${
     sourceSlug ? `&source_slug=${encodeURIComponent(sourceSlug)}` : ""
   }`;
+  const filteredChaupalHref = `/community?source_type=${encodeURIComponent(sourceType)}&source_id=${encodeURIComponent(sourceId)}`;
 
-  const handleRepostClick = () => {
+  const handleDiscussClick = () => {
     if (!currentUser) {
       router.push(`/login?redirect_to=${encodeURIComponent(composeHref)}`);
       return;
@@ -58,68 +59,41 @@ export default function RelatedChaupalDiscussions({
   };
 
   return (
-    <section className="mt-10 pt-8 border-t border-slate-200 dark:border-slate-800 space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h3 className="font-serif font-bold text-xl text-slate-900 dark:text-white flex items-center gap-2">
-            <MessageSquare className="w-5 h-5 text-[#f97316]" />
-            चौपाल पर संबद्ध चर्चाएँ
+    <section
+      aria-label="चौपाल चर्चा"
+      className="mt-10 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-900/50 p-5 sm:p-6"
+    >
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="min-w-0 space-y-1">
+          <h3 className="font-serif text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
+            <MessageSquare className="h-5 w-5 shrink-0 text-[#f97316]" aria-hidden="true" />
+            <span>इस {sourceType === "magazine_issue" ? "अंक" : "लेख"} पर अपने विचार साझा करें</span>
           </h3>
-          <p className="text-xs text-slate-500 mt-0.5">
-            इस {sourceType === "magazine_issue" ? "पत्रिका अंक" : "लेख"} पर पाठकों के विचार और संवाद।
+          <p className="text-xs text-slate-600 dark:text-slate-400">
+            सार्वजनिक चर्चा, सुझाव और संवाद अब केवल युवाक्षर चौपाल पर होते हैं।
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={handleRepostClick}
-          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#f97316] hover:bg-[#ea580c] text-white text-xs font-bold shadow-sm transition-colors cursor-pointer"
-        >
-          <Repeat2 className="w-4 h-4" />
-          <span>चौपाल में रीपोस्ट करें</span>
-        </button>
-      </div>
-
-      {loading ? (
-        <div className="py-6 flex justify-center text-slate-400">
-          <Loader2 className="w-5 h-5 animate-spin" />
-        </div>
-      ) : discussions.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-slate-300 dark:border-slate-700 p-5 text-center text-sm text-slate-500">
-          इस सामग्री पर अभी कोई चौपाल चर्चा नहीं है। अपनी टिप्पणी के साथ पहली चर्चा शुरू करें।
-        </div>
-      ) : (
-        <div className="space-y-3">
-          {discussions.map((post) => (
+        <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+          {discussionCount > 0 && (
             <Link
-              key={post.id}
-              href={`/community/discussion/thread/${post.id}`}
-              className="block rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0F172A] hover:border-orange-300 dark:hover:border-orange-700 p-4 transition-colors"
+              href={filteredChaupalHref}
+              className="inline-flex h-10 items-center gap-1.5 rounded-full border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-4 text-xs font-semibold text-slate-800 dark:text-slate-200 hover:border-[#f97316] hover:text-[#f97316] transition-colors"
             >
-              <div className="flex items-center justify-between gap-2 text-xs text-slate-500 mb-1">
-                <span className="font-bold text-slate-800 dark:text-slate-200">
-                  {post.author?.name || "सदस्य"}
-                </span>
-                <span>{formatRelativeTimeHi(post.createdAt)}</span>
-              </div>
-              {post.title && (
-                <p className="font-serif font-bold text-base text-slate-900 dark:text-white mb-1">
-                  {post.title}
-                </p>
-              )}
-              <p className="text-xs text-slate-600 dark:text-slate-400 line-clamp-2">
-                {stripHtmlToText(post.body, 180)}
-              </p>
-              <div className="mt-2 flex items-center justify-between text-xs font-semibold text-[#f97316]">
-                <span>{post.commentsCount} संवाद</span>
-                <span className="inline-flex items-center gap-1">
-                  चर्चा देखें <ArrowRight className="w-3.5 h-3.5" />
-                </span>
-              </div>
+              <span>चौपाल पर चर्चाएँ देखें ({discussionCount})</span>
+              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
             </Link>
-          ))}
+          )}
+          <button
+            type="button"
+            onClick={handleDiscussClick}
+            className="inline-flex h-10 items-center gap-1.5 rounded-full bg-[#f97316] hover:bg-[#ea580c] px-5 text-xs font-bold text-white shadow-sm transition-colors cursor-pointer"
+          >
+            <Repeat2 className="h-4 w-4" aria-hidden="true" />
+            <span>चौपाल पर चर्चा करें</span>
+          </button>
         </div>
-      )}
+      </div>
     </section>
   );
 }

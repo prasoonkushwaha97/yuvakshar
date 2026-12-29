@@ -5,13 +5,17 @@ import Image from "next/image";
 import { stripMarkdown } from "@/lib/markdown";
 import { ContentRenderer } from "@/components/content/ContentRenderer";
 import MetaInfo from "@/components/homepage/shared/MetaInfo";
+import dynamic from "next/dynamic";
 import ArticleActions from "@/components/articles/ArticleActions";
-import CommentSection from "@/components/articles/CommentSection";
-import RelatedChaupalDiscussions from "@/components/chaupal/v2/RelatedChaupalDiscussions";
 import PublicAdSlot from "@/components/ads/PublicAdSlot";
 import { splitArticleMarkdownForInlineAd, type PublicAdSlotVariant } from "@/lib/ads/adEngine";
 import { Article } from "@/types/content";
 import { getArticleImage, handleImageError } from "@/utils/imageHelper";
+
+const RelatedChaupalDiscussions = dynamic(
+  () => import("@/components/chaupal/v2/RelatedChaupalDiscussions"),
+  { ssr: false }
+);
 
 interface ArticleContentProps {
   article: Article;
@@ -103,7 +107,7 @@ export default function ArticleContent({ article, isPreview = false, inlineAd = 
           {!isPreview && <ArticleActions articleId={article.id} slug={article.slug} title={title} />}
         </div>
 
-        {/* Related Chaupal Discussions & Repost CTA (EXT-02) */}
+        {/* Centralized Chaupal Discussion Integration */}
         {!isPreview && article.status === "Published" && (
           <RelatedChaupalDiscussions
             sourceType="article"
@@ -112,14 +116,6 @@ export default function ArticleContent({ article, isPreview = false, inlineAd = 
             title={title}
           />
         )}
-
-        {/* Comment Section */}
-        {!isPreview && (
-          <div className="mt-12">
-            <CommentSection articleId={article.id} />
-          </div>
-        )}
-        
       </article>
     </div>
   );
