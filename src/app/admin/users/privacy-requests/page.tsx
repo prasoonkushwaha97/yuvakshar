@@ -296,7 +296,7 @@ export default function AdminPrivacyRequestsPage() {
       {/* Detail Slide-over Drawer */}
       {selected && (
         <div className="fixed inset-0 z-[var(--admin-z-modal)] flex justify-end">
-          <div className="fixed inset-0 bg-black/45 backdrop-blur-[1px]" onClick={() => setSelected(null)} />
+          <div className="fixed inset-0 bg-black/50" onClick={() => setSelected(null)} />
           <div className="relative z-10 w-full max-w-lg bg-[var(--admin-surface)] border-l border-[var(--admin-border)] shadow-2xl h-full overflow-y-auto admin-scroll p-6 space-y-5">
             <div className="flex items-start justify-between gap-3 border-b border-[var(--admin-border)] pb-4">
               <div>

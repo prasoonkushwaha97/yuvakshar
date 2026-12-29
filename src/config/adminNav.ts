@@ -166,6 +166,16 @@ export const ADMIN_NAV_ITEMS: AdminNavItem[] = [
     matchPrefixes: ["/admin/analytics"],
   },
   {
+    id: "performance",
+    labelKey: "nav.performance",
+    href: "/admin/performance",
+    icon: Sparkles,
+    group: "administration",
+    requiredPermission: "manage_settings",
+    allowedRoles: ["founder", "admin"],
+    matchPrefixes: ["/admin/performance"],
+  },
+  {
     id: "settings",
     labelKey: "nav.settings",
     href: "/admin/cms/settings",

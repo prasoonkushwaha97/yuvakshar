@@ -21,11 +21,11 @@ export default async function MagazineBuilderPage({ params }: { params: Promise<
       <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3 border-b border-[var(--admin-border)] pb-5">
         <div className="space-y-1.5">
           <Link
-            href="/admin/magazine"
+            href="/admin/publications"
             className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--admin-text-muted)] hover:text-[var(--admin-text)]"
           >
             <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>पत्रिका स्टूडियो / Magazine Studio</span>
+            <span>प्रकाशन / Publications</span>
           </Link>
           <h1 className="font-serif text-2xl font-semibold text-[var(--admin-text)]">
             {issue.title}

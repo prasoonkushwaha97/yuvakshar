@@ -42,7 +42,6 @@ import {
   getAdaptiveSidebarItems,
   resolveActiveWorkspace,
 } from "@/lib/admin/newsroomOs";
-import { NewsroomFloatingDock } from "@/components/admin/os/NewsroomFloatingDock";
 import { NewsroomWorkspaceBar } from "@/components/admin/os/NewsroomWorkspaceBar";
 import { NewsroomActionInbox } from "@/components/admin/os/NewsroomActionInbox";
 import { NewsroomSplitPane } from "@/components/admin/os/NewsroomSplitPane";
@@ -1033,7 +1032,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
 
         {/* Main + Optional Split-Screen Pane */}
         <div className="flex min-h-0 flex-1 overflow-hidden">
-          <main className="os-enter flex-1 overflow-y-auto overflow-x-hidden px-3.5 pt-5 pb-28 sm:px-7 sm:pt-7 md:pb-24">
+          <main className="os-enter flex-1 overflow-y-auto overflow-x-hidden px-3.5 pt-5 pb-10 sm:px-7 sm:pt-7 sm:pb-12">
             <div className="mx-auto w-full max-w-[1360px]">
               {children}
             </div>
@@ -1041,9 +1040,6 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
           <NewsroomSplitPane />
         </div>
       </div>
-
-      {/* Smart Floating Dock (Desktop pill / Mobile bottom bar) */}
-      <NewsroomFloatingDock />
 
       {/* Slide-over Action Inbox Drawer */}
       <NewsroomActionInbox />

@@ -768,12 +768,12 @@ export default function RoleDashboardClient({ data }: { data: DashboardStats }) 
                   ? `वर्तमान में ${data.delegatedEditorName} को अंतिम पत्रिका अंक प्रकाशित करने की अनुमति है।`
                   : `${data.delegatedEditorName} currently holds delegated permission to publish magazine issues.`
                 : hi
-                  ? "पत्रिका स्टूडियो से किसी एक संपादक को अंतिम प्रकाशन की अनुमति दी जा सकती है।"
-                  : "You may delegate final magazine issue publishing to one Editor inside Magazine Studio."}
+                  ? "प्रकाशन अनुभाग से किसी एक संपादक को अंतिम प्रकाशन की अनुमति दी जा सकती है।"
+                  : "You may delegate final publication publishing to one Editor inside Publications."}
             </p>
-            <Link href="/admin/magazine" className="shrink-0">
+            <Link href="/admin/publications" className="shrink-0">
               <AdminButton variant="secondary" size="sm">
-                {hi ? "पत्रिका स्टूडियो खोलें" : "Open Magazine Studio"}
+                {hi ? "प्रकाशन खोलें" : "Open Publications"}
               </AdminButton>
             </Link>
           </div>
