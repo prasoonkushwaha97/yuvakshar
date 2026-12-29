@@ -111,22 +111,37 @@ async function requireAdAdmin(): Promise<void> {
 export async function getAdManagerV2State(): Promise<AdManagerV2State> {
   await requireAdAdmin();
 
-  const [rawConfig, advertisers, rateCards, packages, bookings, billing, activities, creatives, metricsRes] =
-    await Promise.all([
-      readJsonSetting<unknown>(KEYS.config, null),
-      readJsonSetting<AdPrivateAdvertiser[]>(KEYS.advertisers, []),
-      readJsonSetting<AdRateCard[]>(KEYS.rateCards, []),
-      readJsonSetting<AdPackage[]>(KEYS.packages, []),
-      readJsonSetting<AdBookingRecord[]>(KEYS.bookings, []),
-      readJsonSetting<AdBillingRecord[]>(KEYS.billing, []),
-      readJsonSetting<AdCrmActivity[]>(KEYS.activities, []),
-      readJsonSetting<AdCreativeAsset[]>(KEYS.creatives, []),
-      supabaseAdmin
-        .from("ad_metric_daily")
-        .select("campaign_id, slot_id, metric_date, impressions, viewable_impressions, clicks")
-        .order("metric_date", { ascending: true })
-        .limit(5000),
-    ]);
+  const [settingsRes, metricsRes] = await Promise.all([
+    supabaseAdmin
+      .from("site_settings")
+      .select("key, value")
+      .in("key", Object.values(KEYS)),
+    supabaseAdmin
+      .from("ad_metric_daily")
+      .select("campaign_id, slot_id, metric_date, impressions, viewable_impressions, clicks")
+      .order("metric_date", { ascending: true })
+      .limit(5000),
+  ]);
+
+  const settingsMap = new Map<string, unknown>();
+  for (const row of settingsRes.data || []) {
+    if (row && typeof row.key === "string") {
+      settingsMap.set(row.key, row.value);
+    }
+  }
+  const getSetting = <T,>(key: string, fallback: T): T => {
+    const val = settingsMap.get(key);
+    return val === undefined || val === null ? fallback : (val as T);
+  };
+
+  const rawConfig = getSetting<unknown>(KEYS.config, null);
+  const advertisers = getSetting<AdPrivateAdvertiser[]>(KEYS.advertisers, []);
+  const rateCards = getSetting<AdRateCard[]>(KEYS.rateCards, []);
+  const packages = getSetting<AdPackage[]>(KEYS.packages, []);
+  const bookings = getSetting<AdBookingRecord[]>(KEYS.bookings, []);
+  const billing = getSetting<AdBillingRecord[]>(KEYS.billing, []);
+  const activities = getSetting<AdCrmActivity[]>(KEYS.activities, []);
+  const creatives = getSetting<AdCreativeAsset[]>(KEYS.creatives, []);
 
   const config = rawConfig ? normalizeAdCenterConfig(rawConfig) : createDefaultAdCenterConfig();
   const safeCreatives = Array.isArray(creatives) ? creatives : [];
