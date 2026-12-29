@@ -77,7 +77,7 @@ export default function MobileBottomNav() {
           className={`w-[19px] h-[19px] transition-colors ${
             isActive
               ? "text-[#f97316]"
-              : "text-slate-500 dark:text-slate-400 group-hover:text-slate-900 dark:group-hover:text-white"
+              : "text-slate-500 dark:text-[#A1A1AA] group-hover:text-slate-900 dark:group-hover:text-white"
           }`}
           strokeWidth={isActive ? 2.2 : 1.75}
         />
@@ -86,7 +86,7 @@ export default function MobileBottomNav() {
           className={`text-[10px] leading-none transition-colors ${
             isActive
               ? "font-semibold text-[#f97316]"
-              : "font-medium text-slate-500 dark:text-slate-400"
+              : "font-medium text-slate-500 dark:text-[#A1A1AA]"
           }`}
         >
           {locale === "hi" ? link.labelHi : link.labelEn}
@@ -98,7 +98,7 @@ export default function MobileBottomNav() {
   return (
     <nav
       aria-label="मोबाइल मुख्य नेविगेशन"
-      className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 dark:bg-[#0B0F19]/95 border-t border-slate-200/80 dark:border-slate-800 backdrop-blur-md transition-transform duration-200"
+      className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 dark:bg-[#101114]/95 border-t border-slate-200/80 dark:border-[#303238] backdrop-blur-md transition-transform duration-200"
       style={{
         transform: visible ? "translateY(0)" : "translateY(100%)",
         paddingBottom: designTokens.spacing.safeAreaBottom,

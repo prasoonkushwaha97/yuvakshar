@@ -104,7 +104,7 @@ export default function FeedCard({ post, onDelete }: FeedCardProps) {
   };
 
   return (
-    <article className="bg-white dark:bg-[#0F172A] p-4 sm:p-5 flex flex-col gap-3 rounded-2xl border border-slate-200 dark:border-slate-800 w-full">
+    <article className="bg-white dark:bg-[#1C1E22] p-4 sm:p-5 flex flex-col gap-3 rounded-2xl border border-slate-200 dark:border-[#303238] w-full">
       {isPinned && (
         <div className="flex items-center gap-1.5 text-xs font-bold text-[#f97316]">
           <Pin className="w-3 h-3" /> पिन की गई चर्चा
@@ -130,14 +130,14 @@ export default function FeedCard({ post, onDelete }: FeedCardProps) {
             type="button"
             onClick={() => setMenuOpen((o) => !o)}
             aria-label="विकल्प"
-            className="p-2 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 cursor-pointer"
+            className="p-2 rounded-full hover:bg-slate-100 dark:hover:bg-[#23252A] text-slate-500 cursor-pointer"
           >
             <MoreHorizontal className="w-4 h-4" />
           </button>
           {menuOpen && (
-            <div className="absolute right-0 mt-1 w-44 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl shadow-lg py-1 z-20 text-xs font-semibold">
+            <div className="absolute right-0 mt-1 w-44 bg-white dark:bg-[#1C1E22] border border-slate-200 dark:border-slate-700 rounded-xl shadow-lg py-1 z-20 text-xs font-semibold">
               {isAdmin && (
-                <button type="button" onClick={handlePin} className="w-full text-left px-3 py-2 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer">
+                <button type="button" onClick={handlePin} className="w-full text-left px-3 py-2 hover:bg-slate-50 dark:hover:bg-[#23252A] cursor-pointer">
                   {isPinned ? "पिन हटाएँ" : "पिन करें"}
                 </button>
               )}
@@ -147,7 +147,7 @@ export default function FeedCard({ post, onDelete }: FeedCardProps) {
                 </button>
               )}
               {!isOwner && (
-                <button type="button" onClick={handleReport} className="w-full text-left px-3 py-2 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer">
+                <button type="button" onClick={handleReport} className="w-full text-left px-3 py-2 hover:bg-slate-50 dark:hover:bg-[#23252A] cursor-pointer">
                   रिपोर्ट करें
                 </button>
               )}
@@ -161,21 +161,21 @@ export default function FeedCard({ post, onDelete }: FeedCardProps) {
       </Link>
 
       {post.mediaUrl && (
-        <div className={`relative w-full aspect-video ${CH_RADIUS.card} overflow-hidden border border-slate-200 dark:border-slate-800`}>
+        <div className={`relative w-full aspect-video ${CH_RADIUS.card} overflow-hidden border border-slate-200 dark:border-[#303238]`}>
           <Image src={post.mediaUrl} alt="Post media" fill unoptimized className="object-cover" />
         </div>
       )}
 
-      <div className="flex items-center justify-between pt-2 border-t border-slate-100 dark:border-slate-800 text-xs font-semibold text-slate-500">
+      <div className="flex items-center justify-between pt-2 border-t border-slate-100 dark:border-[#303238] text-xs font-semibold text-slate-500">
         <Link href={threadUrl} className={`inline-flex items-center gap-1.5 ${CH_ANIMATIONS.transition} hover:text-[#f97316]`}>
           <MessageCircle className="w-4 h-4" />
           <span>{post.commentsCount} संवाद</span>
         </Link>
         <div className="flex items-center gap-2">
-          <button type="button" onClick={handleBookmark} aria-label="बुकमार्क" className="p-2 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer">
+          <button type="button" onClick={handleBookmark} aria-label="बुकमार्क" className="p-2 rounded-full hover:bg-slate-100 dark:hover:bg-[#23252A] cursor-pointer">
             <Bookmark className={`w-4 h-4 ${isSaved ? "fill-current text-[#f97316]" : ""}`} />
           </button>
-          <button type="button" onClick={handleShare} aria-label="साझा करें" className="p-2 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer">
+          <button type="button" onClick={handleShare} aria-label="साझा करें" className="p-2 rounded-full hover:bg-slate-100 dark:hover:bg-[#23252A] cursor-pointer">
             <Share2 className="w-4 h-4" />
           </button>
         </div>

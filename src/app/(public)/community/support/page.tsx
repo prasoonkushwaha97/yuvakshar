@@ -82,20 +82,20 @@ export default function ChaupalSupportPage() {
 
   return (
     <div className="space-y-5">
-      <div className="bg-white dark:bg-[#0F172A] border border-slate-200 dark:border-slate-800 rounded-2xl p-5 space-y-2">
+      <div className="bg-white dark:bg-[#1C1E22] border border-slate-200 dark:border-[#303238] rounded-2xl p-5 space-y-2">
         <h2 className="font-serif font-bold text-xl text-slate-900 dark:text-white flex items-center gap-2">
           <LifeBuoy className="w-5 h-5 text-[#f97316]" />
           प्रशासनिक संवाद, प्रस्ताव एवं अपील
         </h2>
-        <p className="text-xs text-slate-600 dark:text-slate-400 flex items-center gap-1.5">
+        <p className="text-xs text-slate-600 dark:text-[#A1A1AA] flex items-center gap-1.5">
           <Lock className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
           यह संदेश केवल आपके और अधिकृत युवाक्षर प्रशासन के बीच निजी रहता है। (सदस्य-से-सदस्य निजी चैट उपलब्ध नहीं है।)
         </p>
       </div>
 
       {!currentUser ? (
-        <div className="bg-white dark:bg-[#0F172A] border border-slate-200 dark:border-slate-800 rounded-2xl p-8 text-center space-y-4">
-          <p className="text-sm text-slate-600 dark:text-slate-400">
+        <div className="bg-white dark:bg-[#1C1E22] border border-slate-200 dark:border-[#303238] rounded-2xl p-8 text-center space-y-4">
+          <p className="text-sm text-slate-600 dark:text-[#A1A1AA]">
             अनुरोध, अपील या चर्चा कक्ष का प्रस्ताव भेजने के लिए कृपया लॉगिन करें।
           </p>
           <button
@@ -108,13 +108,13 @@ export default function ChaupalSupportPage() {
         </div>
       ) : (
         <>
-          <form onSubmit={handleSubmit} className="bg-white dark:bg-[#0F172A] border border-slate-200 dark:border-slate-800 rounded-2xl p-5 space-y-4">
+          <form onSubmit={handleSubmit} className="bg-white dark:bg-[#1C1E22] border border-slate-200 dark:border-[#303238] rounded-2xl p-5 space-y-4">
             <div>
-              <label className="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-1.5">श्रेणी</label>
+              <label className="block text-xs font-bold text-slate-600 dark:text-[#A1A1AA] mb-1.5">श्रेणी</label>
               <select
                 value={category}
                 onChange={(e) => setCategory(e.target.value as AdminSupportCategory)}
-                className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#f97316]"
+                className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#1C1E22] px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#f97316]"
               >
                 {CATEGORIES.map((c) => (
                   <option key={c.id} value={c.id}>{c.labelHi}</option>
@@ -123,7 +123,7 @@ export default function ChaupalSupportPage() {
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-1.5">विषय</label>
+              <label className="block text-xs font-bold text-slate-600 dark:text-[#A1A1AA] mb-1.5">विषय</label>
               <input
                 type="text"
                 required
@@ -132,12 +132,12 @@ export default function ChaupalSupportPage() {
                 value={subject}
                 onChange={(e) => setSubject(e.target.value)}
                 placeholder={category === "room_proposal" ? "प्रस्तावित चर्चा कक्ष का नाम..." : "संक्षिप्त विषय लिखें..."}
-                className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#f97316]"
+                className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#1C1E22] px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#f97316]"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-1.5">विवरण</label>
+              <label className="block text-xs font-bold text-slate-600 dark:text-[#A1A1AA] mb-1.5">विवरण</label>
               <textarea
                 required
                 minLength={10}
@@ -150,7 +150,7 @@ export default function ChaupalSupportPage() {
                     ? "इस कक्ष का उद्देश्य, अपेक्षित विषय और नियम लिखें..."
                     : "कृपया अपनी बात स्पष्ट और संक्षेप में लिखें..."
                 }
-                className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 p-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#f97316]"
+                className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#1C1E22] p-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#f97316]"
               />
             </div>
 
@@ -175,22 +175,22 @@ export default function ChaupalSupportPage() {
                 <Loader2 className="w-5 h-5 animate-spin" />
               </div>
             ) : tickets.length === 0 ? (
-              <div className="bg-white dark:bg-[#0F172A] border border-slate-200 dark:border-slate-800 rounded-2xl p-6 text-center text-xs text-slate-500">
+              <div className="bg-white dark:bg-[#1C1E22] border border-slate-200 dark:border-[#303238] rounded-2xl p-6 text-center text-xs text-slate-500">
                 अभी कोई प्रशासनिक अनुरोध दर्ज नहीं है।
               </div>
             ) : (
               tickets.map((t) => (
-                <div key={t.id} className="bg-white dark:bg-[#0F172A] border border-slate-200 dark:border-slate-800 rounded-2xl p-4 space-y-2">
+                <div key={t.id} className="bg-white dark:bg-[#1C1E22] border border-slate-200 dark:border-[#303238] rounded-2xl p-4 space-y-2">
                   <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                     <span className="font-bold text-slate-900 dark:text-white">{t.subject}</span>
                     <span className="px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-semibold">
                       {t.status}
                     </span>
                   </div>
-                  <p className="text-xs text-slate-600 dark:text-slate-400 whitespace-pre-line">{t.content}</p>
+                  <p className="text-xs text-slate-600 dark:text-[#A1A1AA] whitespace-pre-line">{t.content}</p>
                   <p className="text-[11px] text-slate-400">{formatRelativeTimeHi(t.createdAt)}</p>
                   {t.replies.length > 0 && (
-                    <div className="mt-2 pt-2 border-t border-slate-100 dark:border-slate-800 space-y-2">
+                    <div className="mt-2 pt-2 border-t border-slate-100 dark:border-[#303238] space-y-2">
                       {t.replies.map((r, i) => (
                         <div key={i} className="bg-emerald-50/50 dark:bg-emerald-950/20 border border-emerald-200 dark:border-emerald-900 rounded-xl p-2.5 text-xs">
                           <p className="font-bold text-emerald-700 dark:text-emerald-300 flex items-center gap-1 mb-0.5">

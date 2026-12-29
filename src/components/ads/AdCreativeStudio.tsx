@@ -166,7 +166,7 @@ export default function AdCreativeStudio({
 
   return (
     <div className="space-y-5">
-      <div className="bg-white dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-5 space-y-4">
+      <div className="bg-white dark:bg-[#101114] border border-zinc-200 dark:border-[#303238] rounded-2xl p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h3 className="font-semibold text-base text-zinc-900 dark:text-zinc-100 flex items-center gap-2">
@@ -197,13 +197,13 @@ export default function AdCreativeStudio({
         </div>
 
         {sourceFile && sourceDims && (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-3 border-t border-zinc-100 dark:border-zinc-800">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-3 border-t border-zinc-100 dark:border-[#303238]">
             <div className="space-y-2">
               <p className="text-xs font-semibold text-zinc-600 dark:text-zinc-400">
                 {hi ? "मूल चित्र प्रीव्यू" : "Original Preview"} · {sourceDims.w}×{sourceDims.h}px ·{" "}
                 {formatFileSize(sourceFile.size)}
               </p>
-              <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 p-2 flex items-center justify-center max-h-56 overflow-hidden">
+              <div className="rounded-xl border border-zinc-200 dark:border-[#303238] bg-zinc-50 dark:bg-[#1C1E22] p-2 flex items-center justify-center max-h-56 overflow-hidden">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={sourceUrl} alt="Source creative" className="max-h-48 w-auto object-contain rounded" />
               </div>
@@ -225,7 +225,7 @@ export default function AdCreativeStudio({
                         className={`px-2.5 py-1 rounded-lg font-mono text-[11px] font-semibold border transition-colors ${
                           active
                             ? "bg-[#c2410c] text-white border-[#c2410c]"
-                            : "bg-zinc-50 dark:bg-zinc-900 text-zinc-700 dark:text-zinc-300 border-zinc-200 dark:border-zinc-700 hover:border-[#c2410c]"
+                            : "bg-zinc-50 dark:bg-[#1C1E22] text-zinc-700 dark:text-zinc-300 border-zinc-200 dark:border-zinc-700 hover:border-[#c2410c]"
                         }`}
                       >
                         {id}
@@ -290,7 +290,7 @@ export default function AdCreativeStudio({
             return (
               <div
                 key={`${v.slotId}-${v.device}`}
-                className="bg-white dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-4 space-y-3"
+                className="bg-white dark:bg-[#101114] border border-zinc-200 dark:border-[#303238] rounded-2xl p-4 space-y-3"
               >
                 <div className="flex items-center justify-between gap-2 text-xs">
                   <div>
@@ -302,7 +302,7 @@ export default function AdCreativeStudio({
                   </span>
                 </div>
 
-                <div className="rounded-xl border border-dashed border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-900 p-2 flex items-center justify-center overflow-hidden">
+                <div className="rounded-xl border border-dashed border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-[#1C1E22] p-2 flex items-center justify-center overflow-hidden">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src={v.previewUrl}

@@ -30,7 +30,7 @@ export default function QuestionFilterBar({
           value={searchQuery}
           onChange={(e) => onSearchChange(e.target.value)}
           placeholder="अपना प्रश्न खोजें..."
-          className="w-full pl-12 pr-4 py-3 bg-white dark:bg-[#0F172A] border border-slate-200 dark:border-slate-800 rounded-2xl text-sm font-medium text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:border-[#F97316] transition-colors shadow-sm"
+          className="w-full pl-12 pr-4 py-3 bg-white dark:bg-[#1C1E22] border border-slate-200 dark:border-[#303238] rounded-2xl text-sm font-medium text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:border-[#F97316] transition-colors shadow-sm"
         />
       </div>
 
@@ -58,7 +58,7 @@ export default function QuestionFilterBar({
       </div>
 
       {/* Category Pills Selector */}
-      <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none border-t border-slate-100 dark:border-slate-800/80 pt-3">
+      <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none border-t border-slate-100 dark:border-[#303238]/80 pt-3">
         <span className="text-xs font-bold text-slate-400 shrink-0 mr-1 hidden sm:flex items-center gap-1">
           <Layers className="w-3.5 h-3.5" /> श्रेणी:
         </span>
@@ -71,7 +71,7 @@ export default function QuestionFilterBar({
               className={`px-3 py-1 text-[11px] font-semibold font-sans rounded-full shrink-0 ${CH_ANIMATIONS.transition} ${
                 isActive
                   ? "bg-slate-900 dark:bg-white text-white dark:text-slate-900"
-                  : "bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-500 hover:text-slate-900 dark:hover:text-white"
+                  : "bg-slate-50 dark:bg-[#1C1E22] border border-slate-200 dark:border-[#303238] text-slate-500 hover:text-slate-900 dark:hover:text-white"
               }`}
             >
               {cat}

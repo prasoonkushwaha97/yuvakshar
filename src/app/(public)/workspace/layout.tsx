@@ -21,7 +21,7 @@ export default function WorkspaceLayout({ children }: { children: React.ReactNod
 
   if (isEditorPage) {
     return (
-      <div className="min-h-screen bg-[#FDFCF7] dark:bg-[#0B0F19] pt-0">
+      <div className="min-h-screen bg-[#FDFCF7] dark:bg-[#101114] pt-0">
         <div className="w-full">
           {children}
         </div>
@@ -30,7 +30,7 @@ export default function WorkspaceLayout({ children }: { children: React.ReactNod
   }
 
   return (
-    <div className="min-h-screen bg-[#FDFCF7] dark:bg-[#0B0F19] pt-20">
+    <div className="min-h-screen bg-[#FDFCF7] dark:bg-[#101114] pt-20">
       <div className="max-w-[1200px] mx-auto px-4 md:px-8 py-6">
         
         {/* Main Editor Content Area */}

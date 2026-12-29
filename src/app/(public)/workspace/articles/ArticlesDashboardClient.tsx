@@ -60,7 +60,7 @@ export default function ArticlesDashboardClient({ initialSubmissions, error }: {
       </div>
 
       {/* Tabs */}
-      <div className="flex overflow-x-auto hide-scrollbar space-x-1 border-b border-gray-200 dark:border-gray-800 mb-6 pb-px">
+      <div className="flex overflow-x-auto hide-scrollbar space-x-1 border-b border-gray-200 dark:border-[#303238] mb-6 pb-px">
         {tabs.map((t) => (
           <button
             key={t.id}
@@ -84,8 +84,8 @@ export default function ArticlesDashboardClient({ initialSubmissions, error }: {
       )}
 
       {/* List */}
-      <div className="bg-white dark:bg-[#0D1527] border border-[#E7E2D8] dark:border-slate-800 rounded-2xl overflow-hidden shadow-sm">
-        <div className="divide-y divide-[#E7E2D8] dark:divide-slate-800/80">
+      <div className="bg-white dark:bg-[#0D1527] border border-[#E7E2D8] dark:border-[#303238] rounded-2xl overflow-hidden shadow-sm">
+        <div className="divide-y divide-[#E7E2D8] dark:divide-[#303238]/80">
           {filteredSubs.length === 0 ? (
             <div className="p-16 text-center flex flex-col items-center justify-center">
               <div className="w-16 h-16 bg-slate-50 dark:bg-slate-800/50 rounded-full flex items-center justify-center mb-6 border border-[#E7E2D8] dark:border-slate-700">
@@ -94,17 +94,17 @@ export default function ArticlesDashboardClient({ initialSubmissions, error }: {
               <h3 className="text-xl font-bold font-serif text-slate-900 dark:text-white mb-2 font-hindi">
                 कोई लेख नहीं (No Articles)
               </h3>
-              <p className="text-slate-500 dark:text-slate-400 max-w-sm mx-auto text-sm leading-relaxed mb-6">
+              <p className="text-slate-500 dark:text-[#A1A1AA] max-w-sm mx-auto text-sm leading-relaxed mb-6">
                 इस श्रेणी में कोई लेख नहीं मिला।
               </p>
             </div>
           ) : (
             filteredSubs.map((sub: any) => (
-              <div key={sub.id} className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-slate-50 dark:hover:bg-slate-800/30 transition-colors">
+              <div key={sub.id} className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-slate-50 dark:hover:bg-[#23252A]/30 transition-colors">
                   <div className="flex-1">
                     <div className="flex items-center gap-3 mb-2">
                       {getStatusBadge(sub.status)}
-                      <span className="text-xs text-slate-500 dark:text-slate-400 flex items-center gap-1 font-medium">
+                      <span className="text-xs text-slate-500 dark:text-[#A1A1AA] flex items-center gap-1 font-medium">
                         <Clock className="w-3 h-3" /> {new Date(sub.updated_at).toLocaleDateString("en-IN", { day: 'numeric', month: 'short', year: 'numeric' })}
                       </span>
                     </div>
@@ -116,7 +116,7 @@ export default function ArticlesDashboardClient({ initialSubmissions, error }: {
                   <div className="flex flex-wrap items-center gap-3 shrink-0">
                     <Link 
                       href={`/workspace/articles/submission/${sub.id}`}
-                      className="flex items-center gap-2 px-4 py-2 bg-white dark:bg-[#0A0F1D] border border-[#E7E2D8] dark:border-slate-700 hover:border-[#EA580C] dark:hover:border-[#EA580C] hover:text-[#EA580C] dark:hover:text-[#EA580C] rounded-lg text-sm font-bold transition-colors font-hindi"
+                      className="flex items-center gap-2 px-4 py-2 bg-white dark:bg-[#101114] border border-[#E7E2D8] dark:border-slate-700 hover:border-[#EA580C] dark:hover:border-[#EA580C] hover:text-[#EA580C] dark:hover:text-[#EA580C] rounded-lg text-sm font-bold transition-colors font-hindi"
                     >
                       {sub.status === ArticleStatus.RevisionRequested || sub.status === ArticleStatus.Draft || !sub.status ? (
                         <><Edit3 className="w-4 h-4" /> संपादित करें (Edit)</>

@@ -53,7 +53,7 @@ export default function Popular() {
       <SectionTitle title={locale === "hi" ? "चर्चित रैंकिंग सूचियां" : "Popular Rankings"} />
 
       {/* Tabs */}
-      <div className="flex border-b border-gray-200 dark:border-gray-800 mb-6 overflow-x-auto scrollbar-none gap-2">
+      <div className="flex border-b border-gray-200 dark:border-[#303238] mb-6 overflow-x-auto scrollbar-none gap-2">
         {tabs.map((tab) => {
           const Icon = tab.icon;
           const isActive = activeTab === tab.id;
@@ -78,7 +78,7 @@ export default function Popular() {
       <div className="bg-[#FAFAF9] dark:bg-[#0E0E0E] rounded-lg border border-gray-150 dark:border-gray-850 overflow-hidden shadow-sm">
         <table className="w-full text-left border-collapse">
           <thead>
-            <tr className="bg-gray-100 dark:bg-gray-900 border-b border-gray-150 dark:border-gray-850 text-[10px] uppercase font-bold text-gray-400 tracking-wider">
+            <tr className="bg-gray-100 dark:bg-[#1C1E22] border-b border-gray-150 dark:border-gray-850 text-[10px] uppercase font-bold text-gray-400 tracking-wider">
               <th className="py-2.5 px-4 text-center w-14">#</th>
               <th className="py-2.5 px-4">{locale === "hi" ? "लेख शीर्षक" : "Article Title"}</th>
               <th className="py-2.5 px-4 hidden sm:table-cell w-36">{locale === "hi" ? "श्रेणी" : "Category"}</th>
@@ -115,7 +115,7 @@ export default function Popular() {
                   </td>
                   {/* Category */}
                   <td className="py-3 px-4 hidden sm:table-cell text-gray-500 font-medium">
-                    <span className="bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400 px-2 py-0.5 rounded text-[10px]">
+                    <span className="bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-[#A1A1AA] px-2 py-0.5 rounded text-[10px]">
                       {art.category}
                     </span>
                   </td>

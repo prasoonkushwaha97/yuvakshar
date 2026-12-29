@@ -19,7 +19,7 @@ export default function PublicationsLoading() {
           {Array.from({ length: 2 }).map((_, i) => (
             <div
               key={i}
-              className="grid grid-cols-[118px_1fr] sm:grid-cols-[164px_1fr] gap-5 items-center rounded-xl p-5 border border-stone-200/80 dark:border-zinc-800 bg-white/50 dark:bg-zinc-900/40"
+              className="grid grid-cols-[118px_1fr] sm:grid-cols-[164px_1fr] gap-5 items-center rounded-xl p-5 border border-stone-200/80 dark:border-[#303238] bg-white/50 dark:bg-[#1C1E22]/40"
             >
               <div className="aspect-[3/4] w-full rounded bg-stone-200 dark:bg-zinc-800" />
               <div className="space-y-3">

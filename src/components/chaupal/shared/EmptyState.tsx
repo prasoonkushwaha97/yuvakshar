@@ -17,7 +17,7 @@ export default function EmptyState({ icon: Icon, title, description, actionLabel
         <Icon className="w-8 h-8" strokeWidth={1.5} />
       </div>
       <h3 className="text-xl font-serif font-bold text-slate-900 dark:text-white mb-2">{title}</h3>
-      <p className="text-sm font-sans text-slate-500 dark:text-slate-400 max-w-sm mb-6">
+      <p className="text-sm font-sans text-slate-500 dark:text-[#A1A1AA] max-w-sm mb-6">
         {description}
       </p>
       {actionLabel && onAction && (

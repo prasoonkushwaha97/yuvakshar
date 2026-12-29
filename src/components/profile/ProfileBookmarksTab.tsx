@@ -41,8 +41,8 @@ export default function ProfileBookmarksTab({ user }: ProfileBookmarksTabProps) 
 
       <div className="grid grid-cols-1 gap-4">
         {MOCK_BOOKMARKS.map((item) => (
-          <Link key={item.id} href={item.link} className="bg-white dark:bg-[#0F172A] p-5 rounded-2xl border border-slate-100 dark:border-slate-800 hover:shadow-md transition-all group flex flex-col sm:flex-row sm:items-center gap-4 hover:border-slate-200 dark:hover:border-slate-700">
-            <div className="w-12 h-12 rounded-xl bg-slate-50 dark:bg-slate-800/50 flex items-center justify-center shrink-0 border border-slate-100 dark:border-slate-800">
+          <Link key={item.id} href={item.link} className="bg-white dark:bg-[#1C1E22] p-5 rounded-2xl border border-slate-100 dark:border-[#303238] hover:shadow-md transition-all group flex flex-col sm:flex-row sm:items-center gap-4 hover:border-slate-200 dark:hover:border-slate-700">
+            <div className="w-12 h-12 rounded-xl bg-slate-50 dark:bg-slate-800/50 flex items-center justify-center shrink-0 border border-slate-100 dark:border-[#303238]">
               {getTypeIcon(item.type)}
             </div>
             

@@ -270,7 +270,7 @@ function PrivacyCentreInner() {
 
   return (
     <div className="max-w-3xl space-y-6">
-      <div className="border-b border-slate-200 dark:border-slate-800 pb-4">
+      <div className="border-b border-slate-200 dark:border-[#303238] pb-4">
         <h2 className="text-xl font-serif font-bold text-slate-900 dark:text-white flex items-center gap-2">
           <Shield className="w-5 h-5 text-primary" />
           गोपनीयता एवं डेटा अधिकार
@@ -297,7 +297,7 @@ function PrivacyCentreInner() {
       )}
 
       {/* Navigation Tabs */}
-      <div role="tablist" aria-label="गोपनीयता एवं डेटा अधिकार अनुभाग" className="flex flex-wrap gap-1.5 border-b border-slate-200 dark:border-slate-800 pb-3">
+      <div role="tablist" aria-label="गोपनीयता एवं डेटा अधिकार अनुभाग" className="flex flex-wrap gap-1.5 border-b border-slate-200 dark:border-[#303238] pb-3">
         {tabs.map((tab) => {
           const Icon = tab.icon;
           const active = activeTab === tab.id;
@@ -314,7 +314,7 @@ function PrivacyCentreInner() {
               className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium transition-colors ${
                 active
                   ? "bg-primary/10 text-primary font-bold"
-                  : "text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"
+                  : "text-slate-600 dark:text-[#A1A1AA] hover:bg-slate-100 dark:hover:bg-[#23252A]"
               }`}
             >
               <Icon className="w-4 h-4" />
@@ -350,7 +350,7 @@ function PrivacyCentreInner() {
           </div>
         ) : (
           <form onSubmit={handleSaveVisibility} className="space-y-6">
-            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5">
+            <div className="bg-white dark:bg-[#1C1E22] border border-slate-200 dark:border-[#303238] rounded-2xl p-5">
               <div className="flex items-start gap-3 mb-4">
                 <Eye className="w-5 h-5 text-slate-400 mt-0.5" />
                 <div>
@@ -364,7 +364,7 @@ function PrivacyCentreInner() {
                   { id: "members", label: "केवल सदस्य", desc: "केवल लॉग-इन उपयोगकर्ता देख सकते हैं।" },
                   { id: "private", label: "निजी", desc: "अन्य सामान्य उपयोगकर्ताओं से आपकी प्रोफ़ाइल छिपी रहेगी।" },
                 ].map((opt) => (
-                  <label key={opt.id} className="flex items-start gap-3 p-3 border border-slate-200 dark:border-slate-700 rounded-xl cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800/50">
+                  <label key={opt.id} className="flex items-start gap-3 p-3 border border-slate-200 dark:border-slate-700 rounded-xl cursor-pointer hover:bg-slate-50 dark:hover:bg-[#23252A]/50">
                     <input
                       type="radio"
                       name="profileVisibility"
@@ -382,7 +382,7 @@ function PrivacyCentreInner() {
               </div>
             </div>
 
-            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5">
+            <div className="bg-white dark:bg-[#1C1E22] border border-slate-200 dark:border-[#303238] rounded-2xl p-5">
               <div className="flex items-start gap-3 mb-3">
                 <Activity className="w-5 h-5 text-slate-400 mt-0.5" />
                 <div>
@@ -410,7 +410,7 @@ function PrivacyCentreInner() {
               </div>
             </div>
 
-            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 flex items-center justify-between gap-4">
+            <div className="bg-white dark:bg-[#1C1E22] border border-slate-200 dark:border-[#303238] rounded-2xl p-5 flex items-center justify-between gap-4">
               <div className="flex items-start gap-3">
                 <Search className="w-5 h-5 text-slate-400 mt-0.5" />
                 <div>
@@ -461,7 +461,7 @@ function PrivacyCentreInner() {
               ब्राउज़र पुश डिवाइस सेटिंग्स
             </Link>
           </p>
-          <div className="divide-y divide-slate-200 dark:divide-slate-800 border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden bg-white dark:bg-slate-900">
+          <div className="divide-y divide-slate-200 dark:divide-[#303238] border border-slate-200 dark:border-[#303238] rounded-2xl overflow-hidden bg-white dark:bg-[#1C1E22]">
             {CONSENT_PURPOSE_KEYS.map((key) => {
               const info = CONSENT_PURPOSE_LABELS[key];
               const state = consents[key];
@@ -497,12 +497,12 @@ function PrivacyCentreInner() {
       {/* TAB 3: DATA ACCESS & EXPORT */}
       {activeTab === "export" && (
         <div className="space-y-5">
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 space-y-3">
+          <div className="bg-white dark:bg-[#1C1E22] border border-slate-200 dark:border-[#303238] rounded-2xl p-5 space-y-3">
             <h3 className="font-bold text-base text-slate-900 dark:text-white flex items-center gap-2">
               <FileText className="w-4 h-4 text-primary" />
               व्यक्तिगत डेटा की प्रति प्राप्त करें
             </h3>
-            <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+            <p className="text-xs text-slate-600 dark:text-[#A1A1AA] leading-relaxed">
               निर्यात में आपकी प्रोफ़ाइल, खाता प्राथमिकताएँ, आपके लेख/प्रारूप, चौपाल पोस्ट, टिप्पणियाँ, बुकमार्क और सहमति इतिहास शामिल होंगे। सुरक्षा कारणों से पासवर्ड हैश, सत्र टोकन, MFA सीक्रेट, रिकवरी कोड, गोपनीय स्रोत एवं आंतरिक संपादकीय टिप्पणियाँ कभी शामिल नहीं की जातीं।
             </p>
             <p className="text-xs text-slate-500 flex items-center gap-1.5">
@@ -523,7 +523,7 @@ function PrivacyCentreInner() {
                 type="button"
                 disabled={exportBusy || migrationPending}
                 onClick={() => handleExport("csv")}
-                className="border border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-200 px-4 py-2.5 rounded-xl text-sm font-semibold inline-flex items-center gap-2 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50"
+                className="border border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-200 px-4 py-2.5 rounded-xl text-sm font-semibold inline-flex items-center gap-2 hover:bg-slate-50 dark:hover:bg-[#23252A] disabled:opacity-50"
               >
                 <Download className="w-4 h-4" />
                 CSV निर्यात करें
@@ -534,7 +534,7 @@ function PrivacyCentreInner() {
           {exportsList.length > 0 && (
             <div className="space-y-2">
               <h4 className="text-xs font-bold text-slate-500 uppercase tracking-wide">हालिया निर्यात</h4>
-              <div className="divide-y divide-slate-200 dark:divide-slate-800 border border-slate-200 dark:border-slate-800 rounded-2xl bg-white dark:bg-slate-900">
+              <div className="divide-y divide-slate-200 dark:divide-[#303238] border border-slate-200 dark:border-[#303238] rounded-2xl bg-white dark:bg-[#1C1E22]">
                 {exportsList.map((job) => {
                   const expired = new Date(job.expires_at).getTime() < Date.now();
                   return (
@@ -566,7 +566,7 @@ function PrivacyCentreInner() {
 
       {/* TAB 4: SUBMIT REQUEST / COMPLAINT / ACCOUNT DELETION */}
       {activeTab === "requests_new" && (
-        <form onSubmit={handleSubmitRequest} className="space-y-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5">
+        <form onSubmit={handleSubmitRequest} className="space-y-4 bg-white dark:bg-[#1C1E22] border border-slate-200 dark:border-[#303238] rounded-2xl p-5">
           <p className="text-xs text-slate-500">
             अपना नाम, बायो, प्रोफ़ाइल चित्र या यूज़रनेम सीधे{" "}
             <Link href="/settings/account" className="text-primary underline">
@@ -583,7 +583,7 @@ function PrivacyCentreInner() {
               id="privacy-req-type"
               value={reqType}
               onChange={(e) => setReqType(e.target.value as PrivacyRequestType)}
-              className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2.5 text-sm"
+              className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#101114] px-3 py-2.5 text-sm"
             >
               {(Object.keys(PRIVACY_REQUEST_TYPE_LABELS) as PrivacyRequestType[]).map((t) => (
                 <option key={t} value={t}>
@@ -602,7 +602,7 @@ function PrivacyCentreInner() {
                 id="privacy-complaint-cat"
                 value={complaintCat}
                 onChange={(e) => setComplaintCat(e.target.value as PrivacyComplaintCategory)}
-                className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2.5 text-sm"
+                className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#101114] px-3 py-2.5 text-sm"
               >
                 {PRIVACY_COMPLAINT_CATEGORIES.map((c) => (
                   <option key={c} value={c}>
@@ -652,7 +652,7 @@ function PrivacyCentreInner() {
               value={reqSubject}
               onChange={(e) => setReqSubject(e.target.value)}
               placeholder="संक्षिप्त विषय लिखें"
-              className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2.5 text-sm"
+              className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#101114] px-3 py-2.5 text-sm"
             />
           </div>
 
@@ -667,7 +667,7 @@ function PrivacyCentreInner() {
               value={reqTargetRef}
               onChange={(e) => setReqTargetRef(e.target.value)}
               placeholder="जैसे लेख या पोस्ट का URL"
-              className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2.5 text-sm"
+              className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#101114] px-3 py-2.5 text-sm"
             />
           </div>
 
@@ -683,7 +683,7 @@ function PrivacyCentreInner() {
               value={reqDesc}
               onChange={(e) => setReqDesc(e.target.value)}
               placeholder="अपने अनुरोध या शिकायत का स्पष्ट विवरण लिखें..."
-              className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2.5 text-sm"
+              className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#101114] px-3 py-2.5 text-sm"
             />
           </div>
 
@@ -713,7 +713,7 @@ function PrivacyCentreInner() {
             requests.map((r) => {
               const events = eventsByRequest[r.id] || [];
               return (
-                <div key={r.id} className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 space-y-3">
+                <div key={r.id} className="bg-white dark:bg-[#1C1E22] border border-slate-200 dark:border-[#303238] rounded-2xl p-5 space-y-3">
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <div>
                       <p className="text-xs font-mono text-slate-500">{r.reference_code}</p>
@@ -747,7 +747,7 @@ function PrivacyCentreInner() {
                   )}
 
                   {events.length > 0 && (
-                    <div className="border-t border-slate-100 dark:border-slate-800 pt-2 space-y-1">
+                    <div className="border-t border-slate-100 dark:border-[#303238] pt-2 space-y-1">
                       {events.slice(0, 4).map((ev) => (
                         <p key={ev.id} className="text-[11px] text-slate-400">
                           {new Date(ev.created_at).toLocaleString("hi-IN")} — {ev.message || ev.event_type}

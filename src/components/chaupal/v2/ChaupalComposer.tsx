@@ -434,7 +434,7 @@ export default function ChaupalComposer({
 
   if (!currentUser) {
     return (
-      <div className="bg-white dark:bg-[#0F172A] border border-slate-200 dark:border-slate-800 rounded-2xl p-8 text-center">
+      <div className="bg-white dark:bg-[#1C1E22] border border-slate-200 dark:border-[#303238] rounded-2xl p-8 text-center">
         {editorialSource && (
           <div className="mb-5 text-left">
             <p className="text-xs font-bold text-slate-500 mb-2">रीपोस्ट हेतु चयनित सामग्री:</p>
@@ -444,7 +444,7 @@ export default function ChaupalComposer({
         <h2 className="font-serif font-bold text-xl text-slate-900 dark:text-white mb-2">
           चौपाल पर अपने विचार साझा करें
         </h2>
-        <p className="text-sm text-slate-600 dark:text-slate-400 mb-5">
+        <p className="text-sm text-slate-600 dark:text-[#A1A1AA] mb-5">
           नई प्रस्तुति लिखने या समाचार रीपोस्ट करने के लिए कृपया अपने युवाक्षर खाते से लॉगिन करें।
         </p>
         <button
@@ -459,9 +459,9 @@ export default function ChaupalComposer({
   }
 
   return (
-    <div className="bg-white dark:bg-[#0F172A] border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-6 space-y-5">
+    <div className="bg-white dark:bg-[#1C1E22] border border-slate-200 dark:border-[#303238] rounded-2xl p-4 sm:p-6 space-y-5">
       {/* Header & Write/Preview toggle */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 dark:border-slate-800 pb-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 dark:border-[#303238] pb-3">
         <div>
           <h2 className="font-serif font-bold text-xl text-slate-900 dark:text-white">
             {isEditing ? "प्रस्तुति संपादित करें" : editorialSource ? "चौपाल में रीपोस्ट करें" : "नई प्रस्तुति लिखें"}
@@ -479,7 +479,7 @@ export default function ChaupalComposer({
               type="button"
               onClick={() => setMode("write")}
               className={`px-3 py-1.5 rounded-full flex items-center gap-1 cursor-pointer ${
-                mode === "write" ? "bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm" : "text-slate-500"
+                mode === "write" ? "bg-white dark:bg-[#1C1E22] text-slate-900 dark:text-white shadow-sm" : "text-slate-500"
               }`}
             >
               <PenLine className="w-3.5 h-3.5" /> लिखें
@@ -488,7 +488,7 @@ export default function ChaupalComposer({
               type="button"
               onClick={() => setMode("preview")}
               className={`px-3 py-1.5 rounded-full flex items-center gap-1 cursor-pointer ${
-                mode === "preview" ? "bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm" : "text-slate-500"
+                mode === "preview" ? "bg-white dark:bg-[#1C1E22] text-slate-900 dark:text-white shadow-sm" : "text-slate-500"
               }`}
             >
               <Eye className="w-3.5 h-3.5" /> पूर्वावलोकन
@@ -499,7 +499,7 @@ export default function ChaupalComposer({
               type="button"
               onClick={onCancel}
               aria-label="बंद करें"
-              className="p-2 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 cursor-pointer"
+              className="p-2 rounded-full hover:bg-slate-100 dark:hover:bg-[#23252A] text-slate-500 cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>
@@ -510,7 +510,7 @@ export default function ChaupalComposer({
       {/* Attached Editorial Source Preview (Repost) */}
       {editorialSource && (
         <div className="space-y-1.5">
-          <div className="flex items-center justify-between text-xs font-bold text-slate-600 dark:text-slate-400">
+          <div className="flex items-center justify-between text-xs font-bold text-slate-600 dark:text-[#A1A1AA]">
             <span>संदर्भित मूल सामग्री (रीपोस्ट)</span>
             {!isEditing && (
               <button
@@ -527,7 +527,7 @@ export default function ChaupalComposer({
       )}
 
       {mode === "preview" ? (
-        <div className="space-y-4 py-2 border-y border-slate-100 dark:border-slate-800 min-h-[200px]">
+        <div className="space-y-4 py-2 border-y border-slate-100 dark:border-[#303238] min-h-[200px]">
           <div className="flex flex-wrap items-center gap-2">
             <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-orange-50 text-orange-700 border border-orange-200">
               {CHAUPAL_POST_TYPES.find((t) => t.id === postType)?.labelHi}
@@ -552,14 +552,14 @@ export default function ChaupalComposer({
             <div className="p-4 rounded-xl bg-indigo-50/40 dark:bg-indigo-950/20 border border-indigo-200 dark:border-indigo-900 space-y-2">
               <p className="font-bold text-sm">{pollQuestion}</p>
               {pollOptions.filter(Boolean).map((o, i) => (
-                <div key={i} className="px-3 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs">
+                <div key={i} className="px-3 py-2 rounded-lg bg-white dark:bg-[#1C1E22] border border-slate-200 dark:border-slate-700 text-xs">
                   {o}
                 </div>
               ))}
             </div>
           )}
           {references.length > 0 && (
-            <div className="pt-2 border-t border-slate-100 dark:border-slate-800 text-xs">
+            <div className="pt-2 border-t border-slate-100 dark:border-[#303238] text-xs">
               <p className="font-bold mb-1">संदर्भ:</p>
               {references.map((r, i) => (
                 <div key={i}>[{i + 1}] {r.title}</div>
@@ -572,7 +572,7 @@ export default function ChaupalComposer({
           {/* D-03: 7 Content Type Selector */}
           {!isEditing && (
             <div>
-              <label className="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-2">
+              <label className="block text-xs font-bold text-slate-600 dark:text-[#A1A1AA] mb-2">
                 प्रस्तुति का प्रकार चुनें
               </label>
               <div className="flex flex-wrap gap-1.5">
@@ -586,7 +586,7 @@ export default function ChaupalComposer({
                       className={`px-3 py-1.5 rounded-full text-xs font-bold border transition-colors cursor-pointer ${
                         active
                           ? "bg-[#f97316] text-white border-[#f97316]"
-                          : "bg-slate-50 dark:bg-slate-900 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-orange-300"
+                          : "bg-slate-50 dark:bg-[#1C1E22] text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-orange-300"
                       }`}
                     >
                       {t.labelHi}
@@ -615,7 +615,7 @@ export default function ChaupalComposer({
                     ? "मतदान का शीर्षक (वैकल्पिक)..."
                     : "शीर्षक लिखें (अनुशंसित)..."
             }
-            className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-900/60 px-4 py-2.5 text-base font-serif font-bold focus:outline-none focus:ring-2 focus:ring-[#f97316]"
+            className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/50 dark:bg-[#1C1E22]/60 px-4 py-2.5 text-base font-serif font-bold focus:outline-none focus:ring-2 focus:ring-[#f97316]"
           />
 
           {/* Topic & Discussion Room Selection */}
@@ -625,7 +625,7 @@ export default function ChaupalComposer({
                 value={topic}
                 onChange={(e) => setTopic(e.target.value)}
                 aria-label="विषय चुनें"
-                className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-[#f97316]"
+                className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#1C1E22] px-3 py-2 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-[#f97316]"
               >
                 <option value="">विषय चुनें (वैकल्पिक)</option>
                 {CHAUPAL_TOPICS.map((t) => (
@@ -639,7 +639,7 @@ export default function ChaupalComposer({
                 value={roomId}
                 onChange={(e) => setRoomId(e.target.value)}
                 aria-label="चर्चा कक्ष चुनें"
-                className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-[#f97316]"
+                className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#1C1E22] px-3 py-2 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-[#f97316]"
               >
                 <option value="">मुख्य चौपाल (सार्वजनिक फ़ीड)</option>
                 {rooms.map((r) => (
@@ -660,7 +660,7 @@ export default function ChaupalComposer({
                 onChange={(e) => setPollQuestion(e.target.value)}
                 maxLength={300}
                 placeholder="मतदान प्रश्न लिखें *"
-                className="w-full rounded-lg border border-indigo-200 dark:border-indigo-800 bg-white dark:bg-slate-900 px-3 py-2 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                className="w-full rounded-lg border border-indigo-200 dark:border-indigo-800 bg-white dark:bg-[#1C1E22] px-3 py-2 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500"
               />
               <div className="space-y-2">
                 {pollOptions.map((opt, idx) => (
@@ -675,7 +675,7 @@ export default function ChaupalComposer({
                       }}
                       maxLength={140}
                       placeholder={`विकल्प ${idx + 1}`}
-                      className="flex-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                      className="flex-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#1C1E22] px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500"
                     />
                     {pollOptions.length > 2 && (
                       <button
@@ -705,7 +705,7 @@ export default function ChaupalComposer({
                   <select
                     value={pollDurationHours}
                     onChange={(e) => setPollDurationHours(Number(e.target.value))}
-                    className="rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 py-1 text-xs"
+                    className="rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#1C1E22] px-2 py-1 text-xs"
                   >
                     <option value={24}>24 घंटे</option>
                     <option value={72}>3 दिन</option>
@@ -725,7 +725,7 @@ export default function ChaupalComposer({
                 value={debateProposition}
                 onChange={(e) => setDebateProposition(e.target.value)}
                 placeholder="केंद्रीय प्रस्ताव लिखें *"
-                className="w-full rounded-lg border border-rose-200 dark:border-rose-800 bg-white dark:bg-slate-900 px-3 py-2 text-sm font-semibold focus:outline-none"
+                className="w-full rounded-lg border border-rose-200 dark:border-rose-800 bg-white dark:bg-[#1C1E22] px-3 py-2 text-sm font-semibold focus:outline-none"
               />
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 <textarea
@@ -733,14 +733,14 @@ export default function ChaupalComposer({
                   onChange={(e) => setDebateSupport(e.target.value)}
                   rows={3}
                   placeholder="पक्ष में तर्क (वैकल्पिक)"
-                  className="rounded-lg border border-emerald-200 dark:border-emerald-900 bg-white dark:bg-slate-900 p-2.5 text-xs focus:outline-none"
+                  className="rounded-lg border border-emerald-200 dark:border-emerald-900 bg-white dark:bg-[#1C1E22] p-2.5 text-xs focus:outline-none"
                 />
                 <textarea
                   value={debateAgainst}
                   onChange={(e) => setDebateAgainst(e.target.value)}
                   rows={3}
                   placeholder="विपक्ष में तर्क (वैकल्पिक)"
-                  className="rounded-lg border border-rose-200 dark:border-rose-900 bg-white dark:bg-slate-900 p-2.5 text-xs focus:outline-none"
+                  className="rounded-lg border border-rose-200 dark:border-rose-900 bg-white dark:bg-[#1C1E22] p-2.5 text-xs focus:outline-none"
                 />
               </div>
               <textarea
@@ -748,7 +748,7 @@ export default function ChaupalComposer({
                 onChange={(e) => setDebateNeutral(e.target.value)}
                 rows={2}
                 placeholder="तटस्थ या स्वतंत्र दृष्टिकोण (वैकल्पिक)"
-                className="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-2.5 text-xs focus:outline-none"
+                className="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#1C1E22] p-2.5 text-xs focus:outline-none"
               />
             </div>
           )}
@@ -761,21 +761,21 @@ export default function ChaupalComposer({
                 value={resourceName}
                 onChange={(e) => setResourceName(e.target.value)}
                 placeholder="स्रोत का नाम (उदा. RBI रिपोर्ट 2026)"
-                className="rounded-lg border border-amber-200 dark:border-amber-800 bg-white dark:bg-slate-900 px-3 py-2 text-xs focus:outline-none"
+                className="rounded-lg border border-amber-200 dark:border-amber-800 bg-white dark:bg-[#1C1E22] px-3 py-2 text-xs focus:outline-none"
               />
               <input
                 type="url"
                 value={resourceUrl}
                 onChange={(e) => setResourceUrl(e.target.value)}
                 placeholder="स्रोत लिंक (https://...)"
-                className="rounded-lg border border-amber-200 dark:border-amber-800 bg-white dark:bg-slate-900 px-3 py-2 text-xs focus:outline-none"
+                className="rounded-lg border border-amber-200 dark:border-amber-800 bg-white dark:bg-[#1C1E22] px-3 py-2 text-xs focus:outline-none"
               />
             </div>
           )}
 
           {/* TipTap 12-Feature Rich Text Editor */}
-          <div className="rounded-xl border border-slate-200 dark:border-slate-700 overflow-hidden bg-white dark:bg-slate-950/40">
-            <div className="flex flex-wrap items-center gap-0.5 px-2 py-1.5 border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/80">
+          <div className="rounded-xl border border-slate-200 dark:border-slate-700 overflow-hidden bg-white dark:bg-[#101114]/40">
+            <div className="flex flex-wrap items-center gap-0.5 px-2 py-1.5 border-b border-slate-200 dark:border-[#303238] bg-slate-50 dark:bg-[#1C1E22]/80">
               <ToolBtn title="बोल्ड" onClick={() => editor?.chain().focus().toggleBold().run()} active={editor?.isActive("bold")}>
                 <Bold className="w-4 h-4" />
               </ToolBtn>
@@ -830,14 +830,14 @@ export default function ChaupalComposer({
 
           {/* @Mention Popover */}
           {mentionOpen && (
-            <div className="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 p-3 space-y-2">
+            <div className="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#1C1E22] p-3 space-y-2">
               <div className="flex items-center justify-between gap-2">
                 <input
                   type="text"
                   value={mentionQuery}
                   onChange={(e) => setMentionQuery(e.target.value)}
                   placeholder="उपयोगकर्ता का नाम या @username खोजें..."
-                  className="flex-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-1.5 text-xs focus:outline-none"
+                  className="flex-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#101114] px-3 py-1.5 text-xs focus:outline-none"
                 />
                 <button type="button" onClick={() => setMentionOpen(false)} className="text-slate-400 hover:text-slate-700 cursor-pointer">
                   <X className="w-4 h-4" />
@@ -866,13 +866,13 @@ export default function ChaupalComposer({
 
           {/* Video Link Panel */}
           {showVideoPanel && (
-            <div className="flex gap-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 p-3">
+            <div className="flex gap-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#1C1E22] p-3">
               <input
                 type="url"
                 value={videoInput}
                 onChange={(e) => setVideoInput(e.target.value)}
                 placeholder="YouTube या Vimeo HTTPS वीडियो लिंक पेस्ट करें..."
-                className="flex-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-1.5 text-xs focus:outline-none"
+                className="flex-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#101114] px-3 py-1.5 text-xs focus:outline-none"
               />
               <button
                 type="button"
@@ -930,7 +930,7 @@ export default function ChaupalComposer({
 
           {/* Citations & References Panel */}
           {showRefsPanel && (
-            <div className="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/60 p-3.5 space-y-2.5">
+            <div className="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#1C1E22]/60 p-3.5 space-y-2.5">
               <p className="text-xs font-bold text-slate-700 dark:text-slate-300 flex items-center gap-1">
                 <BookMarked className="w-3.5 h-3.5" /> संदर्भ एवं उद्धरण
               </p>
@@ -940,14 +940,14 @@ export default function ChaupalComposer({
                   value={refTitle}
                   onChange={(e) => setRefTitle(e.target.value)}
                   placeholder="संदर्भ शीर्षक / लेखक"
-                  className="sm:col-span-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-1.5 text-xs focus:outline-none"
+                  className="sm:col-span-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#101114] px-3 py-1.5 text-xs focus:outline-none"
                 />
                 <input
                   type="url"
                   value={refUrl}
                   onChange={(e) => setRefUrl(e.target.value)}
                   placeholder="https://..."
-                  className="sm:col-span-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-1.5 text-xs focus:outline-none"
+                  className="sm:col-span-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#101114] px-3 py-1.5 text-xs focus:outline-none"
                 />
                 <button
                   type="button"
@@ -960,7 +960,7 @@ export default function ChaupalComposer({
               {references.length > 0 && (
                 <ul className="space-y-1 text-xs">
                   {references.map((r, i) => (
-                    <li key={i} className="flex items-center justify-between gap-2 bg-white dark:bg-slate-950 px-2.5 py-1.5 rounded-lg border border-slate-100 dark:border-slate-800">
+                    <li key={i} className="flex items-center justify-between gap-2 bg-white dark:bg-[#101114] px-2.5 py-1.5 rounded-lg border border-slate-100 dark:border-[#303238]">
                       <span className="truncate">[{i + 1}] {r.title}</span>
                       <button type="button" onClick={() => setReferences(references.filter((_, idx) => idx !== i))} className="text-red-500 cursor-pointer"><X className="w-3.5 h-3.5" /></button>
                     </li>
@@ -986,7 +986,7 @@ export default function ChaupalComposer({
                     }
                   }}
                   placeholder="हैशटैग जोड़ें (Enter दबाएँ)"
-                  className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 pl-8 pr-3 py-2 text-xs focus:outline-none"
+                  className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#1C1E22] pl-8 pr-3 py-2 text-xs focus:outline-none"
                 />
               </div>
               <button
@@ -1015,7 +1015,7 @@ export default function ChaupalComposer({
               value={editSummary}
               onChange={(e) => setEditSummary(e.target.value)}
               placeholder="संपादन का संक्षिप्त विवरण (इतिहास हेतु)..."
-              className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 px-3 py-2 text-xs focus:outline-none"
+              className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#1C1E22] px-3 py-2 text-xs focus:outline-none"
             />
           )}
         </div>
@@ -1029,12 +1029,12 @@ export default function ChaupalComposer({
       )}
 
       {/* Action Buttons (Immediate Publish — D-04) */}
-      <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-100 dark:border-slate-800">
+      <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-100 dark:border-[#303238]">
         <button
           type="button"
           disabled={submitting || uploading}
           onClick={() => handleSubmit(true)}
-          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50 cursor-pointer"
+          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-[#23252A] disabled:opacity-50 cursor-pointer"
         >
           <Save className="w-3.5 h-3.5" /> ड्राफ्ट सहेजें
         </button>
@@ -1076,7 +1076,7 @@ function ToolBtn({
       className={`p-2 rounded-lg transition-colors cursor-pointer disabled:opacity-40 ${
         active
           ? "bg-orange-100 dark:bg-orange-950/60 text-[#f97316]"
-          : "text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-800"
+          : "text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-[#23252A]"
       }`}
     >
       {children}

@@ -58,7 +58,7 @@ export default async function PublicationDetailPage({
   return (
     <main className="mx-auto max-w-4xl px-5 sm:px-8 py-12 md:py-16 font-serif">
       <article className="space-y-8 text-stone-800 dark:text-stone-200">
-        <div className="text-xs text-stone-500 dark:text-stone-400">
+        <div className="text-xs text-stone-500 dark:text-[#A1A1AA]">
           <Link href="/publications" className="hover:text-[#c2410c] underline underline-offset-4">
             युवाक्षर प्रकाशन
           </Link>
@@ -66,8 +66,8 @@ export default async function PublicationDetailPage({
           <span>{PUBLICATION_TYPE_LABELS[p.publication_type].hi}</span>
         </div>
 
-        <header className="border-b border-stone-200 dark:border-stone-800 pb-8 space-y-4">
-          <div className="flex flex-wrap items-center gap-2 text-xs text-stone-500 dark:text-stone-400">
+        <header className="border-b border-stone-200 dark:border-[#303238] pb-8 space-y-4">
+          <div className="flex flex-wrap items-center gap-2 text-xs text-stone-500 dark:text-[#A1A1AA]">
             <span className="text-[#c2410c] dark:text-[#fb923c] font-semibold">
               {PUBLICATION_TYPE_LABELS[p.publication_type].hi}
             </span>
@@ -90,7 +90,7 @@ export default async function PublicationDetailPage({
             </p>
           )}
 
-          <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm text-stone-600 dark:text-stone-400 pt-2">
+          <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm text-stone-600 dark:text-[#A1A1AA] pt-2">
             {p.institutional_credit && <span>प्रकाशन श्रेय: {p.institutional_credit}</span>}
             {p.published_at && <span>प्रकाशन तिथि: {formatHindiDate(p.published_at)}</span>}
             {p.last_revised_at && <span>अंतिम संशोधन: {formatHindiDate(p.last_revised_at)}</span>}
@@ -110,7 +110,7 @@ export default async function PublicationDetailPage({
                   href={p.pdf_url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="border border-stone-300 dark:border-stone-700 px-5 py-2.5 text-sm font-semibold hover:bg-stone-100 dark:hover:bg-stone-800"
+                  className="border border-stone-300 dark:border-stone-700 px-5 py-2.5 text-sm font-semibold hover:bg-stone-100 dark:hover:bg-[#23252A]"
                 >
                   PDF डाउनलोड करें
                 </a>
@@ -123,7 +123,7 @@ export default async function PublicationDetailPage({
         {(p.cover_url || p.summary) && (
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8 items-start">
             {p.cover_url && (
-              <div className="md:col-span-1 border border-stone-200 dark:border-stone-800 bg-stone-100 dark:bg-stone-900">
+              <div className="md:col-span-1 border border-stone-200 dark:border-[#303238] bg-stone-100 dark:bg-[#1C1E22]">
                 <img src={p.cover_url} alt={p.title} className="w-full h-auto object-cover" />
               </div>
             )}
@@ -139,7 +139,7 @@ export default async function PublicationDetailPage({
 
         {/* Issuing authority / official document metadata (shown only when present) */}
         {(p.issuing_authority || p.document_date || p.reference_number || p.source_url) && (
-          <section className="border-t border-b border-stone-200 dark:border-stone-800 py-5 text-sm space-y-1.5">
+          <section className="border-t border-b border-stone-200 dark:border-[#303238] py-5 text-sm space-y-1.5">
             <h2 className="font-bold text-stone-900 dark:text-stone-100 mb-2">दस्तावेज विवरण</h2>
             {p.issuing_authority && <p>जारीकर्ता संस्था: {p.issuing_authority}</p>}
             {p.document_date && <p>दस्तावेज तिथि: {formatHindiDate(p.document_date)}</p>}
@@ -195,9 +195,9 @@ export default async function PublicationDetailPage({
 
         {/* Approved Public Supporting Documents */}
         {documents.length > 0 && (
-          <section className="border-t border-stone-200 dark:border-stone-800 pt-8 space-y-4">
+          <section className="border-t border-stone-200 dark:border-[#303238] pt-8 space-y-4">
             <h2 className="text-xl font-bold text-stone-900 dark:text-stone-100">संबंधित दस्तावेज</h2>
-            <div className="divide-y divide-stone-200 dark:divide-stone-800 border-t border-b border-stone-200 dark:border-stone-800">
+            <div className="divide-y divide-stone-200 dark:divide-stone-800 border-t border-b border-stone-200 dark:border-[#303238]">
               {documents.map((doc) => (
                 <div key={doc.id} className="py-4 flex flex-wrap items-start justify-between gap-4">
                   <div className="space-y-1 max-w-2xl">
@@ -206,7 +206,7 @@ export default async function PublicationDetailPage({
                       {doc.document_version ? ` • संस्करण ${doc.document_version}` : ""}
                     </p>
                     <h3 className="font-bold text-base text-stone-900 dark:text-stone-100">{doc.title}</h3>
-                    {doc.description && <p className="text-sm text-stone-600 dark:text-stone-400">{doc.description}</p>}
+                    {doc.description && <p className="text-sm text-stone-600 dark:text-[#A1A1AA]">{doc.description}</p>}
                     <p className="text-xs text-stone-500">
                       {[doc.issuing_authority, doc.reference_number, doc.document_date ? formatHindiDate(doc.document_date) : null]
                         .filter(Boolean)
@@ -231,7 +231,7 @@ export default async function PublicationDetailPage({
 
         {/* Citation & Revision Notices */}
         {(p.citation_text || p.revision_note || revisions.length > 0) && (
-          <section className="border-t border-stone-200 dark:border-stone-800 pt-8 space-y-4 text-sm text-stone-600 dark:text-stone-400">
+          <section className="border-t border-stone-200 dark:border-[#303238] pt-8 space-y-4 text-sm text-stone-600 dark:text-[#A1A1AA]">
             {p.citation_text && (
               <div>
                 <h2 className="font-bold text-stone-900 dark:text-stone-100 mb-1">उद्धरण (Citation)</h2>

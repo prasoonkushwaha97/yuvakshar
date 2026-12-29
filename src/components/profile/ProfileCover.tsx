@@ -141,7 +141,7 @@ export default function ProfileCover({
 
   return (
     <div
-      className="relative w-full overflow-hidden bg-[#EAE4D9] dark:bg-stone-900"
+      className="relative w-full overflow-hidden bg-[#EAE4D9] dark:bg-[#1C1E22]"
       style={{ aspectRatio: `${COVER_ASPECT_RATIO} / 1`, maxHeight: "420px", minHeight: "120px" }}
     >
       {/* Pure, unaltered panoramic cover banner — zero text, logos, slogans, gradients, or overlays */}
@@ -182,21 +182,21 @@ export default function ProfileCover({
             <div
               role="menu"
               aria-label="कवर फ़ोटो विकल्प"
-              className="absolute right-0 bottom-11 w-52 rounded-xl bg-[#FDFCF7] dark:bg-[#111827] text-stone-800 dark:text-stone-100 border border-stone-200 dark:border-stone-800 shadow-xl py-1.5 z-40 text-xs"
+              className="absolute right-0 bottom-11 w-52 rounded-xl bg-[#FDFCF7] dark:bg-[#111827] text-stone-800 dark:text-stone-100 border border-stone-200 dark:border-[#303238] shadow-xl py-1.5 z-40 text-xs"
             >
               <button
                 type="button"
                 role="menuitem"
                 onClick={openFilePicker}
-                className="w-full flex items-center gap-2.5 px-3.5 py-2.5 text-left hover:bg-stone-100 dark:hover:bg-stone-800/80 transition-colors cursor-pointer"
+                className="w-full flex items-center gap-2.5 px-3.5 py-2.5 text-left hover:bg-stone-100 dark:hover:bg-[#23252A]/80 transition-colors cursor-pointer"
               >
-                <ImagePlus className="w-4 h-4 text-stone-500 dark:text-stone-400 shrink-0" strokeWidth={1.7} />
+                <ImagePlus className="w-4 h-4 text-stone-500 dark:text-[#A1A1AA] shrink-0" strokeWidth={1.7} />
                 <span>{hasCustomCover ? "कवर फ़ोटो बदलें" : "कवर फ़ोटो अपलोड करें"}</span>
               </button>
 
               {hasCustomCover && (
                 <>
-                  <div className="my-1 border-t border-stone-200/75 dark:border-stone-800" />
+                  <div className="my-1 border-t border-stone-200/75 dark:border-[#303238]" />
                   <button
                     type="button"
                     role="menuitem"

@@ -120,7 +120,7 @@ export default function YuvaksharErrorState({
           <h1 className="font-serif font-black text-2xl md:text-4xl text-slate-900 dark:text-white tracking-tight leading-snug">
             {displayTitle}
           </h1>
-          <p className="font-sans text-sm md:text-base text-slate-600 dark:text-slate-400 max-w-md mx-auto leading-relaxed">
+          <p className="font-sans text-sm md:text-base text-slate-600 dark:text-[#A1A1AA] max-w-md mx-auto leading-relaxed">
             {displayDesc}
           </p>
         </div>
@@ -141,7 +141,7 @@ export default function YuvaksharErrorState({
           {showHomeButton && (
             <Link
               href="/"
-              className="w-full sm:w-auto px-6 py-3 rounded-xl bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-800 font-sans font-bold text-sm shadow-sm flex items-center justify-center gap-2 transition-all"
+              className="w-full sm:w-auto px-6 py-3 rounded-xl bg-white dark:bg-[#1C1E22] hover:bg-slate-100 dark:hover:bg-[#23252A] text-slate-800 dark:text-slate-200 border border-slate-200 dark:border-[#303238] font-sans font-bold text-sm shadow-sm flex items-center justify-center gap-2 transition-all"
             >
               <Home className="w-4 h-4 text-[#ea580c]" />
               <span>मुखपृष्ठ पर जाएँ</span>
@@ -152,7 +152,7 @@ export default function YuvaksharErrorState({
             <button
               onClick={handleGoBack}
               type="button"
-              className="w-full sm:w-auto px-5 py-3 rounded-xl text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white font-sans font-semibold text-sm flex items-center justify-center gap-1.5 transition-colors"
+              className="w-full sm:w-auto px-5 py-3 rounded-xl text-slate-600 dark:text-[#A1A1AA] hover:text-slate-900 dark:hover:text-white font-sans font-semibold text-sm flex items-center justify-center gap-1.5 transition-colors"
             >
               <ArrowLeft className="w-4 h-4" />
               <span>पिछले पृष्ठ पर जाएँ</span>
@@ -161,7 +161,7 @@ export default function YuvaksharErrorState({
         </div>
 
         {/* Brand Footer */}
-        <div className="pt-6 border-t border-slate-200/60 dark:border-slate-800/60 flex items-center justify-center gap-2 opacity-80">
+        <div className="pt-6 border-t border-slate-200/60 dark:border-[#303238]/60 flex items-center justify-center gap-2 opacity-80">
           <Image
             src="/yuvakshar_logo_official.png"
             alt="युवाक्षर"

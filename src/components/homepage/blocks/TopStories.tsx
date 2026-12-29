@@ -36,7 +36,7 @@ export default function TopStories() {
   if (topStories.length === 0) return null;
 
   return (
-    <SectionContainer bgClassName="bg-[#FAFAF9] dark:bg-[#1C1917]">
+    <SectionContainer bgClassName="bg-[#FAFAF9] dark:bg-[#101114]">
       <div className="w-full">
       {/* Section Header */}
       <div className="flex items-center justify-between mb-6 border-b border-gray-150 dark:border-gray-850 pb-3">
@@ -58,12 +58,12 @@ export default function TopStories() {
           return (
             <div 
               key={art.id} 
-              className="group flex flex-col h-full bg-white dark:bg-[#0E1322] rounded-3xl overflow-hidden border border-gray-150/80 dark:border-gray-855/80 shadow-[0_4px_20px_rgba(0,0,0,0.02)] dark:shadow-[0_4px_20px_rgba(0,0,0,0.12)] hover:shadow-[0_16px_40px_rgba(0,0,0,0.06)] dark:hover:shadow-[0_16px_40px_rgba(0,0,0,0.25)] hover:-translate-y-1 hover:border-[#f97316]/30 transition-all duration-300"
+              className="group flex flex-col h-full bg-white dark:bg-[#1C1E22] rounded-3xl overflow-hidden border border-gray-150/80 dark:border-gray-855/80 shadow-[0_4px_20px_rgba(0,0,0,0.02)] dark:shadow-[0_4px_20px_rgba(0,0,0,0.12)] hover:shadow-[0_16px_40px_rgba(0,0,0,0.06)] dark:hover:shadow-[0_16px_40px_rgba(0,0,0,0.25)] hover:-translate-y-1 hover:border-[#f97316]/30 transition-all duration-300"
             >
               {/* Image Section */}
               <Link 
                 href={getArticleUrl(art)} 
-                className="block relative aspect-[16/10] w-full overflow-hidden bg-gray-100 dark:bg-gray-900 border-b border-gray-150 dark:border-gray-850 shrink-0"
+                className="block relative aspect-[16/10] w-full overflow-hidden bg-gray-100 dark:bg-[#1C1E22] border-b border-gray-150 dark:border-gray-850 shrink-0"
               >
                 <Image src={imageUrl} alt={title} onError={handleImageError} className="w-full h-full object-cover group-hover:scale-[1.01] transition-transform duration-700 ease-out" loading="lazy" fill unoptimized />
                 <div className="absolute top-3 left-3 z-10">
@@ -85,7 +85,7 @@ export default function TopStories() {
                 </Link>
 
                 {/* Summary */}
-                <p className="text-gray-555 dark:text-gray-400 text-xs md:text-sm leading-relaxed mb-4 font-serif line-clamp-2">
+                <p className="text-gray-555 dark:text-[#A1A1AA] text-xs md:text-sm leading-relaxed mb-4 font-serif line-clamp-2">
                   {summary}
                 </p>
 

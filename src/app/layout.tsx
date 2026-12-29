@@ -194,11 +194,16 @@ export default async function RootLayout({
     >
       <head>
         <script
+          dangerouslySetInnerHTML={{
+            __html: `(function(){try{var p=localStorage.getItem('theme_preference')||'system';var d=p==='dark'||(p==='system'&&window.matchMedia('(prefers-color-scheme:dark)').matches);document.documentElement.classList.toggle('dark',d);}catch(e){}})();`,
+          }}
+        />
+        <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: safeJsonLd(orgJsonLd) }}
         />
       </head>
-      <body className="min-h-full flex flex-col bg-white text-[#0F172A] dark:bg-[#0A0F1D] dark:text-slate-200 font-sans antialiased pb-16 lg:pb-0">
+      <body className="min-h-full flex flex-col bg-white text-[#0F172A] dark:bg-[#101114] dark:text-[#F5F5F5] font-sans antialiased pb-16 lg:pb-0">
         <CmsProvider
           initialSettings={mergedSettings}
           initialNavigation={navigationMenus}

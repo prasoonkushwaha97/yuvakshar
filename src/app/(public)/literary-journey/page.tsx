@@ -27,8 +27,8 @@ export default function LiteraryJourneyPage() {
 
   if (!currentUser) {
     return (
-      <div className="min-h-screen bg-slate-50 dark:bg-[#0A0F1D] flex items-center justify-center p-4">
-        <div className="max-w-md w-full bg-white dark:bg-slate-900 p-8 rounded-3xl shadow-sm text-center border border-slate-200 dark:border-slate-800">
+      <div className="min-h-screen bg-slate-50 dark:bg-[#101114] flex items-center justify-center p-4">
+        <div className="max-w-md w-full bg-white dark:bg-[#1C1E22] p-8 rounded-3xl shadow-sm text-center border border-slate-200 dark:border-[#303238]">
           <Lock className="w-12 h-12 text-primary mx-auto mb-4" />
           <h2 className="text-2xl font-bold font-serif mb-2">लॉगिन आवश्यक है</h2>
           <p className="text-sm text-slate-500 mb-6">अपनी साहित्यिक यात्रा और पठन अंतर्दृष्टि देखने के लिए कृपया लॉगिन करें।</p>
@@ -41,7 +41,7 @@ export default function LiteraryJourneyPage() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-[#0A0F1D] text-slate-900 dark:text-slate-100 font-hindi pb-20">
+    <div className="min-h-screen bg-slate-50 dark:bg-[#101114] text-slate-900 dark:text-slate-100 font-hindi pb-20">
       <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
         
         <div className="mb-10">
@@ -59,22 +59,22 @@ export default function LiteraryJourneyPage() {
             
             {/* Core Stats */}
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-              <div className="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm text-center">
+              <div className="bg-white dark:bg-[#1C1E22] p-5 rounded-2xl border border-slate-200 dark:border-[#303238] shadow-sm text-center">
                 <BookOpen className="w-6 h-6 text-primary mx-auto mb-2 opacity-80" />
                 <span className="block text-[10px] text-slate-400 font-bold uppercase tracking-widest mb-1">पढ़े गए लेख</span>
                 <p className="text-2xl font-black font-serif text-slate-800 dark:text-white">{totalReadArticles}</p>
               </div>
-              <div className="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm text-center">
+              <div className="bg-white dark:bg-[#1C1E22] p-5 rounded-2xl border border-slate-200 dark:border-[#303238] shadow-sm text-center">
                 <Flame className="w-6 h-6 text-orange-500 mx-auto mb-2 opacity-80" />
                 <span className="block text-[10px] text-slate-400 font-bold uppercase tracking-widest mb-1">रीडिंग स्ट्रीक</span>
                 <p className="text-2xl font-black font-serif text-slate-800 dark:text-white">{Math.min(userAttempts.length, 12)} <span className="text-sm font-normal text-slate-400">दिन</span></p>
               </div>
-              <div className="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm text-center">
+              <div className="bg-white dark:bg-[#1C1E22] p-5 rounded-2xl border border-slate-200 dark:border-[#303238] shadow-sm text-center">
                 <Star className="w-6 h-6 text-amber-500 mx-auto mb-2 opacity-80" />
                 <span className="block text-[10px] text-slate-400 font-bold uppercase tracking-widest mb-1">शब्द पढ़े (अनुमानित)</span>
                 <p className="text-2xl font-black font-serif text-slate-800 dark:text-white">{readWords > 1000 ? (readWords/1000).toFixed(1) + 'k' : readWords}</p>
               </div>
-              <div className="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm text-center">
+              <div className="bg-white dark:bg-[#1C1E22] p-5 rounded-2xl border border-slate-200 dark:border-[#303238] shadow-sm text-center">
                 <Activity className="w-6 h-6 text-blue-500 mx-auto mb-2 opacity-80" />
                 <span className="block text-[10px] text-slate-400 font-bold uppercase tracking-widest mb-1">कुल समय</span>
                 <p className="text-2xl font-black font-serif text-slate-800 dark:text-white">{Math.round(totalMinutes)} <span className="text-sm font-normal text-slate-400">मिनट</span></p>
@@ -82,7 +82,7 @@ export default function LiteraryJourneyPage() {
             </div>
 
             {/* Reading Timeline / History */}
-            <div className="bg-white dark:bg-slate-900 p-6 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-sm">
+            <div className="bg-white dark:bg-[#1C1E22] p-6 rounded-3xl border border-slate-200 dark:border-[#303238] shadow-sm">
               <h3 className="text-lg font-bold font-serif mb-6 flex items-center gap-2">
                 <span className="w-1.5 h-5 bg-primary rounded-full block"></span>
                 हालिया पठन इतिहास
@@ -94,7 +94,7 @@ export default function LiteraryJourneyPage() {
                     const art = articles.find(a => a.id === att.articleId);
                     if (!art) return null;
                     return (
-                      <div key={idx} className="relative pl-6 pb-6 border-l-2 border-slate-100 dark:border-slate-800 last:pb-0 last:border-0">
+                      <div key={idx} className="relative pl-6 pb-6 border-l-2 border-slate-100 dark:border-[#303238] last:pb-0 last:border-0">
                         <div className="absolute -left-[5px] top-1 w-2 h-2 rounded-full bg-primary ring-4 ring-white dark:ring-slate-900" />
                         <span className="text-[10px] text-slate-400 font-mono block mb-1">
                           {new Date(att.timestamp).toLocaleDateString("hi-IN")}
@@ -130,7 +130,7 @@ export default function LiteraryJourneyPage() {
               </p>
             </div>
 
-            <div className="bg-white dark:bg-slate-900 p-6 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-sm">
+            <div className="bg-white dark:bg-[#1C1E22] p-6 rounded-3xl border border-slate-200 dark:border-[#303238] shadow-sm">
               <h3 className="text-lg font-bold font-serif mb-4 flex items-center gap-2">
                 <span className="w-1.5 h-5 bg-primary rounded-full block"></span>
                 रुचिकर श्रेणियां

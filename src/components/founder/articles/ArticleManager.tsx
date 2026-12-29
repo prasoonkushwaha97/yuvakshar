@@ -223,11 +223,11 @@ export default function ArticleManager({
   const getStatusBadge = (status: ArticleStatus) => {
     switch (status) {
       case ArticleStatus.Published: return <span className="px-2.5 py-1 bg-emerald-100 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400 rounded-md text-xs font-medium">Published</span>;
-      case ArticleStatus.Draft: return <span className="px-2.5 py-1 bg-slate-100 text-slate-700 dark:bg-slate-500/10 dark:text-slate-400 rounded-md text-xs font-medium">Draft</span>;
+      case ArticleStatus.Draft: return <span className="px-2.5 py-1 bg-slate-100 text-slate-700 dark:bg-slate-500/10 dark:text-[#A1A1AA] rounded-md text-xs font-medium">Draft</span>;
       case ArticleStatus.Submitted: return <span className="px-2.5 py-1 bg-amber-100 text-amber-700 dark:bg-amber-500/10 dark:text-amber-400 rounded-md text-xs font-medium">Submitted</span>;
       case ArticleStatus.RevisionRequested: return <span className="px-2.5 py-1 bg-orange-100 text-orange-700 dark:bg-orange-500/10 dark:text-orange-400 rounded-md text-xs font-medium">Needs Revision</span>;
       case ArticleStatus.Rejected: return <span className="px-2.5 py-1 bg-red-100 text-red-700 dark:bg-red-500/10 dark:text-red-400 rounded-md text-xs font-medium">Rejected</span>;
-      default: return <span className="px-2.5 py-1 bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-400 rounded-md text-xs font-medium capitalize">{status}</span>;
+      default: return <span className="px-2.5 py-1 bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-[#A1A1AA] rounded-md text-xs font-medium capitalize">{status}</span>;
     }
   };
 
@@ -267,7 +267,7 @@ export default function ArticleManager({
       </div>
 
       {/* Tabs */}
-      <div className="flex items-center gap-1 overflow-x-auto pb-2 border-b border-slate-200 dark:border-slate-800 scrollbar-hide">
+      <div className="flex items-center gap-1 overflow-x-auto pb-2 border-b border-slate-200 dark:border-[#303238] scrollbar-hide">
         {tabs.map(tab => (
           <button
             key={tab.id}
@@ -275,11 +275,11 @@ export default function ArticleManager({
             className={`px-4 py-2 text-sm font-medium rounded-t-lg transition-colors whitespace-nowrap flex items-center gap-2 ${
               activeStatus === tab.id && !isFeaturedFilter
                 ? "text-primary border-b-2 border-primary bg-primary/5 dark:bg-primary/10"
-                : "text-slate-600 hover:text-slate-900 hover:bg-slate-50 dark:text-slate-400 dark:hover:text-white dark:hover:bg-slate-800/50"
+                : "text-slate-600 hover:text-slate-900 hover:bg-slate-50 dark:text-[#A1A1AA] dark:hover:text-white dark:hover:bg-[#23252A]/50"
             }`}
           >
             {tab.label}
-            <span className="bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 py-0.5 px-2 rounded-full text-xs">
+            <span className="bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-[#A1A1AA] py-0.5 px-2 rounded-full text-xs">
               {tab.count}
             </span>
           </button>
@@ -289,7 +289,7 @@ export default function ArticleManager({
             className={`px-4 py-2 text-sm font-medium rounded-t-lg transition-colors whitespace-nowrap flex items-center gap-2 ml-4 ${
               isFeaturedFilter
                 ? "text-amber-500 border-b-2 border-amber-500 bg-amber-500/5 dark:bg-amber-500/10"
-                : "text-slate-600 hover:text-amber-500 hover:bg-slate-50 dark:text-slate-400 dark:hover:text-amber-400 dark:hover:bg-slate-800/50"
+                : "text-slate-600 hover:text-amber-500 hover:bg-slate-50 dark:text-[#A1A1AA] dark:hover:text-amber-400 dark:hover:bg-[#23252A]/50"
             }`}
           >
             <Star className="w-4 h-4" />
@@ -298,7 +298,7 @@ export default function ArticleManager({
       </div>
 
       {/* Toolbar */}
-      <div className="flex flex-col sm:flex-row items-center justify-between gap-4 bg-white dark:bg-slate-900 p-2 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm">
+      <div className="flex flex-col sm:flex-row items-center justify-between gap-4 bg-white dark:bg-[#1C1E22] p-2 rounded-xl border border-slate-200 dark:border-[#303238] shadow-sm">
         <div className="flex items-center gap-2 w-full sm:w-auto">
           <form onSubmit={handleSearch} className="relative w-full sm:w-80">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
@@ -307,7 +307,7 @@ export default function ArticleManager({
               placeholder="Search articles..." 
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
-              className="w-full pl-10 pr-4 py-2.5 bg-slate-50 dark:bg-[#0A0F1D] border border-transparent focus:border-primary focus:bg-white dark:focus:bg-[#0A0F1D] rounded-lg outline-none transition-all text-sm text-slate-900 dark:text-white"
+              className="w-full pl-10 pr-4 py-2.5 bg-slate-50 dark:bg-[#101114] border border-transparent focus:border-primary focus:bg-white dark:focus:bg-[#0A0F1D] rounded-lg outline-none transition-all text-sm text-slate-900 dark:text-white"
             />
           </form>
           {searchInput && (
@@ -324,14 +324,14 @@ export default function ArticleManager({
             <button onClick={() => handleBulkEditorialPick(true)} className="text-sm font-medium text-amber-600 dark:text-amber-400 hover:text-amber-700 transition-colors flex items-center gap-1">
               <Star className="w-4 h-4 fill-amber-500" /> Add to Editorial Picks
             </button>
-            <button onClick={() => handleBulkEditorialPick(false)} className="text-sm font-medium text-slate-600 dark:text-slate-400 hover:text-slate-900 transition-colors flex items-center gap-1">
+            <button onClick={() => handleBulkEditorialPick(false)} className="text-sm font-medium text-slate-600 dark:text-[#A1A1AA] hover:text-slate-900 transition-colors flex items-center gap-1">
               ⭐ Remove Editorial Pick
             </button>
             <div className="w-px h-4 bg-primary/20"></div>
             <button onClick={() => handleBulkUpdateStatus(ArticleStatus.Published)} className="text-sm font-medium text-emerald-600 dark:text-emerald-400 hover:text-emerald-700 transition-colors flex items-center gap-1">
               <UploadCloud className="w-4 h-4" /> Publish
             </button>
-            <button onClick={() => handleBulkUpdateStatus(ArticleStatus.Archived)} className="text-sm font-medium text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors flex items-center gap-1">
+            <button onClick={() => handleBulkUpdateStatus(ArticleStatus.Archived)} className="text-sm font-medium text-slate-600 dark:text-[#A1A1AA] hover:text-slate-900 dark:hover:text-white transition-colors flex items-center gap-1">
               <Archive className="w-4 h-4" /> Archive
             </button>
             <button onClick={handleBulkDelete} className="text-sm font-medium text-red-600 dark:text-red-400 hover:text-red-700 dark:hover:text-red-300 transition-colors flex items-center gap-1">
@@ -342,10 +342,10 @@ export default function ArticleManager({
       </div>
 
       {/* Table */}
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden shadow-sm hidden md:block">
+      <div className="bg-white dark:bg-[#1C1E22] border border-slate-200 dark:border-[#303238] rounded-xl overflow-hidden shadow-sm hidden md:block">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm whitespace-nowrap">
-            <thead className="bg-slate-50 dark:bg-slate-800/50 text-slate-500 dark:text-slate-400 uppercase text-[11px] font-semibold tracking-wider border-b border-slate-200 dark:border-slate-800">
+            <thead className="bg-slate-50 dark:bg-slate-800/50 text-slate-500 dark:text-[#A1A1AA] uppercase text-[11px] font-semibold tracking-wider border-b border-slate-200 dark:border-[#303238]">
               <tr>
                 <th className="px-4 py-4 w-12 text-center">
                   <input 
@@ -364,10 +364,10 @@ export default function ArticleManager({
                 <th className="px-4 py-4 text-right">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100 dark:divide-slate-800/50">
+            <tbody className="divide-y divide-slate-100 dark:divide-[#303238]/50">
               {articles?.length > 0 ? (
                 articles.map(article => (
-                  <tr key={article.id} onClick={() => router.push(`/admin/articles/${article.id}`)} className="hover:bg-slate-50/80 dark:hover:bg-slate-800/30 transition-colors group cursor-pointer">
+                  <tr key={article.id} onClick={() => router.push(`/admin/articles/${article.id}`)} className="hover:bg-slate-50/80 dark:hover:bg-[#23252A]/30 transition-colors group cursor-pointer">
                     <td className="px-4 py-4 text-center" onClick={e => e.stopPropagation()}>
                       <input 
                         type="checkbox" 
@@ -387,7 +387,7 @@ export default function ArticleManager({
                           </span>
                         )}
                       </div>
-                      <div className="text-xs text-slate-500 dark:text-slate-400 mt-1 flex items-center gap-2">
+                      <div className="text-xs text-slate-500 dark:text-[#A1A1AA] mt-1 flex items-center gap-2">
                         {article.categories ? (
                           <button onClick={(e) => { e.stopPropagation(); updateUrlParams({ category_id: article.categories!.id }); }} className="flex items-center gap-1 hover:text-primary transition-colors">
                              <span className="w-2 h-2 rounded-full" style={{ backgroundColor: article.categories.color || '#94a3b8' }}></span>
@@ -418,12 +418,12 @@ export default function ArticleManager({
                       <button 
                         onClick={(e) => handleToggleFeatured(e, article.id, article.is_featured)}
                         disabled={isPending}
-                        className={`p-1.5 rounded-md transition-colors disabled:opacity-50 ${article.is_featured ? 'text-amber-500 bg-amber-500/10' : 'text-slate-300 dark:text-slate-600 hover:text-amber-500 hover:bg-slate-100 dark:hover:bg-slate-800'}`}
+                        className={`p-1.5 rounded-md transition-colors disabled:opacity-50 ${article.is_featured ? 'text-amber-500 bg-amber-500/10' : 'text-slate-300 dark:text-slate-600 hover:text-amber-500 hover:bg-slate-100 dark:hover:bg-[#23252A]'}`}
                       >
                         <Star className={`w-5 h-5 ${article.is_featured ? 'fill-current' : ''}`} />
                       </button>
                     </td>
-                    <td className="px-4 py-4 text-slate-500 dark:text-slate-400">
+                    <td className="px-4 py-4 text-slate-500 dark:text-[#A1A1AA]">
                       <div className="flex flex-col gap-1">
                          {article.deadline ? (
                             <span className="flex items-center gap-1 font-medium text-amber-600 dark:text-amber-400"><Clock className="w-3.5 h-3.5" /> {format(new Date(article.deadline), 'MMM d, yy')}</span>
@@ -438,13 +438,13 @@ export default function ArticleManager({
                           <Edit2 className="w-4 h-4" />
                         </Link>
                         <div className="relative" onClick={(e) => e.stopPropagation()}>
-                          <button onClick={(e) => handleActionMenuClick(e, article.id)} className="p-2 text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition-colors">
+                          <button onClick={(e) => handleActionMenuClick(e, article.id)} className="p-2 text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#23252A] rounded-lg transition-colors">
                             <MoreHorizontal className="w-4 h-4" />
                           </button>
                           
                           {activeMenu === article.id && (
-                            <div className="absolute right-0 mt-2 w-48 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg shadow-xl z-20 py-1 overflow-hidden text-left">
-                              <Link href={`/${article.slug}`} target="_blank" className="w-full text-left px-4 py-2 text-sm text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center">
+                            <div className="absolute right-0 mt-2 w-48 bg-white dark:bg-[#1C1E22] border border-slate-200 dark:border-[#303238] rounded-lg shadow-xl z-20 py-1 overflow-hidden text-left">
+                              <Link href={`/${article.slug}`} target="_blank" className="w-full text-left px-4 py-2 text-sm text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-[#23252A] flex items-center">
                                 <Eye className="w-4 h-4 mr-2 text-slate-400" /> Preview
                               </Link>
                               <button onClick={() => {
@@ -457,7 +457,7 @@ export default function ArticleManager({
                                     toast.error("Failed to duplicate");
                                   }
                                 });
-                              }} className="w-full text-left px-4 py-2 text-sm text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center">
+                              }} className="w-full text-left px-4 py-2 text-sm text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-[#23252A] flex items-center">
                                 <Copy className="w-4 h-4 mr-2 text-slate-400" /> Duplicate
                               </button>
                               <div className="h-px bg-slate-100 dark:bg-slate-800 my-1"></div>
@@ -466,7 +466,7 @@ export default function ArticleManager({
                                 {article.is_editor_pick ? "⭐ Remove from Editorial Picks" : "⭐ Add to Editorial Picks"}
                               </button>
                               <div className="h-px bg-slate-100 dark:bg-slate-800 my-1"></div>
-                              <button onClick={() => { setSelectedArticleId(article.id); setAssignModalOpen(true); setActiveMenu(null); }} className="w-full text-left px-4 py-2 text-sm text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center">
+                              <button onClick={() => { setSelectedArticleId(article.id); setAssignModalOpen(true); setActiveMenu(null); }} className="w-full text-left px-4 py-2 text-sm text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-[#23252A] flex items-center">
                                 <UserPlus className="w-4 h-4 mr-2 text-slate-400" /> Assign Editor
                               </button>
                               <div className="h-px bg-slate-100 dark:bg-slate-800 my-1"></div>
@@ -527,7 +527,7 @@ export default function ArticleManager({
       <div className="md:hidden space-y-4">
          {articles?.length > 0 ? (
            articles.map(article => (
-              <div key={article.id} className="bg-white dark:bg-slate-900 p-4 rounded-xl shadow-sm border border-slate-200 dark:border-slate-800 flex flex-col gap-3">
+              <div key={article.id} className="bg-white dark:bg-[#1C1E22] p-4 rounded-xl shadow-sm border border-slate-200 dark:border-[#303238] flex flex-col gap-3">
                  <div className="flex justify-between items-start gap-2">
                     <Link href={`/admin/articles/${article.id}`} className="font-bold text-slate-900 dark:text-white leading-tight">
                       {article.title_hi}
@@ -555,7 +555,7 @@ export default function ArticleManager({
                     )}
                  </div>
 
-                 <div className="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-400">
+                 <div className="flex items-center gap-2 text-xs text-slate-600 dark:text-[#A1A1AA]">
                    <div className="flex items-center gap-1.5">
                      <Avatar url={article.profiles?.avatar_url} alt={article.profiles?.name || ''} name={article.profiles?.name} className="w-5 h-5" />
                      <span className="font-medium">{article.profiles?.name || 'Unknown'}</span>
@@ -567,7 +567,7 @@ export default function ArticleManager({
                    </div>
                  </div>
 
-                 <div className="pt-3 mt-1 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between">
+                 <div className="pt-3 mt-1 border-t border-slate-100 dark:border-[#303238] flex items-center justify-between">
                     <div className="flex items-center gap-2">
                       <input 
                         type="checkbox" 
@@ -581,13 +581,13 @@ export default function ArticleManager({
                       <Link href={`/admin/articles/${article.id}`} className="text-primary font-medium text-sm flex items-center gap-1">
                         <Edit2 className="w-3.5 h-3.5" /> Edit
                       </Link>
-                      <button onClick={(e) => handleActionMenuClick(e, article.id + '_mobile')} className="p-1.5 text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition-colors">
+                      <button onClick={(e) => handleActionMenuClick(e, article.id + '_mobile')} className="p-1.5 text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#23252A] rounded-lg transition-colors">
                         <MoreHorizontal className="w-4 h-4" />
                       </button>
                       
                       {activeMenu === article.id + '_mobile' && (
-                            <div className="absolute right-0 bottom-full mb-2 w-48 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg shadow-xl z-20 py-1 overflow-hidden text-left">
-                              <Link href={`/${article.slug}`} target="_blank" className="w-full text-left px-4 py-2 text-sm text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center">
+                            <div className="absolute right-0 bottom-full mb-2 w-48 bg-white dark:bg-[#1C1E22] border border-slate-200 dark:border-[#303238] rounded-lg shadow-xl z-20 py-1 overflow-hidden text-left">
+                              <Link href={`/${article.slug}`} target="_blank" className="w-full text-left px-4 py-2 text-sm text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-[#23252A] flex items-center">
                                 <Eye className="w-4 h-4 mr-2 text-slate-400" /> Preview
                               </Link>
                               <button onClick={() => {
@@ -600,11 +600,11 @@ export default function ArticleManager({
                                     toast.error("Failed to duplicate");
                                   }
                                 });
-                              }} className="w-full text-left px-4 py-2 text-sm text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center">
+                              }} className="w-full text-left px-4 py-2 text-sm text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-[#23252A] flex items-center">
                                 <Copy className="w-4 h-4 mr-2 text-slate-400" /> Duplicate
                               </button>
                               <div className="h-px bg-slate-100 dark:bg-slate-800 my-1"></div>
-                              <button onClick={() => { setSelectedArticleId(article.id); setAssignModalOpen(true); setActiveMenu(null); }} className="w-full text-left px-4 py-2 text-sm text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center">
+                              <button onClick={() => { setSelectedArticleId(article.id); setAssignModalOpen(true); setActiveMenu(null); }} className="w-full text-left px-4 py-2 text-sm text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-[#23252A] flex items-center">
                                 <UserPlus className="w-4 h-4 mr-2 text-slate-400" /> Assign Editor
                               </button>
                               <div className="h-px bg-slate-100 dark:bg-slate-800 my-1"></div>
@@ -651,7 +651,7 @@ export default function ArticleManager({
 
         {/* Pagination */}
         {totalPages > 1 && (
-          <div className="flex items-center justify-between px-6 py-4 border-t border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/50">
+          <div className="flex items-center justify-between px-6 py-4 border-t border-slate-200 dark:border-[#303238] bg-slate-50/50 dark:bg-[#1C1E22]/50">
             <span className="text-sm text-slate-500">
               Showing <span className="font-medium text-slate-900 dark:text-white">{(currentPage - 1) * currentLimit + 1}</span> to <span className="font-medium text-slate-900 dark:text-white">{Math.min(currentPage * currentLimit, totalCount)}</span> of <span className="font-medium text-slate-900 dark:text-white">{totalCount}</span>
             </span>
@@ -659,7 +659,7 @@ export default function ArticleManager({
               <button 
                 onClick={() => updateUrlParams({ page: (currentPage - 1).toString() })}
                 disabled={currentPage <= 1 || isPending}
-                className="p-2 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                className="p-2 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-600 dark:text-[#A1A1AA] hover:bg-slate-50 dark:hover:bg-[#23252A] disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
               >
                 <ChevronLeft className="w-4 h-4" />
               </button>
@@ -669,7 +669,7 @@ export default function ArticleManager({
               <button 
                 onClick={() => updateUrlParams({ page: (currentPage + 1).toString() })}
                 disabled={currentPage >= totalPages || isPending}
-                className="p-2 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                className="p-2 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-600 dark:text-[#A1A1AA] hover:bg-slate-50 dark:hover:bg-[#23252A] disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
               >
                 <ChevronRight className="w-4 h-4" />
               </button>
@@ -681,8 +681,8 @@ export default function ArticleManager({
       {/* Assignment Modal */}
       {assignModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm">
-          <div className="bg-white dark:bg-slate-900 rounded-xl shadow-xl w-full max-w-md overflow-hidden flex flex-col">
-            <div className="flex items-center justify-between p-4 border-b border-slate-200 dark:border-slate-800">
+          <div className="bg-white dark:bg-[#1C1E22] rounded-xl shadow-xl w-full max-w-md overflow-hidden flex flex-col">
+            <div className="flex items-center justify-between p-4 border-b border-slate-200 dark:border-[#303238]">
               <h3 className="font-bold text-slate-900 dark:text-white flex items-center gap-2">
                 <UserPlus className="w-5 h-5 text-primary" /> Assign Editor
               </h3>
@@ -713,9 +713,9 @@ export default function ArticleManager({
                         }
                       });
                     }}
-                    className="w-full flex items-center justify-between p-3 rounded-lg border border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors"
+                    className="w-full flex items-center justify-between p-3 rounded-lg border border-slate-200 dark:border-[#303238] hover:bg-slate-50 dark:hover:bg-[#23252A]/50 transition-colors"
                   >
-                    <span className="text-sm font-medium text-slate-600 dark:text-slate-400">Unassign</span>
+                    <span className="text-sm font-medium text-slate-600 dark:text-[#A1A1AA]">Unassign</span>
                   </button>
                   {adminUsers.map(user => (
                     <button 
@@ -732,7 +732,7 @@ export default function ArticleManager({
                           }
                         });
                       }}
-                      className="w-full flex items-center gap-3 p-3 rounded-lg border border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/50 hover:border-primary/30 transition-colors text-left"
+                      className="w-full flex items-center gap-3 p-3 rounded-lg border border-slate-200 dark:border-[#303238] hover:bg-slate-50 dark:hover:bg-[#23252A]/50 hover:border-primary/30 transition-colors text-left"
                     >
                       <Avatar url={user.avatar_url} alt={user.name || ''} name={user.name} className="w-8 h-8" />
                       <div>

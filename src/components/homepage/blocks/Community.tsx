@@ -33,7 +33,7 @@ export default function Community() {
           </div>
           <Link
             href="/community"
-            className="bg-black hover:bg-[#f97316] text-white dark:bg-gray-900 dark:hover:bg-[#f97316] px-5 py-2.5 rounded-full font-bold font-sans transition-colors uppercase tracking-widest text-[10px] shadow-sm flex items-center shrink-0 cursor-pointer"
+            className="bg-black hover:bg-[#f97316] text-white dark:bg-[#1C1E22] dark:hover:bg-[#f97316] px-5 py-2.5 rounded-full font-bold font-sans transition-colors uppercase tracking-widest text-[10px] shadow-sm flex items-center shrink-0 cursor-pointer"
           >
             <span>{locale === "hi" ? "चौपाल में शामिल हों" : "Join Chaupal"}</span>
             <ArrowRight className="w-3.5 h-3.5 ml-2" />
@@ -57,7 +57,7 @@ export default function Community() {
                 </h5>
               </div>
 
-              <div className="flex items-center justify-between border-t border-gray-200/80 dark:border-gray-800/80 pt-3">
+              <div className="flex items-center justify-between border-t border-gray-200/80 dark:border-[#303238]/80 pt-3">
                 <div className="flex -space-x-1.5 overflow-hidden">
                   {topic.activeUsers.map((u, i) => (
                     <div

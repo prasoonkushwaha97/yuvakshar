@@ -82,9 +82,9 @@ export default function NotificationBell() {
       {open && (
         <div
           role="menu"
-          className="absolute right-0 mt-2 w-[320px] sm:w-[360px] max-w-[calc(100vw-24px)] bg-white dark:bg-[#0F172A] border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl overflow-hidden z-50"
+          className="absolute right-0 mt-2 w-[320px] sm:w-[360px] max-w-[calc(100vw-24px)] bg-white dark:bg-[#1C1E22] border border-slate-200 dark:border-[#303238] rounded-2xl shadow-2xl overflow-hidden z-50"
         >
-          <div className="flex items-center justify-between px-4 py-3 border-b border-slate-100 dark:border-slate-800">
+          <div className="flex items-center justify-between px-4 py-3 border-b border-slate-100 dark:border-[#303238]">
             <div className="flex items-center gap-2">
               <h3 className="text-sm font-bold text-slate-900 dark:text-white">सूचनाएँ</h3>
               {unreadCount > 0 && (
@@ -105,7 +105,7 @@ export default function NotificationBell() {
             )}
           </div>
 
-          <div className="max-h-[360px] overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800/80">
+          <div className="max-h-[360px] overflow-y-auto divide-y divide-slate-100 dark:divide-[#303238]/80">
             {isLoading && items.length === 0 ? (
               <div className="py-10 flex items-center justify-center text-slate-400">
                 <Loader2 className="w-5 h-5 animate-spin" />
@@ -135,7 +135,7 @@ export default function NotificationBell() {
                     key={item.id}
                     className={`flex items-start gap-3 px-4 py-3 transition-colors ${
                       item.isRead
-                        ? "bg-transparent hover:bg-slate-50 dark:hover:bg-slate-800/40"
+                        ? "bg-transparent hover:bg-slate-50 dark:hover:bg-[#23252A]/40"
                         : "bg-orange-50/40 dark:bg-orange-950/15 hover:bg-orange-50/70 dark:hover:bg-orange-950/25"
                     }`}
                   >
@@ -151,7 +151,7 @@ export default function NotificationBell() {
                       className="flex-1 min-w-0"
                     >
                       <p className="text-xs font-bold text-slate-900 dark:text-white line-clamp-1">{item.title}</p>
-                      <p className="text-xs text-slate-600 dark:text-slate-400 line-clamp-2 mt-0.5 leading-relaxed">
+                      <p className="text-xs text-slate-600 dark:text-[#A1A1AA] line-clamp-2 mt-0.5 leading-relaxed">
                         {item.message}
                       </p>
                       <p className="text-[11px] text-slate-400 mt-1">{formatRelativeTimeHi(item.createdAt)}</p>
@@ -173,7 +173,7 @@ export default function NotificationBell() {
             )}
           </div>
 
-          <div className="border-t border-slate-100 dark:border-slate-800 px-4 py-2.5 flex items-center justify-between bg-slate-50/60 dark:bg-slate-900/60">
+          <div className="border-t border-slate-100 dark:border-[#303238] px-4 py-2.5 flex items-center justify-between bg-slate-50/60 dark:bg-[#1C1E22]/60">
             <Link
               href="/settings/notifications"
               onClick={() => setOpen(false)}

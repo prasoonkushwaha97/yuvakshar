@@ -233,7 +233,7 @@ const ChaupalPostCard = React.memo(function ChaupalPostCard({ post, isDetail = f
                   · {post.author?.role}
                 </span>
               )}
-              <span className="text-[12px] text-slate-500 dark:text-slate-400">
+              <span className="text-[12px] text-slate-500 dark:text-[#A1A1AA]">
                 · <time dateTime={post.createdAt}>{formatRelativeTimeHi(post.createdAt)}</time>
               </span>
               {post.editedAt && (
@@ -255,7 +255,7 @@ const ChaupalPostCard = React.memo(function ChaupalPostCard({ post, isDetail = f
             </div>
 
             {/* Subtle Single-Line Taxonomy (Content type · Room/Topic · Repost) */}
-            <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 mt-0.5 text-[11.5px] text-slate-500 dark:text-slate-400">
+            <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 mt-0.5 text-[11.5px] text-slate-500 dark:text-[#A1A1AA]">
               <span className="font-medium text-slate-700 dark:text-slate-300">
                 {typeMeta.labelHi}
               </span>
@@ -290,14 +290,14 @@ const ChaupalPostCard = React.memo(function ChaupalPostCard({ post, isDetail = f
             aria-expanded={menuOpen}
             aria-haspopup="menu"
             aria-label="अधिक विकल्प"
-            className="p-1.5 -mr-1.5 rounded-full text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800/70 transition-colors min-h-[34px] min-w-[34px] flex items-center justify-center cursor-pointer"
+            className="p-1.5 -mr-1.5 rounded-full text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#23252A]/70 transition-colors min-h-[34px] min-w-[34px] flex items-center justify-center cursor-pointer"
           >
             <MoreHorizontal className="w-4 h-4" strokeWidth={1.8} />
           </button>
           {menuOpen && (
             <div
               role="menu"
-              className="absolute right-0 mt-1 w-48 bg-white dark:bg-[#0F172A] border border-slate-200 dark:border-slate-800 rounded-xl shadow-lg py-1 z-30 text-xs font-medium"
+              className="absolute right-0 mt-1 w-48 bg-white dark:bg-[#1C1E22] border border-slate-200 dark:border-[#303238] rounded-xl shadow-lg py-1 z-30 text-xs font-medium"
             >
               {post.revisions.length > 0 && (
                 <button
@@ -307,7 +307,7 @@ const ChaupalPostCard = React.memo(function ChaupalPostCard({ post, isDetail = f
                     setHistoryOpen(true);
                     setMenuOpen(false);
                   }}
-                  className="w-full px-3.5 py-2 flex items-center gap-2 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 cursor-pointer"
+                  className="w-full px-3.5 py-2 flex items-center gap-2 hover:bg-slate-50 dark:hover:bg-[#23252A] text-slate-700 dark:text-slate-200 cursor-pointer"
                 >
                   <History className="w-3.5 h-3.5 text-slate-400" /> संपादन इतिहास ({post.revisions.length})
                 </button>
@@ -317,7 +317,7 @@ const ChaupalPostCard = React.memo(function ChaupalPostCard({ post, isDetail = f
                   role="menuitem"
                   href={`/community/compose?edit=${post.id}`}
                   onClick={() => setMenuOpen(false)}
-                  className="w-full px-3.5 py-2 flex items-center gap-2 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200"
+                  className="w-full px-3.5 py-2 flex items-center gap-2 hover:bg-slate-50 dark:hover:bg-[#23252A] text-slate-700 dark:text-slate-200"
                 >
                   <Edit3 className="w-3.5 h-3.5 text-slate-400" /> संपादित करें
                 </Link>
@@ -327,7 +327,7 @@ const ChaupalPostCard = React.memo(function ChaupalPostCard({ post, isDetail = f
                   role="menuitem"
                   type="button"
                   onClick={handlePin}
-                  className="w-full px-3.5 py-2 flex items-center gap-2 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 cursor-pointer"
+                  className="w-full px-3.5 py-2 flex items-center gap-2 hover:bg-slate-50 dark:hover:bg-[#23252A] text-slate-700 dark:text-slate-200 cursor-pointer"
                 >
                   <Pin className="w-3.5 h-3.5 text-slate-400" /> {isPinned ? "अनपिन करें" : "पिन करें"}
                 </button>
@@ -338,7 +338,7 @@ const ChaupalPostCard = React.memo(function ChaupalPostCard({ post, isDetail = f
                     role="menuitem"
                     type="button"
                     onClick={handleLock}
-                    className="w-full px-3.5 py-2 flex items-center gap-2 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 cursor-pointer"
+                    className="w-full px-3.5 py-2 flex items-center gap-2 hover:bg-slate-50 dark:hover:bg-[#23252A] text-slate-700 dark:text-slate-200 cursor-pointer"
                   >
                     <Lock className="w-3.5 h-3.5 text-slate-400" /> {isLocked ? "अनलॉक करें" : "चर्चा लॉक करें"}
                   </button>
@@ -346,7 +346,7 @@ const ChaupalPostCard = React.memo(function ChaupalPostCard({ post, isDetail = f
                     role="menuitem"
                     type="button"
                     onClick={handleHide}
-                    className="w-full px-3.5 py-2 flex items-center gap-2 hover:bg-slate-50 dark:hover:bg-slate-800 text-amber-600 cursor-pointer"
+                    className="w-full px-3.5 py-2 flex items-center gap-2 hover:bg-slate-50 dark:hover:bg-[#23252A] text-amber-600 cursor-pointer"
                   >
                     <EyeOff className="w-3.5 h-3.5" /> छुपाएँ
                   </button>
@@ -369,7 +369,7 @@ const ChaupalPostCard = React.memo(function ChaupalPostCard({ post, isDetail = f
                   setReportOpen(true);
                   setMenuOpen(false);
                 }}
-                className="w-full px-3.5 py-2 flex items-center gap-2 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 cursor-pointer"
+                className="w-full px-3.5 py-2 flex items-center gap-2 hover:bg-slate-50 dark:hover:bg-[#23252A] text-slate-600 dark:text-slate-300 cursor-pointer"
               >
                 <Flag className="w-3.5 h-3.5 text-slate-400" /> रिपोर्ट करें
               </button>
@@ -424,7 +424,7 @@ const ChaupalPostCard = React.memo(function ChaupalPostCard({ post, isDetail = f
                 )}
                 {post.debate.neutralPoints && (
                   <div className="sm:col-span-2 border-l-2 border-slate-300 dark:border-slate-600 pl-2.5">
-                    <p className="font-semibold text-slate-600 dark:text-slate-400 mb-0.5">तटस्थ दृष्टिकोण</p>
+                    <p className="font-semibold text-slate-600 dark:text-[#A1A1AA] mb-0.5">तटस्थ दृष्टिकोण</p>
                     <p className="text-slate-600 dark:text-slate-300 whitespace-pre-line leading-relaxed">
                       {post.debate.neutralPoints}
                     </p>
@@ -498,7 +498,7 @@ const ChaupalPostCard = React.memo(function ChaupalPostCard({ post, isDetail = f
             href={post.resource.sourceUrl}
             target="_blank"
             rel="noopener noreferrer nofollow"
-            className="flex items-center justify-between gap-2 px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/50 text-xs font-medium text-slate-700 dark:text-slate-200 hover:border-[#f97316] hover:text-[#ea580c] transition-colors"
+            className="flex items-center justify-between gap-2 px-3 py-2 rounded-lg border border-slate-200 dark:border-[#303238] bg-slate-50/70 dark:bg-[#1C1E22]/50 text-xs font-medium text-slate-700 dark:text-slate-200 hover:border-[#f97316] hover:text-[#ea580c] transition-colors"
           >
             <span className="truncate">स्रोत: {post.resource.sourceName || post.resource.sourceUrl}</span>
             <ExternalLink className="w-3.5 h-3.5 shrink-0 text-slate-400" />
@@ -521,7 +521,7 @@ const ChaupalPostCard = React.memo(function ChaupalPostCard({ post, isDetail = f
                   sandbox="allow-scripts allow-same-origin allow-presentation"
                   allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                   allowFullScreen
-                  className="w-full aspect-video rounded-xl border border-slate-200 dark:border-slate-800"
+                  className="w-full aspect-video rounded-xl border border-slate-200 dark:border-[#303238]"
                 />
               );
             })}
@@ -551,7 +551,7 @@ const ChaupalPostCard = React.memo(function ChaupalPostCard({ post, isDetail = f
 
         {/* Citations (detail shows full list, feed shows compact count/first line) */}
         {post.references.length > 0 && (
-          <div className="pt-1 text-xs text-slate-500 dark:text-slate-400">
+          <div className="pt-1 text-xs text-slate-500 dark:text-[#A1A1AA]">
             <p className="font-medium inline-flex items-center gap-1 mr-2">
               <BookMarked className="w-3.5 h-3.5" /> संदर्भ ({post.references.length})
             </p>
@@ -582,7 +582,7 @@ const ChaupalPostCard = React.memo(function ChaupalPostCard({ post, isDetail = f
 
         {/* Hashtags (subtle muted inline links) */}
         {post.hashtags.length > 0 && (
-          <div className="flex flex-wrap gap-x-2.5 gap-y-1 text-xs text-slate-500 dark:text-slate-400">
+          <div className="flex flex-wrap gap-x-2.5 gap-y-1 text-xs text-slate-500 dark:text-[#A1A1AA]">
             {post.hashtags.slice(0, 5).map((tag) => (
               <Link
                 key={tag}
@@ -597,7 +597,7 @@ const ChaupalPostCard = React.memo(function ChaupalPostCard({ post, isDetail = f
       </div>
 
       {/* Minimal Outline Engagement Toolbar */}
-      <div className="mt-3 flex items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
+      <div className="mt-3 flex items-center justify-between gap-2 text-xs text-slate-500 dark:text-[#A1A1AA]">
         <div className="flex items-center gap-5">
           <Link
             href={threadUrl}
@@ -668,7 +668,7 @@ const ChaupalPostCard = React.memo(function ChaupalPostCard({ post, isDetail = f
           role="dialog"
           aria-modal="true"
         >
-          <div className="bg-white dark:bg-[#0F172A] border border-slate-200 dark:border-slate-800 rounded-2xl max-w-md w-full p-5 shadow-xl">
+          <div className="bg-white dark:bg-[#1C1E22] border border-slate-200 dark:border-[#303238] rounded-2xl max-w-md w-full p-5 shadow-xl">
             <div className="flex items-center justify-between mb-3">
               <h3 className="font-serif font-bold text-base text-slate-900 dark:text-white">
                 सामग्री रिपोर्ट करें
@@ -683,7 +683,7 @@ const ChaupalPostCard = React.memo(function ChaupalPostCard({ post, isDetail = f
               </button>
             </div>
             <form onSubmit={handleReportSubmit} className="space-y-3">
-              <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+              <p className="text-xs text-slate-500 dark:text-[#A1A1AA] leading-relaxed">
                 स्वस्थ असहमति की अनुमति है। केवल उत्पीड़न, स्पैम, भ्रामक जानकारी, धमकी या निजी डेटा उजागर करने पर रिपोर्ट करें।
               </p>
               <textarea
@@ -693,13 +693,13 @@ const ChaupalPostCard = React.memo(function ChaupalPostCard({ post, isDetail = f
                 minLength={5}
                 rows={4}
                 placeholder="कृपया कारण स्पष्ट लिखें..."
-                className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 p-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#f97316]"
+                className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#1C1E22] p-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#f97316]"
               />
               <div className="flex justify-end gap-2">
                 <button
                   type="button"
                   onClick={() => setReportOpen(false)}
-                  className="px-4 py-2 rounded-full text-xs font-medium text-slate-600 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                  className="px-4 py-2 rounded-full text-xs font-medium text-slate-600 hover:bg-slate-100 dark:hover:bg-[#23252A] cursor-pointer"
                 >
                   रद्द करें
                 </button>
@@ -723,7 +723,7 @@ const ChaupalPostCard = React.memo(function ChaupalPostCard({ post, isDetail = f
           role="dialog"
           aria-modal="true"
         >
-          <div className="bg-white dark:bg-[#0F172A] border border-slate-200 dark:border-slate-800 rounded-2xl max-w-lg w-full max-h-[80vh] flex flex-col p-5 shadow-xl">
+          <div className="bg-white dark:bg-[#1C1E22] border border-slate-200 dark:border-[#303238] rounded-2xl max-w-lg w-full max-h-[80vh] flex flex-col p-5 shadow-xl">
             <div className="flex items-center justify-between mb-3">
               <h3 className="font-serif font-bold text-base text-slate-900 dark:text-white">
                 संपादन इतिहास
@@ -737,7 +737,7 @@ const ChaupalPostCard = React.memo(function ChaupalPostCard({ post, isDetail = f
                 <X className="w-4 h-4" />
               </button>
             </div>
-            <div className="overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800">
+            <div className="overflow-y-auto divide-y divide-slate-100 dark:divide-[#303238]">
               {post.revisions
                 .slice()
                 .reverse()
@@ -752,7 +752,7 @@ const ChaupalPostCard = React.memo(function ChaupalPostCard({ post, isDetail = f
                         {rev.previousTitle}
                       </p>
                     )}
-                    <p className="text-slate-600 dark:text-slate-400 whitespace-pre-line">
+                    <p className="text-slate-600 dark:text-[#A1A1AA] whitespace-pre-line">
                       {rev.previousContentSnippet}
                     </p>
                   </div>

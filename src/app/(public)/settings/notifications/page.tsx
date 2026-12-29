@@ -51,7 +51,7 @@ function ToggleRow({
   onChange: (val: boolean) => void;
 }) {
   return (
-    <div className="flex items-start justify-between py-4 border-b border-slate-100 dark:border-slate-800 last:border-0 gap-4">
+    <div className="flex items-start justify-between py-4 border-b border-slate-100 dark:border-[#303238] last:border-0 gap-4">
       <div className="flex gap-3">
         <div className="mt-0.5 p-2 bg-slate-50 dark:bg-slate-800 rounded-lg text-slate-600 dark:text-slate-300 shrink-0">
           <Icon className="w-4 h-4" />
@@ -187,7 +187,7 @@ export default function NotificationsSettingsPage() {
       </div>
 
       {/* Web Push Device Controls */}
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6 mb-6 space-y-3">
+      <div className="bg-white dark:bg-[#1C1E22] border border-slate-200 dark:border-[#303238] rounded-2xl p-5 sm:p-6 mb-6 space-y-3">
         <div className="flex items-start justify-between gap-4">
           <div className="flex gap-3">
             <div className="p-2.5 bg-orange-50 dark:bg-orange-950/40 rounded-xl text-[#EA580C] shrink-0">
@@ -236,7 +236,7 @@ export default function NotificationsSettingsPage() {
       </div>
 
       <form onSubmit={handleSave} className="space-y-6">
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6">
+        <div className="bg-white dark:bg-[#1C1E22] border border-slate-200 dark:border-[#303238] rounded-2xl p-5 sm:p-6">
           <h3 className="text-xs font-bold text-[#f97316] uppercase tracking-wider mb-1">
             मुख्य नियंत्रण
           </h3>
@@ -249,7 +249,7 @@ export default function NotificationsSettingsPage() {
           />
         </div>
 
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6">
+        <div className="bg-white dark:bg-[#1C1E22] border border-slate-200 dark:border-[#303238] rounded-2xl p-5 sm:p-6">
           <h3 className="text-xs font-bold text-[#f97316] uppercase tracking-wider mb-1">
             ऐच्छिक सूचना श्रेणियाँ
           </h3>
@@ -320,7 +320,7 @@ export default function NotificationsSettingsPage() {
         </div>
 
         {/* Quiet Hours & Delivery Frequency */}
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6 space-y-4">
+        <div className="bg-white dark:bg-[#1C1E22] border border-slate-200 dark:border-[#303238] rounded-2xl p-5 sm:p-6 space-y-4">
           <h3 className="text-xs font-bold text-[#f97316] uppercase tracking-wider">
             शांत समय व आवृत्ति
           </h3>
@@ -331,7 +331,7 @@ export default function NotificationsSettingsPage() {
                 type="time"
                 value={quietStart}
                 onChange={(e) => setQuietStart(e.target.value)}
-                className="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2"
+                className="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#101114] px-3 py-2"
               />
             </div>
             <div>
@@ -340,7 +340,7 @@ export default function NotificationsSettingsPage() {
                 type="time"
                 value={quietEnd}
                 onChange={(e) => setQuietEnd(e.target.value)}
-                className="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2"
+                className="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#101114] px-3 py-2"
               />
             </div>
           </div>
@@ -368,7 +368,7 @@ export default function NotificationsSettingsPage() {
           </div>
         </div>
 
-        <div className="bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 flex items-start gap-3">
+        <div className="bg-slate-50 dark:bg-[#1C1E22]/60 border border-slate-200 dark:border-[#303238] rounded-2xl p-4 sm:p-5 flex items-start gap-3">
           <ShieldCheck className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />
           <div className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
             <span className="font-bold text-slate-900 dark:text-white">आवश्यक सूचनाएँ:</span>{" "}

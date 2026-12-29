@@ -32,7 +32,7 @@ export default function ProfileIdentityCard({
       {/* Top Header Row: Floating Avatar & Action Buttons */}
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         {/* Floating Profile Photo overlapping the banner */}
-        <div className="w-28 h-28 sm:w-36 sm:h-36 md:w-40 md:h-40 rounded-full border-4 border-[#FDFCF7] dark:border-[#0B0F19] overflow-hidden bg-white dark:bg-slate-900 shadow-xl shrink-0 relative">
+        <div className="w-28 h-28 sm:w-36 sm:h-36 md:w-40 md:h-40 rounded-full border-4 border-[#FDFCF7] dark:border-[#0B0F19] overflow-hidden bg-white dark:bg-[#1C1E22] shadow-xl shrink-0 relative">
           <Avatar 
             url={user.avatar_url} 
             alt={user.name || ""} 
@@ -68,7 +68,7 @@ export default function ProfileIdentityCard({
           {/* Username */}
           {username && username !== "undefined" && username !== "null" && (
             <div className="mt-1">
-              <span className="text-sm sm:text-base font-semibold font-mono text-slate-500 dark:text-slate-400">
+              <span className="text-sm sm:text-base font-semibold font-mono text-slate-500 dark:text-[#A1A1AA]">
                 @{username}
               </span>
             </div>
@@ -76,7 +76,7 @@ export default function ProfileIdentityCard({
 
           {/* Location (Directly below Username) */}
           {formattedLocation && (
-            <div className="flex items-center gap-1.5 mt-2 text-xs sm:text-sm font-sans font-medium text-slate-600 dark:text-slate-400">
+            <div className="flex items-center gap-1.5 mt-2 text-xs sm:text-sm font-sans font-medium text-slate-600 dark:text-[#A1A1AA]">
               <MapPin className="w-4 h-4 text-[#F97316] shrink-0" />
               <span className="leading-snug">{formattedLocation}</span>
             </div>
@@ -97,7 +97,7 @@ export default function ProfileIdentityCard({
               href={user.website.trim()} 
               target="_blank" 
               rel="noopener noreferrer nofollow" 
-              className="inline-flex items-center gap-1.5 text-xs sm:text-sm text-slate-500 dark:text-slate-400 hover:text-[#F97316] dark:hover:text-[#F97316] transition-colors"
+              className="inline-flex items-center gap-1.5 text-xs sm:text-sm text-slate-500 dark:text-[#A1A1AA] hover:text-[#F97316] dark:hover:text-[#F97316] transition-colors"
             >
               <LinkIcon className="w-3.5 h-3.5" />
               <span className="underline underline-offset-4 decoration-slate-300 dark:decoration-slate-700">

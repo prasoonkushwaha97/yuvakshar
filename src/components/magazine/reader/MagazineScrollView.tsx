@@ -187,7 +187,7 @@ export default function MagazineScrollView({
                   </span>
                 </div>
               )}
-              <span className="mt-2 text-[11px] text-[#78716C] dark:text-stone-400 tabular-nums">
+              <span className="mt-2 text-[11px] text-[#78716C] dark:text-[#A1A1AA] tabular-nums">
                 {pageNum} / {numPages}
               </span>
             </div>

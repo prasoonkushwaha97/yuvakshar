@@ -61,7 +61,7 @@ export default function StudyProgressTab({ currentUser, getUserReputation }: Stu
     const circumference = normalizedRadius * 2 * Math.PI;
     const strokeDashoffset = circumference - (score / 100) * circumference;
     return (
-      <div className="flex flex-col items-center space-y-2 p-4 bg-white dark:bg-slate-900/40 border border-slate-200/60 dark:border-slate-800 rounded-2xl shadow-sm">
+      <div className="flex flex-col items-center space-y-2 p-4 bg-white dark:bg-[#1C1E22]/40 border border-slate-200/60 dark:border-[#303238] rounded-2xl shadow-sm">
         <div className="relative w-18 h-18">
           <svg className="w-full h-full transform -rotate-90">
             <circle
@@ -90,7 +90,7 @@ export default function StudyProgressTab({ currentUser, getUserReputation }: Stu
             {score}%
           </div>
         </div>
-        <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400 font-serif">{title}</span>
+        <span className="text-[10px] font-bold text-slate-500 dark:text-[#A1A1AA] font-serif">{title}</span>
       </div>
     );
   };
@@ -114,23 +114,23 @@ export default function StudyProgressTab({ currentUser, getUserReputation }: Stu
 
       {/* Scoreboard Cards */}
       <div className="grid grid-cols-2 md:grid-cols-6 gap-4">
-        <div className="bg-slate-50/50 dark:bg-[#0F172A]/20 border border-slate-200 dark:border-slate-800 p-4 rounded-xl text-center space-y-1">
+        <div className="bg-slate-50/50 dark:bg-[#1C1E22]/20 border border-slate-200 dark:border-[#303238] p-4 rounded-xl text-center space-y-1">
           <span className="text-[10px] text-slate-400 block uppercase font-serif">पूर्ण लेख</span>
           <p className="text-2xl font-bold font-serif text-primary">{completedArticlesCount}</p>
         </div>
-        <div className="bg-slate-50/50 dark:bg-[#0F172A]/20 border border-slate-200 dark:border-slate-800 p-4 rounded-xl text-center space-y-1">
+        <div className="bg-slate-50/50 dark:bg-[#1C1E22]/20 border border-slate-200 dark:border-[#303238] p-4 rounded-xl text-center space-y-1">
           <span className="text-[10px] text-slate-400 block uppercase font-serif">क्विज प्रयास</span>
           <p className="text-2xl font-bold font-serif text-primary">{totalAttempts}</p>
         </div>
-        <div className="bg-slate-50/50 dark:bg-[#0F172A]/20 border border-slate-200 dark:border-slate-800 p-4 rounded-xl text-center space-y-1">
+        <div className="bg-slate-50/50 dark:bg-[#1C1E22]/20 border border-slate-200 dark:border-[#303238] p-4 rounded-xl text-center space-y-1">
           <span className="text-[10px] text-slate-400 block uppercase font-serif">सर्वश्रेष्ठ स्कोर</span>
           <p className="text-2xl font-bold font-serif text-primary">{bestScore}%</p>
         </div>
-        <div className="bg-slate-50/50 dark:bg-[#0F172A]/20 border border-slate-200 dark:border-slate-805 p-4 rounded-xl text-center space-y-1">
+        <div className="bg-slate-50/50 dark:bg-[#1C1E22]/20 border border-slate-200 dark:border-slate-805 p-4 rounded-xl text-center space-y-1">
           <span className="text-[10px] text-slate-400 block uppercase font-serif">औसत स्कोर</span>
           <p className="text-2xl font-bold font-serif text-primary">{averageScore}%</p>
         </div>
-        <div className="bg-slate-50/50 dark:bg-[#0F172A]/20 border border-slate-200 dark:border-slate-805 p-4 rounded-xl text-center space-y-1">
+        <div className="bg-slate-50/50 dark:bg-[#1C1E22]/20 border border-slate-200 dark:border-slate-805 p-4 rounded-xl text-center space-y-1">
           <span className="text-[10px] text-slate-400 block uppercase font-serif">कुल समय (मिनट)</span>
           <p className="text-2xl font-bold font-serif text-primary">{Math.round(totalStudyTime / 60)}</p>
         </div>
@@ -145,7 +145,7 @@ export default function StudyProgressTab({ currentUser, getUserReputation }: Stu
             <h4 className="font-bold text-slate-800 dark:text-orange-200 text-sm">स्वाध्याय निरंतरता (Daily Streak)</h4>
             <p className="text-[10px] text-slate-400 leading-relaxed">लगातार ५ दिनों से सक्रिय पाठक। अपना दैनिक स्वाध्याय क्रम बनाए रखें और बैज प्राप्त करें!</p>
           </div>
-          <div className="flex items-center space-x-3 bg-white dark:bg-slate-900/60 border border-orange-100 dark:border-orange-900/20 px-4 py-3 rounded-xl shadow-inner mt-4">
+          <div className="flex items-center space-x-3 bg-white dark:bg-[#1C1E22]/60 border border-orange-100 dark:border-orange-900/20 px-4 py-3 rounded-xl shadow-inner mt-4">
             <div className="relative">
               {/* Pulsing glow background */}
               <div className="absolute inset-0 bg-orange-500 rounded-full blur-md opacity-40 animate-pulse" />
@@ -175,12 +175,12 @@ export default function StudyProgressTab({ currentUser, getUserReputation }: Stu
 
       {/* Reputation and Topic Mastery Badges */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <div className="bg-slate-50/50 dark:bg-[#0F172A]/20 border border-slate-200 dark:border-slate-800 p-5 rounded-2xl space-y-4">
+        <div className="bg-slate-50/50 dark:bg-[#1C1E22]/20 border border-slate-200 dark:border-[#303238] p-5 rounded-2xl space-y-4">
           <h3 className="font-serif font-bold text-sm text-primary flex items-center space-x-1.5">
             <Award className="w-5 h-5" />
             <span>स्वाध्याय स्तर (Study Achievement Level)</span>
           </h3>
-          <div className="flex items-center space-x-4 bg-white dark:bg-slate-900/60 p-4 rounded-xl border border-slate-100 dark:border-slate-800">
+          <div className="flex items-center space-x-4 bg-white dark:bg-[#1C1E22]/60 p-4 rounded-xl border border-slate-100 dark:border-[#303238]">
             <div className="w-14 h-14 bg-primary/10 rounded-full flex items-center justify-center text-primary text-2xl">
               🏆
             </div>
@@ -191,7 +191,7 @@ export default function StudyProgressTab({ currentUser, getUserReputation }: Stu
           </div>
         </div>
 
-        <div className="bg-slate-50/50 dark:bg-[#0F172A]/20 border border-slate-200 dark:border-slate-800 p-5 rounded-2xl space-y-4">
+        <div className="bg-slate-50/50 dark:bg-[#1C1E22]/20 border border-slate-200 dark:border-[#303238] p-5 rounded-2xl space-y-4">
           <h3 className="font-serif font-bold text-sm text-primary flex items-center space-x-1.5">
             <Trophy className="w-5 h-5" />
             <span>श्रेणी विशेषज्ञता बैज (Topic Mastery Badges)</span>

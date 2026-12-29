@@ -253,9 +253,9 @@ export default function CoverCropModal({
         if (e.target === e.currentTarget && !saving) onClose();
       }}
     >
-      <div className="w-full max-w-2xl bg-[#FDFCF7] dark:bg-[#0D111A] text-stone-900 dark:text-stone-100 rounded-2xl border border-stone-200 dark:border-stone-800 shadow-2xl overflow-hidden">
+      <div className="w-full max-w-2xl bg-[#FDFCF7] dark:bg-[#1C1E22] text-stone-900 dark:text-stone-100 rounded-2xl border border-stone-200 dark:border-[#303238] shadow-2xl overflow-hidden">
         {/* Header */}
-        <div className="flex items-center justify-between px-5 py-3.5 border-b border-stone-200/80 dark:border-stone-800">
+        <div className="flex items-center justify-between px-5 py-3.5 border-b border-stone-200/80 dark:border-[#303238]">
           <h2 className="font-serif font-semibold text-base">
             कवर फ़ोटो समायोजित करें
           </h2>
@@ -264,7 +264,7 @@ export default function CoverCropModal({
             disabled={saving}
             onClick={onClose}
             aria-label="बंद करें"
-            className="w-8 h-8 rounded-full flex items-center justify-center text-stone-500 hover:bg-stone-200/60 dark:hover:bg-stone-800 disabled:opacity-40 cursor-pointer"
+            className="w-8 h-8 rounded-full flex items-center justify-center text-stone-500 hover:bg-stone-200/60 dark:hover:bg-[#23252A] disabled:opacity-40 cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -285,7 +285,7 @@ export default function CoverCropModal({
               const dropped = e.dataTransfer.files?.[0];
               if (dropped) loadSelectedFile(dropped);
             }}
-            className={`relative w-full overflow-hidden rounded-xl border border-stone-200 dark:border-stone-800 bg-[#EFE9DD] dark:bg-stone-900 select-none touch-none ${
+            className={`relative w-full overflow-hidden rounded-xl border border-stone-200 dark:border-[#303238] bg-[#EFE9DD] dark:bg-[#1C1E22] select-none touch-none ${
               previewUrl && geometry
                 ? isDragging
                   ? "cursor-grabbing"
@@ -356,7 +356,7 @@ export default function CoverCropModal({
                   disabled={saving || zoom <= 1}
                   onClick={() => handleZoomChange(zoom - 0.15)}
                   aria-label="ज़ूम घटाएं"
-                  className="p-1.5 rounded-full hover:bg-stone-200/70 dark:hover:bg-stone-800 disabled:opacity-35 cursor-pointer"
+                  className="p-1.5 rounded-full hover:bg-stone-200/70 dark:hover:bg-[#23252A] disabled:opacity-35 cursor-pointer"
                 >
                   <ZoomOut className="w-4 h-4" />
                 </button>
@@ -376,7 +376,7 @@ export default function CoverCropModal({
                   disabled={saving || zoom >= 2.5}
                   onClick={() => handleZoomChange(zoom + 0.15)}
                   aria-label="ज़ूम बढ़ाएं"
-                  className="p-1.5 rounded-full hover:bg-stone-200/70 dark:hover:bg-stone-800 disabled:opacity-35 cursor-pointer"
+                  className="p-1.5 rounded-full hover:bg-stone-200/70 dark:hover:bg-[#23252A] disabled:opacity-35 cursor-pointer"
                 >
                   <ZoomIn className="w-4 h-4" />
                 </button>
@@ -390,7 +390,7 @@ export default function CoverCropModal({
                     setZoom(1);
                     setOffset({ x: 0, y: 0 });
                   }}
-                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs text-stone-600 dark:text-stone-300 hover:bg-stone-200/60 dark:hover:bg-stone-800 cursor-pointer"
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs text-stone-600 dark:text-stone-300 hover:bg-stone-200/60 dark:hover:bg-[#23252A] cursor-pointer"
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
                   रीसेट
@@ -399,7 +399,7 @@ export default function CoverCropModal({
                   type="button"
                   disabled={saving}
                   onClick={() => fileInputRef.current?.click()}
-                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs text-stone-600 dark:text-stone-300 hover:bg-stone-200/60 dark:hover:bg-stone-800 cursor-pointer"
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs text-stone-600 dark:text-stone-300 hover:bg-stone-200/60 dark:hover:bg-[#23252A] cursor-pointer"
                 >
                   <Upload className="w-3.5 h-3.5" />
                   दूसरी छवि
@@ -430,7 +430,7 @@ export default function CoverCropModal({
         </div>
 
         {/* Footer */}
-        <div className="flex items-center justify-between gap-3 px-5 py-3.5 border-t border-stone-200/80 dark:border-stone-800 bg-stone-50/70 dark:bg-stone-900/40">
+        <div className="flex items-center justify-between gap-3 px-5 py-3.5 border-t border-stone-200/80 dark:border-[#303238] bg-stone-50/70 dark:bg-[#1C1E22]/40">
           <span className="text-[11px] text-stone-400 hidden sm:inline">
             अनुशंसित: {RECOMMENDED_COVER_WIDTH} × {RECOMMENDED_COVER_HEIGHT} px · JPEG, PNG, WebP
           </span>
@@ -439,7 +439,7 @@ export default function CoverCropModal({
               type="button"
               disabled={saving}
               onClick={onClose}
-              className="px-4 py-2 rounded-full text-xs font-medium text-stone-600 dark:text-stone-300 hover:bg-stone-200/60 dark:hover:bg-stone-800 cursor-pointer"
+              className="px-4 py-2 rounded-full text-xs font-medium text-stone-600 dark:text-stone-300 hover:bg-stone-200/60 dark:hover:bg-[#23252A] cursor-pointer"
             >
               रद्द करें
             </button>

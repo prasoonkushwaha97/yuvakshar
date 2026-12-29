@@ -133,7 +133,7 @@ export default function MentionAutocomplete({
     <div 
       ref={dropdownRef}
       style={dropdownStyle}
-      className="absolute z-[100] w-64 bg-white dark:bg-[#0F172A] border border-slate-200 dark:border-slate-800 shadow-xl rounded-xl overflow-hidden animate-in fade-in slide-in-from-top-2 duration-200"
+      className="absolute z-[100] w-64 bg-white dark:bg-[#1C1E22] border border-slate-200 dark:border-[#303238] shadow-xl rounded-xl overflow-hidden animate-in fade-in slide-in-from-top-2 duration-200"
     >
       <div className="py-2 max-h-64 overflow-y-auto">
         <div className="px-3 pb-2 pt-1 text-[11px] font-bold text-slate-400 uppercase tracking-wider">
@@ -152,7 +152,7 @@ export default function MentionAutocomplete({
                 key={u.id}
                 onClick={() => insertSelection(i)}
                 className={`w-full text-left flex items-center gap-3 px-3 py-2 transition-colors ${
-                  i === engine.selectedIndex ? 'bg-orange-50 dark:bg-orange-500/10' : 'hover:bg-slate-50 dark:hover:bg-slate-800'
+                  i === engine.selectedIndex ? 'bg-orange-50 dark:bg-orange-500/10' : 'hover:bg-slate-50 dark:hover:bg-[#23252A]'
                 }`}
               >
                 <UserIdentity 
@@ -174,7 +174,7 @@ export default function MentionAutocomplete({
               key={h}
               onClick={() => insertSelection(i)}
               className={`w-full text-left flex items-center gap-2 px-3 py-2 transition-colors ${
-                i === engine.selectedIndex ? 'bg-orange-50 dark:bg-orange-500/10 text-orange-600' : 'hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300'
+                i === engine.selectedIndex ? 'bg-orange-50 dark:bg-orange-500/10 text-orange-600' : 'hover:bg-slate-50 dark:hover:bg-[#23252A] text-slate-700 dark:text-slate-300'
               }`}
             >
               <Hash className="w-4 h-4 text-slate-400" />

@@ -33,7 +33,7 @@ export default function AnswerCard({
           <Avatar
             url={answer.author_avatar}
             name={answer.author_name}
-            className="w-10 h-10 rounded-full shrink-0 border border-slate-200 dark:border-slate-800"
+            className="w-10 h-10 rounded-full shrink-0 border border-slate-200 dark:border-[#303238]"
           />
           <div>
             <span className="font-serif font-bold text-sm text-slate-900 dark:text-white block">
@@ -63,13 +63,13 @@ export default function AnswerCard({
       </div>
 
       {/* Footer Controls: Upvote & Accept Answer Button */}
-      <div className="flex items-center justify-between pt-3 border-t border-slate-100 dark:border-slate-800/60 text-xs">
+      <div className="flex items-center justify-between pt-3 border-t border-slate-100 dark:border-[#303238]/60 text-xs">
         <button
           onClick={() => onVoteAnswer(answer.id)}
           className={`flex items-center gap-1.5 px-3 py-1.5 ${CH_RADIUS.button} ${CH_ANIMATIONS.transition} ${
             isVoted
               ? "bg-[#F97316]/10 text-[#F97316] font-bold"
-              : "hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-400"
+              : "hover:bg-slate-100 dark:hover:bg-[#23252A] text-slate-600 dark:text-[#A1A1AA]"
           }`}
         >
           <ThumbsUp className={`w-4 h-4 ${isVoted ? "fill-[#F97316]" : ""}`} />

@@ -13,7 +13,7 @@ export default function RelatedArticles({ articles }: { articles: Article[] }) {
   if (!articles || articles.length === 0) return null;
 
   return (
-    <div className="w-full max-w-7xl mx-auto py-12 px-4 md:px-6 border-t border-slate-200 dark:border-slate-800 mt-16 bg-transparent">
+    <div className="w-full max-w-7xl mx-auto py-12 px-4 md:px-6 border-t border-slate-200 dark:border-[#303238] mt-16 bg-transparent">
       <h3 className="text-[22px] md:text-2xl font-serif font-black mb-8 text-slate-900 dark:text-slate-100 flex items-center gap-2">
         संबंधित लेख
       </h3>
@@ -21,7 +21,7 @@ export default function RelatedArticles({ articles }: { articles: Article[] }) {
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 md:gap-8">
         {articles.slice(0, 8).map(article => (
           <Link key={article.id} href={`/articles/${article.slug}`} className="group flex flex-col h-full">
-            <div className="relative aspect-[3/2] overflow-hidden rounded-xl bg-slate-100 dark:bg-slate-900 mb-4 border border-slate-100 dark:border-slate-800">
+            <div className="relative aspect-[3/2] overflow-hidden rounded-xl bg-slate-100 dark:bg-[#1C1E22] mb-4 border border-slate-100 dark:border-[#303238]">
               <Image 
                 src={getArticleImage(article)} 
                 alt={article.title_hi || "Article"} 
@@ -42,7 +42,7 @@ export default function RelatedArticles({ articles }: { articles: Article[] }) {
               {stripMarkdown(article.title_hi || "")}
             </h4>
             
-            <p className="text-[14px] md:text-[15px] text-slate-600 dark:text-slate-400 line-clamp-2 mb-4 leading-relaxed">
+            <p className="text-[14px] md:text-[15px] text-slate-600 dark:text-[#A1A1AA] line-clamp-2 mb-4 leading-relaxed">
                {stripMarkdown(article.summary_hi || "")}
             </p>
 

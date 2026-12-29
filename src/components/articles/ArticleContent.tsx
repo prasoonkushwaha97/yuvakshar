@@ -51,13 +51,13 @@ export default function ArticleContent({ article, isPreview = false, inlineAd = 
 
         {/* Article Short Summary */}
         {article?.summary_hi && (
-          <p className="text-[18px] md:text-[22px] text-gray-600 dark:text-gray-400 font-serif leading-[1.6] md:leading-[1.7] mb-6 md:mb-8">
+          <p className="text-[18px] md:text-[22px] text-gray-600 dark:text-[#A1A1AA] font-serif leading-[1.6] md:leading-[1.7] mb-6 md:mb-8">
             {stripMarkdown(article.summary_hi)}
           </p>
         )}
 
         {/* Unified Editorial Metadata */}
-        <div className="border-y border-gray-200 dark:border-gray-800 py-3 md:py-4 mb-8 md:mb-10">
+        <div className="border-y border-gray-200 dark:border-[#303238] py-3 md:py-4 mb-8 md:mb-10">
           <MetaInfo
             articleId={article.id}
             slug={article.slug}
@@ -69,7 +69,7 @@ export default function ArticleContent({ article, isPreview = false, inlineAd = 
         </div>
 
         {/* Cover Image — Full bleed relative to text container */}
-        <div className="relative overflow-hidden mb-10 md:mb-12 aspect-[16/9] bg-gray-100 dark:bg-gray-900 -mx-4 md:mx-0">
+        <div className="relative overflow-hidden mb-10 md:mb-12 aspect-[16/9] bg-gray-100 dark:bg-[#1C1E22] -mx-4 md:mx-0">
           <Image 
             src={coverImage} 
             alt={title}
@@ -95,10 +95,10 @@ export default function ArticleContent({ article, isPreview = false, inlineAd = 
         </div>
 
         {/* Bottom metadata and actions */}
-        <div className="mt-12 md:mt-16 pt-6 border-t border-gray-200 dark:border-gray-800 flex items-center justify-between text-xs font-sans">
+        <div className="mt-12 md:mt-16 pt-6 border-t border-gray-200 dark:border-[#303238] flex items-center justify-between text-xs font-sans">
           <div className="flex flex-wrap gap-2">
             {article?.tags?.slice(0, 3)?.map((tag: string) => (
-              <span key={tag} className="uppercase tracking-wider font-semibold text-gray-500 dark:text-gray-400">
+              <span key={tag} className="uppercase tracking-wider font-semibold text-gray-500 dark:text-[#A1A1AA]">
                 #{tag}
               </span>
             ))}

@@ -16,7 +16,7 @@ export default function FeedTabs({ activeTab, onTabChange }: FeedTabsProps) {
   ] as const;
 
   return (
-    <div className="flex items-center gap-1 overflow-x-auto no-scrollbar py-2 border-b border-slate-200 dark:border-slate-800">
+    <div className="flex items-center gap-1 overflow-x-auto no-scrollbar py-2 border-b border-slate-200 dark:border-[#303238]">
       {tabs.map((tab) => {
         const isActive = activeTab === tab.id;
         return (
@@ -26,7 +26,7 @@ export default function FeedTabs({ activeTab, onTabChange }: FeedTabsProps) {
             className={`whitespace-nowrap px-4 py-2 rounded-full font-bold text-sm ${CH_ANIMATIONS.transition} ${
               isActive 
                 ? "bg-slate-900 text-white dark:bg-white dark:text-slate-900" 
-                : "text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"
+                : "text-slate-600 dark:text-[#A1A1AA] hover:bg-slate-100 dark:hover:bg-[#23252A]"
             }`}
           >
             {tab.label}

@@ -103,7 +103,7 @@ export default function ArticleFeaturedImageUploader({
     <div className={`w-full ${className}`}>
       <div 
         className={`relative w-full aspect-video rounded-xl overflow-hidden border-2 transition-colors group ${
-          value ? "border-slate-200 dark:border-slate-700" : "border-dashed border-slate-300 dark:border-slate-700 hover:border-[#ea580c] hover:bg-slate-50 dark:hover:bg-slate-800/50 cursor-pointer"
+          value ? "border-slate-200 dark:border-slate-700" : "border-dashed border-slate-300 dark:border-slate-700 hover:border-[#ea580c] hover:bg-slate-50 dark:hover:bg-[#23252A]/50 cursor-pointer"
         }`}
         onClick={() => {
           if (!value && !isUploading) fileInputRef.current?.click();

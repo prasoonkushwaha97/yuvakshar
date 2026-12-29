@@ -38,10 +38,10 @@ export default function ChatInputArea({ onSendMessage, placeholder = "संद�
   };
 
   return (
-    <div className="bg-white/95 dark:bg-[#0F172A]/95 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 p-3 shrink-0">
+    <div className="bg-white/95 dark:bg-[#1C1E22]/95 backdrop-blur-md border-t border-slate-200 dark:border-[#303238] p-3 shrink-0">
       <form onSubmit={handleSubmit} className="flex items-end gap-2 max-w-4xl mx-auto">
         
-        <button type="button" className={`p-2.5 rounded-full text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 shrink-0 ${CH_ANIMATIONS.transition}`}>
+        <button type="button" className={`p-2.5 rounded-full text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#23252A] shrink-0 ${CH_ANIMATIONS.transition}`}>
           <Paperclip className="w-5 h-5" />
         </button>
 
@@ -78,7 +78,7 @@ export default function ChatInputArea({ onSendMessage, placeholder = "संद�
         ) : (
           <button 
             type="button"
-            className={`p-3 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-700 shrink-0 ${CH_ANIMATIONS.transition}`}
+            className={`p-3 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-[#A1A1AA] hover:bg-slate-200 dark:hover:bg-slate-700 shrink-0 ${CH_ANIMATIONS.transition}`}
           >
             <Mic className="w-5 h-5" />
           </button>

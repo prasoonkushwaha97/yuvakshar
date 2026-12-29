@@ -98,7 +98,7 @@ export default function CreateUsernameModal({ isOpen, onSuccess }: CreateUsernam
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-in fade-in duration-200">
-      <div className="w-full max-w-md bg-white dark:bg-[#0F172A] rounded-3xl border border-slate-100 dark:border-slate-800 shadow-2xl overflow-hidden font-sans p-6 sm:p-8 space-y-6">
+      <div className="w-full max-w-md bg-white dark:bg-[#1C1E22] rounded-3xl border border-slate-100 dark:border-[#303238] shadow-2xl overflow-hidden font-sans p-6 sm:p-8 space-y-6">
         
         {/* Header */}
         <div className="text-center space-y-2">
@@ -108,7 +108,7 @@ export default function CreateUsernameModal({ isOpen, onSuccess }: CreateUsernam
           <h2 className="text-xl font-bold font-serif text-slate-900 dark:text-white">
             यूज़रनेम बनाएं (Create Username)
           </h2>
-          <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+          <p className="text-xs text-slate-500 dark:text-[#A1A1AA] leading-relaxed">
             आपकी प्रोफ़ाइल के लिए एक विशिष्ट यूज़रनेम (Username) आवश्यक है। कृपया आगे बढ़ने के लिए यूज़रनेम सेट करें।
           </p>
         </div>
@@ -125,7 +125,7 @@ export default function CreateUsernameModal({ isOpen, onSuccess }: CreateUsernam
                 type="text"
                 value={usernameInput}
                 onChange={handleInputChange}
-                className={`w-full bg-slate-50 dark:bg-slate-900 border ${
+                className={`w-full bg-slate-50 dark:bg-[#1C1E22] border ${
                   error
                     ? "border-red-500 focus:border-red-500 focus:ring-red-500"
                     : successMsg
@@ -158,7 +158,7 @@ export default function CreateUsernameModal({ isOpen, onSuccess }: CreateUsernam
             )}
           </div>
 
-          <div className="text-[11px] text-slate-400 space-y-1 bg-slate-50 dark:bg-slate-900/50 p-3 rounded-xl border border-slate-100 dark:border-slate-800">
+          <div className="text-[11px] text-slate-400 space-y-1 bg-slate-50 dark:bg-[#1C1E22]/50 p-3 rounded-xl border border-slate-100 dark:border-[#303238]">
             <p className="font-semibold text-slate-600 dark:text-slate-300">नियम (Rules):</p>
             <ul className="list-disc list-inside space-y-0.5">
               <li>3 से 30 अक्षरों का होना चाहिए (3-30 chars)</li>

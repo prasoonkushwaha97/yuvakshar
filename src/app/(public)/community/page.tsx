@@ -119,7 +119,7 @@ export default function ChaupalFeedPage() {
   return (
     <div>
       {/* Compact borderless filter system */}
-      <div className="pt-2.5 pb-2 border-b border-slate-100 dark:border-slate-800/80 space-y-2">
+      <div className="pt-2.5 pb-2 border-b border-slate-100 dark:border-[#303238]/80 space-y-2">
         {/* Horizontal scrollable content-type pills (no bulky card, no wrapping) */}
         <div
           className="flex items-center gap-1.5 overflow-x-auto pb-0.5 scrollbar-none -mx-4 px-4 sm:mx-0 sm:px-0"
@@ -137,7 +137,7 @@ export default function ChaupalFeedPage() {
             className={`shrink-0 px-3 py-1 rounded-full text-xs font-medium transition-colors cursor-pointer whitespace-nowrap min-h-[30px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f97316] ${
               postType === "all"
                 ? "bg-slate-900 dark:bg-white text-white dark:text-slate-900"
-                : "text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/70"
+                : "text-slate-600 dark:text-[#A1A1AA] hover:bg-slate-100 dark:hover:bg-[#23252A]/70"
             }`}
           >
             सभी
@@ -157,7 +157,7 @@ export default function ChaupalFeedPage() {
                 className={`shrink-0 px-3 py-1 rounded-full text-xs font-medium transition-colors cursor-pointer whitespace-nowrap min-h-[30px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f97316] ${
                   active
                     ? "bg-[#f97316] text-white"
-                    : "text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/70"
+                    : "text-slate-600 dark:text-[#A1A1AA] hover:bg-slate-100 dark:hover:bg-[#23252A]/70"
                 }`}
               >
                 {t.labelHi}
@@ -178,7 +178,7 @@ export default function ChaupalFeedPage() {
               className={`shrink-0 py-1 font-medium transition-colors cursor-pointer ${
                 sort === "active"
                   ? "text-slate-900 dark:text-white underline decoration-[#f97316] decoration-2 underline-offset-4"
-                  : "text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200"
+                  : "text-slate-500 dark:text-[#A1A1AA] hover:text-slate-800 dark:hover:text-slate-200"
               }`}
             >
               सक्रिय चर्चा
@@ -192,7 +192,7 @@ export default function ChaupalFeedPage() {
               className={`shrink-0 py-1 font-medium transition-colors cursor-pointer ${
                 sort === "latest"
                   ? "text-slate-900 dark:text-white underline decoration-[#f97316] decoration-2 underline-offset-4"
-                  : "text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200"
+                  : "text-slate-500 dark:text-[#A1A1AA] hover:text-slate-800 dark:hover:text-slate-200"
               }`}
             >
               नवीनतम
@@ -232,7 +232,7 @@ export default function ChaupalFeedPage() {
               className={`relative p-2 rounded-full transition-colors cursor-pointer min-h-[34px] min-w-[34px] flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f97316] ${
                 hasAdvancedFilter
                   ? "text-[#f97316] bg-orange-50 dark:bg-orange-950/30"
-                  : "text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/70"
+                  : "text-slate-500 dark:text-[#A1A1AA] hover:bg-slate-100 dark:hover:bg-[#23252A]/70"
               }`}
             >
               <SlidersHorizontal className="w-4 h-4" strokeWidth={1.8} />
@@ -246,7 +246,7 @@ export default function ChaupalFeedPage() {
               onClick={() => loadFeed(0, false)}
               aria-label="चर्चा सूची ताज़ा करें"
               title="ताज़ा करें"
-              className="p-2 rounded-full text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800/70 transition-colors cursor-pointer min-h-[34px] min-w-[34px] flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f97316]"
+              className="p-2 rounded-full text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#23252A]/70 transition-colors cursor-pointer min-h-[34px] min-w-[34px] flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f97316]"
             >
               <RefreshCw
                 className={`w-3.5 h-3.5 ${loading ? "animate-spin text-[#f97316]" : ""}`}
@@ -259,7 +259,7 @@ export default function ChaupalFeedPage() {
 
       {/* Lightweight Editorial Feed with Subtle Dividers */}
       {loading ? (
-        <div className="divide-y divide-slate-200/70 dark:divide-slate-800/70">
+        <div className="divide-y divide-slate-200/70 dark:divide-[#303238]/70">
           <SkeletonLoader type="feed-card" count={4} />
         </div>
       ) : error ? (
@@ -278,7 +278,7 @@ export default function ChaupalFeedPage() {
           <h2 className="font-serif font-bold text-lg text-slate-900 dark:text-white">
             अभी कोई सार्वजनिक चर्चा उपलब्ध नहीं है
           </h2>
-          <p className="text-sm text-slate-500 dark:text-slate-400 max-w-sm mx-auto leading-relaxed">
+          <p className="text-sm text-slate-500 dark:text-[#A1A1AA] max-w-sm mx-auto leading-relaxed">
             इस श्रेणी में पहले विचार, प्रश्न, विश्लेषण या समाचार-आधारित संवाद की शुरुआत करें।
           </p>
           <div className="pt-1 flex items-center justify-center gap-2">
@@ -290,7 +290,7 @@ export default function ChaupalFeedPage() {
                   setTopic("all");
                   updateQuery({ type: "all", topic: "all" });
                 }}
-                className="px-4 py-2 rounded-full border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors"
+                className="px-4 py-2 rounded-full border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold cursor-pointer hover:bg-slate-50 dark:hover:bg-[#23252A] transition-colors"
               >
                 सभी चर्चाएँ देखें
               </button>
@@ -305,7 +305,7 @@ export default function ChaupalFeedPage() {
           </div>
         </div>
       ) : (
-        <div className="divide-y divide-slate-200/80 dark:divide-slate-800/80">
+        <div className="divide-y divide-slate-200/80 dark:divide-[#303238]/80">
           {posts.map((post) => (
             <ChaupalPostCard
               key={post.id}
@@ -340,14 +340,14 @@ export default function ChaupalFeedPage() {
           aria-labelledby="chaupal-filter-title"
         >
           <div
-            className="w-full sm:max-w-md bg-white dark:bg-[#0F172A] rounded-t-2xl sm:rounded-2xl border-t sm:border border-slate-200 dark:border-slate-800 max-h-[82vh] flex flex-col"
+            className="w-full sm:max-w-md bg-white dark:bg-[#1C1E22] rounded-t-2xl sm:rounded-2xl border-t sm:border border-slate-200 dark:border-[#303238] max-h-[82vh] flex flex-col"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex justify-center pt-2.5 sm:hidden" aria-hidden="true">
               <div className="w-10 h-1 rounded-full bg-slate-200 dark:bg-slate-700" />
             </div>
 
-            <div className="flex items-center justify-between px-5 py-3.5 border-b border-slate-100 dark:border-slate-800">
+            <div className="flex items-center justify-between px-5 py-3.5 border-b border-slate-100 dark:border-[#303238]">
               <h2
                 id="chaupal-filter-title"
                 className="font-serif font-bold text-base text-slate-900 dark:text-white"
@@ -358,7 +358,7 @@ export default function ChaupalFeedPage() {
                 type="button"
                 onClick={() => setFilterSheetOpen(false)}
                 aria-label="बंद करें"
-                className="p-1.5 rounded-full text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                className="p-1.5 rounded-full text-slate-500 hover:bg-slate-100 dark:hover:bg-[#23252A] cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -367,7 +367,7 @@ export default function ChaupalFeedPage() {
             <div className="overflow-y-auto px-5 py-4 space-y-5">
               {/* Sort */}
               <div className="space-y-2">
-                <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+                <p className="text-xs font-semibold text-slate-500 dark:text-[#A1A1AA]">
                   क्रमबद्ध करें
                 </p>
                 <div className="grid grid-cols-2 gap-2">
@@ -385,7 +385,7 @@ export default function ChaupalFeedPage() {
                       className={`px-3 py-2 rounded-lg text-xs font-semibold border transition-colors cursor-pointer ${
                         sort === opt.id
                           ? "border-[#f97316] bg-orange-50/70 dark:bg-orange-950/30 text-[#ea580c] dark:text-orange-300"
-                          : "border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
+                          : "border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-[#23252A]"
                       }`}
                     >
                       {opt.label}
@@ -396,17 +396,17 @@ export default function ChaupalFeedPage() {
 
               {/* Topic List */}
               <div className="space-y-2">
-                <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+                <p className="text-xs font-semibold text-slate-500 dark:text-[#A1A1AA]">
                   विषय चुनें
                 </p>
-                <div className="divide-y divide-slate-100 dark:divide-slate-800/80 border border-slate-200/80 dark:border-slate-800 rounded-xl overflow-hidden">
+                <div className="divide-y divide-slate-100 dark:divide-[#303238]/80 border border-slate-200/80 dark:border-[#303238] rounded-xl overflow-hidden">
                   <button
                     type="button"
                     onClick={() => {
                       setTopic("all");
                       updateQuery({ topic: "all" });
                     }}
-                    className="w-full px-3.5 py-2.5 flex items-center justify-between text-xs font-medium text-slate-800 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800/60 cursor-pointer"
+                    className="w-full px-3.5 py-2.5 flex items-center justify-between text-xs font-medium text-slate-800 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-[#23252A]/60 cursor-pointer"
                   >
                     <span>सभी विषय</span>
                     {topic === "all" && <Check className="w-4 h-4 text-[#f97316]" />}
@@ -419,7 +419,7 @@ export default function ChaupalFeedPage() {
                         setTopic(t.key);
                         updateQuery({ topic: t.key });
                       }}
-                      className="w-full px-3.5 py-2.5 flex items-center justify-between text-xs font-medium text-slate-800 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800/60 cursor-pointer"
+                      className="w-full px-3.5 py-2.5 flex items-center justify-between text-xs font-medium text-slate-800 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-[#23252A]/60 cursor-pointer"
                     >
                       <span>{t.labelHi}</span>
                       {topic === t.key && <Check className="w-4 h-4 text-[#f97316]" />}
@@ -429,7 +429,7 @@ export default function ChaupalFeedPage() {
               </div>
             </div>
 
-            <div className="px-5 py-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3">
+            <div className="px-5 py-3 border-t border-slate-100 dark:border-[#303238] flex items-center justify-between gap-3">
               <button
                 type="button"
                 onClick={() => {

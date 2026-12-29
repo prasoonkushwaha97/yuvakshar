@@ -30,8 +30,8 @@ export default function EditorSettingsSidebar({ articleId, initialNotes = [], ar
   }
 
   return (
-    <div className="w-80 border-l border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 flex flex-col h-full">
-      <div className="flex border-b border-slate-200 dark:border-slate-800">
+    <div className="w-80 border-l border-slate-200 dark:border-[#303238] bg-white dark:bg-[#1C1E22] flex flex-col h-full">
+      <div className="flex border-b border-slate-200 dark:border-[#303238]">
         <button 
           onClick={() => setActiveTab('seo')}
           className={`flex-1 py-3 text-sm font-medium flex items-center justify-center gap-2 transition-colors text-primary border-b-2 border-primary bg-primary/5`}

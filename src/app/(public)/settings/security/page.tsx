@@ -302,7 +302,7 @@ export default function SecuritySettingsPage() {
         {/* Password Update Form */}
         <form
           onSubmit={handlePasswordUpdate}
-          className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6"
+          className="bg-white dark:bg-[#1C1E22] border border-slate-200 dark:border-[#303238] rounded-2xl p-6"
         >
           <h3 className="text-lg font-bold text-slate-900 dark:text-white mb-4">
             पासवर्ड बदलें
@@ -330,7 +330,7 @@ export default function SecuritySettingsPage() {
                   type="button"
                   onClick={() => setShowNewPassword((prev) => !prev)}
                   aria-label={showNewPassword ? "नया पासवर्ड छिपाएं" : "नया पासवर्ड दिखाएं"}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-700 dark:text-[#A1A1AA] dark:hover:text-slate-200"
                 >
                   {showNewPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
                 </button>
@@ -358,7 +358,7 @@ export default function SecuritySettingsPage() {
                   type="button"
                   onClick={() => setShowConfirmPassword((prev) => !prev)}
                   aria-label={showConfirmPassword ? "पुष्टि पासवर्ड छिपाएं" : "पुष्टि पासवर्ड दिखाएं"}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-700 dark:text-[#A1A1AA] dark:hover:text-slate-200"
                 >
                   {showConfirmPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
                 </button>
@@ -393,7 +393,7 @@ export default function SecuritySettingsPage() {
         </form>
 
         {/* Real Supabase TOTP MFA */}
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 space-y-4">
+        <div className="bg-white dark:bg-[#1C1E22] border border-slate-200 dark:border-[#303238] rounded-2xl p-6 space-y-4">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="flex gap-3">
               {verifiedFactors.length > 0 ? (
@@ -467,7 +467,7 @@ export default function SecuritySettingsPage() {
                   placeholder="6-अंकीय कोड"
                   value={mfaCode}
                   onChange={(e) => setMfaCode(e.target.value.replace(/\D/g, ""))}
-                  className="w-44 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-sm font-mono"
+                  className="w-44 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#101114] px-3 py-2 text-sm font-mono"
                   required
                 />
                 <button
@@ -517,7 +517,7 @@ export default function SecuritySettingsPage() {
         </div>
 
         {/* Active Sessions */}
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 space-y-4">
+        <div className="bg-white dark:bg-[#1C1E22] border border-slate-200 dark:border-[#303238] rounded-2xl p-6 space-y-4">
           <div>
             <h3 className="text-lg font-bold text-slate-900 dark:text-white">
               सक्रिय सत्र प्रबंधन (Active Sessions)
@@ -574,7 +574,7 @@ export default function SecuritySettingsPage() {
           )}
 
           {/* Login History */}
-          <div className="pt-4 border-t border-slate-100 dark:border-slate-800">
+          <div className="pt-4 border-t border-slate-100 dark:border-[#303238]">
             <h4 className="text-sm font-bold text-slate-700 dark:text-slate-300 mb-3 flex items-center gap-1.5">
               <Clock className="w-4 h-4 text-slate-400" />
               हाल की लॉगिन गतिविधि
@@ -582,7 +582,7 @@ export default function SecuritySettingsPage() {
             {loginHistory.length === 0 ? (
               <p className="text-sm text-slate-500">कोई हालिया लॉगिन रिकॉर्ड उपलब्ध नहीं है।</p>
             ) : (
-              <div className="divide-y divide-slate-100 dark:divide-slate-800">
+              <div className="divide-y divide-slate-100 dark:divide-[#303238]">
                 {loginHistory.map((item) => (
                   <div key={item.id} className="py-2.5 flex items-center justify-between gap-3 text-sm">
                     <div className="flex items-center gap-2.5 min-w-0">

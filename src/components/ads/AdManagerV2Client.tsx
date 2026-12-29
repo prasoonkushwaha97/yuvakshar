@@ -477,7 +477,7 @@ export default function AdManagerV2Client() {
                 </div>
 
                 {/* Visual Wireframe Preview */}
-                <div className="rounded-xl border border-dashed border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-900 p-2.5 flex items-center justify-center min-h-[84px]">
+                <div className="rounded-xl border border-dashed border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-[#1C1E22] p-2.5 flex items-center justify-center min-h-[84px]">
                   {activeCamp ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
@@ -525,7 +525,7 @@ export default function AdManagerV2Client() {
         <div className="space-y-5">
           <form
             onSubmit={handleSaveCampaign}
-            className="bg-white dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-5 space-y-4 text-xs"
+            className="bg-white dark:bg-[#101114] border border-zinc-200 dark:border-[#303238] rounded-2xl p-5 space-y-4 text-xs"
           >
             <div className="flex items-center justify-between">
               <h3 className="text-sm font-bold">
@@ -551,7 +551,7 @@ export default function AdManagerV2Client() {
               <select
                 value={campAdvertiserId}
                 onChange={(e) => setCampAdvertiserId(e.target.value)}
-                className="rounded-xl border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-950 px-3 py-2"
+                className="rounded-xl border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-[#101114] px-3 py-2"
               >
                 <option value="">{hi ? "विज्ञापनदाता चुनें (वैकल्पिक)" : "Select Advertiser (Optional)"}</option>
                 {advertisers.map((a) => (
@@ -563,7 +563,7 @@ export default function AdManagerV2Client() {
               <select
                 value={campStatus}
                 onChange={(e) => setCampStatus(e.target.value as AdCampaignStatus)}
-                className="rounded-xl border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-950 px-3 py-2"
+                className="rounded-xl border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-[#101114] px-3 py-2"
               >
                 {(["draft", "scheduled", "active", "paused", "expired", "completed", "archived"] as AdCampaignStatus[]).map((st) => (
                   <option key={st} value={st}>
@@ -584,7 +584,7 @@ export default function AdManagerV2Client() {
                     className={`px-2.5 py-1 rounded-lg font-mono text-[11px] font-bold border transition-colors ${
                       campSlots.includes(id)
                         ? "bg-[#c2410c] text-white border-[#c2410c]"
-                        : "bg-zinc-50 dark:bg-zinc-900 border-zinc-200 dark:border-zinc-700"
+                        : "bg-zinc-50 dark:bg-[#1C1E22] border-zinc-200 dark:border-zinc-700"
                     }`}
                   >
                     {id}
@@ -626,7 +626,7 @@ export default function AdManagerV2Client() {
               <select
                 value={campDevice}
                 onChange={(e) => setCampDevice(e.target.value as AdDeviceTarget)}
-                className="rounded-xl border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-950 px-3 py-2"
+                className="rounded-xl border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-[#101114] px-3 py-2"
               >
                 <option value="all">{hi ? "सभी डिवाइस" : "All Devices"}</option>
                 <option value="desktop">{hi ? "केवल डेस्कटॉप" : "Desktop Only"}</option>
@@ -675,9 +675,9 @@ export default function AdManagerV2Client() {
           </form>
 
           {/* Existing Campaigns Table */}
-          <div className="bg-white dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-2xl overflow-x-auto">
+          <div className="bg-white dark:bg-[#101114] border border-zinc-200 dark:border-[#303238] rounded-2xl overflow-x-auto">
             <table className="w-full text-xs text-left">
-              <thead className="bg-zinc-50 dark:bg-zinc-900 text-zinc-500 border-b border-zinc-200 dark:border-zinc-800">
+              <thead className="bg-zinc-50 dark:bg-[#1C1E22] text-zinc-500 border-b border-zinc-200 dark:border-[#303238]">
                 <tr>
                   <th className="p-3">{hi ? "अभियान" : "Campaign"}</th>
                   <th className="p-3">{hi ? "स्लॉट" : "Slots"}</th>
@@ -757,7 +757,7 @@ export default function AdManagerV2Client() {
               setBusy(false);
               toast.success(hi ? "विज्ञापनदाता सहेजा गया।" : "Advertiser saved.");
             }}
-            className="bg-white dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-5 grid grid-cols-1 md:grid-cols-3 gap-3 text-xs"
+            className="bg-white dark:bg-[#101114] border border-zinc-200 dark:border-[#303238] rounded-2xl p-5 grid grid-cols-1 md:grid-cols-3 gap-3 text-xs"
           >
             <input required placeholder={hi ? "नाम / संस्था" : "Name / Organization"} value={advName} onChange={(e) => setAdvName(e.target.value)} className="rounded-xl border border-zinc-300 dark:border-zinc-700 bg-transparent px-3 py-2" />
             <input placeholder={hi ? "कंपनी" : "Company"} value={advCompany} onChange={(e) => setAdvCompany(e.target.value)} className="rounded-xl border border-zinc-300 dark:border-zinc-700 bg-transparent px-3 py-2" />
@@ -771,7 +771,7 @@ export default function AdManagerV2Client() {
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             {advertisers.map((a) => (
-              <div key={a.id} className="bg-white dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-4 text-xs space-y-1">
+              <div key={a.id} className="bg-white dark:bg-[#101114] border border-zinc-200 dark:border-[#303238] rounded-2xl p-4 text-xs space-y-1">
                 <div className="flex justify-between">
                   <strong className="text-sm">{a.name}</strong>
                   <span className="uppercase text-[10px] px-2 py-0.5 rounded-full bg-zinc-100 dark:bg-zinc-800">
@@ -811,10 +811,10 @@ export default function AdManagerV2Client() {
               }
               setBusy(false);
             }}
-            className="bg-white dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-5 grid grid-cols-1 md:grid-cols-5 gap-3 text-xs items-center"
+            className="bg-white dark:bg-[#101114] border border-zinc-200 dark:border-[#303238] rounded-2xl p-5 grid grid-cols-1 md:grid-cols-5 gap-3 text-xs items-center"
           >
             <input required placeholder={hi ? "बुकिंग शीर्षक" : "Booking Title"} value={bkTitle} onChange={(e) => setBkTitle(e.target.value)} className="rounded-xl border border-zinc-300 dark:border-zinc-700 bg-transparent px-3 py-2" />
-            <select value={bkSlot} onChange={(e) => setBkSlot(e.target.value as AdSlotId)} className="rounded-xl border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-950 px-3 py-2">
+            <select value={bkSlot} onChange={(e) => setBkSlot(e.target.value as AdSlotId)} className="rounded-xl border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-[#101114] px-3 py-2">
               {ALL_AD_SLOT_IDS.map((s) => <option key={s} value={s}>{s}</option>)}
             </select>
             <input required type="datetime-local" value={bkStart} onChange={(e) => setBkStart(e.target.value)} className="rounded-xl border border-zinc-300 dark:border-zinc-700 bg-transparent px-3 py-2" />
@@ -830,7 +830,7 @@ export default function AdManagerV2Client() {
             </div>
           </form>
 
-          <div className="bg-white dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-2xl divide-y divide-zinc-100 dark:divide-zinc-800 text-xs">
+          <div className="bg-white dark:bg-[#101114] border border-zinc-200 dark:border-[#303238] rounded-2xl divide-y divide-zinc-100 dark:divide-zinc-800 text-xs">
             {bookings.length === 0 ? (
               <p className="p-6 text-center text-zinc-400">{hi ? "अभी कोई बुकिंग नहीं है।" : "No bookings scheduled yet."}</p>
             ) : (
@@ -854,7 +854,7 @@ export default function AdManagerV2Client() {
       {/* 7. RATE CARDS & PACKAGES */}
       {tab === "rates" && (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          <div className="bg-white dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-5 space-y-4 text-xs">
+          <div className="bg-white dark:bg-[#101114] border border-zinc-200 dark:border-[#303238] rounded-2xl p-5 space-y-4 text-xs">
             <h3 className="text-sm font-bold">{hi ? "रेट कार्ड (Rate Cards)" : "Rate Cards"}</h3>
             <form
               onSubmit={async (e) => {
@@ -874,10 +874,10 @@ export default function AdManagerV2Client() {
               }}
               className="flex flex-wrap gap-2"
             >
-              <select value={rcSlot} onChange={(e) => setRcSlot(e.target.value as AdSlotId)} className="rounded-lg border px-2 py-1.5 bg-white dark:bg-zinc-950">
+              <select value={rcSlot} onChange={(e) => setRcSlot(e.target.value as AdSlotId)} className="rounded-lg border px-2 py-1.5 bg-white dark:bg-[#101114]">
                 {ALL_AD_SLOT_IDS.map((s) => <option key={s} value={s}>{s}</option>)}
               </select>
-              <select value={rcUnit} onChange={(e) => setRcUnit(e.target.value as RateUnit)} className="rounded-lg border px-2 py-1.5 bg-white dark:bg-zinc-950">
+              <select value={rcUnit} onChange={(e) => setRcUnit(e.target.value as RateUnit)} className="rounded-lg border px-2 py-1.5 bg-white dark:bg-[#101114]">
                 {(["daily", "weekly", "monthly", "fixed", "complimentary", "house"] as RateUnit[]).map((u) => (
                   <option key={u} value={u}>{u}</option>
                 ))}
@@ -895,7 +895,7 @@ export default function AdManagerV2Client() {
             </div>
           </div>
 
-          <div className="bg-white dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-5 space-y-4 text-xs">
+          <div className="bg-white dark:bg-[#101114] border border-zinc-200 dark:border-[#303238] rounded-2xl p-5 space-y-4 text-xs">
             <h3 className="text-sm font-bold">{hi ? "विज्ञापन पैकेज (Packages)" : "Ad Packages"}</h3>
             <form
               onSubmit={async (e) => {
@@ -967,7 +967,7 @@ export default function AdManagerV2Client() {
               await load();
               toast.success(hi ? "इनवॉइस बनाया गया।" : "Invoice recorded.");
             }}
-            className="bg-white dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-5 grid grid-cols-1 md:grid-cols-5 gap-3 text-xs"
+            className="bg-white dark:bg-[#101114] border border-zinc-200 dark:border-[#303238] rounded-2xl p-5 grid grid-cols-1 md:grid-cols-5 gap-3 text-xs"
           >
             <input required placeholder={hi ? "इनवॉइस #" : "Invoice #"} value={invNumber} onChange={(e) => setInvNumber(e.target.value)} className="rounded-xl border px-3 py-2 bg-transparent" />
             <input required placeholder={hi ? "विवरण" : "Description"} value={invDesc} onChange={(e) => setInvDesc(e.target.value)} className="rounded-xl border px-3 py-2 bg-transparent" />
@@ -980,7 +980,7 @@ export default function AdManagerV2Client() {
             {billing.map((b) => {
               const t = computeBillingTotals(b);
               return (
-                <div key={b.id} className="bg-white dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-4 text-xs flex flex-wrap items-center justify-between gap-3">
+                <div key={b.id} className="bg-white dark:bg-[#101114] border border-zinc-200 dark:border-[#303238] rounded-2xl p-4 text-xs flex flex-wrap items-center justify-between gap-3">
                   <div>
                     <strong className="font-mono">{b.invoiceNumber}</strong> — {b.description}
                     <p className="text-zinc-500 mt-0.5">
@@ -1030,7 +1030,7 @@ export default function AdManagerV2Client() {
       {/* 10. SETTINGS & GOVERNANCE */}
       {tab === "settings" && (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
-          <div className="bg-white dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-5 space-y-3">
+          <div className="bg-white dark:bg-[#101114] border border-zinc-200 dark:border-[#303238] rounded-2xl p-5 space-y-3">
             <h3 className="text-sm font-bold flex items-center gap-2">
               <ShieldCheck className="w-4 h-4 text-[#c2410c]" />
               {hi ? "पृष्ठ विज्ञापन सीमा (Page Caps)" : "Page Advertisement Caps"}
@@ -1061,7 +1061,7 @@ export default function AdManagerV2Client() {
             ))}
           </div>
 
-          <div className="bg-white dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-5 space-y-2">
+          <div className="bg-white dark:bg-[#101114] border border-zinc-200 dark:border-[#303238] rounded-2xl p-5 space-y-2">
             <h3 className="text-sm font-bold">{hi ? "स्थायी रूप से विज्ञापन-मुक्त क्षेत्र" : "Permanently Ad-Free Zones"}</h3>
             <ul className="list-disc pl-5 text-zinc-600 dark:text-zinc-400 space-y-1">
               <li>{hi ? "पत्रिका / PDF / दस्तावेज़ रीडर" : "Magazine / PDF / Document Reader"}</li>

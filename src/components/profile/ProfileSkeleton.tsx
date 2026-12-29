@@ -3,7 +3,7 @@ import { BaseSkeleton } from "@/components/homepage/shared/Skeleton";
 
 export default function ProfileSkeleton() {
   return (
-    <div className="min-h-screen bg-[#FAFAF9] dark:bg-[#0A0F1D] pb-20">
+    <div className="min-h-screen bg-[#FAFAF9] dark:bg-[#101114] pb-20">
       {/* Cover Skeleton */}
       <BaseSkeleton className="w-full h-48 md:h-64 lg:h-80" />
       

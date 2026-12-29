@@ -21,7 +21,7 @@ export default function ChaupalDiscoverySidebar() {
     <div className="hidden lg:flex flex-col w-[300px] shrink-0 sticky top-20 h-[calc(100vh-5rem)] overflow-y-auto pb-8 pl-4 gap-6 no-scrollbar">
       
       {/* Trending Topics */}
-      <div className={`${CH_CLASS.card} p-5 ${CH_RADIUS.card} border border-slate-200 dark:border-slate-800 shadow-sm`}>
+      <div className={`${CH_CLASS.card} p-5 ${CH_RADIUS.card} border border-slate-200 dark:border-[#303238] shadow-sm`}>
         <h3 className="font-serif font-bold text-lg text-slate-900 dark:text-white mb-4 flex items-center gap-2">
           <TrendingUp className="w-5 h-5 text-[#f97316]" />
           ट्रेंडिंग विषय
@@ -39,7 +39,7 @@ export default function ChaupalDiscoverySidebar() {
       </div>
 
       {/* Suggested Groups */}
-      <div className={`${CH_CLASS.card} p-5 ${CH_RADIUS.card} border border-slate-200 dark:border-slate-800 shadow-sm`}>
+      <div className={`${CH_CLASS.card} p-5 ${CH_RADIUS.card} border border-slate-200 dark:border-[#303238] shadow-sm`}>
         <h3 className="font-serif font-bold text-lg text-slate-900 dark:text-white mb-4 flex items-center gap-2">
           <Users className="w-5 h-5 text-blue-500" />
           सुझाए गए समूह
@@ -62,7 +62,7 @@ export default function ChaupalDiscoverySidebar() {
       </div>
 
       {/* Recommended Users */}
-      <div className={`${CH_CLASS.card} p-5 ${CH_RADIUS.card} border border-slate-200 dark:border-slate-800 shadow-sm`}>
+      <div className={`${CH_CLASS.card} p-5 ${CH_RADIUS.card} border border-slate-200 dark:border-[#303238] shadow-sm`}>
         <h3 className="font-serif font-bold text-lg text-slate-900 dark:text-white mb-4 flex items-center gap-2">
           <Flame className="w-5 h-5 text-pink-500" />
           लोकप्रिय लेखक

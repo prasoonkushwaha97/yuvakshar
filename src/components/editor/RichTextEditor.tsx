@@ -98,7 +98,7 @@ export function RichTextEditor({
 
   return (
     <div className="flex flex-col w-full group">
-      <div className="sticky top-14 z-10 bg-white/80 dark:bg-slate-950/80 backdrop-blur-md pb-2">
+      <div className="sticky top-14 z-10 bg-white/80 dark:bg-[#101114]/80 backdrop-blur-md pb-2">
         <EditorToolbar editor={editor} />
       </div>
       
@@ -106,7 +106,7 @@ export function RichTextEditor({
         <EditorContent editor={editor} />
       </div>
 
-      <div className="flex items-center justify-between py-3 text-xs text-slate-400 mt-8 border-t border-slate-100 dark:border-slate-800/50">
+      <div className="flex items-center justify-between py-3 text-xs text-slate-400 mt-8 border-t border-slate-100 dark:border-[#303238]/50">
         <div>
           {editor?.storage.characterCount?.words() || 0} words
         </div>

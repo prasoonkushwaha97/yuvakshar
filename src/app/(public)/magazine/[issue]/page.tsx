@@ -90,7 +90,7 @@ export default async function MagazineEditionRedirectPage({
           <h1 className="font-serif font-bold text-xl text-stone-900 dark:text-stone-100">
             यह पत्रिका अंक अभी उपलब्ध नहीं है
           </h1>
-          <p className="text-sm text-stone-600 dark:text-stone-400">
+          <p className="text-sm text-stone-600 dark:text-[#A1A1AA]">
             यह अंक अप्रकाशित किया जा चुका है या इसका लिंक अमान्य है।
           </p>
           <Link

@@ -144,10 +144,10 @@ export default function ShareModal({ isOpen, onClose, shareUrl, title }: ShareMo
     >
       <div 
         ref={modalRef}
-        className="w-full max-w-md bg-white dark:bg-[#0F172A] rounded-[2.5rem] border border-slate-100 dark:border-slate-800 shadow-2xl overflow-hidden font-sans p-6 relative animate-in slide-in-from-bottom-8 duration-300"
+        className="w-full max-w-md bg-white dark:bg-[#1C1E22] rounded-[2.5rem] border border-slate-100 dark:border-[#303238] shadow-2xl overflow-hidden font-sans p-6 relative animate-in slide-in-from-bottom-8 duration-300"
       >
         {/* Header */}
-        <div className="flex items-center justify-between pb-4 border-b border-slate-100 dark:border-slate-800/80">
+        <div className="flex items-center justify-between pb-4 border-b border-slate-100 dark:border-[#303238]/80">
           <h3 className="font-extrabold font-serif text-lg text-slate-900 dark:text-white">
             साझा करें (Share)
           </h3>
@@ -162,8 +162,8 @@ export default function ShareModal({ isOpen, onClose, shareUrl, title }: ShareMo
 
         {/* Copy Link Section */}
         <div className="mt-5">
-          <p className="text-xs text-slate-550 dark:text-slate-400 mb-2 font-medium">लेख का लिंक कॉपी करें</p>
-          <div className="flex items-center gap-2 p-2.5 bg-slate-50 dark:bg-slate-900/50 border border-slate-200/60 dark:border-slate-800/60 rounded-2xl">
+          <p className="text-xs text-slate-550 dark:text-[#A1A1AA] mb-2 font-medium">लेख का लिंक कॉपी करें</p>
+          <div className="flex items-center gap-2 p-2.5 bg-slate-50 dark:bg-[#1C1E22]/50 border border-slate-200/60 dark:border-[#303238]/60 rounded-2xl">
             <input 
               type="text" 
               readOnly 
@@ -182,7 +182,7 @@ export default function ShareModal({ isOpen, onClose, shareUrl, title }: ShareMo
 
         {/* Social Platforms Grid */}
         <div className="mt-6">
-          <p className="text-xs text-slate-550 dark:text-slate-400 mb-3 font-medium">सोशल मीडिया पर साझा करें</p>
+          <p className="text-xs text-slate-550 dark:text-[#A1A1AA] mb-3 font-medium">सोशल मीडिया पर साझा करें</p>
           <div className="grid grid-cols-2 gap-3">
             {shareOptions.map((opt) => (
               <a
@@ -195,7 +195,7 @@ export default function ShareModal({ isOpen, onClose, shareUrl, title }: ShareMo
                   onClose();
                 }}
                 aria-label={`${opt.name} पर साझा करें`}
-                className="flex items-center gap-3 p-3 rounded-2xl border border-slate-100 dark:border-slate-800/60 bg-slate-50/50 dark:bg-slate-900/30 hover:bg-slate-50 dark:hover:bg-slate-900 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-primary group cursor-pointer"
+                className="flex items-center gap-3 p-3 rounded-2xl border border-slate-100 dark:border-[#303238]/60 bg-slate-50/50 dark:bg-[#1C1E22]/30 hover:bg-slate-50 dark:hover:bg-slate-900 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-primary group cursor-pointer"
               >
                 <div className="p-1.5 rounded bg-white dark:bg-slate-800 shadow-sm shrink-0 transition-transform group-hover:scale-110">
                   {opt.icon}

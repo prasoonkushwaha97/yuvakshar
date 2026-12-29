@@ -36,7 +36,7 @@ export default function MagazineShowcaseCard({ magazine, featured = false }: Mag
         <div className="absolute inset-x-4 bottom-0 h-8 bg-black/20 dark:bg-black/50 blur-xl rounded-full transform translate-y-2 group-hover:translate-y-4 group-hover:blur-2xl transition-all duration-500" />
         
         {/* Cover */}
-        <div className="relative aspect-[1/1.414] w-full overflow-hidden rounded-md shadow-[0_8px_30px_rgb(0,0,0,0.12)] dark:shadow-[0_8px_30px_rgb(0,0,0,0.4)] group-hover:shadow-[0_20px_40px_rgb(0,0,0,0.2)] group-hover:-translate-y-2 transition-all duration-500 bg-stone-100 dark:bg-stone-900 ring-1 ring-black/5 dark:ring-white/10">
+        <div className="relative aspect-[1/1.414] w-full overflow-hidden rounded-md shadow-[0_8px_30px_rgb(0,0,0,0.12)] dark:shadow-[0_8px_30px_rgb(0,0,0,0.4)] group-hover:shadow-[0_20px_40px_rgb(0,0,0,0.2)] group-hover:-translate-y-2 transition-all duration-500 bg-stone-100 dark:bg-[#1C1E22] ring-1 ring-black/5 dark:ring-white/10">
           {/* Magazine Spine Highlight (subtle left edge highlight to mimic binding) */}
           <div className="absolute left-0 top-0 bottom-0 w-[2px] bg-gradient-to-r from-white/40 to-transparent z-10" />
           <div className="absolute left-0 top-0 bottom-0 w-[1px] bg-black/20 z-10 mix-blend-multiply" />
@@ -70,7 +70,7 @@ export default function MagazineShowcaseCard({ magazine, featured = false }: Mag
 
         {/* Month / Year */}
         {monthYear.trim() && (
-          <p className="text-xs font-sans font-semibold uppercase tracking-[0.1em] text-stone-500 dark:text-stone-400">
+          <p className="text-xs font-sans font-semibold uppercase tracking-[0.1em] text-stone-500 dark:text-[#A1A1AA]">
             {monthYear}
           </p>
         )}

@@ -329,14 +329,14 @@ export default function AiAssistantSidebar({ articleId }: { articleId?: string }
                 
                 <button 
                   onClick={() => setIsOpen(false)}
-                  className="p-1.5 rounded-xl border border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-900 text-slate-500 hover:text-slate-800 transition-colors"
+                  className="p-1.5 rounded-xl border border-slate-200 dark:border-[#303238] hover:bg-slate-100 dark:hover:bg-slate-900 text-slate-500 hover:text-slate-800 transition-colors"
                 >
                   <X className="w-4.5 h-4.5" />
                 </button>
               </div>
 
               {/* Sub tabs Labeled Menu */}
-              <div className="grid grid-cols-4 border-b border-amber-500/10 bg-slate-50/60 dark:bg-slate-950/40 text-[10px] font-serif font-bold text-center">
+              <div className="grid grid-cols-4 border-b border-amber-500/10 bg-slate-50/60 dark:bg-[#101114]/40 text-[10px] font-serif font-bold text-center">
                 <button 
                   onClick={() => setActiveTab("assistant")}
                   className={`py-3 border-b-2 transition-all cursor-pointer ${activeTab === "assistant" ? "border-primary text-primary bg-primary/5" : "border-transparent text-slate-450 hover:text-slate-800 dark:hover:text-white"}`}
@@ -377,7 +377,7 @@ export default function AiAssistantSidebar({ articleId }: { articleId?: string }
                           className={`p-2.5 rounded-xl border text-[10px] text-center font-serif font-semibold cursor-pointer transition-all ${
                             activeAssistantTool === act.action
                               ? "bg-primary text-white border-primary shadow-sm"
-                              : "bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 hover:border-primary/40 text-slate-650 dark:text-slate-350"
+                              : "bg-white dark:bg-[#1C1E22] border-slate-200 dark:border-[#303238] hover:border-primary/40 text-slate-650 dark:text-slate-350"
                           }`}
                         >
                           {act.label}
@@ -387,8 +387,8 @@ export default function AiAssistantSidebar({ articleId }: { articleId?: string }
 
                     {/* Result viewport */}
                     {(isAssistantLoading || assistantResult) && (
-                      <div className="bg-white dark:bg-slate-900 p-4 border border-slate-200 dark:border-slate-800 rounded-2xl text-[11px] leading-relaxed font-serif space-y-3 shadow-inner">
-                        <div className="flex justify-between items-center border-b border-slate-100 dark:border-slate-800 pb-2">
+                      <div className="bg-white dark:bg-[#1C1E22] p-4 border border-slate-200 dark:border-[#303238] rounded-2xl text-[11px] leading-relaxed font-serif space-y-3 shadow-inner">
+                        <div className="flex justify-between items-center border-b border-slate-100 dark:border-[#303238] pb-2">
                           <span className="font-bold text-primary flex items-center space-x-1">
                             <Sparkles className="w-3.5 h-3.5 text-amber-500 animate-pulse" />
                             <span>AI विश्लेषण परिणाम</span>
@@ -418,7 +418,7 @@ export default function AiAssistantSidebar({ articleId }: { articleId?: string }
                           >
                             <div className={`max-w-[85%] rounded-2xl p-3 leading-relaxed border shadow-sm font-serif ${
                               isAi 
-                                ? "bg-white dark:bg-slate-900 border-slate-200/60 dark:border-slate-800 text-slate-700 dark:text-slate-250"
+                                ? "bg-white dark:bg-[#1C1E22] border-slate-200/60 dark:border-[#303238] text-slate-700 dark:text-slate-250"
                                 : "bg-primary/10 border-primary/25 text-slate-850 dark:text-slate-200 font-semibold"
                             }`}>
                               <ContentRenderer content={msg.text} className="text-[11px]" />
@@ -429,7 +429,7 @@ export default function AiAssistantSidebar({ articleId }: { articleId?: string }
                       
                       {isTyping && (
                         <div className="flex justify-start">
-                          <div className="bg-white dark:bg-slate-900 border border-slate-200 rounded-2xl p-3 flex space-x-1.5 items-center">
+                          <div className="bg-white dark:bg-[#1C1E22] border border-slate-200 rounded-2xl p-3 flex space-x-1.5 items-center">
                             <span className="w-1.5 h-1.5 bg-primary rounded-full animate-bounce"></span>
                             <span className="w-1.5 h-1.5 bg-primary rounded-full animate-bounce" style={{ animationDelay: "0.2s" }}></span>
                             <span className="w-1.5 h-1.5 bg-primary rounded-full animate-bounce" style={{ animationDelay: "0.4s" }}></span>
@@ -440,14 +440,14 @@ export default function AiAssistantSidebar({ articleId }: { articleId?: string }
                     </div>
 
                     {/* Chips suggestions */}
-                    <div className="space-y-1.5 border-t border-slate-200/40 dark:border-slate-800/40 pt-3">
+                    <div className="space-y-1.5 border-t border-slate-200/40 dark:border-[#303238]/40 pt-3">
                       <p className="text-[9px] uppercase tracking-wider text-slate-400 font-bold font-sans">त्वरित प्रश्न (Quick Questions)</p>
                       <div className="flex flex-wrap gap-1">
                         {presetChatChips?.map((chip, idx) => (
                           <button
                             key={idx}
                             onClick={(_e) => handleSendChat(undefined, chip)}
-                            className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-primary/40 rounded-xl px-2.5 py-1.5 text-[9.5px] text-slate-500 hover:text-slate-800 dark:hover:text-white font-serif transition-all cursor-pointer"
+                            className="bg-white dark:bg-[#1C1E22] border border-slate-200 dark:border-[#303238] hover:border-primary/40 rounded-xl px-2.5 py-1.5 text-[9.5px] text-slate-500 hover:text-slate-800 dark:hover:text-white font-serif transition-all cursor-pointer"
                           >
                             {chip}
                           </button>
@@ -470,7 +470,7 @@ export default function AiAssistantSidebar({ articleId }: { articleId?: string }
                             className={`py-2 px-3 rounded-xl border font-bold transition-all text-center cursor-pointer ${
                               noteType === type
                                 ? "bg-primary text-white border-primary"
-                                : "bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 hover:border-primary/20 text-slate-650"
+                                : "bg-white dark:bg-[#1C1E22] border-slate-200 dark:border-[#303238] hover:border-primary/20 text-slate-650"
                             }`}
                           >
                             {type}
@@ -490,8 +490,8 @@ export default function AiAssistantSidebar({ articleId }: { articleId?: string }
 
                     {/* Output Note box */}
                     {(isGeneratingNote || generatedNote) && (
-                      <div className="bg-white dark:bg-slate-900 p-4 border border-slate-200 dark:border-slate-800 rounded-2xl text-[11px] leading-relaxed space-y-4 shadow-sm relative">
-                        <div className="flex justify-between items-center border-b border-slate-100 dark:border-slate-800 pb-2">
+                      <div className="bg-white dark:bg-[#1C1E22] p-4 border border-slate-200 dark:border-[#303238] rounded-2xl text-[11px] leading-relaxed space-y-4 shadow-sm relative">
+                        <div className="flex justify-between items-center border-b border-slate-100 dark:border-[#303238] pb-2">
                           <span className="font-bold text-primary block">{noteType}</span>
                           {generatedNote && (
                             <button
@@ -556,7 +556,7 @@ export default function AiAssistantSidebar({ articleId }: { articleId?: string }
                     </div>
 
                     {/* Speed rate modifier */}
-                    <div className="max-w-xs mx-auto space-y-2.5 pt-4 border-t border-slate-200/40 dark:border-slate-800/40">
+                    <div className="max-w-xs mx-auto space-y-2.5 pt-4 border-t border-slate-200/40 dark:border-[#303238]/40">
                       <div className="flex justify-between text-[10px] text-slate-500 font-bold uppercase">
                         <span>वाचन गति (Speech Speed)</span>
                         <span className="font-sans text-primary">{playbackRate}x</span>
@@ -570,7 +570,7 @@ export default function AiAssistantSidebar({ articleId }: { articleId?: string }
                             className={`flex-1 py-1 rounded border text-[9.5px] font-sans font-bold transition-all cursor-pointer ${
                               playbackRate === rate
                                 ? "bg-primary text-white border-primary"
-                                : "bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 hover:border-primary/20 text-slate-650"
+                                : "bg-white dark:bg-[#1C1E22] border-slate-200 dark:border-[#303238] hover:border-primary/20 text-slate-650"
                             }`}
                           >
                             {rate}x
@@ -587,14 +587,14 @@ export default function AiAssistantSidebar({ articleId }: { articleId?: string }
               {activeTab === "chat" && (
                 <form 
                   onSubmit={(e) => handleSendChat(e)}
-                  className="p-3 border-t border-amber-500/10 bg-white dark:bg-slate-900/60 flex items-center space-x-2"
+                  className="p-3 border-t border-amber-500/10 bg-white dark:bg-[#1C1E22]/60 flex items-center space-x-2"
                 >
                   <input
                     type="text"
                     placeholder="लेख के निष्कर्ष या विषय में पूछें..."
                     value={input}
                     onChange={(e) => setInput(e.target.value)}
-                    className="flex-1 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-850 rounded-xl px-4 py-2 text-xs text-slate-700 dark:text-slate-200 focus:outline-none focus:border-primary font-serif font-light"
+                    className="flex-1 bg-slate-50 dark:bg-[#101114] border border-slate-200 dark:border-slate-850 rounded-xl px-4 py-2 text-xs text-slate-700 dark:text-slate-200 focus:outline-none focus:border-primary font-serif font-light"
                   />
                   <button
                     type="submit"
