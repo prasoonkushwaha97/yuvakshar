@@ -52,6 +52,7 @@ import { sanitizeChaupalHtml, toSafeVideoEmbedUrl } from "@/lib/chaupal/codec";
 import { safeUrl } from "@/lib/security/safe";
 import { createPost, editPost, getDiscussionRooms } from "@/lib/actions/chaupalFeedActions";
 import { supabase } from "@/lib/supabaseClient";
+import { optimizeImageForUpload } from "@/lib/media/clientUploadOptimize";
 import { useCms } from "@/store/CmsContext";
 import { toast } from "sonner";
 import ChaupalEditorialCard from "./ChaupalEditorialCard";
@@ -256,10 +257,14 @@ export default function ChaupalComposer({
         if (!ALLOWED_DOC_TYPES.has(file.type)) throw new Error("केवल PDF, TXT या DOC/DOCX दस्तावेज़ समर्थित हैं।");
         if (file.size > MAX_DOC_BYTES) throw new Error("दस्तावेज़ का आकार अधिकतम 10 MB हो सकता है।");
       }
-      const ext = (file.name.split(".").pop() || (kind === "image" ? "png" : "pdf")).replace(/[^a-zA-Z0-9]/g, "");
+      const uploadPayload = kind === "image" ? await optimizeImageForUpload(file, "chaupal_image") : file;
+      const ext = (uploadPayload.name.split(".").pop() || (kind === "image" ? "webp" : "pdf")).replace(/[^a-zA-Z0-9]/g, "");
       const safePath = `${currentUser.id}/${Date.now()}_${Math.random().toString(36).slice(2, 8)}.${ext}`;
       const bucket = kind === "image" ? "chaupal-media" : "articles";
-      const { error: upErr } = await supabase.storage.from(bucket).upload(safePath, file, { contentType: file.type });
+      const { error: upErr } = await supabase.storage.from(bucket).upload(safePath, uploadPayload, {
+        contentType: uploadPayload.type,
+        cacheControl: kind === "image" ? "31536000" : "3600",
+      });
       if (upErr) throw new Error("फ़ाइल अपलोड नहीं हो सकी।");
       const { data } = supabase.storage.from(bucket).getPublicUrl(safePath);
       return data.publicUrl;

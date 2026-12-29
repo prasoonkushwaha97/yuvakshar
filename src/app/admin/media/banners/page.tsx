@@ -12,6 +12,7 @@ import {
   Trash2,
 } from "lucide-react";
 import type { BannerGalleryItem } from "@/store/types";
+import { optimizeImageForUpload } from "@/lib/media/clientUploadOptimize";
 import {
   BANNER_CATEGORIES,
   deleteBannerGalleryItem,
@@ -128,11 +129,16 @@ export default function AdminBannerGallery() {
     }
     setIsUploading(true);
     try {
-      const ext = file.name.split(".").pop() || "jpg";
+      const optimizedFile = await optimizeImageForUpload(file, "hero");
+      const ext = optimizedFile.name.split(".").pop() || "webp";
       const fileName = `gallery/${Date.now()}-${Math.random().toString(36).slice(2, 9)}.${ext}`;
       const { data, error } = await supabase.storage
         .from(STORAGE_CONFIG.BUCKET_NAME)
-        .upload(fileName, file, { cacheControl: "3600", upsert: true });
+        .upload(fileName, optimizedFile, {
+          contentType: optimizedFile.type,
+          cacheControl: "31536000",
+          upsert: true,
+        });
       if (error) throw error;
       const { data: pub } = supabase.storage.from(STORAGE_CONFIG.BUCKET_NAME).getPublicUrl(data.path);
       setEditingBanner((prev) => ({ ...prev, image_url: pub.publicUrl }));

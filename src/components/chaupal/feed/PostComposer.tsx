@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import DiscussionComposer from "@/components/shared/DiscussionComposer";
 import { createPost } from "@/lib/actions/chaupalFeedActions";
 import { supabase } from "@/lib/supabaseClient";
+import { optimizeImageForUpload } from "@/lib/media/clientUploadOptimize";
 
 interface PostComposerProps {
   currentUser: {
@@ -19,13 +20,17 @@ interface PostComposerProps {
 export default function PostComposer({ currentUser, placeholder = "चौपाल पर क्या चल रहा है?", onPostCreated, groupId }: PostComposerProps) {
   
   const uploadImage = async (file: File) => {
-    const fileExt = file.name.split('.').pop();
-    const fileName = `${Math.random()}.${fileExt}`;
+    const optimizedFile = await optimizeImageForUpload(file, "chaupal_image");
+    const fileExt = optimizedFile.name.split(".").pop() || "webp";
+    const fileName = `${Date.now()}-${Math.random().toString(36).slice(2, 9)}.${fileExt}`;
     const filePath = `${currentUser.id}/${fileName}`;
 
     const { error: uploadError } = await supabase.storage
-      .from('chaupal-media')
-      .upload(filePath, file);
+      .from("chaupal-media")
+      .upload(filePath, optimizedFile, {
+        contentType: optimizedFile.type,
+        cacheControl: "31536000",
+      });
 
     if (uploadError) {
       throw uploadError;

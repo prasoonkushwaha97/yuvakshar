@@ -7,6 +7,7 @@ import { STORAGE_CONFIG } from "@/config/storage.config";
 import BannerGalleryModal from "@/components/profile/BannerGalleryModal";
 import { BannerGalleryItem } from "@/store/types";
 import { DEFAULT_FALLBACK_BANNER } from "@/lib/bannerGalleryService";
+import { optimizeImageForUpload } from "@/lib/media/clientUploadOptimize";
 
 interface BannerUploaderProps {
   customBannerUrl?: string;
@@ -45,13 +46,15 @@ export default function BannerUploader({
     setIsUploading(true);
 
     try {
-      const fileExt = file.name.split(".").pop() || "jpg";
+      const optimizedFile = await optimizeImageForUpload(file, "profile_cover");
+      const fileExt = optimizedFile.name.split(".").pop() || "webp";
       const fileName = `banners/${Date.now()}-${Math.random().toString(36).substring(2, 9)}.${fileExt}`;
 
       const { data, error } = await supabase.storage
         .from(STORAGE_CONFIG.BUCKET_NAME)
-        .upload(fileName, file, {
-          cacheControl: "3600",
+        .upload(fileName, optimizedFile, {
+          contentType: optimizedFile.type,
+          cacheControl: "31536000",
           upsert: true,
         });
 
