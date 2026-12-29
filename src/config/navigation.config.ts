@@ -61,8 +61,8 @@ export const primaryLinks: NavigationLink[] = [
       { labelHi: "प्रशासनिक सहायता", labelEn: "Support", href: "/community/support" }
     ]
   },
-  { labelHi: "हमारे बारे में", labelEn: "About", href: "/about", icon: Info },
-  { labelHi: "हमारे सहयोगी", labelEn: "Partners", href: "/partners", icon: Handshake },
+  { labelHi: "परिचय", labelEn: "About", href: "/about", icon: Info },
+  { labelHi: "सहयोगी", labelEn: "Partners", href: "/partners", icon: Handshake },
   // { labelHi: "संपर्क करें", labelEn: "Contact", href: "/contact", icon: Mail } // Usually moved to footer
 ];
 
