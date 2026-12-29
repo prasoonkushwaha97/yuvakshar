@@ -76,16 +76,16 @@ export function NewsroomActionInbox() {
 
   return (
     <div
-      className="fixed inset-0 z-[var(--admin-z-modal)] flex justify-end"
+      className="fixed inset-0 z-[115] flex justify-end"
       role="dialog"
       aria-modal="true"
       aria-label={hi ? "कार्य इनबॉक्स" : "Action Inbox"}
     >
       <div
-        className="fixed inset-0 bg-black/35 backdrop-blur-[2px]"
+        className="fixed inset-0 bg-black/45"
         onClick={() => setActionInboxOpen(false)}
       />
-      <aside className="os-glass-strong relative z-10 flex h-full w-full max-w-md flex-col border-l shadow-2xl">
+      <aside className="os-overlay-opaque relative z-10 flex h-full w-full max-w-md flex-col border-l border-[var(--admin-border)] shadow-2xl">
         <div className="flex h-14 shrink-0 items-center justify-between border-b border-[var(--admin-border)] px-4">
           <div className="flex items-center gap-2">
             <Inbox className="h-4 w-4 text-[var(--admin-accent)]" aria-hidden="true" />

@@ -514,3 +514,12 @@ html, body {
     transition: none !important;
   }
 }
+
+/* Fully opaque theme-aware surface for interactive overlays (dropdowns, menus,
+ * popovers, dialogs, drawers, command palettes). Readability always beats glass. */
+.os-overlay-opaque {
+  background-color: var(--admin-surface) !important;
+  opacity: 1 !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}

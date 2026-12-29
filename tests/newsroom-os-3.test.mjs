@@ -107,3 +107,24 @@ test("AdminShell integrates Newsroom OS 3.0 Dock, Workspace Bar, Action Inbox, a
   assert.match(shell, /Yuvakshar/);
   assert.doesNotMatch(shell, />\s*OS 3\.0\s*</);
 });
+
+test("All interactive CMS overlays use fully opaque backgrounds, body portals, and high stacking order", () => {
+  const css = fs.readFileSync(path.resolve("src/app/globals.css"), "utf8");
+  assert.match(css, /\.os-overlay-opaque\s*\{/);
+  assert.match(css, /backdrop-filter:\s*none\s*!important/);
+
+  const shell = fs.readFileSync(path.resolve("src/components/admin/shell/AdminShell.tsx"), "utf8");
+  assert.match(shell, /createPortal\(/, "Header dropdowns must render through document.body portal");
+  assert.match(shell, /os-overlay-opaque fixed z-\[125\]/, "Profile & Notification dropdowns must be opaque at z-[125]");
+  assert.match(shell, /relative z-\[60\]/, "Header must hold explicit z-index above workspace/main");
+  assert.match(shell, /z-\[130\]/, "Command palette must render above header dropdowns");
+  assert.match(shell, /e\.key === "Escape"/, "Dropdowns must support Escape dismissal");
+
+  const inbox = fs.readFileSync(path.resolve("src/components/admin/os/NewsroomActionInbox.tsx"), "utf8");
+  assert.match(inbox, /os-overlay-opaque/, "Action Inbox must be fully opaque");
+  assert.doesNotMatch(inbox, /os-glass-strong/, "Action Inbox must not use translucent glass");
+
+  const primitives = fs.readFileSync(path.resolve("src/components/admin/ui/primitives.tsx"), "utf8");
+  const opaqueCount = (primitives.match(/os-overlay-opaque/g) || []).length;
+  assert.ok(opaqueCount >= 4, `Expected >=4 opaque overlay surfaces in primitives.tsx, got ${opaqueCount}`);
+});
