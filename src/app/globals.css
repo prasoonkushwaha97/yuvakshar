@@ -572,20 +572,6 @@ html, body {
   position: relative;
 }
 
-.yuvakshar-editor-content .ProseMirror[data-empty="true"] > p:first-child::before {
-  content: attr(data-placeholder);
-  position: absolute;
-  left: 0;
-  top: 0;
-  pointer-events: none;
-  color: #9ca3af;
-  opacity: 0.72;
-}
-
-.dark .yuvakshar-editor-content .ProseMirror[data-empty="true"] > p:first-child::before {
-  color: #71717a;
-}
-
 .yuvakshar-editor-content .ProseMirror table {
   border-collapse: collapse;
   width: 100%;

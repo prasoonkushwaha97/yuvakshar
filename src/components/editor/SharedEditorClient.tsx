@@ -774,6 +774,9 @@ export default function EditorClient({
           <FileText className="h-3.5 w-3.5" aria-hidden="true" />
           स्रोत एवं नोट्स
         </h3>
+        <p className="rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-2 text-[11px] leading-snug text-amber-800 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-300">
+          नोट: लेख का प्रकार, छवि मेटाडेटा, स्रोत, निजी नोट्स और जाँच सूची अभी केवल इस सत्र/पूर्वावलोकन के लिए हैं; स्थायी सेव हेतु अनुमोदित DB माइग्रेशन लंबित है।
+        </p>
         <div>
           <label className="mb-1 block text-xs text-zinc-600 dark:text-[#A1A1AA]">
             सार्वजनिक स्रोत / संदर्भ (केवल पूर्वावलोकन/सत्र)
@@ -1087,8 +1090,8 @@ export default function EditorClient({
 
       {/* Main Writing Canvas + Collapsible Right Settings Panel */}
       <div className="relative flex flex-1 min-h-0">
-        <main className="flex-1 px-4 py-6 sm:px-8 sm:py-10">
-          <div className="mx-auto max-w-[820px] space-y-4 pb-24">
+        <main className="flex-1 px-4 py-4 sm:px-8 sm:py-6">
+          <div className="mx-auto max-w-[820px] space-y-2 pb-16">
             {/* 1. Optional Cover Image */}
             {!focusMode && (
               <ArticleFeaturedImageUploader
@@ -1116,7 +1119,7 @@ export default function EditorClient({
               rows={1}
               placeholder={WRITING_STUDIO_PLACEHOLDERS.headline}
               aria-label={WRITING_STUDIO_PLACEHOLDERS.headline}
-              className="w-full resize-none overflow-hidden border-none bg-transparent pt-2 font-serif text-3xl font-bold leading-snug text-zinc-900 placeholder:text-zinc-400/70 focus:outline-none sm:text-[40px] sm:leading-[1.25] dark:text-[#F5F5F5] dark:placeholder:text-[#71717A]"
+              className="w-full resize-none overflow-hidden border-none bg-transparent pt-1 font-serif text-3xl font-bold leading-snug text-zinc-900 placeholder:text-zinc-500 focus:outline-none sm:text-[38px] sm:leading-[1.22] dark:text-[#F5F5F5] dark:placeholder:text-[#A1A1AA]"
             />
 
             {/* 3. Subtitle / Short Intro */}
@@ -1133,11 +1136,11 @@ export default function EditorClient({
               maxLength={240}
               placeholder={WRITING_STUDIO_PLACEHOLDERS.subtitle}
               aria-label={WRITING_STUDIO_PLACEHOLDERS.subtitle}
-              className="w-full resize-none overflow-hidden border-none bg-transparent font-serif text-lg leading-relaxed text-zinc-600 placeholder:text-zinc-400/65 focus:outline-none sm:text-xl dark:text-[#A1A1AA] dark:placeholder:text-[#71717A]/80"
+              className="w-full resize-none overflow-hidden border-none bg-transparent font-serif text-lg leading-relaxed text-zinc-700 placeholder:text-zinc-500 focus:outline-none sm:text-xl dark:text-zinc-300 dark:placeholder:text-[#A1A1AA]"
             />
 
             {/* 4. Sticky Formatting Toolbar + 5. Article Body */}
-            <div className="pt-2">
+            <div className="pt-1">
               <RichTextEditor
                 content={content}
                 placeholder={WRITING_STUDIO_PLACEHOLDERS.body}

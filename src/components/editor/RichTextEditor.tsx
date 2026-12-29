@@ -48,6 +48,7 @@ export function RichTextEditor({
 }: RichTextEditorProps) {
   const [isMounted, setIsMounted] = useState(false);
   const [isComposing, setIsComposing] = useState(false);
+  const [isEditorEmpty, setIsEditorEmpty] = useState(!content || !content.trim());
   const [selectionPos, setSelectionPos] = useState<{ top: number; left: number } | null>(null);
   const wrapperRef = useRef<HTMLDivElement>(null);
 
@@ -57,9 +58,10 @@ export function RichTextEditor({
 
   const syncPlaceholderAttribute = useCallback(
     (editorInstance: any) => {
+      const isEmpty = Boolean(editorInstance?.isEmpty);
+      setIsEditorEmpty(isEmpty);
       const dom = editorInstance?.view?.dom as HTMLElement | undefined;
       if (!dom) return;
-      const isEmpty = Boolean(editorInstance.isEmpty);
       dom.setAttribute("data-empty", isEmpty ? "true" : "false");
       const firstP = dom.querySelector(":scope > p:first-child");
       if (firstP) {
@@ -267,13 +269,27 @@ export function RichTextEditor({
         </div>
       )}
 
-      <div className={cn("yuvakshar-editor-content w-full pt-4", minHeight)}>
+      <div
+        onClick={() => editor?.commands.focus()}
+        className={cn(
+          "yuvakshar-editor-content relative w-full cursor-text pt-4 pb-8",
+          minHeight
+        )}
+      >
+        {isEditorEmpty && !isComposing && (
+          <div
+            aria-hidden="true"
+            className="pointer-events-none select-none font-hindi text-[18px] leading-[1.85] text-zinc-500 dark:text-[#A1A1AA] absolute left-0 top-4 z-[1]"
+          >
+            {placeholder}
+          </div>
+        )}
         <EditorContent editor={editor} />
       </div>
 
-      {/* Compact Hindi writing statistics bar */}
-      <div className="mt-8 flex flex-wrap items-center justify-between gap-2 border-t border-zinc-200/70 py-3 text-xs text-zinc-500 tabular-nums dark:border-[#303238]/70 dark:text-[#A1A1AA]">
-        <div className="flex items-center gap-3">
+      {/* Readable Hindi writing statistics bar */}
+      <div className="mt-6 flex flex-wrap items-center justify-between gap-2 border-t border-zinc-200 py-3.5 text-sm font-medium text-zinc-600 tabular-nums dark:border-[#303238] dark:text-zinc-300">
+        <div className="flex flex-wrap items-center gap-3">
           <span>{stats.words} शब्द</span>
           <span className="text-zinc-300 dark:text-[#303238]">·</span>
           <span>{stats.characters} अक्षर</span>
@@ -284,7 +300,7 @@ export function RichTextEditor({
             </>
           )}
         </div>
-        <span className="text-[11px] text-zinc-400 dark:text-[#71717A]">
+        <span className="text-xs font-normal text-zinc-500 dark:text-[#A1A1AA]">
           युवाक्षर संपादकीय एडिटर
         </span>
       </div>
