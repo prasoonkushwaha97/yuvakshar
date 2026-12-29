@@ -31,6 +31,13 @@ import {
   type AdRateCard,
 } from "@/lib/ads/adManagerTypes";
 
+import {
+  findCreativeUsage,
+  isCreativeCompatibleWithSlot,
+  type AdCreativeAsset,
+  type CreativeUsageRef,
+} from "@/lib/ads/creativeRegistry";
+
 const KEYS = {
   config: "ad_center_config",
   advertisers: "ad_center_private_advertisers",
@@ -39,6 +46,7 @@ const KEYS = {
   bookings: "ad_manager_bookings",
   billing: "ad_manager_billing",
   activities: "ad_manager_crm_activities",
+  creatives: "ad_manager_creatives",
 } as const;
 
 export interface AdDailyMetricRow {
@@ -58,6 +66,8 @@ export interface AdManagerV2State {
   bookings: AdBookingRecord[];
   billing: AdBillingRecord[];
   activities: AdCrmActivity[];
+  creatives: AdCreativeAsset[];
+  creativeUsage: Record<string, CreativeUsageRef[]>;
   dailyMetrics: AdDailyMetricRow[];
   diagnostics: Record<"homepage" | "article" | "magazine_listing", AdEligibilityDiagnostics[]>;
 }
@@ -101,7 +111,7 @@ async function requireAdAdmin(): Promise<void> {
 export async function getAdManagerV2State(): Promise<AdManagerV2State> {
   await requireAdAdmin();
 
-  const [rawConfig, advertisers, rateCards, packages, bookings, billing, activities, metricsRes] =
+  const [rawConfig, advertisers, rateCards, packages, bookings, billing, activities, creatives, metricsRes] =
     await Promise.all([
       readJsonSetting<unknown>(KEYS.config, null),
       readJsonSetting<AdPrivateAdvertiser[]>(KEYS.advertisers, []),
@@ -110,6 +120,7 @@ export async function getAdManagerV2State(): Promise<AdManagerV2State> {
       readJsonSetting<AdBookingRecord[]>(KEYS.bookings, []),
       readJsonSetting<AdBillingRecord[]>(KEYS.billing, []),
       readJsonSetting<AdCrmActivity[]>(KEYS.activities, []),
+      readJsonSetting<AdCreativeAsset[]>(KEYS.creatives, []),
       supabaseAdmin
         .from("ad_metric_daily")
         .select("campaign_id, slot_id, metric_date, impressions, viewable_impressions, clicks")
@@ -118,6 +129,7 @@ export async function getAdManagerV2State(): Promise<AdManagerV2State> {
     ]);
 
   const config = rawConfig ? normalizeAdCenterConfig(rawConfig) : createDefaultAdCenterConfig();
+  const safeCreatives = Array.isArray(creatives) ? creatives : [];
   const dailyMetrics: AdDailyMetricRow[] = Array.isArray(metricsRes?.data)
     ? metricsRes.data.map((r) => ({
         campaign_id: String(r.campaign_id),
@@ -147,6 +159,11 @@ export async function getAdManagerV2State(): Promise<AdManagerV2State> {
     }
   }
 
+  const creativeUsage: Record<string, CreativeUsageRef[]> = {};
+  for (const cr of safeCreatives) {
+    creativeUsage[cr.id] = findCreativeUsage(cr, config.campaigns);
+  }
+
   return {
     config,
     advertisers: Array.isArray(advertisers) ? advertisers : [],
@@ -155,6 +172,8 @@ export async function getAdManagerV2State(): Promise<AdManagerV2State> {
     bookings: Array.isArray(bookings) ? bookings : [],
     billing: Array.isArray(billing) ? billing : [],
     activities: Array.isArray(activities) ? activities : [],
+    creatives: safeCreatives,
+    creativeUsage,
     dailyMetrics,
     diagnostics: {
       homepage: evaluatePageAds(config, { pageType: "homepage" }).diagnostics,
@@ -197,24 +216,68 @@ export async function saveMultiSlotAdCampaign(input: {
   const sched = validateAdCampaignSchedule({ status: input.status, startAt: input.startAt, endAt: input.endAt });
   if (!sched.ok) return { success: false, error: sched.error };
 
-  const raw = await readJsonSetting<unknown>(KEYS.config, null);
+  const [raw, rawCreatives] = await Promise.all([
+    readJsonSetting<unknown>(KEYS.config, null),
+    readJsonSetting<AdCreativeAsset[]>(KEYS.creatives, []),
+  ]);
   const config = raw ? normalizeAdCenterConfig(raw) : createDefaultAdCenterConfig();
+  const creativeMap = new Map<string, AdCreativeAsset>(
+    (Array.isArray(rawCreatives) ? rawCreatives : []).map((cr) => [cr.id, cr])
+  );
 
   const now = new Date().toISOString();
   const idx = input.id ? config.campaigns.findIndex((c) => c.id === input.id) : -1;
   const existing = idx >= 0 ? config.campaigns[idx] : null;
 
-  const cleanAssignments: AdSlotAssignment[] = (input.assignments || [])
-    .filter((a) => a && a.slotId in config.slots)
-    .map((a) => ({
+  const cleanAssignments: AdSlotAssignment[] = [];
+  for (const a of input.assignments || []) {
+    if (!a || !(a.slotId in config.slots)) continue;
+    const slot = config.slots[a.slotId];
+
+    let desktopUrl = a.desktopImageUrl ? sanitizeAdImageUrl(a.desktopImageUrl) : deskImg;
+    let mobileUrl = a.mobileImageUrl ? sanitizeAdImageUrl(a.mobileImageUrl) : mobImg;
+    const desktopCreativeId = a.desktopCreativeId || null;
+    const mobileCreativeId = a.mobileCreativeId || null;
+
+    if (desktopCreativeId) {
+      const cr = creativeMap.get(desktopCreativeId);
+      if (!cr) return { success: false, error: `डेस्कटॉप क्रिएटिव नहीं मिला (${a.slotId})।` };
+      if (cr.status === "archived") return { success: false, error: `संग्रहित (Archived) क्रिएटिव असाइन नहीं किया जा सकता (${a.slotId})।` };
+      const compat = isCreativeCompatibleWithSlot(cr, a.slotId, "desktop");
+      if (!compat.compatible) return { success: false, error: compat.reasonHi || compat.reasonEn };
+      desktopUrl = cr.publicUrl;
+    }
+
+    if (mobileCreativeId) {
+      if (!slot.mobileSupported) {
+        return { success: false, error: `${a.slotId} स्लॉट मोबाइल विज्ञापनों का समर्थन नहीं करता।` };
+      }
+      const cr = creativeMap.get(mobileCreativeId);
+      if (!cr) return { success: false, error: `मोबाइल क्रिएटिव नहीं मिला (${a.slotId})।` };
+      if (cr.status === "archived") return { success: false, error: `संग्रहित (Archived) क्रिएटिव असाइन नहीं किया जा सकता (${a.slotId})।` };
+      const compat = isCreativeCompatibleWithSlot(cr, a.slotId, "mobile");
+      if (!compat.compatible) return { success: false, error: compat.reasonHi || compat.reasonEn };
+      mobileUrl = cr.publicUrl;
+    }
+
+    cleanAssignments.push({
       slotId: a.slotId,
       enabled: Boolean(a.enabled),
       deviceTarget: a.deviceTarget || input.deviceTarget,
-      desktopImageUrl: a.desktopImageUrl ? sanitizeAdImageUrl(a.desktopImageUrl) || deskImg : deskImg,
-      mobileImageUrl: a.mobileImageUrl ? sanitizeAdImageUrl(a.mobileImageUrl) : mobImg,
+      desktopImageUrl: desktopUrl || deskImg,
+      mobileImageUrl: slot.mobileSupported ? mobileUrl : null,
+      desktopCreativeId,
+      mobileCreativeId: slot.mobileSupported ? mobileCreativeId : null,
+      desktopEnabled: typeof a.desktopEnabled === "boolean" ? a.desktopEnabled : true,
+      mobileEnabled: slot.mobileSupported
+        ? typeof a.mobileEnabled === "boolean"
+          ? a.mobileEnabled
+          : Boolean(mobileUrl)
+        : false,
       priority: Number.isFinite(Number(a.priority)) ? Number(a.priority) : input.priority,
       preset: a.preset,
-    }));
+    });
+  }
 
   if (cleanAssignments.length === 0) {
     cleanAssignments.push({

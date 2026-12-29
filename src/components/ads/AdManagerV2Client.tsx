@@ -18,6 +18,9 @@ import {
   BarChart3,
   Eye,
   AlertTriangle,
+  Layers,
+  Upload,
+  X,
 } from "lucide-react";
 import { toast } from "sonner";
 import {
@@ -59,13 +62,24 @@ import {
 import { useAdmin } from "@/components/admin/providers/AdminProviders";
 import { WEBSITE_WORKSPACE_TABS } from "@/config/adminNav";
 import { AdminWorkspaceNav } from "@/components/admin/ui/primitives";
+import dynamic from "next/dynamic";
 import AdCreativeStudio from "./AdCreativeStudio";
+import AdCreativeLibraryPanel from "./AdCreativeLibraryPanel";
 import AdAnalyticsCharts from "./AdAnalyticsCharts";
+import {
+  getSlotRequiredDimensions,
+  isCreativeCompatibleWithSlot,
+  type AdCreativeAsset,
+  type CreativeDevice,
+} from "@/lib/ads/creativeRegistry";
+
+const AdCreativeEditorModal = dynamic(() => import("./AdCreativeEditorModal"), { ssr: false });
 
 type ModuleTab =
   | "overview"
   | "inventory"
   | "campaigns"
+  | "library"
   | "studio"
   | "crm"
   | "calendar"
@@ -110,6 +124,24 @@ export default function AdManagerV2Client() {
   const [campEnd, setCampEnd] = useState("");
   const [campAllowRepeat, setCampAllowRepeat] = useState(false);
   const [campSlots, setCampSlots] = useState<AdSlotId[]>(["AD01"]);
+  const [slotMedia, setSlotMedia] = useState<
+    Record<
+      string,
+      {
+        desktopImageUrl: string;
+        desktopCreativeId: string | null;
+        desktopEnabled: boolean;
+        mobileImageUrl: string;
+        mobileCreativeId: string | null;
+        mobileEnabled: boolean;
+      }
+    >
+  >({});
+  const [creativeModalTarget, setCreativeModalTarget] = useState<{
+    mode: "editor" | "picker";
+    slotId: AdSlotId;
+    device: CreativeDevice;
+  } | null>(null);
 
   // CRM quick form
   const [advName, setAdvName] = useState("");
@@ -176,6 +208,7 @@ export default function AdManagerV2Client() {
     setCampEnd("");
     setCampAllowRepeat(false);
     setCampSlots(["AD01"]);
+    setSlotMedia({});
   };
 
   const startEditCampaign = (c: AdCampaign) => {
@@ -192,8 +225,48 @@ export default function AdManagerV2Client() {
     setCampStart(c.startAt ? c.startAt.slice(0, 16) : "");
     setCampEnd(c.endAt ? c.endAt.slice(0, 16) : "");
     setCampAllowRepeat(Boolean(c.allowRepeatOnPage));
-    setCampSlots(getCampaignAssignments(c).map((a) => a.slotId));
+    const list = getCampaignAssignments(c);
+    setCampSlots(list.map((a) => a.slotId));
+    const nextMedia: typeof slotMedia = {};
+    for (const a of list) {
+      nextMedia[a.slotId] = {
+        desktopImageUrl: a.desktopImageUrl || c.desktopImageUrl || "",
+        desktopCreativeId: a.desktopCreativeId || null,
+        desktopEnabled: typeof a.desktopEnabled === "boolean" ? a.desktopEnabled : true,
+        mobileImageUrl: a.mobileImageUrl || c.mobileImageUrl || "",
+        mobileCreativeId: a.mobileCreativeId || null,
+        mobileEnabled: typeof a.mobileEnabled === "boolean" ? a.mobileEnabled : Boolean(a.mobileImageUrl || c.mobileImageUrl),
+      };
+    }
+    setSlotMedia(nextMedia);
     setTab("campaigns");
+  };
+
+  const assignCreativeToSlot = (slotId: AdSlotId, device: CreativeDevice, creative: AdCreativeAsset) => {
+    const check = isCreativeCompatibleWithSlot(creative, slotId, device);
+    if (!check.compatible) {
+      toast.error(hi ? check.reasonHi || "आयाम मेल नहीं खाते" : check.reasonEn || "Dimension mismatch");
+      return;
+    }
+    setSlotMedia((prev) => {
+      const cur = prev[slotId] || {
+        desktopImageUrl: "",
+        desktopCreativeId: null,
+        desktopEnabled: true,
+        mobileImageUrl: "",
+        mobileCreativeId: null,
+        mobileEnabled: false,
+      };
+      return {
+        ...prev,
+        [slotId]:
+          device === "desktop"
+            ? { ...cur, desktopImageUrl: creative.publicUrl, desktopCreativeId: creative.id, desktopEnabled: true }
+            : { ...cur, mobileImageUrl: creative.publicUrl, mobileCreativeId: creative.id, mobileEnabled: true },
+      };
+    });
+    if (device === "desktop" && !campDesktopUrl) setCampDesktopUrl(creative.publicUrl);
+    if (device === "mobile" && !campMobileUrl) setCampMobileUrl(creative.publicUrl);
   };
 
   const handleSaveCampaign = async (e: React.FormEvent) => {
@@ -202,16 +275,38 @@ export default function AdManagerV2Client() {
       toast.error(hi ? "कम से कम एक स्लॉट चुनें।" : "Select at least one slot.");
       return;
     }
+
+    const fallbackDesktop =
+      campSlots.map((id) => slotMedia[id]?.desktopImageUrl).find(Boolean) || campDesktopUrl;
+    if (!fallbackDesktop) {
+      toast.error(
+        hi
+          ? "कृपया चयनित स्लॉट के लिए कम से कम एक डेस्कटॉप क्रिएटिव अपलोड या चुनें।"
+          : "Please upload or select at least one desktop creative."
+      );
+      return;
+    }
+
+    const fallbackMobile =
+      campSlots.map((id) => slotMedia[id]?.mobileImageUrl).find(Boolean) || campMobileUrl || null;
+
     setBusy(true);
     try {
-      const assignments: AdSlotAssignment[] = campSlots.map((slotId) => ({
-        slotId,
-        enabled: true,
-        deviceTarget: campDevice,
-        desktopImageUrl: campDesktopUrl,
-        mobileImageUrl: campMobileUrl || null,
-        priority: campPriority,
-      }));
+      const assignments: AdSlotAssignment[] = campSlots.map((slotId) => {
+        const m = slotMedia[slotId];
+        return {
+          slotId,
+          enabled: true,
+          deviceTarget: campDevice,
+          desktopImageUrl: m?.desktopImageUrl || fallbackDesktop,
+          desktopCreativeId: m?.desktopCreativeId || null,
+          desktopEnabled: m ? m.desktopEnabled : true,
+          mobileImageUrl: m?.mobileImageUrl || fallbackMobile || null,
+          mobileCreativeId: m?.mobileCreativeId || null,
+          mobileEnabled: m ? m.mobileEnabled : Boolean(fallbackMobile),
+          priority: campPriority,
+        };
+      });
       const res = await saveMultiSlotAdCampaign({
         id: editingCampaignId || undefined,
         advertiserId: campAdvertiserId || null,
@@ -220,8 +315,8 @@ export default function AdManagerV2Client() {
         assignments,
         status: campStatus,
         priority: campPriority,
-        desktopImageUrl: campDesktopUrl,
-        mobileImageUrl: campMobileUrl || null,
+        desktopImageUrl: fallbackDesktop,
+        mobileImageUrl: fallbackMobile,
         altText: campAlt,
         destinationUrl: campDestUrl,
         deviceTarget: campDevice,
@@ -260,6 +355,7 @@ export default function AdManagerV2Client() {
     { id: "overview", label: hi ? "अवलोकन" : "Overview", icon: Eye },
     { id: "inventory", label: hi ? "स्लॉट (AD01–AD11)" : "Inventory", icon: LayoutGrid },
     { id: "campaigns", label: hi ? "अभियान" : "Campaigns", icon: Megaphone },
+    { id: "library", label: hi ? "क्रिएटिव लाइब्रेरी" : "Creative Library", icon: Layers },
     { id: "studio", label: hi ? "क्रिएटिव स्टूडियो" : "Creative Studio", icon: Palette },
     { id: "crm", label: hi ? "विज्ञापनदाता CRM" : "Advertiser CRM", icon: Users },
     { id: "calendar", label: hi ? "बुकिंग कैलेंडर" : "Calendar", icon: Calendar },
@@ -593,23 +689,186 @@ export default function AdManagerV2Client() {
               </div>
             </div>
 
+            {/* Per-Slot Strict Dimension-Based Creative Assignment */}
+            <div className="space-y-3">
+              <p className="font-semibold text-zinc-700 dark:text-zinc-300">
+                {hi
+                  ? "स्लॉट-आधारित क्रिएटिव असाइनमेंट (सटीक पिक्सेल आयाम अनिवार्य)"
+                  : "Per-Slot Creative Assignment (Exact pixel dimensions required)"}
+              </p>
+              <div className="space-y-3">
+                {campSlots.map((slotId) => {
+                  const spec = AD_SLOT_SPECS[slotId];
+                  const deskReq = getSlotRequiredDimensions(slotId, "desktop");
+                  const mobReq = getSlotRequiredDimensions(slotId, "mobile");
+                  const m = slotMedia[slotId] || {
+                    desktopImageUrl: campDesktopUrl,
+                    desktopCreativeId: null,
+                    desktopEnabled: true,
+                    mobileImageUrl: campMobileUrl,
+                    mobileCreativeId: null,
+                    mobileEnabled: Boolean(campMobileUrl),
+                  };
+
+                  return (
+                    <div
+                      key={slotId}
+                      className="rounded-xl border border-zinc-200 dark:border-zinc-700/80 bg-zinc-50/70 dark:bg-[#17191C] p-3 space-y-3"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex items-center gap-2">
+                          <span className="font-mono font-bold text-[#c2410c]">{slotId}</span>
+                          <span className="font-semibold text-zinc-800 dark:text-zinc-200">
+                            {hi ? spec.locationHi : spec.locationEn}
+                          </span>
+                        </div>
+                        <span className="text-[11px] text-zinc-500">
+                          {hi ? "डेस्कटॉप:" : "Desktop:"} <strong>{deskReq?.label}</strong>
+                          {spec.mobileSupported && mobReq ? (
+                            <>
+                              {" · "}
+                              {hi ? "मोबाइल:" : "Mobile:"} <strong>{mobReq.label}</strong>
+                            </>
+                          ) : (
+                            <> · {hi ? "केवल डेस्कटॉप" : "Desktop only"}</>
+                          )}
+                        </span>
+                      </div>
+
+                      <div className={`grid grid-cols-1 ${spec.mobileSupported ? "md:grid-cols-2" : ""} gap-3`}>
+                        {/* Desktop Creative */}
+                        <div className="rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-[#101114] p-2.5 space-y-2">
+                          <div className="flex items-center justify-between">
+                            <span className="font-semibold text-[11px]">
+                              {hi ? `डेस्कटॉप (${deskReq?.label})` : `Desktop (${deskReq?.label})`}
+                            </span>
+                            {m.desktopImageUrl && !m.desktopCreativeId && (
+                              <span className="text-[10px] px-1.5 py-0.5 rounded bg-amber-100 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300">
+                                Legacy URL
+                              </span>
+                            )}
+                          </div>
+                          {m.desktopImageUrl ? (
+                            <div className="h-20 rounded bg-zinc-50 dark:bg-[#17191C] flex items-center justify-center p-1.5 border border-zinc-100 dark:border-zinc-800">
+                              {/* eslint-disable-next-line @next/next/no-img-element */}
+                              <img src={m.desktopImageUrl} alt={`${slotId} desktop`} className="max-h-16 max-w-full object-contain rounded" />
+                            </div>
+                          ) : (
+                            <div className="h-20 rounded border border-dashed border-zinc-300 dark:border-zinc-700 flex items-center justify-center text-[11px] text-zinc-400">
+                              {hi ? "कोई डेस्कटॉप क्रिएटिव नहीं चुना गया" : "No desktop creative selected"}
+                            </div>
+                          )}
+                          <div className="flex flex-wrap gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => setCreativeModalTarget({ mode: "editor", slotId, device: "desktop" })}
+                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#c2410c] text-white text-[11px] font-semibold hover:bg-[#9a3412]"
+                            >
+                              <Upload className="w-3 h-3" />
+                              {hi ? "अपलोड / संपादित" : "Upload / Edit"}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setCreativeModalTarget({ mode: "picker", slotId, device: "desktop" })}
+                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-zinc-300 dark:border-zinc-700 text-[11px] font-semibold hover:border-[#c2410c]"
+                            >
+                              <Layers className="w-3 h-3" />
+                              {hi ? "लाइब्रेरी से चुनें" : "Library"}
+                            </button>
+                            {m.desktopImageUrl && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setSlotMedia((prev) => ({
+                                    ...prev,
+                                    [slotId]: { ...m, desktopImageUrl: "", desktopCreativeId: null },
+                                  }))
+                                }
+                                className="ml-auto text-rose-600 text-[11px] font-semibold hover:underline"
+                              >
+                                {hi ? "हटाएँ" : "Remove"}
+                              </button>
+                            )}
+                          </div>
+                        </div>
+
+                        {/* Mobile Creative (only on slots that support mobile) */}
+                        {spec.mobileSupported && mobReq && (
+                          <div className="rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-[#101114] p-2.5 space-y-2">
+                            <div className="flex items-center justify-between">
+                              <span className="font-semibold text-[11px]">
+                                {hi ? `मोबाइल (${mobReq.label})` : `Mobile (${mobReq.label})`}
+                              </span>
+                              <label className="inline-flex items-center gap-1 text-[10px] cursor-pointer">
+                                <input
+                                  type="checkbox"
+                                  checked={m.mobileEnabled}
+                                  onChange={(e) =>
+                                    setSlotMedia((prev) => ({
+                                      ...prev,
+                                      [slotId]: { ...m, mobileEnabled: e.target.checked },
+                                    }))
+                                  }
+                                  className="accent-[#c2410c]"
+                                />
+                                <span>{hi ? "सक्रिय" : "Enabled"}</span>
+                              </label>
+                            </div>
+                            {m.mobileImageUrl ? (
+                              <div className="h-20 rounded bg-zinc-50 dark:bg-[#17191C] flex items-center justify-center p-1.5 border border-zinc-100 dark:border-zinc-800">
+                                {/* eslint-disable-next-line @next/next/no-img-element */}
+                                <img src={m.mobileImageUrl} alt={`${slotId} mobile`} className="max-h-16 max-w-full object-contain rounded" />
+                              </div>
+                            ) : (
+                              <div className="h-20 rounded border border-dashed border-zinc-300 dark:border-zinc-700 flex items-center justify-center text-[11px] text-zinc-400">
+                                {hi ? "कोई मोबाइल क्रिएटिव नहीं (वैकल्पिक)" : "No mobile creative (optional)"}
+                              </div>
+                            )}
+                            <div className="flex flex-wrap gap-1.5">
+                              <button
+                                type="button"
+                                onClick={() => setCreativeModalTarget({ mode: "editor", slotId, device: "mobile" })}
+                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#c2410c] text-white text-[11px] font-semibold hover:bg-[#9a3412]"
+                              >
+                                <Upload className="w-3 h-3" />
+                                {hi ? "अपलोड / संपादित" : "Upload / Edit"}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setCreativeModalTarget({ mode: "picker", slotId, device: "mobile" })}
+                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-zinc-300 dark:border-zinc-700 text-[11px] font-semibold hover:border-[#c2410c]"
+                              >
+                                <Layers className="w-3 h-3" />
+                                {hi ? "लाइब्रेरी से चुनें" : "Library"}
+                              </button>
+                              {m.mobileImageUrl && (
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setSlotMedia((prev) => ({
+                                      ...prev,
+                                      [slotId]: { ...m, mobileImageUrl: "", mobileCreativeId: null, mobileEnabled: false },
+                                    }))
+                                  }
+                                  className="ml-auto text-rose-600 text-[11px] font-semibold hover:underline"
+                                >
+                                  {hi ? "हटाएँ" : "Remove"}
+                                </button>
+                              )}
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
               <input
                 required
-                placeholder={hi ? "डेस्कटॉप क्रिएटिव URL" : "Desktop Creative URL"}
-                value={campDesktopUrl}
-                onChange={(e) => setCampDesktopUrl(e.target.value)}
-                className="rounded-xl border border-zinc-300 dark:border-zinc-700 bg-transparent px-3 py-2"
-              />
-              <input
-                placeholder={hi ? "मोबाइल क्रिएटिव URL (वैकल्पिक)" : "Mobile Creative URL (Optional)"}
-                value={campMobileUrl}
-                onChange={(e) => setCampMobileUrl(e.target.value)}
-                className="rounded-xl border border-zinc-300 dark:border-zinc-700 bg-transparent px-3 py-2"
-              />
-              <input
-                required
-                placeholder={hi ? "गंतव्य URL (https://... या /...)" : "Destination URL"}
+                placeholder={hi ? "विज्ञापन क्लिक गंतव्य URL (https://... या /...)" : "Destination URL (https://... or /...)"}
                 value={campDestUrl}
                 onChange={(e) => setCampDestUrl(e.target.value)}
                 className="rounded-xl border border-zinc-300 dark:border-zinc-700 bg-transparent px-3 py-2"
@@ -722,6 +981,17 @@ export default function AdManagerV2Client() {
         </div>
       )}
 
+      {/* 3B. CREATIVE LIBRARY */}
+      {tab === "library" && (
+        <AdCreativeLibraryPanel
+          hi={hi}
+          creatives={state.creatives || []}
+          usageByCreativeId={state.creativeUsage || {}}
+          advertisers={advertisers}
+          onRefresh={load}
+        />
+      )}
+
       {/* 4. CREATIVE STUDIO */}
       {tab === "studio" && (
         <AdCreativeStudio
@@ -732,6 +1002,92 @@ export default function AdManagerV2Client() {
           }}
         />
       )}
+
+      {/* Per-Slot Direct Creative Editor / Strict Library Picker Modals */}
+      {creativeModalTarget?.mode === "editor" && (() => {
+        const req = getSlotRequiredDimensions(creativeModalTarget.slotId, creativeModalTarget.device);
+        const currentId =
+          creativeModalTarget.device === "desktop"
+            ? slotMedia[creativeModalTarget.slotId]?.desktopCreativeId
+            : slotMedia[creativeModalTarget.slotId]?.mobileCreativeId;
+        const editing = currentId
+          ? (state.creatives || []).find((c) => c.id === currentId) || null
+          : null;
+        return (
+          <AdCreativeEditorModal
+            open
+            hi={hi}
+            advertisers={advertisers}
+            lockedWidth={req?.width || null}
+            lockedHeight={req?.height || null}
+            defaultDeviceHint={creativeModalTarget.device}
+            defaultAdvertiserId={campAdvertiserId || null}
+            editingCreative={editing}
+            activeUsageCount={
+              editing
+                ? (state.creativeUsage?.[editing.id] || []).filter((u) => u.campaignStatus !== "archived").length
+                : 0
+            }
+            onClose={() => setCreativeModalTarget(null)}
+            onSaved={async (creative) => {
+              assignCreativeToSlot(creativeModalTarget.slotId, creativeModalTarget.device, creative);
+              await load();
+            }}
+          />
+        );
+      })()}
+
+      {creativeModalTarget?.mode === "picker" && (() => {
+        const req = getSlotRequiredDimensions(creativeModalTarget.slotId, creativeModalTarget.device);
+        return (
+          <div
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-3 sm:p-6 overflow-y-auto"
+            role="dialog"
+            aria-modal="true"
+            aria-label={hi ? "क्रिएटिव चुनें" : "Select Creative"}
+          >
+            <div className="w-full max-w-4xl rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#101114] shadow-2xl max-h-[90vh] flex flex-col overflow-hidden">
+              <div className="flex items-center justify-between px-5 py-3.5 border-b border-zinc-200 dark:border-zinc-800">
+                <div>
+                  <h3 className="text-sm font-bold text-zinc-900 dark:text-zinc-100">
+                    {hi
+                      ? `${creativeModalTarget.slotId} (${creativeModalTarget.device === "mobile" ? "मोबाइल" : "डेस्कटॉप"}) के लिए क्रिएटिव चुनें`
+                      : `Select Creative for ${creativeModalTarget.slotId} (${creativeModalTarget.device})`}
+                  </h3>
+                  <p className="text-[11px] text-zinc-500">
+                    {hi
+                      ? `केवल ठीक ${req?.label || "—"} पिक्सेल वाले क्रिएटिव ही चुने जा सकते हैं।`
+                      : `Only creatives matching exactly ${req?.label || "—"} can be assigned.`}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setCreativeModalTarget(null)}
+                  className="h-8 w-8 rounded-lg flex items-center justify-center text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800"
+                  aria-label="Close"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+              <div className="p-4 overflow-y-auto">
+                <AdCreativeLibraryPanel
+                  hi={hi}
+                  creatives={state.creatives || []}
+                  usageByCreativeId={state.creativeUsage || {}}
+                  advertisers={advertisers}
+                  pickerSlotId={creativeModalTarget.slotId}
+                  pickerDevice={creativeModalTarget.device}
+                  onRefresh={load}
+                  onSelectCreative={(cr) => {
+                    assignCreativeToSlot(creativeModalTarget.slotId, creativeModalTarget.device, cr);
+                    setCreativeModalTarget(null);
+                  }}
+                />
+              </div>
+            </div>
+          </div>
+        );
+      })()}
 
       {/* 5. ADVERTISER CRM */}
       {tab === "crm" && (
