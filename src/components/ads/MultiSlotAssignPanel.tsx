@@ -9,7 +9,6 @@ import {
   Loader2,
   Monitor,
   Smartphone,
-  Sparkles,
   Tag,
   X,
 } from "lucide-react";
@@ -531,7 +530,7 @@ export default function MultiSlotAssignPanel({
 
             {pricing.matchedPackage && (
               <p className="text-[11px] text-emerald-700 dark:text-emerald-400 flex items-center gap-1.5">
-                <Sparkles className="w-3.5 h-3.5 shrink-0" />
+                <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
                 <span>
                   {hi
                     ? `पैकेज उपलब्ध: ${pricing.matchedPackage.name} (${paiseToInrFormatted(pricing.matchedPackage.pricePaise)})`
