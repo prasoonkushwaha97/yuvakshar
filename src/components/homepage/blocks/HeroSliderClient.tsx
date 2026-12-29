@@ -176,7 +176,7 @@ export default function HeroSliderClient({ slides, editorialStack }: HeroSliderC
                   role="tab"
                   aria-selected={idx === currentIndex}
                   onClick={() => setCurrentIndex(idx)}
-                  className="min-h-[24px] min-w-[20px] flex items-center justify-center cursor-pointer"
+                  className="min-h-[24px] min-w-[24px] flex items-center justify-center cursor-pointer"
                   aria-label={`स्लाइड ${idx + 1}`}
                 >
                   <span
