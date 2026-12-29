@@ -12,7 +12,9 @@ import {
   FileText,
   FolderTree,
   Globe,
+  Inbox,
   KeyRound,
+  LayoutGrid,
   LogOut,
   Mail,
   Menu,
@@ -34,6 +36,15 @@ import {
   isNavItemActive,
   type AdminBadgeKey,
 } from "@/config/adminNav";
+import {
+  NEWSROOM_WORKSPACES,
+  getAdaptiveSidebarItems,
+  resolveActiveWorkspace,
+} from "@/lib/admin/newsroomOs";
+import { NewsroomFloatingDock } from "@/components/admin/os/NewsroomFloatingDock";
+import { NewsroomWorkspaceBar } from "@/components/admin/os/NewsroomWorkspaceBar";
+import { NewsroomActionInbox } from "@/components/admin/os/NewsroomActionInbox";
+import { NewsroomSplitPane } from "@/components/admin/os/NewsroomSplitPane";
 import { useAdmin } from "@/components/admin/providers/AdminProviders";
 import {
   formatAdminDateTime,
@@ -69,11 +80,19 @@ function SidebarContent({
   onNavigate?: () => void;
 }) {
   const pathname = usePathname();
-  const { user, t, locale, badges, sidebarCollapsed, toggleSidebar } = useAdmin();
+  const { user, t, locale, badges, toggleSidebar } = useAdmin();
+  const hi = locale === "hi";
+  const [showAll, setShowAll] = useState(false);
   const visibleItems = useMemo(() => getVisibleNavItems(user.role), [user.role]);
+  const activeWsId = resolveActiveWorkspace(pathname);
+  const activeWs = NEWSROOM_WORKSPACES.find((w) => w.id === activeWsId) || NEWSROOM_WORKSPACES[0];
+  const adaptiveItems = useMemo(
+    () => getAdaptiveSidebarItems(activeWsId, user.role),
+    [activeWsId, user.role]
+  );
 
   return (
-    <div className="flex h-full flex-col bg-[var(--admin-surface)]">
+    <div className="os-glass flex h-full flex-col">
       {/* Brand header */}
       <div
         className={cn(
@@ -86,16 +105,19 @@ function SidebarContent({
           onClick={onNavigate}
           className="flex min-w-0 items-center gap-2.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--admin-accent)] rounded-md"
         >
-          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-[var(--admin-accent)] font-serif text-sm font-bold text-white">
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[var(--admin-accent)] font-serif text-sm font-bold text-white shadow-sm shadow-[var(--admin-accent-glow)]">
             यु
           </span>
           {!collapsed && (
             <div className="min-w-0 leading-tight">
-              <div className="truncate font-serif text-sm font-bold text-[var(--admin-text)]">
-                {t("brand.name")}
+              <div className="flex items-center gap-1.5 truncate font-serif text-sm font-bold text-[var(--admin-text)]">
+                <span>{t("brand.name")}</span>
+                <span className="rounded-md bg-[var(--admin-accent-soft)] px-1 py-0.5 font-sans text-[9px] font-bold tracking-wide text-[var(--admin-accent)]">
+                  OS 3.0
+                </span>
               </div>
               <div className="truncate text-[11px] text-[var(--admin-text-muted)]">
-                {t("brand.subtitle")}
+                {hi ? activeWs.labelHi : activeWs.labelEn}
               </div>
             </div>
           )}
@@ -106,14 +128,14 @@ function SidebarContent({
             onClick={toggleSidebar}
             title={t("shell.collapseSidebar")}
             aria-label={t("shell.collapseSidebar")}
-            className="hidden md:inline-flex h-8 w-8 items-center justify-center rounded-md text-[var(--admin-text-muted)] hover:bg-[var(--admin-surface-subtle)] hover:text-[var(--admin-text)] cursor-pointer"
+            className="hidden md:inline-flex h-8 w-8 items-center justify-center rounded-lg text-[var(--admin-text-muted)] hover:bg-[var(--admin-surface-subtle)] hover:text-[var(--admin-text)] cursor-pointer"
           >
             <PanelLeftClose className="h-4 w-4" aria-hidden="true" />
           </button>
         )}
       </div>
 
-      {/* Expand button when collapsed (single collapse control) */}
+      {/* Expand button when collapsed */}
       {!onNavigate && collapsed && (
         <div className="hidden md:flex justify-center border-b border-[var(--admin-border)] py-2">
           <button
@@ -121,79 +143,133 @@ function SidebarContent({
             onClick={toggleSidebar}
             title={t("shell.expandSidebar")}
             aria-label={t("shell.expandSidebar")}
-            className="inline-flex h-8 w-8 items-center justify-center rounded-md text-[var(--admin-text-muted)] hover:bg-[var(--admin-surface-subtle)] hover:text-[var(--admin-text)] cursor-pointer"
+            className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[var(--admin-text-muted)] hover:bg-[var(--admin-surface-subtle)] hover:text-[var(--admin-text)] cursor-pointer"
           >
             <PanelLeftOpen className="h-4 w-4" aria-hidden="true" />
           </button>
         </div>
       )}
 
-      {/* Navigation groups */}
-      <nav aria-label={t("brand.subtitle")} className="flex-1 overflow-y-auto px-2 py-3 space-y-4 scrollbar-none">
-        {ADMIN_NAV_GROUPS.map((group) => {
-          const groupItems = visibleItems.filter((item) => item.group === group.id);
-          if (groupItems.length === 0) return null;
-          return (
-            <div key={group.id} className="space-y-0.5">
-              {!collapsed && (
-                <div className="px-2.5 pb-1 text-[10px] font-semibold uppercase tracking-wider text-[var(--admin-text-muted)]">
-                  {t(group.labelKey)}
-                </div>
-              )}
-              {groupItems.map((item) => {
-                const Icon = item.icon;
-                const active = isNavItemActive(pathname, item);
-                const count = getBadgeCount(item.badgeKey, badges);
-                const label = t(item.labelKey);
-                return (
-                  <Link
-                    key={item.id}
-                    href={item.href}
-                    onClick={onNavigate}
-                    title={collapsed ? label : undefined}
-                    aria-current={active ? "page" : undefined}
+      {/* Adaptive Contextual / All toggle */}
+      {!collapsed && (
+        <div className="px-3 pt-2.5">
+          <button
+            type="button"
+            onClick={() => setShowAll((prev) => !prev)}
+            className="flex w-full items-center justify-between rounded-lg border border-[var(--admin-border)] bg-[var(--admin-surface-subtle)]/50 px-2.5 py-1.5 text-[11px] font-medium text-[var(--admin-text-muted)] hover:text-[var(--admin-text)] cursor-pointer transition-colors"
+          >
+            <span className="truncate">
+              {showAll
+                ? hi
+                  ? "सभी मॉड्यूल"
+                  : "All Modules"
+                : hi
+                  ? `${activeWs.labelHi} कार्यक्षेत्र`
+                  : `${activeWs.labelEn} Context`}
+            </span>
+            <LayoutGrid className="h-3.5 w-3.5 shrink-0 text-[var(--admin-accent)]" aria-hidden="true" />
+          </button>
+        </div>
+      )}
+
+      {/* Navigation */}
+      <nav aria-label={t("brand.subtitle")} className="flex-1 overflow-y-auto px-2 py-3 space-y-3 scrollbar-none">
+        {!showAll && !collapsed ? (
+          <div className="space-y-1">
+            {adaptiveItems.map((item) => {
+              const active = item.exact
+                ? pathname === item.href
+                : pathname === item.href || pathname.startsWith(`${item.href}/`);
+              return (
+                <Link
+                  key={item.id}
+                  href={item.href}
+                  onClick={onNavigate}
+                  aria-current={active ? "page" : undefined}
+                  className={cn(
+                    "flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium transition-all duration-[var(--os-dur-sidebar,220ms)]",
+                    active
+                      ? "bg-[var(--admin-accent-soft)] text-[var(--admin-accent)] shadow-sm"
+                      : "text-[var(--admin-text-muted)] hover:bg-[var(--admin-surface-subtle)]/70 hover:text-[var(--admin-text)]"
+                  )}
+                >
+                  <span
                     className={cn(
-                      "group relative flex items-center gap-2.5 rounded-md text-sm font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--admin-accent)]",
-                      collapsed ? "justify-center px-2 py-2.5" : "px-2.5 py-2",
-                      active
-                        ? "bg-[var(--admin-accent-soft)] text-[var(--admin-accent)]"
-                        : "text-[var(--admin-text-muted)] hover:bg-[var(--admin-surface-subtle)] hover:text-[var(--admin-text)]"
+                      "h-1.5 w-1.5 rounded-full shrink-0",
+                      active ? "bg-[var(--admin-accent)]" : "bg-[var(--admin-border-strong)]"
                     )}
-                  >
-                    <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-                    {!collapsed && (
-                      <>
-                        <span className="flex-1 truncate">{label}</span>
-                        {count > 0 && (
-                          <span className="rounded bg-[var(--admin-surface-subtle)] px-1.5 py-0.5 text-[11px] font-semibold tabular-nums text-[var(--admin-accent)] border border-[var(--admin-border)]">
-                            {formatAdminNumber(count, locale)}
-                          </span>
-                        )}
-                      </>
-                    )}
-                    {collapsed && count > 0 && (
-                      <span
-                        aria-label={`${count}`}
-                        className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-[var(--admin-accent)]"
-                      />
-                    )}
-                  </Link>
-                );
-              })}
-            </div>
-          );
-        })}
+                  />
+                  <span className="truncate">{hi ? item.labelHi : item.labelEn}</span>
+                </Link>
+              );
+            })}
+          </div>
+        ) : (
+          ADMIN_NAV_GROUPS.map((group) => {
+            const groupItems = visibleItems.filter((item) => item.group === group.id);
+            if (groupItems.length === 0) return null;
+            return (
+              <div key={group.id} className="space-y-0.5">
+                {!collapsed && (
+                  <div className="px-2.5 pb-1 text-[10px] font-semibold uppercase tracking-wider text-[var(--admin-text-muted)]">
+                    {t(group.labelKey)}
+                  </div>
+                )}
+                {groupItems.map((item) => {
+                  const Icon = item.icon;
+                  const active = isNavItemActive(pathname, item);
+                  const count = getBadgeCount(item.badgeKey, badges);
+                  const label = t(item.labelKey);
+                  return (
+                    <Link
+                      key={item.id}
+                      href={item.href}
+                      onClick={onNavigate}
+                      title={collapsed ? label : undefined}
+                      aria-current={active ? "page" : undefined}
+                      className={cn(
+                        "group relative flex items-center gap-2.5 rounded-xl text-sm font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--admin-accent)]",
+                        collapsed ? "justify-center px-2 py-2.5" : "px-2.5 py-2",
+                        active
+                          ? "bg-[var(--admin-accent-soft)] text-[var(--admin-accent)]"
+                          : "text-[var(--admin-text-muted)] hover:bg-[var(--admin-surface-subtle)] hover:text-[var(--admin-text)]"
+                      )}
+                    >
+                      <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                      {!collapsed && (
+                        <>
+                          <span className="flex-1 truncate">{label}</span>
+                          {count > 0 && (
+                            <span className="rounded bg-[var(--admin-surface-subtle)] px-1.5 py-0.5 text-[11px] font-semibold tabular-nums text-[var(--admin-accent)] border border-[var(--admin-border)]">
+                              {formatAdminNumber(count, locale)}
+                            </span>
+                          )}
+                        </>
+                      )}
+                      {collapsed && count > 0 && (
+                        <span
+                          aria-label={`${count}`}
+                          className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-[var(--admin-accent)]"
+                        />
+                      )}
+                    </Link>
+                  );
+                })}
+              </div>
+            );
+          })
+        )}
       </nav>
 
       {/* Footer role strip + mobile language/theme controls */}
-      <div className={cn("shrink-0 border-t border-[var(--admin-border)] p-3 space-y-2", collapsed && "flex justify-center")}>
+      <div className={cn("shrink-0 border-t border-[var(--admin-border)] p-3 space-y-2 pb-20 md:pb-3", collapsed && "flex justify-center")}>
         {onNavigate && <MobileDrawerPreferences />}
         {!collapsed ? (
           <Link
             href="/"
             target="_blank"
             rel="noopener noreferrer"
-            className="flex items-center justify-between rounded-lg border border-[var(--admin-border)] bg-[var(--admin-surface-subtle)]/70 px-3 py-2 text-xs font-medium text-[var(--admin-text)] hover:border-[var(--admin-border-strong)] transition-colors"
+            className="flex items-center justify-between rounded-xl border border-[var(--admin-border)] bg-[var(--admin-surface-subtle)]/70 px-3 py-2 text-xs font-medium text-[var(--admin-text)] hover:border-[var(--admin-border-strong)] transition-colors"
           >
             <span>{t("shell.viewSite")}</span>
             <ExternalLink className="h-3.5 w-3.5 text-[var(--admin-text-muted)]" aria-hidden="true" />
@@ -249,24 +325,12 @@ function MobileDrawerPreferences() {
 
 function AdminCommandSearch() {
   const router = useRouter();
-  const { user, t } = useAdmin();
-  const [open, setOpen] = useState(false);
+  const { user, t, commandOpen: open, setCommandOpen: setOpen } = useAdmin();
   const [query, setQuery] = useState("");
   const [loading, setLoading] = useState(false);
   const [results, setResults] = useState<AdminGlobalSearchResult | null>(null);
   const reqIdRef = useRef(0);
   const visibleItems = useMemo(() => getVisibleNavItems(user.role), [user.role]);
-
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
-        e.preventDefault();
-        setOpen((prev) => !prev);
-      }
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, []);
 
   useEffect(() => {
     if (!open) return;
@@ -709,7 +773,16 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
     mobileMenuOpen,
     setMobileMenuOpen,
     realtimeConnected,
+    focusMode,
+    badges,
+    setActionInboxOpen,
   } = useAdmin();
+
+  const actionTotal =
+    (badges.pendingReviews || 0) +
+    (user.roleSlug === "founder" || user.roleSlug === "admin"
+      ? (badges.moderationReports || 0) + (badges.contactMessages || 0)
+      : 0);
 
   const breadcrumb = useMemo(() => {
     const items = getVisibleNavItems(user.role);
@@ -747,21 +820,23 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
         : t("shell.themeSystem");
 
   return (
-    <div className="flex h-screen w-full overflow-hidden bg-[var(--admin-bg)] text-[var(--admin-text)]">
-      {/* Desktop collapsible sidebar */}
-      <aside
-        className={cn(
-          "hidden md:flex shrink-0 flex-col border-r border-[var(--admin-border)] transition-[width] duration-200",
-          sidebarCollapsed ? "w-16" : "w-60"
-        )}
-      >
-        <SidebarContent collapsed={sidebarCollapsed} />
-      </aside>
+    <div className="os-canvas flex h-screen w-full overflow-hidden text-[var(--admin-text)]">
+      {/* Desktop Adaptive Contextual Sidebar (hidden in Focus Mode) */}
+      {!focusMode && (
+        <aside
+          className={cn(
+            "hidden md:flex shrink-0 flex-col border-r border-[var(--admin-border)] transition-[width] duration-[var(--os-dur-sidebar,220ms)]",
+            sidebarCollapsed ? "w-16" : "w-60"
+          )}
+        >
+          <SidebarContent collapsed={sidebarCollapsed} />
+        </aside>
+      )}
 
       {/* Mobile navigation drawer */}
       {mobileMenuOpen && (
         <div className="fixed inset-0 z-50 flex md:hidden" role="dialog" aria-modal="true" aria-label={t("brand.subtitle")}>
-          <div className="fixed inset-0 bg-black/50" onClick={() => setMobileMenuOpen(false)} />
+          <div className="fixed inset-0 bg-black/50 backdrop-blur-[2px]" onClick={() => setMobileMenuOpen(false)} />
           <div className="relative z-10 flex w-72 max-w-[85vw] flex-col border-r border-[var(--admin-border)] bg-[var(--admin-surface)] shadow-xl">
             <button
               type="button"
@@ -776,86 +851,116 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
         </div>
       )}
 
-      {/* Main content area */}
+      {/* Main OS Workspace area */}
       <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
-        <header className="flex h-14 shrink-0 items-center justify-between gap-2 border-b border-[var(--admin-border)] bg-[var(--admin-surface)] px-3 sm:px-5">
-          <div className="flex min-w-0 items-center gap-2.5">
-            <button
-              type="button"
-              onClick={() => setMobileMenuOpen(true)}
-              aria-label={t("shell.openMenu")}
-              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-[var(--admin-text-muted)] hover:bg-[var(--admin-surface-subtle)] hover:text-[var(--admin-text)] md:hidden cursor-pointer"
-            >
-              <Menu className="h-5 w-5" aria-hidden="true" />
-            </button>
-            <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-1.5 text-sm">
-              {breadcrumb.map((b, i) => (
-                <React.Fragment key={`${b.href}-${i}`}>
-                  {i > 0 && <span className="text-[var(--admin-text-muted)]">/</span>}
-                  <Link
-                    href={b.href}
-                    className={cn(
-                      "truncate hover:underline",
-                      i === breadcrumb.length - 1
-                        ? "font-semibold text-[var(--admin-text)]"
-                        : "hidden sm:inline text-[var(--admin-text-muted)]"
-                    )}
-                  >
-                    {b.label}
-                  </Link>
-                </React.Fragment>
-              ))}
-            </nav>
-            <span
-              title={realtimeConnected ? t("shell.liveConnected") : t("shell.liveFallback")}
-              className={cn(
-                "hidden xl:inline-flex h-2 w-2 shrink-0 rounded-full",
-                realtimeConnected ? "bg-emerald-500" : "bg-amber-400"
-              )}
-              aria-label={realtimeConnected ? t("shell.liveConnected") : t("shell.liveFallback")}
-            />
-          </div>
+        {!focusMode && (
+          <header className="os-glass flex h-14 shrink-0 items-center justify-between gap-2 border-b px-3 sm:px-5">
+            <div className="flex min-w-0 items-center gap-2.5">
+              <button
+                type="button"
+                onClick={() => setMobileMenuOpen(true)}
+                aria-label={t("shell.openMenu")}
+                className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-[var(--admin-text-muted)] hover:bg-[var(--admin-surface-subtle)] hover:text-[var(--admin-text)] md:hidden cursor-pointer"
+              >
+                <Menu className="h-5 w-5" aria-hidden="true" />
+              </button>
+              <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-1.5 text-sm">
+                {breadcrumb.map((b, i) => (
+                  <React.Fragment key={`${b.href}-${i}`}>
+                    {i > 0 && <span className="text-[var(--admin-text-muted)]">/</span>}
+                    <Link
+                      href={b.href}
+                      className={cn(
+                        "truncate hover:underline",
+                        i === breadcrumb.length - 1
+                          ? "font-semibold text-[var(--admin-text)]"
+                          : "hidden sm:inline text-[var(--admin-text-muted)]"
+                      )}
+                    >
+                      {b.label}
+                    </Link>
+                  </React.Fragment>
+                ))}
+              </nav>
+              <span
+                title={realtimeConnected ? t("shell.liveConnected") : t("shell.liveFallback")}
+                className={cn(
+                  "hidden xl:inline-flex h-2 w-2 shrink-0 rounded-full",
+                  realtimeConnected ? "bg-emerald-500" : "bg-amber-400"
+                )}
+                aria-label={realtimeConnected ? t("shell.liveConnected") : t("shell.liveFallback")}
+              />
+            </div>
 
-          <div className="flex items-center gap-1 sm:gap-1.5">
-            <AdminCommandSearch />
+            <div className="flex items-center gap-1 sm:gap-1.5">
+              <AdminCommandSearch />
 
-            {/* Language toggle (header on sm+, inside drawer on 360px mobile) */}
-            <button
-              type="button"
-              onClick={() => setLocale(locale === "hi" ? "en" : "hi")}
-              title={t("shell.languageLabel")}
-              aria-label={t("shell.languageLabel")}
-              className="hidden sm:inline-flex h-9 items-center gap-1 rounded-lg border border-transparent px-2 text-xs font-medium text-[var(--admin-text-muted)] hover:border-[var(--admin-border)] hover:bg-[var(--admin-surface-subtle)] hover:text-[var(--admin-text)] cursor-pointer"
-            >
-              <Globe className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>{locale === "hi" ? "हिं" : "EN"}</span>
-            </button>
+              {/* Action Inbox button */}
+              <button
+                type="button"
+                onClick={() => setActionInboxOpen(true)}
+                title={locale === "hi" ? "कार्य इनबॉक्स" : "Action Inbox"}
+                aria-label={locale === "hi" ? "कार्य इनबॉक्स खोलें" : "Open Action Inbox"}
+                className="relative inline-flex h-9 w-9 items-center justify-center rounded-lg border border-transparent text-[var(--admin-text-muted)] hover:border-[var(--admin-border)] hover:bg-[var(--admin-surface-subtle)] hover:text-[var(--admin-text)] cursor-pointer"
+              >
+                <Inbox className="h-4 w-4" aria-hidden="true" />
+                {actionTotal > 0 && (
+                  <span className="absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-[var(--admin-accent)] px-1 text-[10px] font-semibold text-white tabular-nums">
+                    {actionTotal > 99 ? "99+" : formatAdminNumber(actionTotal, locale)}
+                  </span>
+                )}
+              </button>
 
-            {/* Theme switcher (header on sm+, inside drawer on 360px mobile) */}
-            <button
-              type="button"
-              onClick={cycleTheme}
-              title={`${t("shell.themeLabel")}: ${themeLabel}`}
-              aria-label={`${t("shell.themeLabel")}: ${themeLabel}`}
-              className="hidden sm:inline-flex h-9 w-9 items-center justify-center rounded-lg border border-transparent text-[var(--admin-text-muted)] hover:border-[var(--admin-border)] hover:bg-[var(--admin-surface-subtle)] hover:text-[var(--admin-text)] cursor-pointer"
-            >
-              <ThemeIcon className="h-4 w-4" aria-hidden="true" />
-            </button>
+              {/* Language toggle */}
+              <button
+                type="button"
+                onClick={() => setLocale(locale === "hi" ? "en" : "hi")}
+                title={t("shell.languageLabel")}
+                aria-label={t("shell.languageLabel")}
+                className="hidden sm:inline-flex h-9 items-center gap-1 rounded-lg border border-transparent px-2 text-xs font-medium text-[var(--admin-text-muted)] hover:border-[var(--admin-border)] hover:bg-[var(--admin-surface-subtle)] hover:text-[var(--admin-text)] cursor-pointer"
+              >
+                <Globe className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>{locale === "hi" ? "हिं" : "EN"}</span>
+              </button>
 
-            {/* Contact Messages inbox button for Founder & Admin */}
-            {(user.roleSlug === "founder" || user.roleSlug === "admin") && <AdminMessagesHeaderButton />}
+              {/* Theme switcher */}
+              <button
+                type="button"
+                onClick={cycleTheme}
+                title={`${t("shell.themeLabel")}: ${themeLabel}`}
+                aria-label={`${t("shell.themeLabel")}: ${themeLabel}`}
+                className="hidden sm:inline-flex h-9 w-9 items-center justify-center rounded-lg border border-transparent text-[var(--admin-text-muted)] hover:border-[var(--admin-border)] hover:bg-[var(--admin-surface-subtle)] hover:text-[var(--admin-text)] cursor-pointer"
+              >
+                <ThemeIcon className="h-4 w-4" aria-hidden="true" />
+              </button>
 
-            <AdminNotificationBell />
-            <AdminProfileMenu />
-          </div>
-        </header>
+              {(user.roleSlug === "founder" || user.roleSlug === "admin") && <AdminMessagesHeaderButton />}
 
-        <main className="flex-1 overflow-y-auto overflow-x-hidden px-3.5 py-5 sm:px-7 sm:py-7">
-          <div className="mx-auto w-full max-w-[1360px]">
-            {children}
-          </div>
-        </main>
+              <AdminNotificationBell />
+              <AdminProfileMenu />
+            </div>
+          </header>
+        )}
+
+        {/* Multi-Tab Workspace Bar + Focus Exit Bar */}
+        <NewsroomWorkspaceBar />
+
+        {/* Main + Optional Split-Screen Pane */}
+        <div className="flex min-h-0 flex-1 overflow-hidden">
+          <main className="os-enter flex-1 overflow-y-auto overflow-x-hidden px-3.5 pt-5 pb-28 sm:px-7 sm:pt-7 md:pb-24">
+            <div className="mx-auto w-full max-w-[1360px]">
+              {children}
+            </div>
+          </main>
+          <NewsroomSplitPane />
+        </div>
       </div>
+
+      {/* Smart Floating Dock (Desktop pill / Mobile bottom bar) */}
+      <NewsroomFloatingDock />
+
+      {/* Slide-over Action Inbox Drawer */}
+      <NewsroomActionInbox />
     </div>
   );
 }

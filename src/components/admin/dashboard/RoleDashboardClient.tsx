@@ -251,7 +251,7 @@ export default function RoleDashboardClient({ data }: { data: DashboardStats }) 
             ))}
           </div>
         </div>
-        <div className="rounded-xl border border-[var(--admin-border)] bg-[var(--admin-surface)] px-4 pt-4 pb-3">
+        <div className="os-glass rounded-2xl border px-4 pt-4 pb-3">
           {publicationTrend.totalInWindow === 0 ? (
             <p className="py-6 text-center text-xs text-[var(--admin-text-muted)]">
               {locale === "hi"
