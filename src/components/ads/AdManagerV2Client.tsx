@@ -664,6 +664,27 @@ export default function AdManagerV2Client({
                     </div>
                   )}
                 </div>
+
+                <div className="pt-2 border-t border-zinc-200/70 dark:border-[#303238] flex flex-wrap gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setCreativeModalTarget({ mode: "picker", slotId: id, device: "desktop" })}
+                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-zinc-300 dark:border-zinc-700 text-[11px] font-semibold text-zinc-800 dark:text-zinc-200 hover:border-[#c2410c] hover:text-[#c2410c] transition-colors cursor-pointer"
+                  >
+                    <Layers className="w-3 h-3" />
+                    {hi ? "डेस्कटॉप लाइब्रेरी" : "Desktop Library"}
+                  </button>
+                  {spec.mobileSupported && (
+                    <button
+                      type="button"
+                      onClick={() => setCreativeModalTarget({ mode: "picker", slotId: id, device: "mobile" })}
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-zinc-300 dark:border-zinc-700 text-[11px] font-semibold text-zinc-800 dark:text-zinc-200 hover:border-[#c2410c] hover:text-[#c2410c] transition-colors cursor-pointer"
+                    >
+                      <Layers className="w-3 h-3" />
+                      {hi ? "मोबाइल लाइब्रेरी" : "Mobile Library"}
+                    </button>
+                  )}
+                </div>
               </div>
             );
           })}
@@ -829,6 +850,20 @@ export default function AdManagerV2Client({
                               <Layers className="w-3 h-3" />
                               {hi ? "लाइब्रेरी से चुनें" : "Library"}
                             </button>
+                            {m.desktopCreativeId && (() => {
+                              const cr = (state.creatives || []).find((c) => c.id === m.desktopCreativeId);
+                              if (!cr) return null;
+                              return (
+                                <button
+                                  type="button"
+                                  onClick={() => setMultiSlotDraft({ creative: cr, currentSlotId: slotId, device: "desktop" })}
+                                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#c2410c]/10 text-[#c2410c] text-[11px] font-semibold hover:bg-[#c2410c] hover:text-white transition-colors cursor-pointer"
+                                >
+                                  <Layers className="w-3 h-3" />
+                                  {hi ? "अन्य स्लॉट" : "Assign Slots"}
+                                </button>
+                              );
+                            })()}
                             {m.desktopImageUrl && (
                               <button
                                 type="button"
@@ -895,6 +930,20 @@ export default function AdManagerV2Client({
                                 <Layers className="w-3 h-3" />
                                 {hi ? "लाइब्रेरी से चुनें" : "Library"}
                               </button>
+                              {m.mobileCreativeId && (() => {
+                                const cr = (state.creatives || []).find((c) => c.id === m.mobileCreativeId);
+                                if (!cr) return null;
+                                return (
+                                  <button
+                                    type="button"
+                                    onClick={() => setMultiSlotDraft({ creative: cr, currentSlotId: slotId, device: "mobile" })}
+                                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#c2410c]/10 text-[#c2410c] text-[11px] font-semibold hover:bg-[#c2410c] hover:text-white transition-colors cursor-pointer"
+                                  >
+                                    <Layers className="w-3 h-3" />
+                                    {hi ? "अन्य स्लॉट" : "Assign Slots"}
+                                  </button>
+                                );
+                              })()}
                               {m.mobileImageUrl && (
                                 <button
                                   type="button"
@@ -1082,9 +1131,13 @@ export default function AdManagerV2Client({
       {tab === "studio" && (
         <AdCreativeStudio
           hi={hi}
-          onCreativeUploaded={(_slotId, device, url) => {
+          onCreativeUploaded={async (_slotId, device, url) => {
             if (device === "desktop") setCampDesktopUrl(url);
             else setCampMobileUrl(url);
+            await load();
+          }}
+          onAssignToSlots={(creative, slotId, device) => {
+            setMultiSlotDraft({ creative, currentSlotId: slotId, device });
           }}
         />
       )}
