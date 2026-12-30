@@ -263,3 +263,100 @@ export async function getSubmissionDetails(id: string) {
     },
   };
 }
+
+export async function deleteUserDraft(id: string) {
+  if (!isUuid(id)) {
+    return { error: "अमान्य प्रारूप ID।" };
+  }
+
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    return { error: "लॉगिन आवश्यक है।" };
+  }
+
+  const { data: existing, error: fetchError } = await supabase
+    .from("articles")
+    .select("id, author_id, status")
+    .eq("id", id)
+    .single();
+
+  if (fetchError || !existing || existing.author_id !== user.id) {
+    return { error: "आप केवल अपना स्वयं का प्रारूप ही हटा सकते हैं।" };
+  }
+
+  if (existing.status !== ArticleStatus.Draft) {
+    return { error: "केवल प्रारूप स्थिति वाले लेख को ही हटाया जा सकता है।" };
+  }
+
+  const { error: deleteError } = await supabase
+    .from("articles")
+    .delete()
+    .eq("id", id)
+    .eq("author_id", user.id)
+    .eq("status", ArticleStatus.Draft);
+
+  if (deleteError) {
+    console.error("Delete draft error:", deleteError.code || deleteError.message);
+    return { error: "प्रारूप हटाया नहीं जा सका। कृपया पुनः प्रयास करें।" };
+  }
+
+  revalidatePath("/workspace/articles");
+  return { success: true };
+}
+
+export async function submitExistingDraft(id: string) {
+  if (!isUuid(id)) {
+    return { error: "अमान्य प्रारूप ID।" };
+  }
+
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    return { error: "लॉगिन आवश्यक है।" };
+  }
+
+  const { data: existing, error: fetchError } = await supabase
+    .from("articles")
+    .select("id, author_id, status, title, content")
+    .eq("id", id)
+    .single();
+
+  if (fetchError || !existing || existing.author_id !== user.id) {
+    return { error: "आप केवल अपना स्वयं का लेख ही समीक्षा हेतु भेज सकते हैं।" };
+  }
+
+  if (!EDITABLE_CONTRIBUTOR_STATUSES.has(existing.status)) {
+    return { error: "यह लेख पहले से समीक्षाधीन या प्रकाशित है।" };
+  }
+
+  if (!String(existing.title || "").trim() || !String(existing.content || "").trim()) {
+    return { error: "समीक्षा हेतु भेजने से पहले शीर्षक और लेख सामग्री आवश्यक हैं।" };
+  }
+
+  const { data, error: updateError } = await supabase
+    .from("articles")
+    .update({
+      status: ArticleStatus.Submitted,
+      updated_at: new Date().toISOString(),
+    })
+    .eq("id", id)
+    .eq("author_id", user.id)
+    .in("status", Array.from(EDITABLE_CONTRIBUTOR_STATUSES))
+    .select("id, status, updated_at")
+    .single();
+
+  if (updateError) {
+    console.error("Submit draft error:", updateError.code || updateError.message);
+    return { error: "लेख समीक्षा हेतु भेजा नहीं जा सका।" };
+  }
+
+  revalidatePath("/workspace/articles");
+  return { success: true, data };
+}

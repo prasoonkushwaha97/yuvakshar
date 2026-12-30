@@ -55,7 +55,7 @@ export default function UserProfile() {
 
   const isLoading = authLoading || cmsDataLoading || (!dbUser && users.length === 0);
   const user = dbUser || ({} as any);
-  const isOwner = currentUser?.id === user.id;
+  const isOwner = Boolean(currentUser?.id && dbUser?.id && currentUser.id === dbUser.id);
 
   // Published articles filter
   const userArticles = useMemo(() => {
@@ -71,22 +71,6 @@ export default function UserProfile() {
       return isPublished && matchName;
     });
   }, [articles, user.id, user.name]);
-
-  // Drafts filter (Visible ONLY to owner)
-  const userDrafts = useMemo(() => {
-    if (!isOwner) return [];
-    return (articles || []).filter(a => {
-      const isDraft = a.status === "Draft";
-      const articleAuthorId = (a as any).author_id;
-      if (articleAuthorId) {
-        return isDraft && articleAuthorId === user.id;
-      }
-      const matchName =
-        (a as any).author === user.name &&
-        !["NEW USER", "पाठक (Reader)", "Admin", "युवाक्षर", "युवाक्षर डेस्क"].includes(user.name);
-      return isDraft && matchName;
-    });
-  }, [articles, user.id, user.name, isOwner]);
 
 
 
