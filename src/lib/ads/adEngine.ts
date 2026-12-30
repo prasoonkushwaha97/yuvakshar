@@ -339,6 +339,8 @@ export interface AdPageCaps {
 
 export interface AdCenterConfig {
   globalEnabled: boolean;
+  desktopEnabled?: boolean;
+  mobileEnabled?: boolean;
   allowRepeatCampaignsDefault?: boolean;
   slots: Record<AdSlotId, AdSlotConfig>;
   pageCaps: AdPageCaps;
@@ -538,6 +540,8 @@ export function createDefaultSlots(): Record<AdSlotId, AdSlotConfig> {
 export function createDefaultAdCenterConfig(): AdCenterConfig {
   return {
     globalEnabled: false,
+    desktopEnabled: true,
+    mobileEnabled: true,
     allowRepeatCampaignsDefault: false,
     slots: createDefaultSlots(),
     pageCaps: {
@@ -649,6 +653,8 @@ export function normalizeAdCenterConfig(raw: unknown): AdCenterConfig {
 
   return {
     globalEnabled: Boolean(obj.globalEnabled),
+    desktopEnabled: obj.desktopEnabled === undefined ? true : Boolean(obj.desktopEnabled),
+    mobileEnabled: obj.mobileEnabled === undefined ? true : Boolean(obj.mobileEnabled),
     allowRepeatCampaignsDefault: Boolean(obj.allowRepeatCampaignsDefault),
     slots,
     pageCaps,
@@ -762,6 +768,32 @@ export function evaluatePageAds(
         eligible: false,
         selectedCampaignId: null,
         suppressedReason: "global_ads_disabled",
+        candidateCount: 0,
+      })),
+    };
+  }
+
+  if (opts.device === "desktop" && config.desktopEnabled === false) {
+    return {
+      ads: [],
+      diagnostics: pageSlots.map((s) => ({
+        slotId: s.id,
+        eligible: false,
+        selectedCampaignId: null,
+        suppressedReason: "desktop_ads_disabled",
+        candidateCount: 0,
+      })),
+    };
+  }
+
+  if (opts.device === "mobile" && config.mobileEnabled === false) {
+    return {
+      ads: [],
+      diagnostics: pageSlots.map((s) => ({
+        slotId: s.id,
+        eligible: false,
+        selectedCampaignId: null,
+        suppressedReason: "mobile_ads_disabled",
         candidateCount: 0,
       })),
     };
