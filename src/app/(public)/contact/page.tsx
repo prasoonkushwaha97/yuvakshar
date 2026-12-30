@@ -255,10 +255,10 @@ export default function ContactPage() {
             Desktop: 38% Left Anchor Column / 62% Right Studio Composer */}
         <section
           aria-label={isEn ? "Yuvakshar Communication Studio" : "युवाक्षर संवाद स्टूडियो"}
-          className="grid grid-cols-1 lg:grid-cols-[minmax(320px,38%)_minmax(0,1fr)] gap-4 sm:gap-5 lg:gap-6 items-start"
+          className="grid grid-cols-1 lg:grid-cols-[minmax(320px,38%)_minmax(0,1fr)] lg:grid-rows-[auto_1fr] gap-4 sm:gap-5 lg:gap-6 items-start"
         >
           {/* 1. Signature Institutional Communication Card */}
-          <div className="order-1 lg:col-start-1 lg:row-start-1 relative overflow-hidden rounded-[24px] bg-[#1A1A1D] dark:bg-[#1F2126] text-[#FAF9F6] border border-[#2A2A2F] dark:border-[#30333B] p-6 sm:p-7 lg:p-8 shadow-[0_18px_40px_-28px_rgba(0,0,0,0.55)]">
+          <div className="order-1 lg:col-start-1 lg:row-start-1 relative overflow-hidden rounded-[24px] bg-[#1A1A1D] dark:bg-[#22252C] text-[#FAF9F6] border border-[#2A2A2F] dark:border-[#353944] p-6 sm:p-7 lg:p-8 shadow-[0_18px_40px_-28px_rgba(0,0,0,0.55)]">
             {/* Ultra-lightweight CSS editorial dot-grid texture */}
             <div
               aria-hidden="true"
