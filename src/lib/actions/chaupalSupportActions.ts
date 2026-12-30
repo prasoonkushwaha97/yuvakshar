@@ -1,5 +1,6 @@
 "use server";
 
+import crypto from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/utils/supabase/server";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
@@ -7,6 +8,7 @@ import { hasAnyRole } from "@/lib/rbacService";
 import { isUuid } from "@/lib/security/safe";
 import { checkPublicRateLimit } from "@/lib/security/rateLimit";
 import { emitNotificationEvent, emitRoleNotification } from "@/lib/server/notificationEmitter";
+import { detectCoverImageFormat } from "@/lib/profile/coverPhoto";
 
 export type AdminSupportCategory =
   | "support"
@@ -183,7 +185,7 @@ export async function getAdminChaupalDashboard() {
   const isAuthorized = await hasAnyRole(["founder", "admin"]);
   if (!isAuthorized) throw new Error("Unauthorized");
 
-  const [reportsRes, supportRes, roomsRes] = await Promise.all([
+  const [reportsRes, supportRes, extendedRoomsRes] = await Promise.all([
     supabaseAdmin
       .from("moderation_reports")
       .select("id, content_type, content_id, reporter_id, reason, status, created_at")
@@ -197,15 +199,41 @@ export async function getAdminChaupalDashboard() {
       .limit(100),
     supabaseAdmin
       .from("chaupal_rooms")
-      .select("id, title, description, type, created_at")
+      .select(
+        "id, title, slug, description, rules, type, cover_image_url, cover_alt, cover_credit, cover_source, display_order, is_active, created_at"
+      )
       .neq("type", "group")
+      .order("display_order", { ascending: true })
       .order("created_at", { ascending: true }),
   ]);
+
+  let rooms = extendedRoomsRes.data || [];
+  let hasRoomMetadataSchema = !extendedRoomsRes.error;
+  if (extendedRoomsRes.error) {
+    hasRoomMetadataSchema = false;
+    const baseRoomsRes = await supabaseAdmin
+      .from("chaupal_rooms")
+      .select("id, title, description, type, created_at")
+      .neq("type", "group")
+      .order("created_at", { ascending: true });
+    rooms = (baseRoomsRes.data || []).map((r) => ({
+      ...r,
+      slug: null,
+      rules: null,
+      cover_image_url: null,
+      cover_alt: null,
+      cover_credit: null,
+      cover_source: null,
+      display_order: 0,
+      is_active: true,
+    }));
+  }
 
   return {
     reports: reportsRes.data || [],
     supportItems: supportRes.data || [],
-    rooms: roomsRes.data || [],
+    rooms,
+    hasRoomMetadataSchema,
   };
 }
 
@@ -396,6 +424,89 @@ export async function updateDiscussionRoom(input: {
   revalidatePath(`/community/discussion/${input.id}`);
   revalidatePath("/admin/community");
   return { ...data, migrationPending: false };
+}
+
+const ROOM_COVER_BUCKET = "yuvakshar-media";
+const MAX_ROOM_COVER_BYTES = 8 * 1024 * 1024;
+const ALLOWED_ROOM_COVER_MIMES = new Set(["image/jpeg", "image/jpg", "image/png", "image/webp"]);
+
+/**
+ * Founder/Admin only: validates, EXIF-rotates, crops to 16:9 (960x540 WebP),
+ * and uploads a Chaupal discussion room cover photo into existing `yuvakshar-media` storage.
+ */
+export async function uploadDiscussionRoomCover(
+  formData: FormData
+): Promise<{ ok: boolean; publicUrl?: string; sizeBytes?: number; error?: string }> {
+  try {
+    const isAuthorized = await hasAnyRole(["founder", "admin"]);
+    if (!isAuthorized) {
+      return { ok: false, error: "केवल व्यवस्थापक चर्चा कक्ष की तस्वीर बदल सकते हैं।" };
+    }
+
+    const roomId = String(formData.get("roomId") || "").trim();
+    if (!isUuid(roomId)) {
+      return { ok: false, error: "अमान्य चर्चा कक्ष ID।" };
+    }
+
+    const rawFile = formData.get("file");
+    if (!(rawFile instanceof File) || rawFile.size <= 0) {
+      return { ok: false, error: "कृपया एक मान्य छवि फ़ाइल चुनें।" };
+    }
+    if (rawFile.size > MAX_ROOM_COVER_BYTES) {
+      return { ok: false, error: "छवि का आकार 8 MB से कम होना चाहिए।" };
+    }
+    if (!ALLOWED_ROOM_COVER_MIMES.has(rawFile.type)) {
+      return { ok: false, error: "केवल JPEG, PNG या WebP छवियाँ स्वीकार्य हैं।" };
+    }
+
+    const inputBuffer = Buffer.from(await rawFile.arrayBuffer());
+    const detectedFormat = detectCoverImageFormat(new Uint8Array(inputBuffer));
+    if (!detectedFormat) {
+      return { ok: false, error: "अमान्य छवि फ़ाइल। कृपया सही JPEG, PNG या WebP छवि अपलोड करें।" };
+    }
+
+    let outputBuffer = inputBuffer;
+    let contentType = detectedFormat === "jpeg" ? "image/jpeg" : `image/${detectedFormat}`;
+    let ext = detectedFormat === "jpeg" ? "jpg" : detectedFormat;
+
+    try {
+      const sharpMod = await import("sharp");
+      const sharpFn = sharpMod.default;
+      outputBuffer = await sharpFn(inputBuffer)
+        .rotate()
+        .resize(960, 540, { fit: "cover", position: "attention" })
+        .webp({ quality: 84 })
+        .toBuffer();
+      contentType = "image/webp";
+      ext = "webp";
+    } catch {
+      // Fallback to validated original buffer if sharp is unavailable in runtime
+    }
+
+    const objectPath = `chaupal-rooms/${roomId}/${Date.now()}-${crypto.randomBytes(6).toString("hex")}.${ext}`;
+    const { error: uploadErr } = await supabaseAdmin.storage
+      .from(ROOM_COVER_BUCKET)
+      .upload(objectPath, outputBuffer, {
+        contentType,
+        cacheControl: "31536000",
+        upsert: false,
+      });
+
+    if (uploadErr) {
+      console.error("uploadDiscussionRoomCover storage error:", uploadErr.message);
+      return { ok: false, error: "तस्वीर अपलोड करने में त्रुटि हुई।" };
+    }
+
+    const { data: pub } = supabaseAdmin.storage.from(ROOM_COVER_BUCKET).getPublicUrl(objectPath);
+    return {
+      ok: true,
+      publicUrl: pub.publicUrl,
+      sizeBytes: outputBuffer.byteLength,
+    };
+  } catch (err) {
+    console.error("uploadDiscussionRoomCover error:", err);
+    return { ok: false, error: "तस्वीर संसाधित करने में त्रुटि हुई।" };
+  }
 }
 
 /** Admin resolves a moderation report (never auto-removes solely from report count!). */
