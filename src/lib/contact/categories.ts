@@ -1,7 +1,7 @@
 /**
  * Shared configuration for Yuvakshar's Communication Centre (/contact & /admin/contact-messages).
- * Contains only verified institutional contact information (no fabricated phones, addresses,
- * departments, or unverified response-time promises).
+ * Consolidated to exactly 6 official categories with full historical backwards compatibility
+ * for legacy category labels stored in public.contact_messages (zero destructive rewrites).
  */
 
 export const OFFICIAL_CONTACT_EMAIL = "yuvakshar.editor@gmail.com" as const;
@@ -14,11 +14,8 @@ export const MAX_CONTACT_URL_LEN = 500;
 export const MAX_CONTACT_ORG_LEN = 160;
 
 export type ContactCategoryId =
-  | "editorial"
-  | "news_tip"
-  | "publication"
-  | "advertising"
-  | "collaboration"
+  | "editorial_publishing"
+  | "advertising_collaboration"
   | "technical"
   | "correction"
   | "privacy"
@@ -28,11 +25,13 @@ export interface ContactCategoryConfig {
   id: ContactCategoryId;
   labelHi: string;
   labelEn: string;
-  /** Value stored in public.contact_messages.category */
+  /** Canonical value stored in public.contact_messages.category for new submissions */
   dbLabel: string;
+  /** Historical category labels mapped into this consolidated group for CMS filtering & reporting */
+  legacyDbLabels?: readonly string[];
   /** Redirect to dedicated existing workflow instead of duplicating forms */
   redirectTo?: string;
-  /** Optional single contextual field for this communication purpose */
+  /** Optional single contextual field shown only when relevant */
   extraField?: {
     kind: "url" | "org";
     labelHi: string;
@@ -44,49 +43,36 @@ export interface ContactCategoryConfig {
 
 export const CONTACT_CATEGORIES: readonly ContactCategoryConfig[] = [
   {
-    id: "editorial",
-    labelHi: "संपादकीय संवाद",
-    labelEn: "Editorial Communication",
-    dbLabel: "संपादकीय संवाद",
+    id: "editorial_publishing",
+    labelHi: "संपादकीय एवं प्रकाशन",
+    labelEn: "Editorial & Publishing",
+    dbLabel: "संपादकीय एवं प्रकाशन",
+    legacyDbLabels: [
+      "संपादकीय संवाद",
+      "समाचार एवं सुझाव",
+      "प्रकाशन संबंधी प्रश्न",
+      "लेख एवं प्रकाशन",
+      "संपादकीय",
+    ],
     extraField: {
       kind: "url",
       labelHi: "संबंधित लेख का लिंक (वैकल्पिक)",
-      labelEn: "Related article URL (optional)",
+      labelEn: "Related article link (optional)",
       placeholderHi: "https://www.yuvakshar.tech/articles/...",
       placeholderEn: "https://www.yuvakshar.tech/articles/...",
     },
   },
   {
-    id: "news_tip",
-    labelHi: "समाचार एवं सुझाव",
-    labelEn: "News & Suggestions",
-    dbLabel: "समाचार एवं सुझाव",
-    extraField: {
-      kind: "url",
-      labelHi: "सहायक स्रोत का लिंक (वैकल्पिक)",
-      labelEn: "Supporting source URL (optional)",
-      placeholderHi: "https://...",
-      placeholderEn: "https://...",
-    },
-  },
-  {
-    id: "publication",
-    labelHi: "प्रकाशन संबंधी प्रश्न",
-    labelEn: "Publication Enquiries",
-    dbLabel: "प्रकाशन संबंधी प्रश्न",
-    extraField: {
-      kind: "url",
-      labelHi: "प्रकाशन का लिंक या संदर्भ (वैकल्पिक)",
-      labelEn: "Publication URL or reference (optional)",
-      placeholderHi: "https://www.yuvakshar.tech/publications/...",
-      placeholderEn: "https://www.yuvakshar.tech/publications/...",
-    },
-  },
-  {
-    id: "advertising",
-    labelHi: "विज्ञापन एवं प्रायोजन",
-    labelEn: "Advertising & Sponsorship",
-    dbLabel: "विज्ञापन एवं प्रायोजन",
+    id: "advertising_collaboration",
+    labelHi: "विज्ञापन एवं सहयोग",
+    labelEn: "Advertising & Collaboration",
+    dbLabel: "विज्ञापन एवं सहयोग",
+    legacyDbLabels: [
+      "विज्ञापन एवं प्रायोजन",
+      "संस्थागत सहयोग",
+      "विज्ञापन",
+      "सहयोग",
+    ],
     extraField: {
       kind: "org",
       labelHi: "संस्था / ब्रांड नाम (वैकल्पिक)",
@@ -96,27 +82,15 @@ export const CONTACT_CATEGORIES: readonly ContactCategoryConfig[] = [
     },
   },
   {
-    id: "collaboration",
-    labelHi: "संस्थागत सहयोग",
-    labelEn: "Institutional Collaboration",
-    dbLabel: "संस्थागत सहयोग",
-    extraField: {
-      kind: "org",
-      labelHi: "संस्था का नाम (वैकल्पिक)",
-      labelEn: "Organization name (optional)",
-      placeholderHi: "विश्वविद्यालय, मंच या संस्था",
-      placeholderEn: "University, platform or organization",
-    },
-  },
-  {
     id: "technical",
     labelHi: "तकनीकी सहायता",
     labelEn: "Technical Support",
     dbLabel: "तकनीकी सहायता",
+    legacyDbLabels: ["तकनीकी समस्या", "तकनीकी"],
     extraField: {
       kind: "url",
       labelHi: "प्रभावित पृष्ठ का लिंक (वैकल्पिक)",
-      labelEn: "Affected page URL (optional)",
+      labelEn: "Affected page link (optional)",
       placeholderHi: "https://www.yuvakshar.tech/...",
       placeholderEn: "https://www.yuvakshar.tech/...",
     },
@@ -126,12 +100,13 @@ export const CONTACT_CATEGORIES: readonly ContactCategoryConfig[] = [
     labelHi: "शिकायत एवं सुधार",
     labelEn: "Complaints & Corrections",
     dbLabel: "शिकायत एवं सुधार",
+    legacyDbLabels: ["सुधार", "शिकायत", "तथ्य सुधार"],
     extraField: {
       kind: "url",
-      labelHi: "संबंधित सामग्री का लिंक (वैकल्पिक)",
-      labelEn: "Related content URL (optional)",
-      placeholderHi: "https://www.yuvakshar.tech/...",
-      placeholderEn: "https://www.yuvakshar.tech/...",
+      labelHi: "संबंधित लेख का लिंक (वैकल्पिक)",
+      labelEn: "Related article link (optional)",
+      placeholderHi: "https://www.yuvakshar.tech/articles/...",
+      placeholderEn: "https://www.yuvakshar.tech/articles/...",
     },
   },
   {
@@ -139,6 +114,7 @@ export const CONTACT_CATEGORIES: readonly ContactCategoryConfig[] = [
     labelHi: "गोपनीयता एवं डेटा अधिकार",
     labelEn: "Privacy & Data Rights",
     dbLabel: "गोपनीयता एवं डेटा अधिकार",
+    legacyDbLabels: ["गोपनीयता", "डेटा अधिकार"],
     redirectTo: "/settings/privacy",
   },
   {
@@ -146,15 +122,53 @@ export const CONTACT_CATEGORIES: readonly ContactCategoryConfig[] = [
     labelHi: "अन्य",
     labelEn: "Other",
     dbLabel: "अन्य",
+    legacyDbLabels: ["सामान्य", "General"],
   },
 ] as const;
+
+/** Maps legacy category IDs (from older clients/bookmarks) to the consolidated 6 IDs */
+const LEGACY_ID_MAP: Record<string, ContactCategoryId> = {
+  editorial: "editorial_publishing",
+  news_tip: "editorial_publishing",
+  publication: "editorial_publishing",
+  advertising: "advertising_collaboration",
+  collaboration: "advertising_collaboration",
+};
 
 export const ALLOWED_CONTACT_CATEGORY_IDS = new Set<string>(
   CONTACT_CATEGORIES.map((c) => c.id)
 );
 
 export function getContactCategoryById(id: string): ContactCategoryConfig | undefined {
-  return CONTACT_CATEGORIES.find((c) => c.id === id);
+  const normalized = (id || "").trim();
+  const mappedId = LEGACY_ID_MAP[normalized] ?? normalized;
+  return CONTACT_CATEGORIES.find((c) => c.id === mappedId);
+}
+
+/**
+ * Returns the consolidated category config matching either a current dbLabel or legacy dbLabel.
+ */
+export function resolveConsolidatedCategory(rawLabelOrId?: string | null): ContactCategoryConfig | undefined {
+  const val = (rawLabelOrId || "").trim();
+  if (!val) return undefined;
+  const byId = getContactCategoryById(val);
+  if (byId) return byId;
+  return CONTACT_CATEGORIES.find(
+    (c) => c.dbLabel === val || c.legacyDbLabels?.includes(val)
+  );
+}
+
+/**
+ * Returns all DB category strings (canonical + legacy) for inclusive CMS filtering
+ * without altering historical contact_messages records.
+ */
+export function getCategoryFilterLabels(rawLabelOrId: string): string[] {
+  const cat = resolveConsolidatedCategory(rawLabelOrId);
+  if (!cat) {
+    const clean = rawLabelOrId.trim().slice(0, 100);
+    return clean ? [clean] : [];
+  }
+  return Array.from(new Set([cat.dbLabel, ...(cat.legacyDbLabels ?? [])]));
 }
 
 /**
@@ -187,6 +201,7 @@ export function validateOptionalSafeUrl(raw: string): { valid: boolean; normaliz
 }
 
 export interface ContactFaqItem {
+  id: string;
   qHi: string;
   qEn: string;
   aHi: string;
@@ -194,38 +209,46 @@ export interface ContactFaqItem {
   linkHref?: string;
   linkLabelHi?: string;
   linkLabelEn?: string;
+  /** Optional contact category to select in the form when the FAQ action is clicked */
+  targetCategoryId?: ContactCategoryId;
+  actionLabelHi?: string;
+  actionLabelEn?: string;
 }
 
 export const CONTACT_FAQS: readonly ContactFaqItem[] = [
   {
-    qHi: "मैं युवाक्षर के लिए लेख कैसे भेज सकता हूँ?",
-    qEn: "How can I submit an article to Yuvakshar?",
+    id: "submit-article",
+    qHi: "लेख कैसे भेजें?",
+    qEn: "How can I submit an article?",
     aHi: "लेख प्रस्तुत करने के लिए लॉगिन करके लेखन कार्यक्षेत्र का उपयोग करें। आपकी प्रस्तुति संपादकीय समीक्षा के लिए भेजी जाती है।",
     aEn: "Sign in and use the Writing Studio to submit your article. Submissions enter our editorial review workflow.",
     linkHref: "/workspace/articles/new",
-    linkLabelHi: "लेख लिखें",
+    linkLabelHi: "लेखन कार्यक्षेत्र खोलें",
     linkLabelEn: "Open Writing Studio",
   },
   {
+    id: "report-correction",
     qHi: "किसी लेख में त्रुटि या सुधार की सूचना कैसे दें?",
-    qEn: "How can I report an error or request a correction?",
-    aHi: "ऊपर 'शिकायत एवं सुधार' विकल्प चुनें और संबंधित लेख का लिंक व आवश्यक विवरण साझा करें।",
-    aEn: "Select 'Complaints & Corrections' above and include the relevant article link and supporting details.",
-    linkHref: "/editorial-policy",
-    linkLabelHi: "संपादकीय नीति देखें",
-    linkLabelEn: "View Editorial Policy",
+    qEn: "How do I report an error or request a correction?",
+    aHi: "'शिकायत एवं सुधार' श्रेणी चुनें और संबंधित लेख का लिंक व आवश्यक विवरण साझा करें।",
+    aEn: "Select 'Complaints & Corrections' and include the relevant article link and supporting details.",
+    targetCategoryId: "correction",
+    actionLabelHi: "शिकायत एवं सुधार चुनें",
+    actionLabelEn: "Select Complaints & Corrections",
   },
   {
-    qHi: "विज्ञापन या प्रायोजन के लिए कैसे संपर्क करें?",
-    qEn: "How can I enquire about advertising or sponsorship?",
-    aHi: "'विज्ञापन एवं प्रायोजन' श्रेणी चुनकर अपनी आवश्यकता साझा करें। सभी विज्ञापन हमारी विज्ञापन नीति के अधीन हैं।",
-    aEn: "Select 'Advertising & Sponsorship' to share your requirements. All placements follow our Advertising Policy.",
-    linkHref: "/advertising-policy",
-    linkLabelHi: "विज्ञापन नीति देखें",
-    linkLabelEn: "View Advertising Policy",
+    id: "advertising-collab",
+    qHi: "विज्ञापन या सहयोग के लिए संपर्क कैसे करें?",
+    qEn: "How can I enquire about advertising or collaboration?",
+    aHi: "'विज्ञापन एवं सहयोग' श्रेणी चुनकर अपनी आवश्यकता साझा करें। सभी विज्ञापन हमारी विज्ञापन नीति के अधीन हैं।",
+    aEn: "Select 'Advertising & Collaboration' to share your requirements. All placements follow our Advertising Policy.",
+    targetCategoryId: "advertising_collaboration",
+    actionLabelHi: "विज्ञापन एवं सहयोग चुनें",
+    actionLabelEn: "Select Advertising & Collaboration",
   },
   {
-    qHi: "मैं अपने व्यक्तिगत डेटा तक पहुँच या हटाने का अनुरोध कैसे करूँ?",
+    id: "data-rights",
+    qHi: "व्यक्तिगत डेटा तक पहुँच या उसे हटाने का अनुरोध कैसे करें?",
     qEn: "How do I request access to or deletion of my personal data?",
     aHi: "खाता-संबंधी डेटा अधिकार अनुरोधों के लिए कृपया गोपनीयता एवं डेटा अधिकार केंद्र का उपयोग करें।",
     aEn: "For account-specific data rights requests, please use our dedicated Privacy & Data Rights Centre.",
@@ -234,7 +257,8 @@ export const CONTACT_FAQS: readonly ContactFaqItem[] = [
     linkLabelEn: "Data Rights Centre",
   },
   {
-    qHi: "क्या मैं सीधे ईमेल से संपर्क कर सकता हूँ?",
+    id: "direct-email",
+    qHi: "क्या सीधे ईमेल से संपर्क किया जा सकता है?",
     qEn: "Can I contact the editorial desk directly by email?",
     aHi: `हाँ, आप सीधे ${OFFICIAL_CONTACT_EMAIL} पर ईमेल भेज सकते हैं।`,
     aEn: `Yes, you can email ${OFFICIAL_CONTACT_EMAIL} directly.`,
