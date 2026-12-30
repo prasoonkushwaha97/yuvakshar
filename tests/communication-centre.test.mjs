@@ -63,3 +63,26 @@ test("Admin Communication Centre uses real stats, category filter, manual mailto
   assert.match(adminPage, /mailto:/);
   assert.match(adminPage, /formatContactReference/);
 });
+
+test("Public /contact implements Premium Interactive Communication Studio Bento architecture", () => {
+  const page = read("src/app/(public)/contact/page.tsx");
+  // Asymmetrical 38%/62% desktop Bento grid
+  assert.match(page, /minmax\(320px,38%\)/);
+  // Charcoal signature card
+  assert.match(page, /bg-\[#1A1A1D\]/);
+  // Compact wrap-based topic selector with keyboard arrow navigation
+  assert.match(page, /flex flex-wrap gap-2/);
+  assert.match(page, /handleChipKeyDown/);
+  assert.match(page, /ArrowRight/);
+  // Animated SVG checkmark draw reusing globals.css drawStroke keyframe
+  assert.match(page, /drawStroke 320ms/);
+  // Smooth animated accessible FAQ accordion
+  assert.match(page, /aria-expanded=\{isOpen\}/);
+  assert.match(page, /grid-rows-\[1fr\]/);
+  // Motion reduction support
+  assert.match(page, /motion-reduce:transition-none/);
+  // Zero duplicate email occurrences in JSX
+  const emailMatches = page.match(/OFFICIAL_CONTACT_EMAIL/g) || [];
+  assert.ok(emailMatches.length <= 4, `Expected minimal OFFICIAL_CONTACT_EMAIL references, got ${emailMatches.length}`);
+});
+
