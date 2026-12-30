@@ -2,6 +2,7 @@
 
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
+import { MotionConfig } from "framer-motion";
 import {
   ADMIN_LOCALE_STORAGE_KEY,
   ADMIN_SIDEBAR_STORAGE_KEY,
@@ -410,7 +411,9 @@ export function AdminProviders({
 
   return (
     <AdminContext.Provider value={value}>
-      <MfaStepUpProvider locale={locale}>{children}</MfaStepUpProvider>
+      <MotionConfig reducedMotion="user">
+        <MfaStepUpProvider locale={locale}>{children}</MfaStepUpProvider>
+      </MotionConfig>
     </AdminContext.Provider>
   );
 }

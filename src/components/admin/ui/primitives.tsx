@@ -1,9 +1,10 @@
 "use client";
 
-import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { motion } from "framer-motion";
 import {
   AlertCircle,
   ChevronDown,
@@ -22,6 +23,8 @@ import { formatAdminNumber, type AdminTranslationKey } from "@/lib/admin/i18n";
 import type { AdminWorkspaceTab } from "@/config/adminNav";
 import { normalizeRoleSlug } from "@/lib/security/safe";
 import { computeFloatingPosition, type FloatingPositionResult } from "@/lib/admin/floatingPosition";
+import { WORKSPACE_TRANSITIONS } from "@/lib/motion/workspaceMotion";
+import { AnimatedNumber } from "@/components/admin/ui/AnimatedNumber";
 
 export function AdminPageHeader({
   title,
@@ -70,6 +73,7 @@ export function AdminWorkspaceNav({
   className?: string;
 }) {
   const pathname = usePathname();
+  const navId = useId();
   const { user, t } = useAdmin();
   const slug = normalizeRoleSlug(user.role);
 
@@ -98,13 +102,21 @@ export function AdminWorkspaceNav({
             href={tab.href}
             aria-current={active ? "page" : undefined}
             className={cn(
-              "inline-flex items-center whitespace-nowrap border-b-2 px-3.5 py-2.5 text-[13px] font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--admin-accent)]",
+              "relative inline-flex items-center whitespace-nowrap px-3.5 py-2.5 text-[13px] font-medium transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--admin-accent)] motion-reduce:transition-none",
               active
-                ? "border-[var(--admin-accent)] text-[var(--admin-text)]"
-                : "border-transparent text-[var(--admin-text-muted)] hover:text-[var(--admin-text)]"
+                ? "text-[var(--admin-text)]"
+                : "text-[var(--admin-text-muted)] hover:text-[var(--admin-text)]"
             )}
           >
             {t(tab.labelKey)}
+            {active && (
+              <motion.span
+                layoutId={`workspace-nav-indicator-${navId}`}
+                transition={WORKSPACE_TRANSITIONS.tabIndicator}
+                className="pointer-events-none absolute inset-x-0 bottom-0 h-0.5 rounded-full bg-[var(--admin-accent)]"
+                aria-hidden="true"
+              />
+            )}
           </Link>
         );
       })}
@@ -124,7 +136,7 @@ export function AdminCard({
   return (
     <div
       className={cn(
-        "rounded-xl border border-[var(--admin-border)] bg-[var(--admin-surface)]",
+        "rounded-xl border border-[var(--admin-border)] bg-[var(--admin-surface)] transition-colors duration-150 motion-reduce:transition-none",
         padded && "p-4 sm:p-5",
         className
       )}
@@ -149,6 +161,7 @@ export function AdminStatCard({
   href?: string;
   tone?: "neutral" | "accent" | "success" | "warning" | "danger";
 }) {
+  const { locale } = useAdmin();
   const toneClasses: Record<typeof tone, string> = {
     neutral: "text-[var(--admin-text-muted)] bg-[var(--admin-surface-subtle)]",
     accent: "text-[var(--admin-accent)] bg-[var(--admin-accent-soft)]",
@@ -160,8 +173,8 @@ export function AdminStatCard({
   const inner = (
     <div
       className={cn(
-        "h-full rounded-xl border border-[var(--admin-border)] bg-[var(--admin-surface)] p-4 transition-colors",
-        href && "hover:border-[var(--admin-border-strong)] hover:bg-[var(--admin-surface-subtle)]/50"
+        "h-full rounded-xl border border-[var(--admin-border)] bg-[var(--admin-surface)] p-4 transition-all duration-150 ease-out motion-reduce:transition-none",
+        href && "hover:-translate-y-0.5 hover:border-[var(--admin-border-strong)] hover:bg-[var(--admin-surface-subtle)]/50 motion-reduce:hover:translate-y-0"
       )}
     >
       <div className="flex items-start justify-between gap-3">
@@ -173,7 +186,11 @@ export function AdminStatCard({
         </span>
       </div>
       <div className="mt-2 font-serif text-2xl font-semibold tracking-tight text-[var(--admin-text)] tabular-nums">
-        {value}
+        {typeof value === "number" ? (
+          <AnimatedNumber value={value} locale={locale} />
+        ) : (
+          value
+        )}
       </div>
       {hint && (
         <p className="mt-1 text-xs text-[var(--admin-text-muted)] truncate">
@@ -410,6 +427,7 @@ export function AdminTabs<T extends string>({
   onChange: (id: T) => void;
   className?: string;
 }) {
+  const tablistId = useId();
   return (
     <div
       role="tablist"
@@ -429,10 +447,10 @@ export function AdminTabs<T extends string>({
             aria-selected={isActive}
             onClick={() => onChange(tab.id)}
             className={cn(
-              "inline-flex items-center gap-1.5 whitespace-nowrap border-b-2 px-3 py-2.5 text-[13px] font-medium transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--admin-accent)]",
+              "relative inline-flex items-center gap-1.5 whitespace-nowrap px-3 py-2.5 text-[13px] font-medium transition-colors duration-150 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--admin-accent)] motion-reduce:transition-none",
               isActive
-                ? "border-[var(--admin-accent)] text-[var(--admin-text)]"
-                : "border-transparent text-[var(--admin-text-muted)] hover:text-[var(--admin-text)]"
+                ? "text-[var(--admin-text)]"
+                : "text-[var(--admin-text-muted)] hover:text-[var(--admin-text)]"
             )}
           >
             {Icon && <Icon className={cn("h-3.5 w-3.5 shrink-0", isActive ? "text-[var(--admin-accent)]" : "")} aria-hidden="true" />}
@@ -448,6 +466,14 @@ export function AdminTabs<T extends string>({
               >
                 {tab.count}
               </span>
+            )}
+            {isActive && (
+              <motion.span
+                layoutId={`admin-tabs-indicator-${tablistId}`}
+                transition={WORKSPACE_TRANSITIONS.tabIndicator}
+                className="pointer-events-none absolute inset-x-0 bottom-0 h-0.5 rounded-full bg-[var(--admin-accent)]"
+                aria-hidden="true"
+              />
             )}
           </button>
         );
