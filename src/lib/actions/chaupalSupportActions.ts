@@ -303,6 +303,101 @@ export async function createDiscussionRoom(input: { title: string; description: 
   return data;
 }
 
+/** Admin updates an existing discussion room's metadata, cover, rules, order, or visibility. */
+export async function updateDiscussionRoom(input: {
+  id: string;
+  title: string;
+  description?: string | null;
+  rules?: string | null;
+  coverImageUrl?: string | null;
+  coverAlt?: string | null;
+  coverCredit?: string | null;
+  coverSource?: string | null;
+  displayOrder?: number;
+  isActive?: boolean;
+}) {
+  const isAuthorized = await hasAnyRole(["founder", "admin"]);
+  if (!isAuthorized) throw new Error("केवल व्यवस्थापक चर्चा कक्ष अपडेट कर सकते हैं।");
+  if (!isUuid(input.id)) throw new Error("अमान्य चर्चा कक्ष ID।");
+
+  const title = String(input.title || "").trim().slice(0, 120);
+  if (title.length < 2) throw new Error("कक्ष का शीर्षक आवश्यक है।");
+
+  const description = typeof input.description === "string"
+    ? input.description.trim().slice(0, 500)
+    : null;
+  const rules = typeof input.rules === "string"
+    ? input.rules.trim().slice(0, 2000) || null
+    : undefined;
+  const coverImageUrl = typeof input.coverImageUrl === "string" && input.coverImageUrl.trim()
+    ? input.coverImageUrl.trim().slice(0, 1000)
+    : input.coverImageUrl === null || input.coverImageUrl === ""
+      ? null
+      : undefined;
+  const coverAlt = typeof input.coverAlt === "string"
+    ? input.coverAlt.trim().slice(0, 300) || null
+    : undefined;
+  const coverCredit = typeof input.coverCredit === "string"
+    ? input.coverCredit.trim().slice(0, 200) || null
+    : undefined;
+  const coverSource = typeof input.coverSource === "string"
+    ? input.coverSource.trim().slice(0, 200) || null
+    : undefined;
+
+  if (coverImageUrl && !/^(\/|https?:\/\/)/i.test(coverImageUrl)) {
+    throw new Error("अमान्य कवर इमेज URL।");
+  }
+
+  const extendedUpdate: Record<string, unknown> = {
+    title,
+    description,
+    updated_at: new Date().toISOString(),
+  };
+  if (rules !== undefined) extendedUpdate.rules = rules;
+  if (coverImageUrl !== undefined) extendedUpdate.cover_image_url = coverImageUrl;
+  if (coverAlt !== undefined) extendedUpdate.cover_alt = coverAlt;
+  if (coverCredit !== undefined) extendedUpdate.cover_credit = coverCredit;
+  if (coverSource !== undefined) extendedUpdate.cover_source = coverSource;
+  if (typeof input.displayOrder === "number" && Number.isFinite(input.displayOrder)) {
+    extendedUpdate.display_order = Math.max(0, Math.floor(input.displayOrder));
+  }
+  if (typeof input.isActive === "boolean") {
+    extendedUpdate.is_active = input.isActive;
+  }
+
+  const { data, error } = await supabaseAdmin
+    .from("chaupal_rooms")
+    .update(extendedUpdate)
+    .eq("id", input.id)
+    .select("id, title, description, type, created_at")
+    .single();
+
+  if (error) {
+    // Graceful base update if Migration 070 columns aren't applied yet in production
+    const baseRes = await supabaseAdmin
+      .from("chaupal_rooms")
+      .update({ title, description, updated_at: new Date().toISOString() })
+      .eq("id", input.id)
+      .select("id, title, description, type, created_at")
+      .single();
+    if (baseRes.error) {
+      throw new Error("चर्चा कक्ष अपडेट करने में त्रुटि हुई।");
+    }
+    revalidatePath("/community/discussion");
+    revalidatePath(`/community/discussion/${input.id}`);
+    revalidatePath("/admin/community");
+    return {
+      ...baseRes.data,
+      migrationPending: true,
+    };
+  }
+
+  revalidatePath("/community/discussion");
+  revalidatePath(`/community/discussion/${input.id}`);
+  revalidatePath("/admin/community");
+  return { ...data, migrationPending: false };
+}
+
 /** Admin resolves a moderation report (never auto-removes solely from report count!). */
 export async function resolveChaupalReport(input: {
   reportId: string;

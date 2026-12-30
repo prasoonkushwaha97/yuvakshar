@@ -424,5 +424,12 @@ export interface ChaupalRoomItem {
   type: string;
   createdAt: string;
   postCount?: number;
+  latestPostAt?: string | null;
   isArchived?: boolean;
+  coverImageUrl?: string | null;
+  coverAlt?: string | null;
+  coverCredit?: string | null;
+  coverSource?: string | null;
+  displayOrder?: number;
+  isActive?: boolean;
 }
