@@ -354,7 +354,7 @@ export default function ContactPage() {
         >
           {/* 1. Signature Charcoal Brand Introduction Card */}
           <div className="group order-1 lg:col-start-1 lg:row-start-1 relative overflow-hidden rounded-[22px] bg-[#1A1A1D] dark:bg-[#22252C] text-[#FAF9F6] border border-[#2C2C32] dark:border-[#363A46] p-6 sm:p-7 shadow-[0_14px_32px_-24px_rgba(0,0,0,0.45)]">
-            {/* Official Yuvakshar Brand Watermark (low opacity, clipped naturally, zero screen-reader noise) */}
+            {/* Official Yuvakshar Brand Watermark (low opacity, clipped naturally, clear of controls) */}
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src="/yuvakshar_logo_header_dark.webp"
@@ -363,8 +363,7 @@ export default function ContactPage() {
               width={260}
               height={116}
               decoding="async"
-              className="pointer-events-none select-none absolute -right-5 -bottom-4 sm:-right-4 sm:-bottom-3 w-[180px] sm:w-[220px] lg:w-[240px] h-auto object-contain opacity-[0.07] dark:opacity-[0.09] transition-all duration-300 ease-out lg:group-hover:opacity-[0.11] lg:group-hover:translate-x-[3px] lg:group-hover:-translate-y-[2px] motion-reduce:transition-none animate-studio-reveal"
-              style={{ animation: "studioFadeUp 340ms ease-out both" }}
+              className="pointer-events-none select-none absolute -right-4 top-3 sm:-right-3 sm:top-4 w-[160px] sm:w-[200px] lg:w-[220px] h-auto object-contain opacity-[0.07] dark:opacity-[0.09] transition-all duration-300 ease-out lg:group-hover:opacity-[0.11] lg:group-hover:translate-x-[3px] lg:group-hover:-translate-y-[2px] motion-reduce:transition-none"
             />
 
             <div className="relative z-10 flex flex-col gap-5 sm:gap-6">
