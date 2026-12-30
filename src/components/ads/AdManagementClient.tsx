@@ -42,8 +42,6 @@ import {
   getAdManagerV2State,
   type AdManagerV2State,
 } from "@/lib/actions/adManagerActions";
-import { AdminWorkspaceNav } from "@/components/admin/ui/primitives";
-import { WEBSITE_WORKSPACE_TABS } from "@/config/adminNav";
 import AdEditorDrawer from "./AdEditorDrawer";
 import {
   extractHostname,
@@ -414,8 +412,6 @@ export default function AdManagementClient({
 
   return (
     <div className="space-y-5 pb-12">
-      <AdminWorkspaceNav tabs={WEBSITE_WORKSPACE_TABS} />
-
       {/* Header */}
       <header className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
