@@ -136,9 +136,9 @@ test("Three Core Workspaces reconstruction wires real interactive Analytics, Ad 
   assert.match(analytics, /selectedCategory/, "Analytics must support live cross-filtering");
   assert.match(analytics, /viewMode/, "Analytics must support Chart/Table switching");
 
-  const ads = fs.readFileSync(path.resolve("src/components/ads/AdManagerV2Client.tsx"), "utf8");
-  assert.match(ads, /Commercial Control Room/);
-  assert.match(ads, /collectedPaise/, "Ad Control Room header must surface real collected revenue");
+  const ads = fs.readFileSync(path.resolve("src/components/ads/AdManagementClient.tsx"), "utf8");
+  assert.match(ads, /विज्ञापन प्रबंधन/);
+  assert.match(ads, /getAdManagerV2State/, "Ad Management must load real live state");
 
   const inspector = fs.readFileSync(path.resolve("src/components/admin/editorial/EditorialQuickInspector.tsx"), "utf8");
   assert.match(inspector, /os-overlay-opaque/, "Editorial Inspector must use opaque surface");

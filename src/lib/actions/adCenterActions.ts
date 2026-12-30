@@ -10,6 +10,7 @@ import {
   evaluateCampaignEligibility,
   evaluatePageAds,
   evaluatePageAdVariants,
+  getCampaignAssignments,
   isAllowedAdCreativeMime,
   normalizeAdCenterConfig,
   sanitizeAdDestinationUrl,
@@ -430,6 +431,114 @@ export async function exportAdReportCsvAction(): Promise<{ success: boolean; csv
   return { success: true, csv: buildAdReportCsv(state.config.campaigns) };
 }
 
+export async function updateAdDeviceControls(patch: {
+  desktopEnabled?: boolean;
+  mobileEnabled?: boolean;
+}): Promise<{ success: boolean; error?: string }> {
+  const isAuthorized = await hasAnyRole(["founder", "admin"]);
+  if (!isAuthorized) return { success: false, error: "Unauthorized" };
+
+  const config = await loadRawConfig();
+  if (typeof patch.desktopEnabled === "boolean") config.desktopEnabled = patch.desktopEnabled;
+  if (typeof patch.mobileEnabled === "boolean") config.mobileEnabled = patch.mobileEnabled;
+
+  const res = await saveRawConfig(config);
+  if (!res.ok) return { success: false, error: res.error };
+
+  logGovernanceAction("AD_DEVICE_CONTROLS_UPDATED", "ad_center", "global", patch).catch(() => {});
+  return { success: true };
+}
+
+export async function toggleAdCampaignStatus(
+  campaignId: string,
+  status: AdCampaignStatus
+): Promise<{ success: boolean; error?: string }> {
+  const isAuthorized = await hasAnyRole(["founder", "admin"]);
+  if (!isAuthorized) return { success: false, error: "Unauthorized" };
+
+  if (!campaignId || typeof campaignId !== "string") {
+    return { success: false, error: "अमान्य विज्ञापन आईडी।" };
+  }
+  const allowed: AdCampaignStatus[] = ["active", "paused", "draft", "archived"];
+  if (!allowed.includes(status)) {
+    return { success: false, error: "अमान्य विज्ञापन स्थिति।" };
+  }
+
+  const config = await loadRawConfig();
+  const idx = config.campaigns.findIndex((c) => c.id === campaignId);
+  if (idx < 0) return { success: false, error: "विज्ञापन नहीं मिला।" };
+
+  config.campaigns[idx] = {
+    ...config.campaigns[idx],
+    status,
+    updatedAt: new Date().toISOString(),
+  };
+
+  const res = await saveRawConfig(config);
+  if (!res.ok) return { success: false, error: res.error };
+
+  logGovernanceAction("AD_CAMPAIGN_STATUS_UPDATED", "ad_campaign", campaignId, { status }).catch(() => {});
+  return { success: true };
+}
+
+export async function toggleAdAssignmentEnabled(
+  campaignId: string,
+  slotId: AdSlotId,
+  enabled: boolean
+): Promise<{ success: boolean; error?: string }> {
+  const isAuthorized = await hasAnyRole(["founder", "admin"]);
+  if (!isAuthorized) return { success: false, error: "Unauthorized" };
+
+  const config = await loadRawConfig();
+  const idx = config.campaigns.findIndex((c) => c.id === campaignId);
+  if (idx < 0) return { success: false, error: "विज्ञापन नहीं मिला।" };
+
+  const campaign = config.campaigns[idx];
+  const assignments = getCampaignAssignments(campaign);
+  const aIdx = assignments.findIndex((a) => a.slotId === slotId);
+  if (aIdx < 0) return { success: false, error: "यह स्लॉट असाइनमेंट नहीं मिला।" };
+
+  assignments[aIdx] = { ...assignments[aIdx], enabled: Boolean(enabled) };
+  config.campaigns[idx] = {
+    ...campaign,
+    assignments,
+    updatedAt: new Date().toISOString(),
+  };
+
+  const res = await saveRawConfig(config);
+  if (!res.ok) return { success: false, error: res.error };
+
+  logGovernanceAction("AD_ASSIGNMENT_TOGGLED", "ad_campaign", campaignId, { slotId, enabled }).catch(() => {});
+  return { success: true };
+}
+
+export async function removeAdAssignment(
+  campaignId: string,
+  slotId: AdSlotId
+): Promise<{ success: boolean; error?: string }> {
+  const isAuthorized = await hasAnyRole(["founder", "admin"]);
+  if (!isAuthorized) return { success: false, error: "Unauthorized" };
+
+  const config = await loadRawConfig();
+  const idx = config.campaigns.findIndex((c) => c.id === campaignId);
+  if (idx < 0) return { success: false, error: "विज्ञापन नहीं मिला।" };
+
+  const campaign = config.campaigns[idx];
+  const assignments = getCampaignAssignments(campaign).filter((a) => a.slotId !== slotId);
+  config.campaigns[idx] = {
+    ...campaign,
+    slotId: assignments[0]?.slotId || campaign.slotId,
+    assignments,
+    updatedAt: new Date().toISOString(),
+  };
+
+  const res = await saveRawConfig(config);
+  if (!res.ok) return { success: false, error: res.error };
+
+  logGovernanceAction("AD_ASSIGNMENT_REMOVED", "ad_campaign", campaignId, { slotId }).catch(() => {});
+  return { success: true };
+}
+
 /**
  * Concurrency-safe, deduplicated, eligibility-checked first-party ad event recording.
  * NEVER writes to `site_settings` (`ad_center_config`) and NEVER triggers cache revalidation.
@@ -447,7 +556,9 @@ export async function recordAdEventServer(
     if (!config.globalEnabled) return false;
     const slot = config.slots[slotId];
     if (!slot || !slot.enabled) return false;
-    const campaign = config.campaigns.find((item) => item.id === campaignId && item.slotId === slotId);
+    const campaign = config.campaigns.find((item) =>
+      item.id === campaignId && getCampaignAssignments(item).some((a) => a.slotId === slotId)
+    );
     if (!campaign) return false;
 
     const eligibility = evaluateCampaignEligibility(

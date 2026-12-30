@@ -106,7 +106,11 @@ export default async function HomePage() {
 
       {/* 1. HERO (Immediate SSR with semantic <h1> and high-priority LCP image) */}
       <HeroSliderClient slides={heroSlides} editorialStack={editorialStack} />
-      <PublicAdSlot variant={adBySlot.get("AD01")} className="max-w-[1400px] mx-auto px-4 md:px-8" />
+      <PublicAdSlot
+        variant={adBySlot.get("AD01")}
+        priority
+        className="max-w-[1400px] mx-auto px-4 md:px-8"
+      />
 
       {/* 2. EDITORIAL PICKS */}
       {picks.length > 0 && (

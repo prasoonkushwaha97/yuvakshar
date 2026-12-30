@@ -141,7 +141,7 @@
     box-sizing: border-box;
   }
   body {
-    @apply bg-background text-foreground overflow-x-hidden antialiased pb-[calc(4rem+env(safe-area-inset-bottom,0px))] lg:pb-0;
+    @apply bg-background text-foreground overflow-x-clip antialiased pb-[calc(4rem+env(safe-area-inset-bottom,0px))] lg:pb-0;
     font-family: var(--font-sans);
   }
   
@@ -300,6 +300,7 @@ html[data-font-scale="xl"] {
 /* Prevent horizontal overflow on ALL pages and force hard break on overflow */
 html, body {
   overflow-x: hidden;
+  overflow-x: clip;
   max-width: 100vw;
   overflow-wrap: break-word;
   word-wrap: break-word;

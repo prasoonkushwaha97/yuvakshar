@@ -5,6 +5,7 @@ import { getArticleBySlug, getArticleById, getRelatedArticlesForInfiniteScroll }
 import { getPublishedArticleBySlugCached } from "@/lib/queries/publicContent";
 import { stripMarkdown } from "@/lib/markdown";
 import ArticleContent from "@/components/articles/ArticleContent";
+import ArticleRailLayout from "@/components/articles/ArticleRailLayout";
 import RelatedArticles from "@/components/articles/RelatedArticles";
 import PublicAdSlot from "@/components/ads/PublicAdSlot";
 import { getPublicEligibleAdVariants } from "@/lib/actions/adCenterActions";
@@ -193,18 +194,10 @@ export default async function ArticleDetailPage({ params }: ArticlePageProps) {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: safeJsonLd(breadcrumbJsonLd) }}
       />
-      {leftRailAd && (
-        <aside className="hidden 2xl:block fixed left-4 top-28 w-[160px] z-10">
-          <PublicAdSlot variant={leftRailAd} className="!my-0" />
-        </aside>
-      )}
-      {rightRailAd && (
-        <aside className="hidden min-[1440px]:block fixed right-4 top-28 w-[300px] z-10">
-          <PublicAdSlot variant={rightRailAd} className="!my-0" />
-        </aside>
-      )}
-      <ArticleContent article={article as any} inlineAd={inlineAd} />
-      <PublicAdSlot variant={endAd} className="max-w-3xl mx-auto px-4" />
+      <ArticleRailLayout leftRailAd={leftRailAd} rightRailAd={rightRailAd}>
+        <ArticleContent article={article as any} inlineAd={inlineAd} />
+      </ArticleRailLayout>
+      <PublicAdSlot variant={endAd} className="max-w-[1002px] mx-auto px-4 mt-8" />
       <RelatedArticles articles={relatedArticles as any} />
     </div>
   );
