@@ -142,6 +142,63 @@ export async function updateUserSettings(category: string, data: Record<string, 
 }
 
 /**
+ * Server-side username availability check enforcing syntax, reserved words,
+ * and case-insensitive uniqueness against public.profiles (excluding current user).
+ */
+export async function checkUsernameAvailability(rawUsername: string): Promise<{
+  available: boolean;
+  reason: "available" | "current" | "required" | "invalid" | "reserved" | "taken" | "error";
+  normalized: string;
+}> {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser().catch(() => ({ data: { user: null } }));
+
+  const normalized = (rawUsername || "").trim().toLowerCase();
+  if (!normalized) {
+    return { available: false, reason: "required", normalized: "" };
+  }
+
+  const syntax = validateUsername(normalized, user?.id ?? null);
+  if (!syntax.valid) {
+    const isReserved = isUsernameReservedForUser(normalized, user?.id ?? null);
+    return {
+      available: false,
+      reason: isReserved ? "reserved" : "invalid",
+      normalized,
+    };
+  }
+
+  if (user) {
+    const { data: own } = await supabase
+      .from("profiles")
+      .select("username")
+      .eq("id", user.id)
+      .maybeSingle();
+    if (own?.username && own.username.toLowerCase() === normalized) {
+      return { available: true, reason: "current", normalized };
+    }
+  }
+
+  const { data: existing, error } = await supabase
+    .from("profiles")
+    .select("id")
+    .ilike("username", normalized)
+    .limit(1);
+
+  if (error) {
+    return { available: false, reason: "error", normalized };
+  }
+
+  if (existing && existing.length > 0 && existing[0].id !== user?.id) {
+    return { available: false, reason: "taken", normalized };
+  }
+
+  return { available: true, reason: "available", normalized };
+}
+
+/**
  * Updates only explicitly allowlisted self-editable profile fields.
  * Privileged columns (role, status, verified, verification_type, badges, views_count, badge_color)
  * can NEVER be modified through this action.
