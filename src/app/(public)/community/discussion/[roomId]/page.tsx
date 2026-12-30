@@ -4,6 +4,7 @@ import { ArrowLeft, ChevronDown, PenSquare } from "lucide-react";
 import { getDiscussionRooms, getFeedPosts } from "@/lib/actions/chaupalFeedActions";
 import ChaupalPostCard from "@/components/chaupal/v2/ChaupalPostCard";
 import RoomCoverVisual from "@/components/chaupal/discussion/RoomCoverVisual";
+import RoomScrollReset from "@/components/chaupal/discussion/RoomScrollReset";
 import { notFound } from "next/navigation";
 
 export const dynamic = "force-dynamic";
@@ -41,6 +42,7 @@ export default async function SingleDiscussionRoomPage({
 
   return (
     <div className="pt-3 sm:pt-4 space-y-4">
+      <RoomScrollReset />
       <Link
         href="/community/discussion"
         className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 dark:text-[#A1A1AA] hover:text-[#C2410C] dark:hover:text-[#FB923C] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f97316] rounded-sm"

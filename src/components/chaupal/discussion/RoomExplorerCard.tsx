@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import type { ChaupalRoomItem } from "@/lib/chaupal/types";
 import RoomCoverVisual from "@/components/chaupal/discussion/RoomCoverVisual";
+import { DIRECTORY_SCROLL_KEY } from "@/components/chaupal/discussion/RoomScrollReset";
 
 export default function RoomExplorerCard({
   room,
@@ -21,9 +22,18 @@ export default function RoomExplorerCard({
 
   const postCount = typeof room.postCount === "number" ? room.postCount : 0;
 
+  const handleNavigate = () => {
+    try {
+      sessionStorage.setItem(DIRECTORY_SCROLL_KEY, String(window.scrollY));
+    } catch {
+      // Ignore storage access errors in restricted browsers
+    }
+  };
+
   return (
     <Link
       href={href}
+      onClick={handleNavigate}
       className="group flex flex-col h-full overflow-hidden rounded-xl border border-slate-200/90 dark:border-[#303238] bg-white dark:bg-[#1C1E22] transition-colors duration-200 hover:border-[#f97316]/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f97316] motion-reduce:transition-none"
     >
       <RoomCoverVisual

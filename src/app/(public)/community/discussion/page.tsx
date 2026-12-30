@@ -7,6 +7,7 @@ import { getDiscussionRooms } from "@/lib/actions/chaupalFeedActions";
 import type { ChaupalRoomItem } from "@/lib/chaupal/types";
 import { useLanguage } from "@/store/LanguageContext";
 import RoomExplorerCard from "@/components/chaupal/discussion/RoomExplorerCard";
+import { DIRECTORY_SCROLL_KEY } from "@/components/chaupal/discussion/RoomScrollReset";
 
 function RoomGridSkeleton() {
   return (
@@ -52,6 +53,23 @@ export default function DiscussionRoomsDirectoryPage() {
       .catch(() => {})
       .finally(() => setLoading(false));
   }, []);
+
+  useEffect(() => {
+    if (loading || rooms.length === 0) return;
+    try {
+      const saved = sessionStorage.getItem(DIRECTORY_SCROLL_KEY);
+      if (!saved) return;
+      sessionStorage.removeItem(DIRECTORY_SCROLL_KEY);
+      const y = Number(saved);
+      if (Number.isFinite(y) && y > 0) {
+        requestAnimationFrame(() => {
+          window.scrollTo({ top: y, behavior: "instant" });
+        });
+      }
+    } catch {
+      // Ignore storage access errors in restricted browsers
+    }
+  }, [loading, rooms.length]);
 
   useEffect(() => {
     const timer = setTimeout(() => setDebouncedQuery(query), 180);
