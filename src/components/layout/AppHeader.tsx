@@ -7,6 +7,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { Search, Sun, Moon } from "lucide-react";
 import { useCms } from "@/store/CmsContext";
 import { useLanguage } from "@/store/LanguageContext";
+import { useAppearance } from "@/store/AppearanceContext";
 import { primaryLinks } from "@/config/navigation.config";
 import FloatingCapsuleNav from "./FloatingCapsuleNav";
 import AppDrawer from "./AppDrawer";
@@ -18,7 +19,8 @@ import NotificationBell from "@/components/notifications/NotificationBell";
 export default function AppHeader({ categories = [] }: { categories?: any[] }) {
   const pathname = usePathname();
   const router = useRouter();
-  const { locale } = useLanguage();
+  const { locale, t } = useLanguage();
+  const { setTheme } = useAppearance();
   const { currentUser, openAuthModal, logoutUser } = useCms();
 
   // Navigation Drawers/Overlay States
@@ -27,7 +29,7 @@ export default function AppHeader({ categories = [] }: { categories?: any[] }) {
   const [searchOpen, setSearchOpen] = useState(false);
 
   // Theme State (respects existing document dark class / system theme)
-  const [theme, setTheme] = useState<"light" | "dark">("light");
+  const [theme, setThemeState] = useState<"light" | "dark">("light");
 
   // Scroll collapsing state
   const [visible, setVisible] = useState(true);
@@ -36,7 +38,7 @@ export default function AppHeader({ categories = [] }: { categories?: any[] }) {
 
   useEffect(() => {
     const isDark = document.documentElement.classList.contains("dark");
-    setTheme(isDark ? "dark" : "light");
+    setThemeState(isDark ? "dark" : "light");
 
     const handleKeyDown = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key === "k") {
@@ -68,20 +70,10 @@ export default function AppHeader({ categories = [] }: { categories?: any[] }) {
   }, [lastScrollY]);
 
   const toggleTheme = () => {
-    const newTheme = theme === "light" ? "dark" : "light";
+    const isCurrentlyDark = document.documentElement.classList.contains("dark");
+    const newTheme = isCurrentlyDark ? "light" : "dark";
+    setThemeState(newTheme);
     setTheme(newTheme);
-
-    try {
-      localStorage.setItem("theme_preference", newTheme);
-    } catch {
-      // Ignore storage errors
-    }
-
-    if (newTheme === "dark") {
-      document.documentElement.classList.add("dark");
-    } else {
-      document.documentElement.classList.remove("dark");
-    }
   };
 
   const handleProfileClick = () => {
@@ -188,14 +180,14 @@ export default function AppHeader({ categories = [] }: { categories?: any[] }) {
                 href={ROUTES.ARTICLE_EDITOR}
                 className="hidden lg:flex items-center space-x-1.5 px-4 py-1.5 rounded-full bg-[#F97316] hover:bg-[#ea580c] text-white font-semibold text-sm transition-colors duration-150"
               >
-                <span>✍️ लिखें</span>
+                <span>✍️ {t("header.write")}</span>
               </Link>
             )}
 
             <button
               onClick={() => setSearchOpen(true)}
               className="p-2.5 rounded-full hover:bg-gray-100 dark:hover:bg-[#23252A] text-gray-500 dark:text-[#A1A1AA] hover:text-[#F97316] dark:hover:text-[#F5F5F5] transition-colors cursor-pointer min-h-[44px] min-w-[44px] flex items-center justify-center"
-              aria-label="Trigger search overlay"
+              aria-label={t("header.searchAria")}
             >
               <Search className="w-[18px] h-[18px]" strokeWidth={2.2} />
             </button>
@@ -205,7 +197,7 @@ export default function AppHeader({ categories = [] }: { categories?: any[] }) {
             <button
               onClick={toggleTheme}
               className="hidden lg:flex p-2.5 rounded-full hover:bg-gray-100 dark:hover:bg-[#23252A] text-gray-500 dark:text-[#A1A1AA] hover:text-[#F97316] dark:hover:text-[#F5F5F5] transition-colors cursor-pointer min-h-[44px] min-w-[44px] items-center justify-center"
-              aria-label="Toggle dark mode"
+              aria-label={t("header.themeAria")}
             >
               {theme === "light" ? (
                 <Moon className="w-[18px] h-[18px]" strokeWidth={2.2} />
@@ -219,7 +211,7 @@ export default function AppHeader({ categories = [] }: { categories?: any[] }) {
               <button
                 onClick={handleProfileClick}
                 className="p-2.5 rounded-full hover:bg-gray-100 dark:hover:bg-gray-900 text-gray-500 hover:text-[#f97316] transition-colors cursor-pointer min-h-[44px] min-w-[44px] flex items-center justify-center"
-                aria-label="Open profile actions"
+                aria-label={t("header.profileAria")}
               >
                 <Avatar
                   url={currentUser?.avatar_url}

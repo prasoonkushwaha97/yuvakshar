@@ -34,6 +34,7 @@ import {
   AlertCircle,
   Loader2,
 } from "lucide-react";
+import { useLanguage } from "@/store/LanguageContext";
 
 function ToggleRow({
   label,
@@ -76,6 +77,7 @@ function ToggleRow({
 }
 
 export default function NotificationsSettingsPage() {
+  const { t } = useLanguage();
   const [prefs, setPrefs] = useState<NotificationPreferenceSettings>(DEFAULT_NOTIFICATION_PREFERENCES);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -179,10 +181,10 @@ export default function NotificationsSettingsPage() {
     <div className="max-w-2xl">
       <div className="mb-6">
         <h2 className="text-xl font-serif font-bold text-slate-900 dark:text-white">
-          सूचना प्राथमिकताएँ
+          {t("settings.notif.title")}
         </h2>
         <p className="text-sm text-slate-500 mt-1">
-          मोबाइल/ब्राउज़र पुश और इन-ऐप सूचनाओं को अपनी पसंद के अनुसार नियंत्रित करें।
+          {t("settings.notif.subtitle")}
         </p>
       </div>
 
@@ -195,10 +197,10 @@ export default function NotificationsSettingsPage() {
             </div>
             <div>
               <h3 className="font-bold text-sm text-slate-900 dark:text-white">
-                मोबाइल एवं ब्राउज़र पुश सूचनाएँ
+                {t("settings.notif.pushTitle")}
               </h3>
               <p className="text-xs text-slate-500 mt-0.5 leading-relaxed">
-                वेबसाइट बंद रहने पर भी महत्वपूर्ण समाचार, पत्रिका और चयनित अपडेट सीधे अपने डिवाइस पर पाएँ।
+                {t("settings.notif.pushDesc")}
               </p>
             </div>
           </div>
@@ -213,20 +215,19 @@ export default function NotificationsSettingsPage() {
             }`}
           >
             {pushBusy ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : pushActive ? <BellOff className="w-3.5 h-3.5" /> : <Bell className="w-3.5 h-3.5" />}
-            {pushActive ? "बंद करें" : "चालू करें"}
+            {pushActive ? t("settings.notif.pushDisable") : t("settings.notif.pushEnable")}
           </button>
         </div>
 
         {pushCap?.needsIosHomeScreenInstall && (
           <p className="text-xs text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/30 p-3 rounded-xl">
-            iPhone / iPad पर Web Push के लिए पहले Safari में <strong>Share</strong> बटन दबाएँ और{" "}
-            <strong>Add to Home Screen</strong> चुनें, फिर ऐप को Home Screen से खोलकर सूचनाएँ चालू करें।
+            iPhone / iPad Safari: <strong>Share</strong> → <strong>Add to Home Screen</strong>.
           </p>
         )}
 
         {pushCap?.permission === "denied" && (
           <p className="text-xs text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/30 p-3 rounded-xl">
-            आपके ब्राउज़र में सूचनाएँ अवरुद्ध (Blocked) हैं। चालू करने के लिए ब्राउज़र के एड्रेस बार में ताला (🔒) आइकन → Permissions → Notifications को <strong>Allow</strong> करें।
+            {t("settings.notif.pushBlocked")}
           </p>
         )}
 
@@ -238,12 +239,12 @@ export default function NotificationsSettingsPage() {
       <form onSubmit={handleSave} className="space-y-6">
         <div className="bg-white dark:bg-[#1C1E22] border border-slate-200 dark:border-[#303238] rounded-2xl p-5 sm:p-6">
           <h3 className="text-xs font-bold text-[#f97316] uppercase tracking-wider mb-1">
-            मुख्य नियंत्रण
+            {t("settings.notif.coreControls")}
           </h3>
           <ToggleRow
             icon={Bell}
-            label="इन-ऐप सूचनाएँ"
-            description="वेबसाइट के सूचना बेल और सूचना केंद्र में ऐच्छिक अपडेट दिखाएँ।"
+            label={t("settings.notif.inApp")}
+            description={t("settings.notif.inAppDesc")}
             checked={prefs.inApp}
             onChange={(v) => setPrefs((p) => ({ ...p, inApp: v }))}
           />
@@ -251,68 +252,68 @@ export default function NotificationsSettingsPage() {
 
         <div className="bg-white dark:bg-[#1C1E22] border border-slate-200 dark:border-[#303238] rounded-2xl p-5 sm:p-6">
           <h3 className="text-xs font-bold text-[#f97316] uppercase tracking-wider mb-1">
-            ऐच्छिक सूचना श्रेणियाँ
+            {t("settings.notif.categories")}
           </h3>
           <ToggleRow
             icon={Newspaper}
-            label="सामान्य समाचार एवं ब्रेकिंग न्यूज़"
-            description="महत्वपूर्ण समाचार घोषणाएँ, विशेष रिपोर्ट और प्रकाशित सुधार।"
+            label={t("settings.notif.news")}
+            description={t("settings.notif.newsDesc")}
             checked={prefs.newsUpdates}
             disabled={!prefs.inApp}
             onChange={(v) => setPrefs((p) => ({ ...p, newsUpdates: v }))}
           />
           <ToggleRow
             icon={BookOpen}
-            label="नई पत्रिका"
-            description="नए प्रकाशित ई-पत्रिका अंक और विशेष संस्करण।"
+            label={t("settings.notif.magazine")}
+            description={t("settings.notif.magazineDesc")}
             checked={prefs.magazineUpdates}
             disabled={!prefs.inApp}
             onChange={(v) => setPrefs((p) => ({ ...p, magazineUpdates: v }))}
           />
           <ToggleRow
             icon={MessageSquare}
-            label="चौपाल गतिविधियाँ, टिप्पणियाँ एवं चर्चाएँ"
-            description="आपकी चर्चाओं पर नई टिप्पणियाँ, उत्तर और सक्रिय चर्चाएँ।"
+            label={t("settings.notif.chaupal")}
+            description={t("settings.notif.chaupalDesc")}
             checked={prefs.chaupalActivity}
             disabled={!prefs.inApp}
             onChange={(v) => setPrefs((p) => ({ ...p, chaupalActivity: v, community: v, comments: v }))}
           />
           <ToggleRow
             icon={AtSign}
-            label="उल्लेख (@Mentions)"
-            description="जब कोई सदस्य किसी चर्चा या टिप्पणी में आपका उल्लेख करे।"
+            label={t("settings.notif.mentions")}
+            description={t("settings.notif.mentionsDesc")}
             checked={prefs.mentions}
             disabled={!prefs.inApp}
             onChange={(v) => setPrefs((p) => ({ ...p, mentions: v }))}
           />
           <ToggleRow
             icon={Bookmark}
-            label="बुकमार्क सामग्री गतिविधि"
-            description="आपके द्वारा बुकमार्क की गई चर्चाओं, लेखों या पत्रिकाओं पर नई गतिविधि।"
+            label={t("settings.notif.bookmarks")}
+            description={t("settings.notif.bookmarksDesc")}
             checked={prefs.bookmarkActivity}
             disabled={!prefs.inApp}
             onChange={(v) => setPrefs((p) => ({ ...p, bookmarkActivity: v }))}
           />
           <ToggleRow
             icon={Repeat2}
-            label="रीपोस्ट और संबद्ध चर्चाएँ"
-            description="आपके लेखों या बुकमार्क किए गए समाचारों पर शुरू हुई चौपाल चर्चाएँ।"
+            label={t("settings.notif.reposts")}
+            description={t("settings.notif.repostsDesc")}
             checked={prefs.repostActivity}
             disabled={!prefs.inApp}
             onChange={(v) => setPrefs((p) => ({ ...p, repostActivity: v }))}
           />
           <ToggleRow
             icon={FileEdit}
-            label="संपादकीय सूचनाएँ"
-            description="आपके प्रस्तुत लेखों की समीक्षा, संशोधन और प्रकाशन संबंधी अपडेट।"
+            label={t("settings.notif.editorial")}
+            description={t("settings.notif.editorialDesc")}
             checked={prefs.editorialUpdates}
             disabled={!prefs.inApp}
             onChange={(v) => setPrefs((p) => ({ ...p, editorialUpdates: v, editorial: v }))}
           />
           <ToggleRow
             icon={Megaphone}
-            label="महत्वपूर्ण घोषणाएँ"
-            description="मंच की महत्वपूर्ण सामुदायिक एवं नीति संबंधी घोषणाएँ।"
+            label={t("settings.notif.announcements")}
+            description={t("settings.notif.announcementsDesc")}
             checked={prefs.announcements}
             disabled={!prefs.inApp}
             onChange={(v) => setPrefs((p) => ({ ...p, announcements: v }))}
@@ -322,11 +323,11 @@ export default function NotificationsSettingsPage() {
         {/* Quiet Hours & Delivery Frequency */}
         <div className="bg-white dark:bg-[#1C1E22] border border-slate-200 dark:border-[#303238] rounded-2xl p-5 sm:p-6 space-y-4">
           <h3 className="text-xs font-bold text-[#f97316] uppercase tracking-wider">
-            शांत समय व आवृत्ति
+            {t("settings.notif.quietTitle")}
           </h3>
           <div className="grid grid-cols-2 gap-3 text-xs">
             <div>
-              <label className="text-slate-500 block mb-1">शांत समय प्रारंभ</label>
+              <label className="text-slate-500 block mb-1">{t("settings.notif.quietStart")}</label>
               <input
                 type="time"
                 value={quietStart}
@@ -335,7 +336,7 @@ export default function NotificationsSettingsPage() {
               />
             </div>
             <div>
-              <label className="text-slate-500 block mb-1">शांत समय समाप्ति</label>
+              <label className="text-slate-500 block mb-1">{t("settings.notif.quietEnd")}</label>
               <input
                 type="time"
                 value={quietEnd}
@@ -353,7 +354,7 @@ export default function NotificationsSettingsPage() {
                 onChange={() => setFrequency("immediate")}
                 className="accent-[#f97316]"
               />
-              तत्काल वितरण
+              {t("settings.notif.freqImmediate")}
             </label>
             <label className="flex items-center gap-2 cursor-pointer">
               <input
@@ -363,7 +364,7 @@ export default function NotificationsSettingsPage() {
                 onChange={() => setFrequency("digest")}
                 className="accent-[#f97316]"
               />
-              समेकित सारांश (Digest)
+              {t("settings.notif.freqDigest")}
             </label>
           </div>
         </div>
@@ -371,8 +372,8 @@ export default function NotificationsSettingsPage() {
         <div className="bg-slate-50 dark:bg-[#1C1E22]/60 border border-slate-200 dark:border-[#303238] rounded-2xl p-4 sm:p-5 flex items-start gap-3">
           <ShieldCheck className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />
           <div className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-            <span className="font-bold text-slate-900 dark:text-white">आवश्यक सूचनाएँ:</span>{" "}
-            खाता सुरक्षा, मॉडरेशन निर्णय, चर्चा कक्ष प्रस्ताव स्थिति, अपील और प्रशासनिक सहायता संदेश हमेशा वितरित किए जाते हैं।
+            <span className="font-bold text-slate-900 dark:text-white">{t("settings.notif.essentialTitle")}</span>{" "}
+            {t("settings.notif.essentialDesc")}
           </div>
         </div>
 
@@ -387,7 +388,7 @@ export default function NotificationsSettingsPage() {
           {saved ? (
             <span className="flex items-center gap-1.5 text-sm font-bold text-emerald-600">
               <CheckCircle2 className="w-4 h-4" />
-              प्राथमिकताएँ सुरक्षित हो गईं
+              {t("settings.notif.saved")}
             </span>
           ) : (
             <span />
@@ -398,7 +399,7 @@ export default function NotificationsSettingsPage() {
             className="px-6 py-2.5 rounded-full bg-[#f97316] hover:bg-[#ea580c] text-white text-sm font-bold disabled:opacity-50 flex items-center gap-2 cursor-pointer"
           >
             {saving && <Loader2 className="w-4 h-4 animate-spin" />}
-            परिवर्तन सहेजें
+            {t("settings.saveChanges")}
           </button>
         </div>
       </form>

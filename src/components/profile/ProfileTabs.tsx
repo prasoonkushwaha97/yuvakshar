@@ -1,10 +1,6 @@
 import React from "react";
-import { 
-  BookOpen, 
-  User,
-  FileEdit,
-  Bookmark
-} from "lucide-react";
+import { BookOpen, User, FileEdit, Bookmark } from "lucide-react";
+import { useLanguage } from "@/store/LanguageContext";
 
 export type ProfileTabId = "articles" | "about" | "drafts" | "bookmarks";
 
@@ -15,17 +11,20 @@ interface ProfileTabsProps {
 }
 
 export default function ProfileTabs({ activeTab, setActiveTab, isOwner }: ProfileTabsProps) {
+  const { t } = useLanguage();
   const publicTabs = [
-    { id: "articles" as ProfileTabId, label: "लेख", icon: BookOpen },
+    { id: "articles" as ProfileTabId, label: t("profile.tab.articles"), icon: BookOpen },
   ];
 
-  const ownerTabs = isOwner ? [
-    { id: "drafts" as ProfileTabId, label: "ड्राफ्ट", icon: FileEdit },
-    { id: "bookmarks" as ProfileTabId, label: "बुकमार्क", icon: Bookmark },
-  ] : [];
-  
+  const ownerTabs = isOwner
+    ? [
+        { id: "drafts" as ProfileTabId, label: t("profile.tab.drafts"), icon: FileEdit },
+        { id: "bookmarks" as ProfileTabId, label: t("profile.tab.bookmarks"), icon: Bookmark },
+      ]
+    : [];
+
   // "About" always comes last
-  const aboutTab = { id: "about" as ProfileTabId, label: "परिचय", icon: User };
+  const aboutTab = { id: "about" as ProfileTabId, label: t("profile.tab.about"), icon: User };
 
   const tabs = [...publicTabs, ...ownerTabs, aboutTab];
 

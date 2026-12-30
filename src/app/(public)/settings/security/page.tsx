@@ -25,6 +25,7 @@ import {
   LogOut,
   Trash2,
 } from "lucide-react";
+import { useLanguage } from "@/store/LanguageContext";
 
 interface LoginHistoryItem {
   id: string;
@@ -45,6 +46,8 @@ interface MfaFactorItem {
 export default function SecuritySettingsPage() {
   const router = useRouter();
   const { currentUser, logoutUser, logoutAllDevices } = useCms();
+  const { t, locale } = useLanguage();
+  const isHi = locale !== "en";
 
   const [loginHistory, setLoginHistory] = useState<LoginHistoryItem[]>([]);
   const [mfaFactors, setMfaFactors] = useState<MfaFactorItem[]>([]);
@@ -287,14 +290,14 @@ export default function SecuritySettingsPage() {
         <div>
           <h2 className="text-xl font-serif font-bold text-slate-900 dark:text-white flex items-center gap-2">
             <Lock className="w-5 h-5 text-primary" />
-            खाता सुरक्षा (Account Security)
+            {t("settings.security.title")}
           </h2>
           <p className="text-sm text-slate-500 mt-1">
-            अपने पासवर्ड, टू-फैक्टर ऑथेंटिकेशन (MFA), और सक्रिय डिवाइस सत्रों को प्रबंधित करें।
+            {t("settings.security.subtitle")}
           </p>
         </div>
         <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-orange-50 text-[#C2410C] border border-orange-200 dark:bg-orange-950/40 dark:border-orange-900/60">
-          भूमिका: {roleLabelHi}
+          {t("settings.security.roleLabel")}: {isHi ? roleLabelHi : roleSlug.charAt(0).toUpperCase() + roleSlug.slice(1)}
         </span>
       </div>
 
@@ -305,7 +308,7 @@ export default function SecuritySettingsPage() {
           className="bg-white dark:bg-[#1C1E22] border border-slate-200 dark:border-[#303238] rounded-2xl p-6"
         >
           <h3 className="text-lg font-bold text-slate-900 dark:text-white mb-4">
-            पासवर्ड बदलें
+            {t("settings.security.passwordTitle")}
           </h3>
           <div className="space-y-4">
             <div>
@@ -313,7 +316,7 @@ export default function SecuritySettingsPage() {
                 htmlFor="security-new-password"
                 className="text-sm font-bold text-slate-700 dark:text-slate-300"
               >
-                नया पासवर्ड
+                {t("settings.security.newPassword")}
               </label>
               <div className="relative mt-1">
                 <input
@@ -329,7 +332,7 @@ export default function SecuritySettingsPage() {
                 <button
                   type="button"
                   onClick={() => setShowNewPassword((prev) => !prev)}
-                  aria-label={showNewPassword ? "नया पासवर्ड छिपाएं" : "नया पासवर्ड दिखाएं"}
+                  aria-label={showNewPassword ? (isHi ? "नया पासवर्ड छिपाएँ" : "Hide new password") : (isHi ? "नया पासवर्ड दिखाएँ" : "Show new password")}
                   className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-700 dark:text-[#A1A1AA] dark:hover:text-slate-200"
                 >
                   {showNewPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
@@ -341,7 +344,7 @@ export default function SecuritySettingsPage() {
                 htmlFor="security-confirm-password"
                 className="text-sm font-bold text-slate-700 dark:text-slate-300"
               >
-                नया पासवर्ड (पुष्टि करें)
+                {t("settings.security.confirmPassword")}
               </label>
               <div className="relative mt-1">
                 <input
@@ -357,7 +360,7 @@ export default function SecuritySettingsPage() {
                 <button
                   type="button"
                   onClick={() => setShowConfirmPassword((prev) => !prev)}
-                  aria-label={showConfirmPassword ? "पुष्टि पासवर्ड छिपाएं" : "पुष्टि पासवर्ड दिखाएं"}
+                  aria-label={showConfirmPassword ? (isHi ? "पुष्टि पासवर्ड छिपाएँ" : "Hide confirm password") : (isHi ? "पुष्टि पासवर्ड दिखाएँ" : "Show confirm password")}
                   className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-700 dark:text-[#A1A1AA] dark:hover:text-slate-200"
                 >
                   {showConfirmPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
@@ -376,7 +379,7 @@ export default function SecuritySettingsPage() {
               {passwordSuccess ? (
                 <div className="flex items-center gap-2 text-green-700 font-bold text-sm bg-green-50 px-4 py-2 rounded-xl border border-green-200">
                   <CheckCircle2 className="w-5 h-5" />
-                  <span>पासवर्ड अपडेट कर दिया गया</span>
+                  <span>{t("settings.security.passwordUpdated")}</span>
                 </div>
               ) : (
                 <div />
@@ -386,7 +389,7 @@ export default function SecuritySettingsPage() {
                 disabled={isSavingPassword || !newPassword}
                 className="bg-slate-900 dark:bg-white text-white dark:text-slate-900 px-6 py-2.5 rounded-xl font-bold flex items-center gap-2 hover:bg-slate-800 dark:hover:bg-slate-200 transition-all disabled:opacity-50"
               >
-                {isSavingPassword ? <RotateCw className="w-5 h-5 animate-spin" /> : "पासवर्ड बदलें"}
+                {isSavingPassword ? <RotateCw className="w-5 h-5 animate-spin" /> : t("settings.security.updatePassword")}
               </button>
             </div>
           </div>
@@ -403,11 +406,13 @@ export default function SecuritySettingsPage() {
               )}
               <div>
                 <h3 className="font-bold text-slate-900 dark:text-white">
-                  टू-फैक्टर ऑथेंटिकेशन (MFA / TOTP)
+                  {t("settings.security.mfaTitle")}
                 </h3>
                 <p className="text-sm text-slate-500 mt-0.5 leading-relaxed">
                   {isPrivilegedRole && verifiedFactors.length === 0
-                    ? "संस्थापक, प्रशासक और संपादक खातों के लिए MFA सक्रिय करना अत्यधिक अनुशंसित है।"
+                    ? isHi
+                      ? "संस्थापक, प्रशासक और संपादक खातों के लिए दो-चरणीय सत्यापन सक्रिय करना अत्यधिक अनुशंसित है।"
+                      : "Enabling two-factor authentication is strongly recommended for Founder, Admin, and Editor accounts."
                     : "Google Authenticator या किसी भी TOTP ऐप से अपने खाते में अतिरिक्त सुरक्षा परत जोड़ें।"}
                 </p>
               </div>
@@ -520,10 +525,12 @@ export default function SecuritySettingsPage() {
         <div className="bg-white dark:bg-[#1C1E22] border border-slate-200 dark:border-[#303238] rounded-2xl p-6 space-y-4">
           <div>
             <h3 className="text-lg font-bold text-slate-900 dark:text-white">
-              सक्रिय सत्र प्रबंधन (Active Sessions)
+              {t("settings.security.sessionsTitle")}
             </h3>
             <p className="text-sm text-slate-500">
-              सामान्य लॉग आउट केवल इसी डिवाइस को प्रभावित करता है। संदिग्ध गतिविधि होने पर अन्य या सभी डिवाइस से लॉग आउट करें।
+              {isHi
+                ? "सामान्य लॉग आउट केवल इसी डिवाइस को प्रभावित करता है। संदिग्ध गतिविधि होने पर अन्य या सभी डिवाइस से लॉग आउट करें।"
+                : "Default sign-out affects only this device. Use the controls below if you suspect unauthorized access."}
             </p>
           </div>
 
@@ -535,7 +542,7 @@ export default function SecuritySettingsPage() {
               className="inline-flex items-center gap-2 text-sm font-bold text-slate-800 dark:text-slate-100 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 px-4 py-2 rounded-lg transition-colors border border-slate-200 dark:border-slate-700 disabled:opacity-50"
             >
               <LogOut className="w-4 h-4" />
-              इस डिवाइस से लॉग आउट करें
+              {t("settings.security.logoutCurrent")}
             </button>
             <button
               type="button"
@@ -544,7 +551,7 @@ export default function SecuritySettingsPage() {
               className="inline-flex items-center gap-2 text-sm font-bold text-amber-700 bg-amber-50 hover:bg-amber-100 px-4 py-2 rounded-lg transition-colors border border-amber-200 disabled:opacity-50"
             >
               {isRevokingSessions ? <RotateCw className="w-4 h-4 animate-spin" /> : null}
-              अन्य सभी डिवाइस से लॉग आउट करें
+              {isHi ? "अन्य सभी डिवाइस से लॉग आउट करें" : "Sign Out Other Devices"}
             </button>
             <button
               type="button"
@@ -552,7 +559,7 @@ export default function SecuritySettingsPage() {
               disabled={isRevokingSessions}
               className="inline-flex items-center gap-2 text-sm font-bold text-red-700 bg-red-50 hover:bg-red-100 px-4 py-2 rounded-lg transition-colors border border-red-200 disabled:opacity-50"
             >
-              सभी डिवाइस से लॉग आउट करें
+              {t("settings.security.logoutAll")}
             </button>
           </div>
 
@@ -577,10 +584,12 @@ export default function SecuritySettingsPage() {
           <div className="pt-4 border-t border-slate-100 dark:border-[#303238]">
             <h4 className="text-sm font-bold text-slate-700 dark:text-slate-300 mb-3 flex items-center gap-1.5">
               <Clock className="w-4 h-4 text-slate-400" />
-              हाल की लॉगिन गतिविधि
+              {isHi ? "हाल की लॉगिन गतिविधि" : "Recent Login Activity"}
             </h4>
             {loginHistory.length === 0 ? (
-              <p className="text-sm text-slate-500">कोई हालिया लॉगिन रिकॉर्ड उपलब्ध नहीं है।</p>
+              <p className="text-sm text-slate-500">
+                {isHi ? "कोई हालिया लॉगिन रिकॉर्ड उपलब्ध नहीं है।" : "No recent login records available."}
+              </p>
             ) : (
               <div className="divide-y divide-slate-100 dark:divide-[#303238]">
                 {loginHistory.map((item) => (
@@ -589,15 +598,15 @@ export default function SecuritySettingsPage() {
                       <Monitor className="w-4 h-4 text-slate-400 shrink-0" />
                       <div className="min-w-0">
                         <p className="font-medium text-slate-900 dark:text-white truncate">
-                          {item.device_info || "वेब ब्राउज़र"}
+                          {item.device_info || (isHi ? "वेब ब्राउज़र" : "Web Browser")}
                         </p>
                         <p className="text-xs text-slate-500 truncate">
-                          {item.location || "अज्ञात स्थान"} · {item.ip_address || "IP गोपनीय"}
+                          {item.location || (isHi ? "अज्ञात स्थान" : "Unknown location")} · {item.ip_address || (isHi ? "IP गोपनीय" : "IP hidden")}
                         </p>
                       </div>
                     </div>
                     <span className="text-xs text-slate-500 shrink-0">
-                      {new Date(item.login_time).toLocaleString("hi-IN")}
+                      {new Date(item.login_time).toLocaleString(isHi ? "hi-IN" : "en-IN")}
                     </span>
                   </div>
                 ))}
