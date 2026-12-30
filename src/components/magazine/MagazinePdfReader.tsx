@@ -535,10 +535,7 @@ export default function MagazinePdfReader({
     () => buildBookSpreads(Math.max(1, numPages), effectiveSpreadMode),
     [numPages, effectiveSpreadMode]
   );
-  const activeSpreadIdx = useMemo(
-    () => findSpreadIndexForPage(spreads, currentPage),
-    [spreads, currentPage]
-  );
+  const activeSpreadIdx = findSpreadIndexForPage(spreads, currentPage);
   const activeSpread = spreads[activeSpreadIdx] || [currentPage];
 
   // Jump helper shared across both modes
@@ -555,7 +552,7 @@ export default function MagazinePdfReader({
   );
 
   // Fullscreen & immersive mode (with viewport fallback + Escape handling)
-  const toggleImmersive = useCallback(async () => {
+  const toggleImmersive = async () => {
     const el = rootRef.current;
     if (!immersive) {
       setImmersive(true);
@@ -578,7 +575,7 @@ export default function MagazinePdfReader({
         }
       }
     }
-  }, [immersive]);
+  };
 
   useEffect(() => {
     const onFsChange = () => {
