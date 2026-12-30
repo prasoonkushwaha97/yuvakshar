@@ -28,6 +28,7 @@ import {
 import Link from "next/link";
 import { toast } from "sonner";
 import { createArticle, updateArticle, getAuthorsForSelect } from "@/lib/actions/articleActions";
+import { getEditorialMeta, upsertEditorialMeta } from "@/lib/actions/articleEditorialMetaActions";
 import { submitUserArticle } from "@/lib/actions/userSubmissionActions";
 import { useRouter } from "next/navigation";
 import { ArticleStatus, type Category } from "@/types/content";
@@ -126,13 +127,14 @@ export default function EditorClient({
   );
   const [scheduledIst, setScheduledIst] = useState(() => formatIstLocalInput(article?.scheduled_for));
   const [coverImage, setCoverImage] = useState(article?.cover_image || "");
-  const [coverAlt, setCoverAlt] = useState("");
-  const [coverCaption, setCoverCaption] = useState("");
-  const [coverCredit, setCoverCredit] = useState("");
-  const [coverSource, setCoverSource] = useState("");
-  const [publicReferences, setPublicReferences] = useState("");
+  const [coverAlt, setCoverAlt] = useState<string>(article?.cover_alt || "");
+  const [coverCaption, setCoverCaption] = useState<string>(article?.cover_caption || "");
+  const [coverCredit, setCoverCredit] = useState<string>(article?.cover_credit || "");
+  const [coverSource, setCoverSource] = useState<string>(article?.cover_source || "");
+  const [publicReferences, setPublicReferences] = useState<string>(article?.public_references || "");
   const [privateNotes, setPrivateNotes] = useState("");
   const [checklist, setChecklist] = useState<Record<string, boolean>>(createInitialChecklistState);
+  const metaHydratedForRef = useRef<string | null>(null);
 
   const [slug, setSlug] = useState(article?.slug || "");
   const [seoTitle, setSeoTitle] = useState(article?.meta_title || "");
@@ -175,6 +177,21 @@ export default function EditorClient({
       getAuthorsForSelect().then((authors) => setAuthorsList(authors || []));
     }
   }, [isEditorialRole]);
+
+  useEffect(() => {
+    const existingId = article?.id;
+    if (!existingId || metaHydratedForRef.current === existingId) return;
+    metaHydratedForRef.current = existingId;
+    let active = true;
+    getEditorialMeta(existingId).then((res) => {
+      if (!active || !res.ok || !res.data) return;
+      setPrivateNotes(res.data.private_notes || "");
+      setChecklist(res.data.checklist || createInitialChecklistState());
+    });
+    return () => {
+      active = false;
+    };
+  }, [article?.id]);
 
   // Warn before accidental tab close with unsaved or failed edits
   useEffect(() => {
@@ -232,6 +249,12 @@ export default function EditorClient({
             summary_hi: subtitle,
             content,
             cover_image: coverImage,
+            article_type: articleType,
+            cover_alt: coverAlt,
+            cover_caption: coverCaption,
+            cover_credit: coverCredit,
+            cover_source: coverSource,
+            public_references: publicReferences,
             slug,
             meta_title: seoTitle,
             meta_description: seoDesc,
@@ -252,6 +275,13 @@ export default function EditorClient({
             if (!res?.id) {
               throw new Error("प्रारूप ID प्राप्त नहीं हुआ।");
             }
+            const metaRes = await upsertEditorialMeta(res.id, {
+              private_notes: privateNotes,
+              checklist,
+            });
+            if (!metaRes.ok) {
+              console.warn("Editorial metadata save failed:", metaRes.error);
+            }
             persistedIdRef.current = res.id;
             setPersistedId(res.id);
             if (typeof window !== "undefined") {
@@ -268,6 +298,13 @@ export default function EditorClient({
             }
           } else {
             await updateArticle(currentId, payload);
+            const metaRes = await upsertEditorialMeta(currentId, {
+              private_notes: privateNotes,
+              checklist,
+            });
+            if (!metaRes.ok) {
+              console.warn("Editorial metadata save failed:", metaRes.error);
+            }
             savedRevisionRef.current = revAtStart;
             setLastSaved(new Date());
             if (options?.customStatus) setStatus(options.customStatus);
@@ -277,11 +314,28 @@ export default function EditorClient({
             }
           }
         } else {
+          // Persist private notes & checklist before locking an existing draft via submission
+          if (currentId && !isDraftSave) {
+            const preMetaRes = await upsertEditorialMeta(currentId, {
+              private_notes: privateNotes,
+              checklist,
+            });
+            if (!preMetaRes.ok) {
+              console.warn("Pre-submit editorial metadata save failed:", preMetaRes.error);
+            }
+          }
+
           const formData = new FormData();
           formData.append("title", title);
           formData.append("summary_hi", subtitle);
           formData.append("content", content);
           if (coverImage) formData.append("cover_image", coverImage);
+          formData.append("article_type", articleType);
+          formData.append("cover_alt", coverAlt);
+          formData.append("cover_caption", coverCaption);
+          formData.append("cover_credit", coverCredit);
+          formData.append("cover_source", coverSource);
+          formData.append("public_references", publicReferences);
           if (category) formData.append("category", category);
           if (currentId) formData.append("id", currentId);
 
@@ -291,6 +345,15 @@ export default function EditorClient({
           }
 
           const newId = result.data?.id || currentId;
+          if (newId && isDraftSave) {
+            const metaRes = await upsertEditorialMeta(newId, {
+              private_notes: privateNotes,
+              checklist,
+            });
+            if (!metaRes.ok) {
+              console.warn("Contributor editorial metadata save failed:", metaRes.error);
+            }
+          }
           if (!currentId && newId) {
             persistedIdRef.current = newId;
             setPersistedId(newId);
@@ -329,6 +392,14 @@ export default function EditorClient({
       subtitle,
       content,
       coverImage,
+      articleType,
+      coverAlt,
+      coverCaption,
+      coverCredit,
+      coverSource,
+      publicReferences,
+      privateNotes,
+      checklist,
       category,
       slug,
       seoTitle,
@@ -368,7 +439,26 @@ export default function EditorClient({
     return () => {
       if (autosaveTimerRef.current) clearTimeout(autosaveTimerRef.current);
     };
-  }, [saveState, title, content, subtitle, coverImage, category, tagsText, status, isEditorialRole, performSave]);
+  }, [
+    saveState,
+    title,
+    content,
+    subtitle,
+    coverImage,
+    articleType,
+    coverAlt,
+    coverCaption,
+    coverCredit,
+    coverSource,
+    publicReferences,
+    privateNotes,
+    checklist,
+    category,
+    tagsText,
+    status,
+    isEditorialRole,
+    performSave,
+  ]);
 
   const handleToggleFocusMode = () => {
     setFocusMode((prev) => {
@@ -417,6 +507,12 @@ export default function EditorClient({
     summary_hi: subtitle,
     content,
     cover_image: coverImage,
+    article_type: articleType,
+    cover_alt: coverAlt,
+    cover_caption: coverCaption,
+    cover_credit: coverCredit,
+    cover_source: coverSource,
+    public_references: publicReferences,
     tags: parsedTags,
     slug: slug || "preview-slug",
     published_at: article?.published_at || new Date().toISOString(),
@@ -536,28 +632,6 @@ export default function EditorClient({
             )}
           >
             <ArticleContent article={mockPreviewArticle as any} isPreview={true} />
-            {(coverCaption || coverCredit || coverSource) && (
-              <div className="mx-auto max-w-3xl px-4 pb-4 text-xs text-zinc-500 dark:text-[#A1A1AA]">
-                {coverCaption && <p>{coverCaption}</p>}
-                {(coverCredit || coverSource) && (
-                  <p className="mt-0.5">
-                    {coverCredit && <span>चित्र श्रेय: {coverCredit}</span>}
-                    {coverCredit && coverSource && <span> · </span>}
-                    {coverSource && <span>स्रोत: {coverSource}</span>}
-                  </p>
-                )}
-              </div>
-            )}
-            {publicReferences.trim() && (
-              <div className="mx-auto max-w-3xl border-t border-zinc-200 px-4 py-6 dark:border-[#303238]">
-                <h3 className="mb-2 font-serif text-sm font-semibold text-zinc-900 dark:text-[#F5F5F5]">
-                  स्रोत एवं संदर्भ
-                </h3>
-                <p className="whitespace-pre-line text-sm leading-relaxed text-zinc-600 dark:text-[#A1A1AA]">
-                  {publicReferences}
-                </p>
-              </div>
-            )}
           </div>
         </div>
       </div>
@@ -687,9 +761,13 @@ export default function EditorClient({
             <label className="mb-1 block text-xs text-zinc-600 dark:text-[#A1A1AA]">लेख का प्रकार</label>
             <select
               value={articleType}
-              onChange={(e) => setArticleType(e.target.value)}
+              onChange={(e) => {
+                setArticleType(e.target.value);
+                markDirty();
+              }}
               className={inputCls}
             >
+              <option value="article">सामान्य लेख (Article)</option>
               {ARTICLE_TYPES.map((t) => (
                 <option key={t.value} value={t.value}>
                   {t.labelHi} ({t.labelEn})
@@ -738,14 +816,20 @@ export default function EditorClient({
           <input
             type="text"
             value={coverAlt}
-            onChange={(e) => setCoverAlt(e.target.value)}
+            onChange={(e) => {
+              setCoverAlt(e.target.value);
+              markDirty();
+            }}
             placeholder="वैकल्पिक पाठ (Alt Text)"
             className={inputCls}
           />
           <input
             type="text"
             value={coverCaption}
-            onChange={(e) => setCoverCaption(e.target.value)}
+            onChange={(e) => {
+              setCoverCaption(e.target.value);
+              markDirty();
+            }}
             placeholder="तस्वीर का कैप्शन"
             className={inputCls}
           />
@@ -753,14 +837,20 @@ export default function EditorClient({
             <input
               type="text"
               value={coverCredit}
-              onChange={(e) => setCoverCredit(e.target.value)}
+              onChange={(e) => {
+                setCoverCredit(e.target.value);
+                markDirty();
+              }}
               placeholder="फ़ोटोग्राफ़र / श्रेय"
               className={inputCls}
             />
             <input
               type="text"
               value={coverSource}
-              onChange={(e) => setCoverSource(e.target.value)}
+              onChange={(e) => {
+                setCoverSource(e.target.value);
+                markDirty();
+              }}
               placeholder="स्रोत"
               className={inputCls}
             />
@@ -774,17 +864,20 @@ export default function EditorClient({
           <FileText className="h-3.5 w-3.5" aria-hidden="true" />
           स्रोत एवं नोट्स
         </h3>
-        <p className="rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-2 text-[11px] leading-snug text-amber-800 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-300">
-          नोट: लेख का प्रकार, छवि मेटाडेटा, स्रोत, निजी नोट्स और जाँच सूची अभी केवल इस सत्र/पूर्वावलोकन के लिए हैं; स्थायी सेव हेतु अनुमोदित DB माइग्रेशन लंबित है।
+        <p className="rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-2 text-[11px] leading-snug text-emerald-800 dark:border-emerald-900/50 dark:bg-emerald-950/30 dark:text-emerald-300">
+          निजी संपादकीय नोट्स और जाँच सूची सुरक्षित रूप से अलग तालिका में सहेजे जाते हैं और केवल लेखक तथा संपादकीय टीम को दिखाई देते हैं।
         </p>
         <div>
           <label className="mb-1 block text-xs text-zinc-600 dark:text-[#A1A1AA]">
-            सार्वजनिक स्रोत / संदर्भ (केवल पूर्वावलोकन/सत्र)
+            सार्वजनिक स्रोत / संदर्भ (लेख के नीचे दिखेंगे)
           </label>
           <textarea
             rows={2}
             value={publicReferences}
-            onChange={(e) => setPublicReferences(e.target.value)}
+            onChange={(e) => {
+              setPublicReferences(e.target.value);
+              markDirty();
+            }}
             placeholder="आधिकारिक रिपोर्ट, लिंक या संदर्भ सूची…"
             className={textareaCls}
           />
@@ -796,7 +889,10 @@ export default function EditorClient({
           <textarea
             rows={2}
             value={privateNotes}
-            onChange={(e) => setPrivateNotes(e.target.value)}
+            onChange={(e) => {
+              setPrivateNotes(e.target.value);
+              markDirty();
+            }}
             placeholder="सत्यापन या संपादकीय टिप्पणी…"
             className={textareaCls}
           />
@@ -828,12 +924,14 @@ export default function EditorClient({
                 <input
                   type="checkbox"
                   checked={Boolean(checklist[item.id])}
-                  onChange={(e) =>
+                  onChange={(e) => {
+                    const checked = e.target.checked;
                     setChecklist((prev) => ({
                       ...prev,
-                      [item.id]: e.target.checked,
-                    }))
-                  }
+                      [item.id]: checked,
+                    }));
+                    markDirty();
+                  }}
                   className="mt-0.5 rounded border-zinc-300 accent-[#F97316] dark:border-[#303238]"
                 />
                 <span className="leading-snug text-zinc-700 dark:text-[#F5F5F5]">

@@ -56,6 +56,12 @@ export interface Article {
   summary_en?: string;
   content: string;
   cover_image?: string;
+  article_type?: string;
+  cover_alt?: string | null;
+  cover_caption?: string | null;
+  cover_credit?: string | null;
+  cover_source?: string | null;
+  public_references?: string | null;
   category_id?: string | null;
   author_id?: string | null;
   reviewer_id?: string | null;

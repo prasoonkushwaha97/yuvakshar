@@ -142,6 +142,37 @@ export async function submitUserArticle(formData: FormData, isDraft: boolean = f
     payload.cover_image = cleanedCover;
   }
 
+  const ALLOWED_ARTICLE_TYPES = new Set([
+    "article",
+    "news",
+    "report",
+    "analysis",
+    "opinion",
+    "editorial",
+    "feature",
+    "interview",
+    "fact_check",
+  ]);
+  const rawArticleType = formData.get("article_type");
+  if (typeof rawArticleType === "string") {
+    const normalizedType = rawArticleType.trim().toLowerCase();
+    payload.article_type = ALLOWED_ARTICLE_TYPES.has(normalizedType) ? normalizedType : "article";
+  }
+  const optionalTextFields: Array<[string, number]> = [
+    ["cover_alt", 500],
+    ["cover_caption", 1000],
+    ["cover_credit", 300],
+    ["cover_source", 500],
+    ["public_references", 10000],
+  ];
+  for (const [field, maxLen] of optionalTextFields) {
+    const rawVal = formData.get(field);
+    if (typeof rawVal === "string") {
+      const cleaned = rawVal.trim().slice(0, maxLen);
+      payload[field] = cleaned || null;
+    }
+  }
+
   if (rawCustomSlug) {
     payload.slug = rawCustomSlug.replace(/[^a-zA-Z0-9\u0900-\u097F-]/g, "-").replace(/-+/g, "-").slice(0, 200);
   } else if (!articleId) {
@@ -241,7 +272,9 @@ export async function getSubmissionDetails(id: string) {
 
   const { data: article, error: articleError } = await supabase
     .from("articles")
-    .select("id, title, content, status, created_at, updated_at, cover_image, summary, category_id, slug")
+    .select(
+      "id, title, content, status, created_at, updated_at, cover_image, article_type, cover_alt, cover_caption, cover_credit, cover_source, public_references, summary, category_id, slug"
+    )
     .eq("id", id)
     .eq("author_id", user.id)
     .single();
