@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import type { PDFDocumentProxy, RenderTask } from "pdfjs-dist";
 import { loadPdfJs } from "@/lib/magazine/pdfHelpers";
 import {
@@ -8,6 +8,12 @@ import {
   getScaleBucket,
   type CachedPageRender,
 } from "@/lib/magazine/renderCache";
+import {
+  PrioritizedRenderScheduler,
+  RenderPriority,
+  getAdaptiveConcurrency,
+  type RenderPriorityLevel,
+} from "@/lib/magazine/renderScheduler";
 
 export interface PdfPageCanvasProps {
   pdfDoc: PDFDocumentProxy;
@@ -19,21 +25,32 @@ export interface PdfPageCanvasProps {
   cache: BoundedPageRenderCache;
   searchQuery?: string;
   enableTextLayer?: boolean;
+  renderPriority?: RenderPriorityLevel;
   onTextLayerAvailability?: (hasText: boolean) => void;
   className?: string;
   elevated?: boolean;
 }
 
-// Track active prefetch promises so duplicate requests coalesce cleanly
-const inflightRenders = new WeakMap<PDFDocumentProxy, Map<string, Promise<CachedPageRender | null>>>();
+// Per-document prioritized scheduler so visible pages always beat background prefetches
+const docSchedulers = new WeakMap<PDFDocumentProxy, PrioritizedRenderScheduler>();
 
-function getInflightMap(pdfDoc: PDFDocumentProxy) {
-  let map = inflightRenders.get(pdfDoc);
-  if (!map) {
-    map = new Map();
-    inflightRenders.set(pdfDoc, map);
+export function getDocRenderScheduler(
+  pdfDoc: PDFDocumentProxy,
+  isMobile = false
+): PrioritizedRenderScheduler {
+  let scheduler = docSchedulers.get(pdfDoc);
+  if (!scheduler) {
+    scheduler = new PrioritizedRenderScheduler(getAdaptiveConcurrency(isMobile));
+    docSchedulers.set(pdfDoc, scheduler);
   }
-  return map;
+  return scheduler;
+}
+
+export function cancelStalePrefetches(pdfDoc: PDFDocumentProxy): void {
+  const scheduler = docSchedulers.get(pdfDoc);
+  if (scheduler) {
+    scheduler.cancelBelow(RenderPriority.NEXT);
+  }
 }
 
 export async function renderPageToCache(
@@ -41,7 +58,8 @@ export async function renderPageToCache(
   pageNumber: number,
   renderScale: number,
   dpr: number,
-  cache: BoundedPageRenderCache
+  cache: BoundedPageRenderCache,
+  priority: RenderPriorityLevel = RenderPriority.CURRENT
 ): Promise<CachedPageRender | null> {
   if (pageNumber < 1 || pageNumber > pdfDoc.numPages) return null;
   const scaleBucket = getScaleBucket(renderScale);
@@ -49,11 +67,12 @@ export async function renderPageToCache(
   const cached = cache.get(key);
   if (cached) return cached;
 
-  const inflight = getInflightMap(pdfDoc);
-  const existing = inflight.get(key);
-  if (existing) return existing;
+  const scheduler = getDocRenderScheduler(pdfDoc);
 
-  const promise = (async () => {
+  return scheduler.schedule<CachedPageRender | null>(key, priority, async () => {
+    const doubleCheck = cache.get(key);
+    if (doubleCheck) return doubleCheck;
+
     let task: RenderTask | null = null;
     try {
       const page = await pdfDoc.getPage(pageNumber);
@@ -91,13 +110,8 @@ export async function renderPageToCache(
         // ignore cancellation error
       }
       return null;
-    } finally {
-      inflight.delete(key);
     }
-  })();
-
-  inflight.set(key, promise);
-  return promise;
+  });
 }
 
 export async function prefetchPdfPage(
@@ -105,17 +119,19 @@ export async function prefetchPdfPage(
   pageNumber: number,
   renderScale: number,
   dpr: number,
-  cache: BoundedPageRenderCache
+  cache: BoundedPageRenderCache,
+  priority: RenderPriorityLevel = RenderPriority.NEARBY
 ): Promise<void> {
   const scaleBucket = getScaleBucket(renderScale);
   const key = cache.getKey(pageNumber, scaleBucket, dpr);
   if (cache.get(key)) return;
-  await renderPageToCache(pdfDoc, pageNumber, renderScale, dpr, cache);
+  await renderPageToCache(pdfDoc, pageNumber, renderScale, dpr, cache, priority);
 }
 
 /**
- * Renders a single PDF page onto a high-DPI canvas backed by BoundedPageRenderCache,
- * with authentic white paper color (never inverted in dark theme) and selectable TextLayer.
+ * Renders a single PDF page onto a high-DPI canvas backed by BoundedPageRenderCache
+ * and PrioritizedRenderScheduler. Keeps the previously painted bitmap visible during
+ * zoom/scale upgrades to eliminate white flashes, with selectable TextLayer overlay.
  */
 export default function PdfPageCanvas({
   pdfDoc,
@@ -127,50 +143,62 @@ export default function PdfPageCanvas({
   cache,
   searchQuery = "",
   enableTextLayer = true,
+  renderPriority = RenderPriority.CURRENT,
   onTextLayerAvailability,
   className = "",
   elevated = true,
 }: PdfPageCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const textLayerRef = useRef<HTMLDivElement | null>(null);
+  const paintedPageRef = useRef<number | null>(null);
+  const [paintedPage, setPaintedPage] = useState<number | null>(null);
   const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
+  const [retryCount, setRetryCount] = useState(0);
 
-  // Paint bitmap from cache or render cleanly
+  const paintEntry = useCallback((entry: CachedPageRender) => {
+    const target = canvasRef.current;
+    if (!target) return;
+    if (target.width !== entry.canvas.width || target.height !== entry.canvas.height) {
+      target.width = entry.canvas.width;
+      target.height = entry.canvas.height;
+    }
+    const ctx = target.getContext("2d", { alpha: false });
+    if (!ctx) return;
+    ctx.drawImage(entry.canvas, 0, 0);
+    paintedPageRef.current = pageNumber;
+    setPaintedPage(pageNumber);
+    setStatus("ready");
+  }, [pageNumber]);
+
+  // Paint bitmap from cache or render via prioritized scheduler (zero flash on zoom)
   useEffect(() => {
     let cancelled = false;
     const scaleBucket = getScaleBucket(renderScale);
     const key = cache.getKey(pageNumber, scaleBucket, dpr);
 
-    function paintToCanvas(entry: CachedPageRender) {
-      const target = canvasRef.current;
-      if (!target || cancelled) return;
-      if (target.width !== entry.canvas.width || target.height !== entry.canvas.height) {
-        target.width = entry.canvas.width;
-        target.height = entry.canvas.height;
-      }
-      const ctx = target.getContext("2d", { alpha: false });
-      if (!ctx) return;
-      ctx.drawImage(entry.canvas, 0, 0);
-      setStatus("ready");
-    }
-
     const hit = cache.get(key);
     if (hit) {
-      paintToCanvas(hit);
+      paintEntry(hit);
       return;
     }
 
-    setStatus("loading");
-    renderPageToCache(pdfDoc, pageNumber, renderScale, dpr, cache).then((entry) => {
-      if (cancelled) return;
-      if (entry) paintToCanvas(entry);
-      else setStatus("error");
-    });
+    // Keep previous bitmap visible while upgrading resolution for the SAME page
+    if (paintedPageRef.current !== pageNumber) {
+      setStatus("loading");
+    }
+
+    renderPageToCache(pdfDoc, pageNumber, renderScale, dpr, cache, renderPriority).then(
+      (entry) => {
+        if (cancelled) return;
+        if (entry) paintEntry(entry);
+        else if (paintedPageRef.current !== pageNumber) setStatus("error");
+      }
+    );
 
     return () => {
       cancelled = true;
     };
-  }, [pdfDoc, pageNumber, renderScale, dpr, cache]);
+  }, [pdfDoc, pageNumber, renderScale, dpr, cache, renderPriority, paintEntry, retryCount]);
 
   // Selectable PDF.js TextLayer (optional so turning leaf clones skip heavy DOM work)
   useEffect(() => {
@@ -211,7 +239,6 @@ export default function PdfPageCanvas({
           await textLayer.render();
           if (cancelled) return;
 
-          // Highlight matching search terms if present
           const q = searchQuery.trim().toLowerCase();
           if (q && container) {
             const spans = container.querySelectorAll("span");
@@ -267,14 +294,14 @@ export default function PdfPageCanvas({
         height: `${Math.max(1, Math.round(displayHeight))}px`,
       }}
       onContextMenu={(e) => {
-        // Light friction against accidental context-menu save prompts without breaking text selection
         const sel = typeof window !== "undefined" ? window.getSelection()?.toString() : "";
         if (!sel) e.preventDefault();
       }}
     >
       <canvas
         ref={canvasRef}
-        className="block w-full h-full"
+        className="block w-full h-full transition-opacity duration-150"
+        style={{ opacity: status === "ready" || paintedPage === pageNumber ? 1 : 0 }}
         aria-label={`पृष्ठ ${pageNumber}`}
       />
 
@@ -286,10 +313,10 @@ export default function PdfPageCanvas({
         />
       )}
 
-      {status === "loading" && (
+      {status === "loading" && paintedPage !== pageNumber && (
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 bg-[#FAF7F2]/90 flex flex-col items-center justify-center gap-2"
+          className="pointer-events-none absolute inset-0 bg-[#FAF7F2]/92 flex flex-col items-center justify-center gap-2"
         >
           <div className="w-5 h-5 rounded-full border-2 border-[#D6CFC2] border-t-[#C2410C] animate-spin" />
           <span className="text-[11px] font-medium text-[#78716C] tabular-nums">
@@ -299,10 +326,17 @@ export default function PdfPageCanvas({
       )}
 
       {status === "error" && (
-        <div className="absolute inset-0 bg-[#FAF7F2] flex flex-col items-center justify-center gap-2 p-4 text-center">
+        <div className="absolute inset-0 bg-[#FAF7F2] flex flex-col items-center justify-center gap-2.5 p-4 text-center">
           <span className="text-xs font-medium text-stone-700">
             पृष्ठ {pageNumber} लोड नहीं हो सका।
           </span>
+          <button
+            type="button"
+            onClick={() => setRetryCount((n) => n + 1)}
+            className="px-3 py-1 rounded-full border border-[#D6CFC2] text-[11px] font-medium text-[#C2410C] hover:bg-[#C2410C] hover:text-white transition-colors cursor-pointer"
+          >
+            पुनः प्रयास करें
+          </button>
         </div>
       )}
     </div>

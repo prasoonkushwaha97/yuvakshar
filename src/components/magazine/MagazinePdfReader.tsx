@@ -65,9 +65,11 @@ import {
   syncLocalMagazineBookmarks,
   toggleMagazineBookmarkServer,
 } from "@/lib/actions/magazineActions";
+import { motion, useReducedMotion } from "framer-motion";
 import QuoteCardModal from "./QuoteCardModal";
 import MagazineFlipbook from "./reader/MagazineFlipbook";
 import MagazineScrollView from "./reader/MagazineScrollView";
+import ProgressScrubber from "./reader/ProgressScrubber";
 import ReaderPanels, { type ReaderPanelTab } from "./reader/ReaderPanels";
 import {
   buildBookSpreads,
@@ -112,6 +114,7 @@ export default function MagazinePdfReader({
   coverImage = null,
 }: MagazinePdfReaderProps) {
   const { currentUser } = useCms();
+  const prefersReducedMotion = useReducedMotion();
   const rootRef = useRef<HTMLDivElement | null>(null);
   const stageRef = useRef<HTMLDivElement | null>(null);
   const menuRef = useRef<HTMLDivElement | null>(null);
@@ -532,10 +535,7 @@ export default function MagazinePdfReader({
     () => buildBookSpreads(Math.max(1, numPages), effectiveSpreadMode),
     [numPages, effectiveSpreadMode]
   );
-  const activeSpreadIdx = useMemo(
-    () => findSpreadIndexForPage(spreads, currentPage),
-    [spreads, currentPage]
-  );
+  const activeSpreadIdx = findSpreadIndexForPage(spreads, currentPage);
   const activeSpread = spreads[activeSpreadIdx] || [currentPage];
 
   // Jump helper shared across both modes
@@ -552,7 +552,7 @@ export default function MagazinePdfReader({
   );
 
   // Fullscreen & immersive mode (with viewport fallback + Escape handling)
-  const toggleImmersive = useCallback(async () => {
+  const toggleImmersive = async () => {
     const el = rootRef.current;
     if (!immersive) {
       setImmersive(true);
@@ -575,7 +575,7 @@ export default function MagazinePdfReader({
         }
       }
     }
-  }, [immersive]);
+  };
 
   useEffect(() => {
     const onFsChange = () => {
@@ -823,37 +823,76 @@ export default function MagazinePdfReader({
               <div
                 role="tablist"
                 aria-label="पठन मोड"
-                className="flex items-center rounded-full border border-[#DDD4C4] dark:border-stone-700 p-0.5 bg-black/[0.02] dark:bg-white/[0.04]"
+                className="relative flex items-center rounded-full border border-[#DDD4C4] dark:border-stone-700 p-0.5 bg-black/[0.02] dark:bg-white/[0.04]"
               >
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={readingMode === "flipbook"}
-                  onClick={() => updateMode("flipbook")}
-                  className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-medium transition-colors cursor-pointer ${
-                    readingMode === "flipbook"
-                      ? "bg-[#1C1917] dark:bg-stone-100 text-[#FAF7F2] dark:text-[#0B0F17]"
-                      : "text-[#57534E] dark:text-[#A1A1AA] hover:text-[#1C1917] dark:hover:text-stone-100"
-                  }`}
-                >
-                  <BookOpen className="w-3 h-3" />
-                  <span className="hidden sm:inline">फ़्लिपबुक</span>
-                </button>
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={readingMode === "scroll"}
-                  onClick={() => updateMode("scroll")}
-                  className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-medium transition-colors cursor-pointer ${
-                    readingMode === "scroll"
-                      ? "bg-[#1C1917] dark:bg-stone-100 text-[#FAF7F2] dark:text-[#0B0F17]"
-                      : "text-[#57534E] dark:text-[#A1A1AA] hover:text-[#1C1917] dark:hover:text-stone-100"
-                  }`}
-                >
-                  <ScrollText className="w-3 h-3" />
-                  <span className="hidden sm:inline">स्क्रॉल</span>
-                </button>
+                {(
+                  [
+                    { id: "flipbook", label: "फ़्लिपबुक", Icon: BookOpen },
+                    { id: "scroll", label: "स्क्रॉल", Icon: ScrollText },
+                  ] as const
+                ).map(({ id, label: modeLabel, Icon }) => {
+                  const active = readingMode === id;
+                  return (
+                    <button
+                      key={id}
+                      type="button"
+                      role="tab"
+                      aria-selected={active}
+                      onClick={() => updateMode(id)}
+                      className={`relative inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-medium transition-colors cursor-pointer ${
+                        active
+                          ? "text-[#FAF7F2] dark:text-[#0B0F17]"
+                          : "text-[#57534E] dark:text-[#A1A1AA] hover:text-[#1C1917] dark:hover:text-stone-100"
+                      }`}
+                    >
+                      {active && (
+                        <motion.span
+                          layoutId="readerModeIndicator"
+                          transition={{
+                            duration: prefersReducedMotion ? 0 : 0.2,
+                            ease: [0.22, 1, 0.36, 1],
+                          }}
+                          className="absolute inset-0 rounded-full bg-[#1C1917] dark:bg-stone-100"
+                        />
+                      )}
+                      <Icon className="relative z-10 w-3 h-3" />
+                      <span className="relative z-10 hidden sm:inline">{modeLabel}</span>
+                    </button>
+                  );
+                })}
               </div>
+            )}
+
+            {/* Quick Search & Bookmark buttons */}
+            {!loading && pdfDoc && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPanelTab("search");
+                    setPanelOpen(true);
+                  }}
+                  aria-label="अंक में खोजें"
+                  title="अंक में खोजें"
+                  className="inline-flex items-center justify-center w-8 h-8 rounded-full hover:bg-black/5 dark:hover:bg-white/10 transition-colors cursor-pointer"
+                >
+                  <Search className="w-4 h-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void handleToggleBookmark(currentPage)}
+                  aria-label={isCurrentPageBookmarked ? "बुकमार्क हटाएं" : "पृष्ठ बुकमार्क करें"}
+                  title={isCurrentPageBookmarked ? "बुकमार्क हटाएं" : "पृष्ठ बुकमार्क करें"}
+                  className={`inline-flex items-center justify-center w-8 h-8 rounded-full hover:bg-black/5 dark:hover:bg-white/10 transition-colors cursor-pointer ${
+                    isCurrentPageBookmarked ? "text-[#C2410C]" : ""
+                  }`}
+                >
+                  <Bookmark
+                    className="w-4 h-4"
+                    fill={isCurrentPageBookmarked ? "currentColor" : "none"}
+                  />
+                </button>
+              </>
             )}
 
             {/* Quick TTS indicator only when actively speaking */}
@@ -1238,11 +1277,18 @@ export default function MagazinePdfReader({
         )}
       </main>
 
-      {/* Slim Bottom Floating Reader Bar */}
+      {/* Slim Bottom Floating Reader Bar with Interactive Progress Scrubber */}
       {!loading && pdfDoc && (!immersive || chromeVisible) && (
         <footer
-          className={`shrink-0 h-12 px-3 sm:px-5 border-t backdrop-blur-md flex items-center justify-between gap-2 z-30 ${barSurfaceClass}`}
+          className={`shrink-0 border-t backdrop-blur-md z-30 pb-[env(safe-area-inset-bottom,0px)] ${barSurfaceClass}`}
         >
+          <ProgressScrubber
+            currentPage={currentPage}
+            numPages={numPages}
+            onSeek={jumpToPage}
+            isDarkChrome={isDarkChrome}
+          />
+          <div className="h-11 px-3 sm:px-5 flex items-center justify-between gap-2">
           {/* Left: Prev / Page Jump / Next */}
           <div className="flex items-center gap-1.5 sm:gap-2">
             <button
@@ -1297,8 +1343,23 @@ export default function MagazinePdfReader({
             </button>
           </div>
 
-          {/* Right: Zoom Controls + Fullscreen/Immersive */}
+          {/* Right: Thumbnails + Zoom Controls + Fullscreen/Immersive */}
           <div className="flex items-center gap-1">
+            <button
+              type="button"
+              onClick={() => {
+                setPanelTab("thumbnails");
+                setPanelOpen(true);
+              }}
+              aria-label="पृष्ठ थंबनेल"
+              title="पृष्ठ थंबनेल"
+              className="w-8 h-8 inline-flex items-center justify-center rounded-full hover:bg-black/5 dark:hover:bg-white/10 cursor-pointer"
+            >
+              <Grid className="w-4 h-4" />
+            </button>
+
+            <span aria-hidden="true" className="hidden sm:inline-block mx-0.5 h-4 w-[1px] bg-black/15 dark:bg-white/15" />
+
             <button
               type="button"
               onClick={() => setZoom((z) => clampZoom(z - 0.25))}
@@ -1312,7 +1373,7 @@ export default function MagazinePdfReader({
               type="button"
               onClick={() => setZoom(1)}
               aria-label="ज़ूम रीसेट करें"
-              className="min-w-[44px] h-7 px-1.5 rounded-md text-[11px] font-medium tabular-nums hover:bg-black/5 dark:hover:bg-white/10 cursor-pointer"
+              className="hidden sm:inline-flex items-center justify-center min-w-[44px] h-7 px-1.5 rounded-md text-[11px] font-medium tabular-nums hover:bg-black/5 dark:hover:bg-white/10 cursor-pointer"
               title="100% रीसेट"
             >
               {Math.round(zoom * 100)}%
@@ -1337,6 +1398,7 @@ export default function MagazinePdfReader({
             >
               {immersive ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
             </button>
+          </div>
           </div>
         </footer>
       )}
