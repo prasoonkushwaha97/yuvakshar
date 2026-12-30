@@ -1,10 +1,12 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
+import { motion } from "framer-motion";
 import { TrendingUp, TrendingDown, MousePointerClick, Eye, Activity, Percent } from "lucide-react";
 import type { AdCampaign } from "@/lib/ads/adEngine";
 import type { AdDailyMetricRow } from "@/lib/actions/adManagerActions";
 import { computeBillingTotals, paiseToInrFormatted, type AdBillingRecord } from "@/lib/ads/adManagerTypes";
+import { WORKSPACE_TRANSITIONS } from "@/lib/motion/workspaceMotion";
 
 type DatePreset = "today" | "yesterday" | "7d" | "30d" | "90d" | "all";
 
@@ -337,20 +339,26 @@ export default function AdAnalyticsCharts({ hi, campaigns, dailyMetrics, billing
                 );
               })}
               {areaPath && (
-                <path
+                <motion.path
+                  key={`area-${preset}-${slotFilter}`}
                   d={areaPath}
                   fill="url(#amClickArea)"
-                  className="transition-all duration-300 motion-reduce:transition-none"
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  transition={WORKSPACE_TRANSITIONS.panel}
                 />
               )}
-              <path
+              <motion.path
+                key={`line-${preset}-${slotFilter}`}
                 d={clicksLine}
                 fill="none"
                 stroke="#c2410c"
                 strokeWidth="2.5"
                 strokeLinecap="round"
                 strokeLinejoin="round"
-                className="transition-all duration-300 motion-reduce:transition-none"
+                initial={{ pathLength: 0, opacity: 0.4 }}
+                animate={{ pathLength: 1, opacity: 1 }}
+                transition={WORKSPACE_TRANSITIONS.chartDraw}
               />
               {currentSeries.map((pt, i) => {
                 const x =
@@ -392,8 +400,27 @@ export default function AdAnalyticsCharts({ hi, campaigns, dailyMetrics, billing
             <div className="h-36 flex items-center justify-center text-xs text-zinc-400">N/A</div>
           ) : (
             <svg viewBox={`0 0 ${chartW} ${chartH}`} className="w-full h-44">
-              <path d={impLine} fill="none" stroke="#2563eb" strokeWidth="2.2" className="transition-all duration-300" />
-              <path d={viewLine} fill="none" stroke="#16a34a" strokeWidth="2" strokeDasharray="4 3" className="transition-all duration-300" />
+              <motion.path
+                key={`imp-${preset}-${slotFilter}`}
+                d={impLine}
+                fill="none"
+                stroke="#2563eb"
+                strokeWidth="2.2"
+                initial={{ pathLength: 0 }}
+                animate={{ pathLength: 1 }}
+                transition={WORKSPACE_TRANSITIONS.chartDraw}
+              />
+              <motion.path
+                key={`view-${preset}-${slotFilter}`}
+                d={viewLine}
+                fill="none"
+                stroke="#16a34a"
+                strokeWidth="2"
+                strokeDasharray="4 3"
+                initial={{ pathLength: 0 }}
+                animate={{ pathLength: 1 }}
+                transition={WORKSPACE_TRANSITIONS.chartDraw}
+              />
             </svg>
           )}
           <div className="flex gap-4 text-[11px] text-zinc-500">
@@ -422,9 +449,11 @@ export default function AdAnalyticsCharts({ hi, campaigns, dailyMetrics, billing
                       </span>
                     </div>
                     <div className="h-2 rounded-full bg-zinc-100 dark:bg-zinc-800 overflow-hidden">
-                      <div
-                        className="h-full rounded-full bg-[#c2410c] transition-all duration-300 motion-reduce:transition-none"
-                        style={{ width: `${pct}%` }}
+                      <motion.div
+                        className="h-full rounded-full bg-[#c2410c]"
+                        initial={{ width: 0 }}
+                        animate={{ width: `${pct}%` }}
+                        transition={WORKSPACE_TRANSITIONS.barGrow}
                       />
                     </div>
                   </div>

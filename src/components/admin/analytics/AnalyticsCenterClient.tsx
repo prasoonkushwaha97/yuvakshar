@@ -2,6 +2,7 @@
 
 import React, { useMemo, useState } from "react";
 import Link from "next/link";
+import { motion } from "framer-motion";
 import {
   ArrowUpDown,
   BarChart3,
@@ -26,6 +27,7 @@ import {
 import { useAdmin } from "@/components/admin/providers/AdminProviders";
 import { AdminEmptyState } from "@/components/admin/ui/primitives";
 import { formatAdminDate, formatAdminNumber } from "@/lib/admin/i18n";
+import { WORKSPACE_TRANSITIONS } from "@/lib/motion/workspaceMotion";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 
@@ -114,16 +116,26 @@ function MonthlyAreaChart({
             />
           );
         })}
-        {areaPath && <path d={areaPath} fill="url(#osAreaFill)" className="transition-all duration-300" />}
+        {areaPath && (
+          <motion.path
+            d={areaPath}
+            fill="url(#osAreaFill)"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={WORKSPACE_TRANSITIONS.panel}
+          />
+        )}
         {linePath && (
-          <path
+          <motion.path
             d={linePath}
             fill="none"
             stroke="var(--admin-accent)"
             strokeWidth="2.5"
             strokeLinecap="round"
             strokeLinejoin="round"
-            className="transition-all duration-300"
+            initial={{ pathLength: 0, opacity: 0.4 }}
+            animate={{ pathLength: 1, opacity: 1 }}
+            transition={WORKSPACE_TRANSITIONS.chartDraw}
           />
         )}
         {points.map((p, i) => (
@@ -194,7 +206,7 @@ function CategoryDonutChart({
             const isSelected = selectedCategory === r.name;
             const dimmed = selectedCategory && !isSelected;
             return (
-              <circle
+              <motion.circle
                 key={r.name}
                 cx="75"
                 cy="75"
@@ -202,10 +214,14 @@ function CategoryDonutChart({
                 fill="none"
                 stroke={color}
                 strokeWidth={isSelected ? 22 : 18}
-                strokeDasharray={`${dash} ${circumference}`}
-                strokeDashoffset={offset}
-                opacity={dimmed ? 0.3 : 1}
-                className="cursor-pointer transition-all duration-300"
+                initial={{ strokeDasharray: `0 ${circumference}` }}
+                animate={{
+                  strokeDasharray: `${dash} ${circumference}`,
+                  strokeDashoffset: offset,
+                  opacity: dimmed ? 0.3 : 1,
+                }}
+                transition={WORKSPACE_TRANSITIONS.chartDraw}
+                className="cursor-pointer"
                 onClick={() => onSelect(isSelected ? null : r.name)}
               />
             );

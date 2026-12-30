@@ -2,6 +2,7 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { motion } from "framer-motion";
 import {
   ArrowDown,
   ArrowUp,
@@ -37,6 +38,7 @@ import {
   formatAdminDateTime,
   formatAdminNumber,
 } from "@/lib/admin/i18n";
+import { WORKSPACE_TRANSITIONS } from "@/lib/motion/workspaceMotion";
 import { cn } from "@/lib/utils";
 
 const WIDGET_PREFS_KEY = "yuvakshar_home_widgets_v3";
@@ -115,7 +117,7 @@ function NolaDonutChart({
           strokeOpacity={total > 0 ? 0.92 : 0.14}
         />
         {total > 0 && primaryRatio > 0 && (
-          <circle
+          <motion.circle
             cx="80"
             cy="80"
             r={radius}
@@ -123,8 +125,9 @@ function NolaDonutChart({
             stroke="#F97316"
             strokeWidth={stroke}
             strokeLinecap="round"
-            strokeDasharray={`${primaryDash} ${circumference}`}
-            className="transition-all duration-300"
+            initial={{ strokeDasharray: `0 ${circumference}` }}
+            animate={{ strokeDasharray: `${primaryDash} ${circumference}` }}
+            transition={WORKSPACE_TRANSITIONS.chartDraw}
           />
         )}
       </svg>
