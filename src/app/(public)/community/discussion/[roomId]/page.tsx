@@ -56,6 +56,8 @@ export default async function SingleDiscussionRoomPage({
           title={room.title}
           topicKey={room.topicKey}
           slug={room.slug}
+          roomId={room.id}
+          sizes="(max-width: 767px) 100vw, 680px"
           priority
           className="!aspect-[21/7] max-h-40 sm:max-h-44"
         />

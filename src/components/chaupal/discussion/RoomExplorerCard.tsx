@@ -24,7 +24,7 @@ export default function RoomExplorerCard({
   return (
     <Link
       href={href}
-      className="group flex flex-col h-full overflow-hidden rounded-xl border border-slate-200/90 dark:border-[#303238] bg-white dark:bg-[#1C1E22] transition-colors duration-200 hover:border-[#f97316]/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f97316] motion-reduce:transition-none"
+      className="group flex flex-col h-full overflow-hidden rounded-xl border border-slate-200/90 dark:border-[#303238] bg-white dark:bg-[#1C1E22] transition-colors duration-200 hover:border-[#f97316]/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f97316] motion-reduce:transition-none"
     >
       <RoomCoverVisual
         coverImageUrl={room.coverImageUrl}
@@ -32,22 +32,23 @@ export default function RoomExplorerCard({
         title={room.title}
         topicKey={room.topicKey}
         slug={room.slug}
+        roomId={room.id}
         locale={locale}
         priority={priority}
       />
 
-      <div className="flex flex-1 flex-col p-3 sm:p-3.5">
-        <h2 className="font-serif text-[14px] sm:text-[15px] font-semibold leading-snug text-slate-900 dark:text-[#F5F5F5] group-hover:text-[#C2410C] dark:group-hover:text-[#FB923C] transition-colors duration-150 break-words">
+      <div className="flex flex-1 flex-col p-3.5 sm:p-4">
+        <h2 className="font-serif text-[14.5px] sm:text-[15.5px] font-semibold leading-snug text-slate-900 dark:text-[#F5F5F5] group-hover:text-[#C2410C] dark:group-hover:text-[#FB923C] transition-colors duration-200 break-words motion-reduce:transition-none">
           {room.title}
         </h2>
 
         {room.description && (
-          <p className="mt-1 text-[12px] sm:text-[12.5px] leading-relaxed text-slate-600 dark:text-[#A1A1AA] line-clamp-2">
+          <p className="mt-1.5 text-[12px] sm:text-[12.5px] leading-relaxed text-slate-600 dark:text-[#A1A1AA] line-clamp-2">
             {room.description}
           </p>
         )}
 
-        <div className="mt-auto pt-2.5 flex items-center justify-between gap-2 text-[11px] text-slate-500 dark:text-[#A1A1AA]">
+        <div className="mt-auto pt-3 flex items-center justify-between gap-2 text-[11px] text-slate-500 dark:text-[#A1A1AA]">
           <span>
             {postCount > 0
               ? locale === "en"
@@ -56,7 +57,7 @@ export default function RoomExplorerCard({
               : ""}
           </span>
           <ArrowUpRight
-            className="h-3.5 w-3.5 shrink-0 text-slate-400 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[#C2410C] dark:group-hover:text-[#FB923C] motion-reduce:transition-none"
+            className="h-3.5 w-3.5 shrink-0 text-slate-400 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[#C2410C] dark:group-hover:text-[#FB923C] motion-reduce:transition-none"
             aria-hidden="true"
           />
         </div>

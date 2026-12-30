@@ -3,29 +3,61 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { CHAUPAL_TOPICS } from "../src/lib/chaupal/types.ts";
-import { getRoomVisualIdentity, ROOM_VISUAL_MAP } from "../src/lib/chaupal/roomVisuals.ts";
+import {
+  getRoomPhotoCover,
+  getRoomVisualIdentity,
+  ROOM_PHOTO_COVERS,
+  ROOM_VISUAL_MAP,
+} from "../src/lib/chaupal/roomVisuals.ts";
 
 const read = (rel) => fs.readFileSync(path.resolve(process.cwd(), rel), "utf8");
 
-test("Chaupal layout renders equal-width 50/50 mobile tabs with 48px touch target and smooth reduced-motion transition", () => {
+test("Chaupal layout renders unified equal-width 50/50 tabs across mobile/tablet/desktop without redundant heading", () => {
   const layout = read("src/app/(public)/community/layout.tsx");
-  assert.match(layout, /grid grid-cols-2 w-full lg:flex/);
-  assert.match(layout, /min-h-\[48px\]/);
+  assert.match(layout, /grid grid-cols-2 flex-1 min-w-0/);
+  assert.match(layout, /sm:min-h-\[48px\]/);
   assert.match(layout, /duration-200/);
   assert.match(layout, /motion-reduce:transition-none/);
   assert.match(layout, /w-1\/2 h-\[2px\] rounded-full bg-\[#f97316\]/);
   assert.match(layout, /Main Chaupal/);
   assert.match(layout, /Discussion Rooms/);
   assert.match(layout, /aria-current/);
-  assert.match(layout, /max-w-5xl/);
+  assert.match(layout, /max-w-6xl/);
+  assert.equal(layout.includes('isEn ? "Chaupal" : "चौपाल"'), false);
 });
 
-test("All 12 Chaupal topics have distinct editorial visual identities", () => {
+test("Main Chaupal defaults to latest posts without standalone sort row", () => {
+  const feed = read("src/app/(public)/community/page.tsx");
+  assert.match(feed, /searchParams\?\.get\("sort"\) === "active" \? "active" : "latest"/);
+  assert.equal(feed.includes('underline decoration-[#f97316] decoration-2 underline-offset-4'), false);
+  assert.match(feed, /setFilterSheetOpen\(true\)/);
+});
+
+test("All 12 Chaupal rooms have unique licensed editorial photographs with 4 responsive WebP variants", () => {
   assert.equal(CHAUPAL_TOPICS.length, 12);
+  const seenSources = new Set();
+  const seenRoomIds = new Set();
   for (const topic of CHAUPAL_TOPICS) {
     assert.ok(ROOM_VISUAL_MAP[topic.key], `Missing visual identity for ${topic.key}`);
     const v = getRoomVisualIdentity(topic.key);
     assert.equal(v.key, topic.key);
+
+    const photo = getRoomPhotoCover(topic.key);
+    assert.ok(photo, `Missing photo cover for ${topic.key}`);
+    assert.ok(ROOM_PHOTO_COVERS[topic.key], `Missing ROOM_PHOTO_COVERS entry for ${topic.key}`);
+    assert.equal(seenSources.has(photo.sourceUrl), false, `Duplicate source URL for ${topic.key}`);
+    assert.equal(seenRoomIds.has(photo.roomId), false, `Duplicate roomId for ${topic.key}`);
+    seenSources.add(photo.sourceUrl);
+    seenRoomIds.add(photo.roomId);
+    assert.ok(photo.credit.length > 0);
+    assert.ok(photo.license.length > 0);
+    assert.ok(photo.sourceUrl.startsWith("https://commons.wikimedia.org/"));
+
+    for (const w of [320, 480, 640, 960]) {
+      const file = path.resolve(process.cwd(), `public/images/chaupal-rooms/${topic.key}/${w}w.webp`);
+      assert.ok(fs.existsSync(file), `Missing optimized variant ${file}`);
+      assert.ok(fs.statSync(file).size > 1000, `Variant unexpectedly small: ${file}`);
+    }
   }
   assert.equal(getRoomVisualIdentity("unknown-room").key, "default");
 });

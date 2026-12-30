@@ -136,7 +136,7 @@ export default function DiscussionRoomsDirectoryPage() {
           )}
         </div>
       ) : (
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4 items-stretch">
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3.5 sm:gap-4 lg:gap-5 items-stretch">
           {filtered.map((room, index) => (
             <RoomExplorerCard
               key={room.id}
