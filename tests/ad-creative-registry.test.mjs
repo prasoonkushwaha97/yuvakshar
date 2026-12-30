@@ -156,9 +156,9 @@ test("Server actions and UI enforce direct uploads, binary checks, and strict sl
   const managerActions = fs.readFileSync(path.join(root, "src/lib/actions/adManagerActions.ts"), "utf8");
   assert.match(managerActions, /isCreativeCompatibleWithSlot/);
 
-  const client = fs.readFileSync(path.join(root, "src/components/ads/AdManagerV2Client.tsx"), "utf8");
-  assert.doesNotMatch(client, /placeholder=\{hi \? "डेस्कटॉप क्रिएटिव URL"/);
-  assert.doesNotMatch(client, /placeholder=\{hi \? "मोबाइल क्रिएटिव URL/);
-  assert.match(client, /AdCreativeLibraryPanel/);
-  assert.match(client, /dynamic\(\(\) => import\("\.\/AdCreativeEditorModal"\)/);
+  const drawer = fs.readFileSync(path.join(root, "src/components/ads/AdEditorDrawer.tsx"), "utf8");
+  assert.doesNotMatch(drawer, /placeholder=\{hi \? "डेस्कटॉप क्रिएटिव URL"/);
+  assert.doesNotMatch(drawer, /placeholder=\{hi \? "मोबाइल क्रिएटिव URL/);
+  assert.match(drawer, /saveAdCreativeAsset/);
+  assert.match(drawer, /getCompatibleSlotsForDimensions/);
 });

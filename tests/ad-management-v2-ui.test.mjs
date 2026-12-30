@@ -69,7 +69,7 @@ test("AdEditorDrawer supports multi-creative upload, auto slot matching, conflic
   assert.match(drawer, /saveAdCreativeAsset/);
   assert.match(drawer, /saveMultiSlotAdCampaign/);
   assert.match(drawer, /useReducedMotion/);
-  assert.match(drawer, /सभी संगत चुनें/);
+  assert.match(drawer, /सभी खाली चुनें/);
   assert.match(drawer, /चयन हटाएँ/);
   assert.match(drawer, /पूर्वावलोकन/);
   assert.doesNotMatch(drawer, /<iframe/i);

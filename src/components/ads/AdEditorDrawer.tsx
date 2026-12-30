@@ -1028,9 +1028,10 @@ export default function AdEditorDrawer({
                                                 <button
                                                   type="button"
                                                   onClick={() => selectAllCompatible(item.localId, compatKeys)}
+                                                  title="केवल खाली संगत स्लॉट चुनें; पहले से सक्रिय स्लॉट सुरक्षित रहेंगे"
                                                   className="text-[11px] font-semibold text-[#c2410c] hover:underline cursor-pointer"
                                                 >
-                                                  सभी संगत चुनें
+                                                  सभी खाली चुनें
                                                 </button>
                                                 {item.selectedTargets.length > 0 && (
                                                   <button
