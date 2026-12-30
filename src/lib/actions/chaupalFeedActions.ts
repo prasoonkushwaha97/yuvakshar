@@ -1340,30 +1340,80 @@ export async function getMyBookmarkedChaupalPosts(): Promise<ChaupalPostItem[]> 
 /** Fetch public discussion rooms (falls back cleanly to canonical 12-topic virtual taxonomy if DB has 0 seeded rooms). */
 export async function getDiscussionRooms(): Promise<ChaupalRoomItem[]> {
   const supabase = await createClient();
-  const { data } = await supabase
+
+  let data: Record<string, any>[] | null = null;
+  const extendedRes = await supabase
     .from("chaupal_rooms")
-    .select("id, title, description, type, created_at")
+    .select(
+      "id, title, slug, description, rules, type, cover_image_url, cover_alt, cover_credit, cover_source, display_order, is_active, created_at"
+    )
     .neq("type", "group")
+    .order("display_order", { ascending: true })
     .order("created_at", { ascending: true });
+
+  if (!extendedRes.error && Array.isArray(extendedRes.data)) {
+    data = extendedRes.data.filter((r) => r.is_active !== false);
+  } else {
+    // Graceful fallback before Migration 070 is applied in production
+    const baseRes = await supabase
+      .from("chaupal_rooms")
+      .select("id, title, description, type, created_at")
+      .neq("type", "group")
+      .order("created_at", { ascending: true });
+    data = Array.isArray(baseRes.data) ? baseRes.data : null;
+  }
+
+  // Single lightweight aggregate query for real visible post counts (never N+1, never hidden/draft)
+  const countsByGroupId = new Map<string, { count: number; latestAt: string | null }>();
+  const { data: postMeta } = await supabase
+    .from("chaupal_posts")
+    .select("group_id, created_at")
+    .eq("is_hidden", false)
+    .eq("is_draft", false)
+    .not("group_id", "is", null);
+
+  if (Array.isArray(postMeta)) {
+    for (const row of postMeta) {
+      const gid = row.group_id as string | null;
+      if (!gid) continue;
+      const existing = countsByGroupId.get(gid) || { count: 0, latestAt: null };
+      existing.count += 1;
+      if (!existing.latestAt || String(row.created_at) > existing.latestAt) {
+        existing.latestAt = String(row.created_at);
+      }
+      countsByGroupId.set(gid, existing);
+    }
+  }
 
   if (data && data.length > 0) {
     return data.map((r) => {
-      const matched = CHAUPAL_TOPICS.find((t) => t.labelHi === r.title || t.labelEn === r.title);
+      const matched = CHAUPAL_TOPICS.find(
+        (t) => t.key === r.slug || t.labelHi === r.title || t.labelEn === r.title
+      );
+      const stats = countsByGroupId.get(r.id);
       return {
         id: r.id,
         title: r.title,
-        slug: matched?.key || null,
+        slug: r.slug || matched?.key || null,
         description: r.description,
-        rules: matched?.rulesHi || null,
+        rules: r.rules ?? matched?.rulesHi ?? null,
         topicKey: matched?.key || null,
         type: r.type,
         createdAt: r.created_at,
+        coverImageUrl: r.cover_image_url || null,
+        coverAlt: r.cover_alt || null,
+        coverCredit: r.cover_credit || null,
+        coverSource: r.cover_source || null,
+        displayOrder: typeof r.display_order === "number" ? r.display_order : 0,
+        isActive: r.is_active !== false,
+        postCount: stats?.count || 0,
+        latestPostAt: stats?.latestAt || null,
       };
     });
   }
 
   // Honest fallback using approved initial 12 taxonomy topics (topic-filtered rooms)
-  return CHAUPAL_TOPICS.map((t) => ({
+  return CHAUPAL_TOPICS.map((t, index) => ({
     id: `topic:${t.key}`,
     title: t.labelHi,
     slug: t.key,
@@ -1372,6 +1422,14 @@ export async function getDiscussionRooms(): Promise<ChaupalRoomItem[]> {
     topicKey: t.key,
     type: "topic",
     createdAt: new Date(0).toISOString(),
+    coverImageUrl: null,
+    coverAlt: null,
+    coverCredit: null,
+    coverSource: null,
+    displayOrder: index,
+    isActive: true,
+    postCount: 0,
+    latestPostAt: null,
   }));
 }
 
