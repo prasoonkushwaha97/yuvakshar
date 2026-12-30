@@ -68,18 +68,34 @@ test("slugifyPartnerName and normalizePartnerStatus work cleanly", () => {
   assert.equal(normalizePartnerStatus("invalid"), "published");
 });
 
-test("Public /partners showcase removes legacy navy, globe emoji, checkmarks, mailto CTA, and oversized hero", () => {
+test("Public /partners showcase uses minimal unified logo-first surface, Poppins ExtraBold, full-card link, and compact invitation", () => {
   const showcase = read("src/components/partners/PartnerShowcase.tsx");
   const page = read("src/app/(public)/partners/page.tsx");
+  // No legacy navy, emoji, checkmarks, mailto, descriptions, collaboration rows, or domain CTA text
   assert.equal(showcase.includes("#151B2B"), false);
   assert.equal(showcase.includes("🌐"), false);
   assert.equal(showcase.includes("mailto:"), false);
   assert.equal(showcase.includes("<Check"), false);
-  assert.match(showcase, /href="\/contact\?category=advertising_collaboration"/);
-  assert.match(showcase, /साथ मिलकर आगे बढ़ें।/);
-  assert.match(showcase, /सहयोग के लिए संपर्क करें/);
+  assert.equal(showcase.includes("getCollaborationLabel"), false);
+  assert.equal(showcase.includes("partner.descriptionHi"), false);
+  assert.equal(showcase.includes("partner.descriptionEn"), false);
+  assert.equal(showcase.includes("<span>{isEn ? \"Official Website\" : \"आधिकारिक वेबसाइट\"}</span>"), false);
+  assert.equal(showcase.includes("आधिकारिक वेबसाइट देखें"), false);
+  assert.equal(showcase.includes("thekaalchakra.com"), false);
+  assert.match(showcase, /aria-label=\{ariaLabel\}/);
+  // Required logo-first unified composition
+  assert.match(showcase, /Poppins\(/);
+  assert.match(showcase, /subsets:\s*\["latin",\s*"devanagari"\]/);
+  assert.match(showcase, /weight:\s*\["800"\]/);
   assert.match(showcase, /object-contain/);
+  assert.match(showcase, /target="_blank"/);
   assert.match(showcase, /rel="noopener noreferrer"/);
+  assert.match(showcase, /ArrowUpRight/);
+  assert.match(showcase, /href="\/contact\?category=advertising_collaboration"/);
+  assert.match(showcase, /क्या आपका संस्थान युवाक्षर के साथ सहयोग करना चाहता है\?/);
+  assert.match(showcase, /सहयोग के लिए संपर्क करें/);
+  assert.match(showcase, /max-w-\[820px\]/);
+  assert.match(showcase, /motion-reduce:transition-none/);
   assert.match(page, /getPublicPartners/);
   assert.match(page, /canonical: "https:\/\/www\.yuvakshar\.tech\/partners"/);
 });
