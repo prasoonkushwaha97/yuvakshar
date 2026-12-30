@@ -1,11 +1,9 @@
 "use client";
 
-import React, { useState, useEffect, useCallback } from "react";
-import { getUserSettings, updateUserSettings } from "@/lib/actions/settingsActions";
+import React, { useCallback } from "react";
 import { useAppearance } from "@/store/AppearanceContext";
 import { useLanguage } from "@/store/LanguageContext";
 import {
-  normalizeAppearance,
   type AppearancePreferences,
   type FontSizePreference,
   type ReadingWidthPreference,
@@ -13,64 +11,80 @@ import {
 } from "@/lib/preferences/userPreferences";
 import { Monitor, Moon, Sun, Type, Maximize2, AlertCircle, CheckCircle2, Loader2 } from "lucide-react";
 
+function ThemePreviewSwatch({ mode }: { mode: ThemePreference }) {
+  if (mode === "light") {
+    return (
+      <div
+        aria-hidden="true"
+        className="w-full h-14 rounded-lg border border-zinc-200 bg-[#FDFCF7] p-2 flex flex-col justify-between overflow-hidden"
+      >
+        <div className="flex items-center gap-1">
+          <span className="h-1.5 w-1.5 rounded-full bg-[#F97316]" />
+          <span className="h-1.5 w-10 rounded-full bg-zinc-300" />
+        </div>
+        <div className="rounded bg-white border border-zinc-200/80 px-1.5 py-1 space-y-1">
+          <span className="block h-1 w-3/4 rounded-full bg-zinc-700" />
+          <span className="block h-1 w-1/2 rounded-full bg-zinc-300" />
+        </div>
+      </div>
+    );
+  }
+
+  if (mode === "dark") {
+    return (
+      <div
+        aria-hidden="true"
+        className="w-full h-14 rounded-lg border border-[#303238] bg-[#111214] p-2 flex flex-col justify-between overflow-hidden"
+      >
+        <div className="flex items-center gap-1">
+          <span className="h-1.5 w-1.5 rounded-full bg-[#F97316]" />
+          <span className="h-1.5 w-10 rounded-full bg-zinc-600" />
+        </div>
+        <div className="rounded bg-[#1C1E22] border border-[#303238] px-1.5 py-1 space-y-1">
+          <span className="block h-1 w-3/4 rounded-full bg-zinc-200" />
+          <span className="block h-1 w-1/2 rounded-full bg-zinc-600" />
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div
+      aria-hidden="true"
+      className="w-full h-14 rounded-lg border border-zinc-300 dark:border-[#303238] overflow-hidden grid grid-cols-2"
+    >
+      <div className="bg-[#FDFCF7] p-2 flex flex-col justify-between border-r border-zinc-200">
+        <span className="h-1.5 w-1.5 rounded-full bg-[#F97316]" />
+        <div className="space-y-1">
+          <span className="block h-1 w-4/5 rounded-full bg-zinc-700" />
+          <span className="block h-1 w-3/5 rounded-full bg-zinc-300" />
+        </div>
+      </div>
+      <div className="bg-[#111214] p-2 flex flex-col justify-between">
+        <span className="h-1.5 w-1.5 rounded-full bg-[#F97316] ml-auto" />
+        <div className="space-y-1">
+          <span className="block h-1 w-4/5 rounded-full bg-zinc-200" />
+          <span className="block h-1 w-3/5 rounded-full bg-zinc-600" />
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export default function AppearanceSettingsPage() {
-  const { appearance, setAppearance } = useAppearance();
-  const { t } = useLanguage();
-
-  const [isLoading, setIsLoading] = useState(true);
-  const [isSaving, setIsSaving] = useState(false);
-  const [savedAt, setSavedAt] = useState<string | null>(null);
-  const [errorMsg, setErrorMsg] = useState("");
-
-  useEffect(() => {
-    let active = true;
-    async function load() {
-      try {
-        const settings = await getUserSettings();
-        if (active && settings?.appearance) {
-          setAppearance(normalizeAppearance(settings.appearance));
-        }
-      } catch {
-        // Keep local device preference if unauthenticated or offline
-      } finally {
-        if (active) setIsLoading(false);
-      }
-    }
-    load();
-    return () => {
-      active = false;
-    };
-  }, [setAppearance]);
+  const { appearance, theme, resolvedTheme, updateAppearance, syncStatus, hydrated } =
+    useAppearance();
+  const { t, locale } = useLanguage();
+  const isEn = locale === "en";
 
   const applyAndPersist = useCallback(
-    async (patch: Partial<AppearancePreferences>) => {
-      const prev = appearance;
-      const next: AppearancePreferences = normalizeAppearance({ ...prev, ...patch });
-
-      // Apply immediately to live DOM & localStorage so user sees instant feedback
-      setAppearance(next);
-      setErrorMsg("");
-      setSavedAt(null);
-      setIsSaving(true);
-
-      try {
-        await updateUserSettings("appearance", next as unknown as Record<string, unknown>);
-        setSavedAt(
-          new Date().toLocaleTimeString("en-IN", {
-            hour: "2-digit",
-            minute: "2-digit",
-          })
-        );
-      } catch {
-        setErrorMsg(t("settings.saveError"));
-      } finally {
-        setIsSaving(false);
-      }
+    (patch: Partial<AppearancePreferences>) => {
+      updateAppearance(patch);
     },
-    [appearance, setAppearance, t]
+    [updateAppearance]
   );
 
-  if (isLoading) {
+  if (!hydrated) {
     return (
       <div className="flex items-center justify-center py-12 text-zinc-400">
         <Loader2 className="h-5 w-5 animate-spin" />
@@ -95,6 +109,11 @@ export default function AppearanceSettingsPage() {
     { id: "wide", label: t("settings.appearance.widthWide") },
   ];
 
+  const resolvedLabel =
+    resolvedTheme === "dark"
+      ? t("settings.appearance.themeDark")
+      : t("settings.appearance.themeLight");
+
   return (
     <div className="max-w-2xl space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-2 border-b border-zinc-200 pb-4 dark:border-[#303238]">
@@ -108,26 +127,35 @@ export default function AppearanceSettingsPage() {
         </div>
 
         <div className="flex min-h-[24px] items-center text-xs">
-          {isSaving && (
+          {syncStatus === "saving" && (
             <span className="inline-flex items-center gap-1.5 text-zinc-500 dark:text-[#A1A1AA]">
               <Loader2 className="h-3.5 w-3.5 animate-spin text-[#F97316]" />
               {t("settings.saving")}
             </span>
           )}
-          {!isSaving && savedAt && (
+          {syncStatus === "saved" && (
             <span className="inline-flex items-center gap-1 text-emerald-700 dark:text-emerald-400">
               <CheckCircle2 className="h-3.5 w-3.5" />
-              {t("settings.saved")} · {savedAt}
+              {t("settings.saved")}
             </span>
           )}
         </div>
       </div>
 
-      {/* Theme Selection — Instant + Synced across header, tabs & account */}
-      <section className="space-y-2.5">
-        <div className="flex items-center gap-2 text-sm font-semibold text-zinc-900 dark:text-[#F5F5F5]">
-          <Monitor className="h-4 w-4 text-[#F97316]" aria-hidden="true" />
-          <span>{t("settings.appearance.theme")}</span>
+      {/* Theme Selection — Single global source of truth with visual preview swatches */}
+      <section className="space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2 text-sm font-semibold text-zinc-900 dark:text-[#F5F5F5]">
+            <Monitor className="h-4 w-4 text-[#F97316]" aria-hidden="true" />
+            <span>{t("settings.appearance.theme")}</span>
+          </div>
+          {theme === "system" && (
+            <span className="text-xs text-zinc-500 dark:text-[#A1A1AA]">
+              {isEn
+                ? `Active from system: ${resolvedLabel}`
+                : `सिस्टम से सक्रिय: ${resolvedLabel}`}
+            </span>
+          )}
         </div>
         <p className="text-xs text-zinc-500 dark:text-[#A1A1AA]">
           {t("settings.appearance.themeScope")}
@@ -135,11 +163,11 @@ export default function AppearanceSettingsPage() {
         <div
           role="radiogroup"
           aria-label={t("settings.appearance.theme")}
-          className="grid grid-cols-3 gap-3"
+          className="grid grid-cols-1 sm:grid-cols-3 gap-3"
         >
           {themeOptions.map((opt) => {
             const Icon = opt.icon;
-            const active = appearance.theme === opt.id;
+            const active = theme === opt.id;
             return (
               <button
                 key={opt.id}
@@ -147,14 +175,25 @@ export default function AppearanceSettingsPage() {
                 role="radio"
                 aria-checked={active}
                 onClick={() => applyAndPersist({ theme: opt.id })}
-                className={`flex flex-col items-center justify-center gap-2 rounded-xl border p-4 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F97316] ${
+                className={`flex flex-col gap-2.5 rounded-xl border p-3 text-left text-sm font-medium transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F97316] ${
                   active
-                    ? "border-[#F97316] bg-[#F97316]/10 text-[#EA580C] dark:text-[#F97316]"
-                    : "border-zinc-200 bg-zinc-50 text-zinc-700 hover:border-zinc-300 dark:border-[#303238] dark:bg-[#23252A] dark:text-[#F5F5F5] dark:hover:border-[#40434B]"
+                    ? "border-[#F97316] bg-[#F97316]/8 text-[#C2410C] dark:text-[#FB923C]"
+                    : "border-zinc-200 bg-zinc-50/70 text-zinc-700 hover:border-zinc-300 dark:border-[#303238] dark:bg-[#1C1E22] dark:text-[#F5F5F5] dark:hover:border-[#40434B]"
                 }`}
               >
-                <Icon className="h-5 w-5" aria-hidden="true" />
-                <span>{opt.label}</span>
+                <ThemePreviewSwatch mode={opt.id} />
+                <span className="flex items-center justify-between gap-2 px-0.5">
+                  <span className="inline-flex items-center gap-1.5">
+                    <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    <span>{opt.label}</span>
+                  </span>
+                  {active && (
+                    <span
+                      aria-hidden="true"
+                      className="h-2 w-2 rounded-full bg-[#F97316]"
+                    />
+                  )}
+                </span>
               </button>
             );
           })}
@@ -181,9 +220,9 @@ export default function AppearanceSettingsPage() {
                 role="radio"
                 aria-checked={active}
                 onClick={() => applyAndPersist({ fontSize: opt.id })}
-                className={`rounded-xl border px-3 py-3 text-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F97316] ${
+                className={`rounded-xl border px-3 py-3 text-center transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F97316] ${
                   active
-                    ? "border-[#F97316] bg-[#F97316]/10 font-semibold text-[#EA580C] dark:text-[#F97316]"
+                    ? "border-[#F97316] bg-[#F97316]/10 font-semibold text-[#C2410C] dark:text-[#FB923C]"
                     : "border-zinc-200 bg-zinc-50 text-zinc-700 hover:border-zinc-300 dark:border-[#303238] dark:bg-[#23252A] dark:text-[#F5F5F5]"
                 }`}
               >
@@ -214,9 +253,9 @@ export default function AppearanceSettingsPage() {
                 role="radio"
                 aria-checked={active}
                 onClick={() => applyAndPersist({ readingWidth: opt.id })}
-                className={`rounded-xl border px-3 py-2.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F97316] ${
+                className={`rounded-xl border px-3 py-2.5 text-sm font-medium transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F97316] ${
                   active
-                    ? "border-[#F97316] bg-[#F97316]/10 text-[#EA580C] dark:text-[#F97316]"
+                    ? "border-[#F97316] bg-[#F97316]/10 text-[#C2410C] dark:text-[#FB923C]"
                     : "border-zinc-200 bg-zinc-50 text-zinc-700 hover:border-zinc-300 dark:border-[#303238] dark:bg-[#23252A] dark:text-[#F5F5F5]"
                 }`}
               >
@@ -259,7 +298,7 @@ export default function AppearanceSettingsPage() {
             type="checkbox"
             checked={appearance.reducedMotion}
             onChange={(e) => applyAndPersist({ reducedMotion: e.target.checked })}
-            className="mt-1 h-5 w-5 rounded border-zinc-300 accent-[#F97316]"
+            className="mt-1 h-4 w-4 accent-[#F97316]"
           />
         </label>
 
@@ -276,18 +315,18 @@ export default function AppearanceSettingsPage() {
             type="checkbox"
             checked={appearance.highContrast}
             onChange={(e) => applyAndPersist({ highContrast: e.target.checked })}
-            className="mt-1 h-5 w-5 rounded border-zinc-300 accent-[#F97316]"
+            className="mt-1 h-4 w-4 accent-[#F97316]"
           />
         </label>
       </section>
 
-      {errorMsg && (
+      {syncStatus === "error" && (
         <div
           role="alert"
-          className="flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700 dark:border-red-900/50 dark:bg-red-950/30 dark:text-red-300"
+          className="flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs text-red-700 dark:border-red-900/50 dark:bg-red-950/30 dark:text-red-300"
         >
-          <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
-          <p>{errorMsg}</p>
+          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+          <span>{t("settings.saveError")}</span>
         </div>
       )}
     </div>
