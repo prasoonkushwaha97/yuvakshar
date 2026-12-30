@@ -16,6 +16,7 @@ import {
   getRoleLabelHi,
 } from "@/lib/security/safe";
 import Avatar from "@/components/shared/Avatar";
+import ThemeSwitcher from "@/components/shared/ThemeSwitcher";
 import { useGlobalNotifications } from "@/hooks/useGlobalNotifications";
 
 interface AppDrawerProps {
@@ -296,6 +297,10 @@ export default function AppDrawer({
                   );
                 })}
 
+                <div className="pt-1.5 mt-1 px-1.5 border-t border-stone-200/75 dark:border-[#303238]/80">
+                  <ThemeSwitcher />
+                </div>
+
                 {logoutAction && (
                   <div className="pt-1 mt-1 border-t border-stone-200/75 dark:border-[#303238]/80">
                     <button
@@ -478,6 +483,10 @@ export default function AppDrawer({
                 });
               })()}
             </nav>
+
+            <div className="shrink-0 border-t border-stone-200/75 dark:border-[#303238]/80 px-4 py-3">
+              <ThemeSwitcher />
+            </div>
           </motion.div>
         </div>
       )}

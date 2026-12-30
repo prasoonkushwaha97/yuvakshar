@@ -5,7 +5,6 @@ import { usePathname, useRouter } from "next/navigation";
 import {
   ADMIN_LOCALE_STORAGE_KEY,
   ADMIN_SIDEBAR_STORAGE_KEY,
-  ADMIN_THEME_STORAGE_KEY,
   adminT,
   type AdminLocale,
   type AdminThemeMode,
@@ -21,6 +20,7 @@ import {
 } from "@/lib/admin/newsroomOs";
 import { getAdminShellBadges, type AdminShellBadges } from "@/lib/actions/adminShellActions";
 import { supabase } from "@/lib/supabaseClient";
+import { useAppearance } from "@/store/AppearanceContext";
 import { MfaStepUpProvider } from "@/components/admin/security/MfaStepUpProvider";
 
 const OS_TABS_SESSION_KEY = "yuvakshar_os3_tabs_v1";
@@ -78,15 +78,6 @@ interface AdminContextValue {
 
 const AdminContext = createContext<AdminContextValue | null>(null);
 
-function applyThemeClass(mode: AdminThemeMode): "light" | "dark" {
-  if (typeof window === "undefined") return "light";
-  const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
-  const resolved = mode === "system" ? (prefersDark ? "dark" : "light") : mode;
-  document.documentElement.classList.toggle("dark", resolved === "dark");
-  document.documentElement.setAttribute("data-theme-mode", mode);
-  return resolved;
-}
-
 export function AdminProviders({
   user,
   initialBadges,
@@ -98,10 +89,9 @@ export function AdminProviders({
 }) {
   const pathname = usePathname();
   const router = useRouter();
+  const { theme: themeMode, resolvedTheme, setTheme: setThemeMode } = useAppearance();
 
   const [locale, setLocaleState] = useState<AdminLocale>("hi");
-  const [themeMode, setThemeModeState] = useState<AdminThemeMode>("system");
-  const [resolvedTheme, setResolvedTheme] = useState<"light" | "dark">("light");
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [sidebarHidden, setSidebarHidden] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -122,7 +112,7 @@ export function AdminProviders({
 
   const refreshTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // Hydrate persisted UI preferences (non-sensitive metadata only)
+  // Hydrate persisted admin UI preferences (theme is owned solely by global AppearanceProvider)
   useEffect(() => {
     try {
       const savedLocale = localStorage.getItem(ADMIN_LOCALE_STORAGE_KEY);
@@ -130,13 +120,6 @@ export function AdminProviders({
         setLocaleState(savedLocale);
         document.documentElement.lang = savedLocale;
       }
-      const savedTheme = localStorage.getItem(ADMIN_THEME_STORAGE_KEY);
-      const initialTheme: AdminThemeMode =
-        savedTheme === "light" || savedTheme === "dark" || savedTheme === "system"
-          ? savedTheme
-          : "system";
-      setThemeModeState(initialTheme);
-      setResolvedTheme(applyThemeClass(initialTheme));
 
       const savedCollapse = localStorage.getItem(ADMIN_SIDEBAR_STORAGE_KEY);
       if (savedCollapse === "1") {
@@ -160,20 +143,11 @@ export function AdminProviders({
         }
       }
     } catch {
-      setResolvedTheme(applyThemeClass("system"));
+      // ignore storage errors
     } finally {
       tabsHydratedRef.current = true;
     }
   }, []);
-
-  // Track OS color scheme when theme mode is "system"
-  useEffect(() => {
-    if (themeMode !== "system") return;
-    const mq = window.matchMedia("(prefers-color-scheme: dark)");
-    const listener = () => setResolvedTheme(applyThemeClass("system"));
-    mq.addEventListener("change", listener);
-    return () => mq.removeEventListener("change", listener);
-  }, [themeMode]);
 
   // Register visited /admin route into Multi-Tab Workspace Engine
   useEffect(() => {
@@ -227,16 +201,6 @@ export function AdminProviders({
       document.documentElement.lang = next;
     } catch {
       // ignore storage quota errors
-    }
-  }, []);
-
-  const setThemeMode = useCallback((mode: AdminThemeMode) => {
-    setThemeModeState(mode);
-    setResolvedTheme(applyThemeClass(mode));
-    try {
-      localStorage.setItem(ADMIN_THEME_STORAGE_KEY, mode);
-    } catch {
-      // ignore
     }
   }, []);
 

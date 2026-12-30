@@ -126,7 +126,33 @@ export async function updateUserSettings(category: string, data: Record<string, 
   const updatePayload: Record<string, unknown> = {
     updated_at: new Date().toISOString(),
   };
-  updatePayload[category] = data;
+
+  if (category === "appearance") {
+    const raw = data as Record<string, unknown>;
+    const theme =
+      raw.theme === "light" || raw.theme === "dark" || raw.theme === "system"
+        ? raw.theme
+        : "system";
+    const fontSize =
+      raw.fontSize === "small" || raw.fontSize === "medium" || raw.fontSize === "large"
+        ? raw.fontSize
+        : "medium";
+    const readingWidth = raw.readingWidth === "wide" ? "wide" : "standard";
+    const themeUpdatedAt =
+      typeof raw.themeUpdatedAt === "number" && Number.isFinite(raw.themeUpdatedAt)
+        ? raw.themeUpdatedAt
+        : Date.now();
+    updatePayload.appearance = {
+      theme,
+      fontSize,
+      readingWidth,
+      reducedMotion: Boolean(raw.reducedMotion),
+      highContrast: Boolean(raw.highContrast),
+      themeUpdatedAt,
+    };
+  } else {
+    updatePayload[category] = data;
+  }
 
   const { error } = await supabase
     .from("user_settings")

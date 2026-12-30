@@ -20,7 +20,7 @@ export default function AppHeader({ categories = [] }: { categories?: any[] }) {
   const pathname = usePathname();
   const router = useRouter();
   const { locale, t } = useLanguage();
-  const { setTheme } = useAppearance();
+  const { resolvedTheme, setTheme } = useAppearance();
   const { currentUser, openAuthModal, logoutUser } = useCms();
 
   // Navigation Drawers/Overlay States
@@ -28,18 +28,12 @@ export default function AppHeader({ categories = [] }: { categories?: any[] }) {
   const [drawerMode, setDrawerMode] = useState<"navigation" | "profile">("navigation");
   const [searchOpen, setSearchOpen] = useState(false);
 
-  // Theme State (respects existing document dark class / system theme)
-  const [theme, setThemeState] = useState<"light" | "dark">("light");
-
   // Scroll collapsing state
   const [visible, setVisible] = useState(true);
   const [lastScrollY, setLastScrollY] = useState(0);
   const [isAtTop, setIsAtTop] = useState(true);
 
   useEffect(() => {
-    const isDark = document.documentElement.classList.contains("dark");
-    setThemeState(isDark ? "dark" : "light");
-
     const handleKeyDown = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key === "k") {
         e.preventDefault();
@@ -70,10 +64,7 @@ export default function AppHeader({ categories = [] }: { categories?: any[] }) {
   }, [lastScrollY]);
 
   const toggleTheme = () => {
-    const isCurrentlyDark = document.documentElement.classList.contains("dark");
-    const newTheme = isCurrentlyDark ? "light" : "dark";
-    setThemeState(newTheme);
-    setTheme(newTheme);
+    setTheme(resolvedTheme === "dark" ? "light" : "dark");
   };
 
   const handleProfileClick = () => {
@@ -195,11 +186,12 @@ export default function AppHeader({ categories = [] }: { categories?: any[] }) {
             <NotificationBell />
 
             <button
+              type="button"
               onClick={toggleTheme}
-              className="hidden lg:flex p-2.5 rounded-full hover:bg-gray-100 dark:hover:bg-[#23252A] text-gray-500 dark:text-[#A1A1AA] hover:text-[#F97316] dark:hover:text-[#F5F5F5] transition-colors cursor-pointer min-h-[44px] min-w-[44px] items-center justify-center"
+              className="flex p-2 lg:p-2.5 rounded-full hover:bg-gray-100 dark:hover:bg-[#23252A] text-gray-500 dark:text-[#A1A1AA] hover:text-[#F97316] dark:hover:text-[#F5F5F5] transition-colors cursor-pointer min-h-[40px] min-w-[40px] lg:min-h-[44px] lg:min-w-[44px] items-center justify-center"
               aria-label={t("header.themeAria")}
             >
-              {theme === "light" ? (
+              {resolvedTheme === "light" ? (
                 <Moon className="w-[18px] h-[18px]" strokeWidth={2.2} />
               ) : (
                 <Sun className="w-[18px] h-[18px]" strokeWidth={2.2} />
