@@ -54,10 +54,10 @@ const ALLOWED_SORT_COLUMNS = new Set([
 const ALLOWED_STATUS_VALUES = new Set<string>(Object.values(ArticleStatus));
 
 const ARTICLE_LIST_SELECT =
-  "id, title, english_title, slug, summary, cover_image, featured, status, views, likes, read_time, scheduled_for, language_code, created_at, updated_at, meta_title, meta_description, meta_keywords, is_editor_pick, editor_pick_order, category_id, author_id, categories(id, name, slug), profiles!articles_author_id_fkey(id, name, username, slug, avatar_url, verified, social_links)";
+  "id, title, english_title, slug, summary, cover_image, article_type, featured, status, views, likes, read_time, scheduled_for, language_code, created_at, updated_at, meta_title, meta_description, meta_keywords, is_editor_pick, editor_pick_order, category_id, author_id, categories(id, name, slug), profiles!articles_author_id_fkey(id, name, username, slug, avatar_url, verified, social_links)";
 
 const ARTICLE_DETAIL_SELECT =
-  "id, title, english_title, slug, summary, content, cover_image, featured, status, views, likes, read_time, scheduled_for, language_code, created_at, updated_at, meta_title, meta_description, meta_keywords, is_editor_pick, editor_pick_order, category_id, author_id, categories(id, name, slug), profiles!articles_author_id_fkey(id, name, username, slug, avatar_url, verified, bio, social_links)";
+  "id, title, english_title, slug, summary, content, cover_image, article_type, cover_alt, cover_caption, cover_credit, cover_source, public_references, featured, status, views, likes, read_time, scheduled_for, language_code, created_at, updated_at, meta_title, meta_description, meta_keywords, is_editor_pick, editor_pick_order, category_id, author_id, categories(id, name, slug), profiles!articles_author_id_fkey(id, name, username, slug, avatar_url, verified, bio, social_links)";
 
 function mapDbArticleRow(art: Record<string, any>): Article {
   const cat = Array.isArray(art.categories) ? art.categories[0] : art.categories;
@@ -214,6 +214,28 @@ function mapArticleToDb(data: Partial<Article>, isPrivileged: boolean): Record<s
   if (typeof data.meta_title === "string") dbData.meta_title = data.meta_title.trim().slice(0, 255);
   if (typeof data.meta_description === "string") dbData.meta_description = data.meta_description.trim().slice(0, 500);
   if (typeof data.meta_keywords === "string") dbData.meta_keywords = data.meta_keywords.trim().slice(0, 500);
+  if (typeof data.article_type === "string") {
+    const allowedTypes = new Set([
+      "article",
+      "news",
+      "report",
+      "analysis",
+      "opinion",
+      "editorial",
+      "feature",
+      "interview",
+      "fact_check",
+    ]);
+    const normalized = data.article_type.trim().toLowerCase();
+    dbData.article_type = allowedTypes.has(normalized) ? normalized : "article";
+  }
+  if (typeof data.cover_alt === "string") dbData.cover_alt = data.cover_alt.trim().slice(0, 500) || null;
+  if (typeof data.cover_caption === "string") dbData.cover_caption = data.cover_caption.trim().slice(0, 1000) || null;
+  if (typeof data.cover_credit === "string") dbData.cover_credit = data.cover_credit.trim().slice(0, 300) || null;
+  if (typeof data.cover_source === "string") dbData.cover_source = data.cover_source.trim().slice(0, 500) || null;
+  if (typeof data.public_references === "string") {
+    dbData.public_references = data.public_references.trim().slice(0, 10000) || null;
+  }
 
   // Never accept view_count or like_count from client payloads!
   // Only allow author_id / featured / editorial picks for authorized Admin/Founder/Editor roles.

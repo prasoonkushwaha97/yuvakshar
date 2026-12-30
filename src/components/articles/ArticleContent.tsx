@@ -69,17 +69,31 @@ export default function ArticleContent({ article, isPreview = false, inlineAd = 
         </div>
 
         {/* Cover Image — Full bleed relative to text container */}
-        <div className="relative overflow-hidden mb-10 md:mb-12 aspect-[16/9] bg-gray-100 dark:bg-[#1C1E22] -mx-4 md:mx-0">
-          <Image 
-            src={coverImage} 
-            alt={title}
-            onError={handleImageError}
-            fill
-            priority
-            unoptimized
-            className="object-cover"
-          />
-        </div>
+        <figure className="mb-10 md:mb-12 -mx-4 md:mx-0">
+          <div className="relative overflow-hidden aspect-[16/9] bg-gray-100 dark:bg-[#1C1E22]">
+            <Image
+              src={coverImage}
+              alt={article?.cover_alt?.trim() || title}
+              onError={handleImageError}
+              fill
+              priority
+              unoptimized
+              className="object-cover"
+            />
+          </div>
+          {(article?.cover_caption || article?.cover_credit || article?.cover_source) && (
+            <figcaption className="mt-2 px-4 md:px-0 text-xs font-sans leading-relaxed text-gray-500 dark:text-[#A1A1AA]">
+              {article?.cover_caption && <p>{article.cover_caption}</p>}
+              {(article?.cover_credit || article?.cover_source) && (
+                <p className={article?.cover_caption ? "mt-0.5" : undefined}>
+                  {article?.cover_credit && <span>चित्र श्रेय: {article.cover_credit}</span>}
+                  {article?.cover_credit && article?.cover_source && <span> · </span>}
+                  {article?.cover_source && <span>स्रोत: {article.cover_source}</span>}
+                </p>
+              )}
+            </figcaption>
+          )}
+        </figure>
 
         {/* Main Content Body (AD05 renders only inside eligible published long-form articles) */}
         <div className="font-serif leading-[1.7] md:leading-[1.8] text-[18px] md:text-[20px] text-gray-800 dark:text-gray-200">
@@ -93,6 +107,21 @@ export default function ArticleContent({ article, isPreview = false, inlineAd = 
             <ContentRenderer content={article?.content || ""} />
           )}
         </div>
+
+        {/* Public Sources & References */}
+        {article?.public_references?.trim() && (
+          <section
+            aria-label="स्रोत एवं संदर्भ"
+            className="mt-10 pt-6 border-t border-gray-200 dark:border-[#303238]"
+          >
+            <h2 className="mb-2 font-serif text-sm font-semibold text-gray-900 dark:text-[#F5F5F5]">
+              स्रोत एवं संदर्भ
+            </h2>
+            <p className="whitespace-pre-line font-sans text-sm leading-relaxed text-gray-600 dark:text-[#A1A1AA]">
+              {article.public_references}
+            </p>
+          </section>
+        )}
 
         {/* Bottom metadata and actions */}
         <div className="mt-12 md:mt-16 pt-6 border-t border-gray-200 dark:border-[#303238] flex items-center justify-between text-xs font-sans">
