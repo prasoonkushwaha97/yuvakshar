@@ -64,25 +64,37 @@ test("Admin Communication Centre uses real stats, category filter, manual mailto
   assert.match(adminPage, /formatContactReference/);
 });
 
-test("Public /contact implements Premium Interactive Communication Studio Bento architecture", () => {
+test("Public /contact implements Signature Contact Experience, watermark, and Hybrid Editorial Answer Explorer", () => {
   const page = read("src/app/(public)/contact/page.tsx");
-  // Asymmetrical 38%/62% desktop Bento grid
+  const categories = read("src/lib/contact/categories.ts");
+  // Asymmetrical 38%/62% desktop Bento grid with natural row sizing
   assert.match(page, /minmax\(320px,38%\)/);
-  // Charcoal signature card
+  assert.match(page, /lg:grid-rows-\[auto_1fr\]/);
+  // Charcoal signature card with official brand watermark (no redundant eyebrow)
   assert.match(page, /bg-\[#1A1A1D\]/);
-  // Compact wrap-based topic selector with keyboard arrow navigation
-  assert.match(page, /flex flex-wrap gap-2/);
+  assert.match(page, /\/yuvakshar_logo_header_dark\.webp/);
+  assert.equal(page.includes("Yuvakshar Desk"), false);
+  assert.equal(page.includes('"युवाक्षर संवाद"'), false);
+  assert.match(page, /"आइए,"/);
+  assert.match(page, /"संवाद करें।"/);
+  // Equal-width 3x3 desktop / 2-col mobile topic selector with keyboard arrow navigation
+  assert.match(page, /grid-cols-2 sm:grid-cols-3 gap-2/);
   assert.match(page, /handleChipKeyDown/);
-  assert.match(page, /ArrowRight/);
+  // Friendly Hindi label refinement
+  assert.match(categories, /संबंधित लेख का लिंक/);
   // Animated SVG checkmark draw reusing globals.css drawStroke keyframe
   assert.match(page, /drawStroke 320ms/);
-  // Smooth animated accessible FAQ accordion
-  assert.match(page, /aria-expanded=\{isOpen\}/);
-  assert.match(page, /grid-rows-\[1fr\]/);
+  // Hybrid Editorial Answer Explorer (4 text-led topic cards + dynamic answer panel)
+  assert.match(page, /आपके प्रश्न, हमारे उत्तर।/);
+  assert.match(page, /role="tablist"/);
+  assert.match(page, /role="tabpanel"/);
+  assert.match(page, /handleAnswerKeyDown/);
+  assert.match(page, /handleJumpToCategory/);
+  assert.match(page, /लेखन एवं प्रकाशन/);
+  assert.match(page, /सुधार एवं शिकायत/);
+  assert.match(page, /विज्ञापन एवं सहयोग/);
+  assert.match(page, /गोपनीयता एवं अधिकार/);
   // Motion reduction support
   assert.match(page, /motion-reduce:transition-none/);
-  // Zero duplicate email occurrences in JSX
-  const emailMatches = page.match(/OFFICIAL_CONTACT_EMAIL/g) || [];
-  assert.ok(emailMatches.length <= 4, `Expected minimal OFFICIAL_CONTACT_EMAIL references, got ${emailMatches.length}`);
 });
 

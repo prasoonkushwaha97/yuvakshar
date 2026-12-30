@@ -50,7 +50,7 @@ export const CONTACT_CATEGORIES: readonly ContactCategoryConfig[] = [
     dbLabel: "संपादकीय संवाद",
     extraField: {
       kind: "url",
-      labelHi: "संबंधित लेख URL (वैकल्पिक)",
+      labelHi: "संबंधित लेख का लिंक (वैकल्पिक)",
       labelEn: "Related article URL (optional)",
       placeholderHi: "https://www.yuvakshar.tech/articles/...",
       placeholderEn: "https://www.yuvakshar.tech/articles/...",
@@ -63,7 +63,7 @@ export const CONTACT_CATEGORIES: readonly ContactCategoryConfig[] = [
     dbLabel: "समाचार एवं सुझाव",
     extraField: {
       kind: "url",
-      labelHi: "सहायक स्रोत URL (वैकल्पिक)",
+      labelHi: "सहायक स्रोत का लिंक (वैकल्पिक)",
       labelEn: "Supporting source URL (optional)",
       placeholderHi: "https://...",
       placeholderEn: "https://...",
@@ -76,7 +76,7 @@ export const CONTACT_CATEGORIES: readonly ContactCategoryConfig[] = [
     dbLabel: "प्रकाशन संबंधी प्रश्न",
     extraField: {
       kind: "url",
-      labelHi: "प्रकाशन URL या संदर्भ (वैकल्पिक)",
+      labelHi: "प्रकाशन का लिंक या संदर्भ (वैकल्पिक)",
       labelEn: "Publication URL or reference (optional)",
       placeholderHi: "https://www.yuvakshar.tech/publications/...",
       placeholderEn: "https://www.yuvakshar.tech/publications/...",
@@ -115,7 +115,7 @@ export const CONTACT_CATEGORIES: readonly ContactCategoryConfig[] = [
     dbLabel: "तकनीकी सहायता",
     extraField: {
       kind: "url",
-      labelHi: "प्रभावित पेज URL (वैकल्पिक)",
+      labelHi: "प्रभावित पृष्ठ का लिंक (वैकल्पिक)",
       labelEn: "Affected page URL (optional)",
       placeholderHi: "https://www.yuvakshar.tech/...",
       placeholderEn: "https://www.yuvakshar.tech/...",
@@ -128,7 +128,7 @@ export const CONTACT_CATEGORIES: readonly ContactCategoryConfig[] = [
     dbLabel: "शिकायत एवं सुधार",
     extraField: {
       kind: "url",
-      labelHi: "संबंधित सामग्री URL (वैकल्पिक)",
+      labelHi: "संबंधित सामग्री का लिंक (वैकल्पिक)",
       labelEn: "Related content URL (optional)",
       placeholderHi: "https://www.yuvakshar.tech/...",
       placeholderEn: "https://www.yuvakshar.tech/...",
