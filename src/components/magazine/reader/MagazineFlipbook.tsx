@@ -4,7 +4,13 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import type { PDFDocumentProxy } from "pdfjs-dist";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { BoundedPageRenderCache } from "@/lib/magazine/renderCache";
-import PdfPageCanvas, { prefetchPdfPage } from "./PdfPageCanvas";
+import { RenderPriority } from "@/lib/magazine/renderScheduler";
+import {
+  READER_MOTION_EASINGS,
+  detectMotionTier,
+  getFlipDurationMs,
+} from "@/lib/magazine/readerMotion";
+import PdfPageCanvas, { cancelStalePrefetches, prefetchPdfPage } from "./PdfPageCanvas";
 import {
   clampZoom,
   computeFitScale,
@@ -43,8 +49,6 @@ interface FlipAnimation {
   snapTarget: 0 | 1;
 }
 
-const FLIP_DURATION_MS = 440;
-
 export default function MagazineFlipbook({
   pdfDoc,
   spreads,
@@ -73,7 +77,7 @@ export default function MagazineFlipbook({
   const isDoubleCurrent = currentSpread.length === 2;
   const hasDoubleAnywhere = useMemo(() => spreads.some((s) => s.length === 2), [spreads]);
 
-  // Respect prefers-reduced-motion
+  // Respect prefers-reduced-motion & compute adaptive animation tier
   const [reducedMotion, setReducedMotion] = useState(false);
   useEffect(() => {
     if (typeof window === "undefined" || !window.matchMedia) return;
@@ -83,6 +87,21 @@ export default function MagazineFlipbook({
     mq.addEventListener("change", handler);
     return () => mq.removeEventListener("change", handler);
   }, []);
+
+  const motionTier = useMemo(() => {
+    if (typeof navigator === "undefined") {
+      return detectMotionTier({ reducedMotion, isMobile });
+    }
+    const nav = navigator as Navigator & { deviceMemory?: number; hardwareConcurrency?: number };
+    return detectMotionTier({
+      reducedMotion,
+      deviceMemory: nav.deviceMemory ?? null,
+      hardwareConcurrency: nav.hardwareConcurrency ?? null,
+      isMobile,
+    });
+  }, [reducedMotion, isMobile]);
+
+  const flipDurationMs = useMemo(() => getFlipDurationMs(motionTier), [motionTier]);
 
   // Compute crisp fitted page dimensions based on spread topology
   const baseFitScale = useMemo(
@@ -157,16 +176,28 @@ export default function MagazineFlipbook({
     };
   }, []);
 
-  // Background prefetch of adjacent spreads
+  // Prioritized background prefetch of adjacent spreads (cancels stale lower-priority work)
   useEffect(() => {
+    cancelStalePrefetches(pdfDoc);
+    const nextSpreadPages = spreads[spreadIdx + 1] || [];
+    const prevSpreadPages = spreads[spreadIdx - 1] || [];
     const neighbors = getSpreadNeighborPages(spreads, spreadIdx, isMobile ? 1 : 2);
     if (!neighbors.length) return;
     let cancelled = false;
 
     const run = async () => {
+      for (const p of nextSpreadPages) {
+        if (cancelled) return;
+        void prefetchPdfPage(pdfDoc, p, renderScale, dpr, cache, RenderPriority.NEXT);
+      }
+      for (const p of prevSpreadPages) {
+        if (cancelled) return;
+        void prefetchPdfPage(pdfDoc, p, renderScale, dpr, cache, RenderPriority.PREV);
+      }
       for (const p of neighbors) {
-        if (cancelled) break;
-        await prefetchPdfPage(pdfDoc, p, renderScale, dpr, cache);
+        if (cancelled) return;
+        if (nextSpreadPages.includes(p) || prevSpreadPages.includes(p)) continue;
+        void prefetchPdfPage(pdfDoc, p, renderScale, dpr, cache, RenderPriority.NEARBY);
       }
     };
 
@@ -178,9 +209,9 @@ export default function MagazineFlipbook({
     let idleId: number | undefined;
     let timerId: number | undefined;
     if (win.requestIdleCallback) {
-      idleId = win.requestIdleCallback(() => void run(), { timeout: 350 });
+      idleId = win.requestIdleCallback(() => void run(), { timeout: 280 });
     } else {
-      timerId = window.setTimeout(() => void run(), 120);
+      timerId = window.setTimeout(() => void run(), 90);
     }
 
     return () => {
@@ -204,25 +235,43 @@ export default function MagazineFlipbook({
 
   const triggerTurn = useCallback(
     (direction: "next" | "prev") => {
-      if (isAnimatingRef.current) return;
-      const targetIdx = direction === "next" ? spreadIdx + 1 : spreadIdx - 1;
-      if (targetIdx < 0 || targetIdx >= spreads.length) return;
+      // If a turn is already in flight, commit it immediately instead of dropping rapid clicks
+      let baseIdx = spreadIdx;
+      if (isAnimatingRef.current && flip) {
+        if (animTimerRef.current !== null) {
+          window.clearTimeout(animTimerRef.current);
+          animTimerRef.current = null;
+        }
+        baseIdx = flip.snapTarget === 1 ? flip.targetSpreadIndex : spreadIdx;
+        if (spreads[baseIdx]) onSelectPage(spreads[baseIdx][0]);
+        isAnimatingRef.current = false;
+      } else if (isAnimatingRef.current) {
+        return;
+      }
 
+      const targetIdx = direction === "next" ? baseIdx + 1 : baseIdx - 1;
+      if (targetIdx < 0 || targetIdx >= spreads.length) {
+        setFlip(null);
+        setFadeTransition(false);
+        return;
+      }
+
+      const fromSpread = spreads[baseIdx] || currentSpread;
       const toSpread = spreads[targetIdx];
       isAnimatingRef.current = true;
 
-      if (reducedMotion) {
+      if (motionTier === "reduced") {
         setFadeTransition(true);
         animTimerRef.current = window.setTimeout(() => {
           finishFlip(targetIdx, true);
-        }, 160);
+        }, flipDurationMs);
         return;
       }
 
       // Ensure target faces render immediately before CSS transition starts
       setFlip({
         direction,
-        fromSpread: currentSpread,
+        fromSpread,
         toSpread,
         targetSpreadIndex: targetIdx,
         progress: 0,
@@ -240,9 +289,9 @@ export default function MagazineFlipbook({
 
       animTimerRef.current = window.setTimeout(() => {
         finishFlip(targetIdx, true);
-      }, FLIP_DURATION_MS + 25);
+      }, flipDurationMs + 25);
     },
-    [spreadIdx, spreads, currentSpread, reducedMotion, finishFlip]
+    [spreadIdx, spreads, currentSpread, motionTier, flipDurationMs, flip, finishFlip, onSelectPage]
   );
 
   // Expose animated turn methods to parent bottom-bar controls
@@ -374,7 +423,7 @@ export default function MagazineFlipbook({
       );
       animTimerRef.current = window.setTimeout(() => {
         finishFlip(targetIdx, shouldCommit);
-      }, FLIP_DURATION_MS * 0.85);
+      }, Math.round(flipDurationMs * 0.85));
       return;
     }
 
@@ -626,7 +675,7 @@ export default function MagazineFlipbook({
                     transformOrigin: "left center",
                     transform: `rotateY(${turnAngleDeg}deg)`,
                     transition: flip.settled
-                      ? `transform ${FLIP_DURATION_MS}ms cubic-bezier(0.22, 1, 0.36, 1)`
+                      ? `transform ${flipDurationMs}ms ${READER_MOTION_EASINGS.pageTurn}`
                       : "none",
                   }}
                 >
@@ -721,7 +770,7 @@ export default function MagazineFlipbook({
                     transformOrigin: "left center",
                     transform: `rotateY(${turnAngleDeg * 0.92}deg)`,
                     transition: flip.settled
-                      ? `transform ${FLIP_DURATION_MS}ms cubic-bezier(0.22, 1, 0.36, 1)`
+                      ? `transform ${flipDurationMs}ms ${READER_MOTION_EASINGS.pageTurn}`
                       : "none",
                   }}
                 >
