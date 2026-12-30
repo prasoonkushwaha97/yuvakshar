@@ -69,6 +69,17 @@ export default function ContactPage() {
     setEmail((prev) => prev || currentUser.email || "");
   }, [currentUser]);
 
+  // Honor explicit ?category=<id> deep-links (e.g. /partners -> advertising_collaboration)
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const requested = new URLSearchParams(window.location.search).get("category");
+    if (!requested) return;
+    const match = CONTACT_CATEGORIES.find((c) => c.id === requested && !c.redirectTo);
+    if (match) {
+      setCategoryId(match.id);
+    }
+  }, []);
+
   const activeCategory = useMemo(
     () => CONTACT_CATEGORIES.find((c) => c.id === categoryId) || CONTACT_CATEGORIES[0],
     [categoryId]

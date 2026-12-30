@@ -131,6 +131,7 @@ export const ADMIN_NAV_ITEMS: AdminNavItem[] = [
       "/admin/cms/homepage",
       "/admin/cms/navigation",
       "/admin/cms/seo",
+      "/admin/cms/partners",
       "/admin/categories",
       "/admin/media/banners",
     ],
@@ -293,6 +294,15 @@ export const ADMIN_COMMAND_SHORTCUTS: AdminQuickLink[] = [
     allowedRoles: ["founder", "admin"],
   },
   {
+    id: "shortcut-partners",
+    labelKey: "nav.partners",
+    href: "/admin/cms/partners",
+    icon: Users,
+    parentHref: "/admin/cms/homepage",
+    requiredPermission: "manage_settings",
+    allowedRoles: ["founder", "admin"],
+  },
+  {
     id: "shortcut-audit",
     labelKey: "nav.auditLogs",
     href: "/admin/audit-logs",
@@ -334,6 +344,7 @@ export const ADMIN_SECONDARY_BREADCRUMBS: Array<{ match: string; labelKey: Admin
   { match: "/admin/media/banners", labelKey: "nav.banners", parent: "/admin/cms/homepage" },
   { match: "/admin/cms/ads", labelKey: "nav.ads", parent: "/admin/cms/homepage" },
   { match: "/admin/cms/seo", labelKey: "nav.seo", parent: "/admin/cms/homepage" },
+  { match: "/admin/cms/partners", labelKey: "nav.partners", parent: "/admin/cms/homepage" },
   { match: "/admin/audit-logs", labelKey: "nav.auditLogs", parent: "/admin/users" },
   { match: "/admin/sessions", labelKey: "nav.sessions", parent: "/admin/users" },
   { match: "/admin/users/privacy-requests", labelKey: "nav.privacyRequests", parent: "/admin/users" },
@@ -359,6 +370,7 @@ export const WEBSITE_WORKSPACE_TABS: AdminWorkspaceTab[] = [
   { href: "/admin/categories", labelKey: "nav.categories", allowedRoles: ["founder", "admin", "editor"] },
   { href: "/admin/media/banners", labelKey: "nav.banners", allowedRoles: ["founder", "admin"] },
   { href: "/admin/cms/ads", labelKey: "nav.ads", allowedRoles: ["founder", "admin"] },
+  { href: "/admin/cms/partners", labelKey: "nav.partners", allowedRoles: ["founder", "admin"] },
   { href: "/admin/cms/seo", labelKey: "nav.seo", allowedRoles: ["founder", "admin"] },
 ];
 

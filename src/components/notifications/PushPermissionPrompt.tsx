@@ -27,6 +27,7 @@ export default function PushPermissionPrompt() {
       pathname?.startsWith("/magazine/read/") ||
       pathname?.startsWith("/admin") ||
       pathname?.startsWith("/community/compose") ||
+      pathname === "/partners" ||
       pathname === "/login" ||
       pathname === "/reset-password"
     ) {
