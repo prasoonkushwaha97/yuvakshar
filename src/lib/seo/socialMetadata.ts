@@ -1,11 +1,29 @@
 import type { Metadata } from "next";
 import { CANONICAL_SITE_URL } from "../security/safe.ts";
 
-export const DEFAULT_SOCIAL_IMAGE_PATH = "/og-default.png";
+export const DEFAULT_SOCIAL_IMAGE_PATH = "/og-default-v2.png";
 export const DEFAULT_SOCIAL_IMAGE_URL = `${CANONICAL_SITE_URL}${DEFAULT_SOCIAL_IMAGE_PATH}`;
 export const DEFAULT_SOCIAL_IMAGE_WIDTH = 1200;
 export const DEFAULT_SOCIAL_IMAGE_HEIGHT = 630;
+export const DEFAULT_SOCIAL_IMAGE_TYPE = "image/png";
+
+export const DEFAULT_SOCIAL_SQUARE_IMAGE_PATH = "/og-square-v2.png";
+export const DEFAULT_SOCIAL_SQUARE_IMAGE_URL = `${CANONICAL_SITE_URL}${DEFAULT_SOCIAL_SQUARE_IMAGE_PATH}`;
+
 export const SITE_NAME_HI = "युवाक्षर";
+export const DEFAULT_SITE_TITLE = "युवाक्षर | लेख, समाचार, विश्लेषण, संस्कृति और समाज";
+export const DEFAULT_SITE_DESCRIPTION =
+  "युवाक्षर पर पढ़ें लेख, समाचार, विश्लेषण, संस्कृति, समाज और समसामयिक विषयों पर प्रामाणिक एवं विश्वसनीय हिंदी सामग्री।";
+export const DEFAULT_SOCIAL_IMAGE_ALT = "युवाक्षर — स्वतंत्र हिंदी पत्रकारिता एवं डिजिटल पत्रिका";
+
+export function inferImageMimeType(url: string): string | undefined {
+  const clean = (url || "").split("?")[0].split("#")[0].toLowerCase();
+  if (clean.endsWith(".png")) return "image/png";
+  if (clean.endsWith(".jpg") || clean.endsWith(".jpeg")) return "image/jpeg";
+  if (clean.endsWith(".webp")) return "image/webp";
+  if (clean.endsWith(".gif")) return "image/gif";
+  return undefined;
+}
 
 export function normalizeAbsoluteImageUrl(rawUrl: string | null | undefined): string {
   const trimmed = (rawUrl || "").trim();
@@ -25,7 +43,10 @@ export function normalizeAbsoluteImageUrl(rawUrl: string | null | undefined): st
     const parsed = new URL(trimmed);
     if (parsed.protocol === "https:" || parsed.protocol === "http:") {
       // Never expose private Supabase storage paths in public OG metadata
-      if (parsed.pathname.includes("/storage/v1/object/authenticated/") || parsed.pathname.includes("/storage/v1/object/sign/")) {
+      if (
+        parsed.pathname.includes("/storage/v1/object/authenticated/") ||
+        parsed.pathname.includes("/storage/v1/object/sign/")
+      ) {
         return DEFAULT_SOCIAL_IMAGE_URL;
       }
       if (parsed.protocol === "http:" && parsed.hostname.endsWith("yuvakshar.tech")) {
@@ -61,7 +82,9 @@ export interface SocialMetadataInput {
   imageAlt?: string;
   imageWidth?: number;
   imageHeight?: number;
+  imageType?: string;
   type?: "website" | "article" | "profile";
+  locale?: string;
   publishedTime?: string;
   modifiedTime?: string;
   authors?: string[];
@@ -79,34 +102,43 @@ export function buildSocialMetadata(input: SocialMetadataInput): Metadata {
     : `${CANONICAL_SITE_URL}${input.canonicalPath.startsWith("/") ? "" : "/"}${input.canonicalPath}`;
 
   const safeTitle = cleanMetaText(input.title, SITE_NAME_HI, 110);
-  const safeDescription = cleanMetaText(
-    input.description,
-    "युवाक्षर पर पढ़ें लेख, समाचार, विश्लेषण, संस्कृति, समाज और समसामयिक विषयों पर प्रामाणिक एवं विश्वसनीय हिंदी सामग्री।",
-    190
-  );
+  const safeDescription = cleanMetaText(input.description, DEFAULT_SITE_DESCRIPTION, 190);
 
   const resolvedImage = normalizeAbsoluteImageUrl(input.imageUrl);
   const isDefaultImage = resolvedImage === DEFAULT_SOCIAL_IMAGE_URL;
-  const width = isDefaultImage ? DEFAULT_SOCIAL_IMAGE_WIDTH : input.imageWidth || DEFAULT_SOCIAL_IMAGE_WIDTH;
-  const height = isDefaultImage ? DEFAULT_SOCIAL_IMAGE_HEIGHT : input.imageHeight || DEFAULT_SOCIAL_IMAGE_HEIGHT;
-  const alt = cleanMetaText(input.imageAlt || safeTitle, SITE_NAME_HI, 120);
+  const width = isDefaultImage
+    ? DEFAULT_SOCIAL_IMAGE_WIDTH
+    : input.imageWidth || DEFAULT_SOCIAL_IMAGE_WIDTH;
+  const height = isDefaultImage
+    ? DEFAULT_SOCIAL_IMAGE_HEIGHT
+    : input.imageHeight || DEFAULT_SOCIAL_IMAGE_HEIGHT;
+  const mimeType = isDefaultImage
+    ? DEFAULT_SOCIAL_IMAGE_TYPE
+    : input.imageType || inferImageMimeType(resolvedImage);
+  const alt = cleanMetaText(
+    input.imageAlt || (isDefaultImage ? DEFAULT_SOCIAL_IMAGE_ALT : safeTitle),
+    SITE_NAME_HI,
+    120
+  );
 
   const ogType = input.type || "website";
+  const ogImageDescriptor = {
+    url: resolvedImage,
+    ...(resolvedImage.startsWith("https://") ? { secureUrl: resolvedImage } : {}),
+    width,
+    height,
+    alt,
+    ...(mimeType ? { type: mimeType } : {}),
+  };
 
   const openGraphBase = {
     title: safeTitle,
     description: safeDescription,
     url: canonicalUrl,
     siteName: SITE_NAME_HI,
-    locale: "hi_IN",
-    images: [
-      {
-        url: resolvedImage,
-        width,
-        height,
-        alt,
-      },
-    ],
+    locale: input.locale || "hi_IN",
+    alternateLocale: ["en_US"],
+    images: [ogImageDescriptor],
   };
 
   const openGraph: Metadata["openGraph"] =
@@ -141,7 +173,7 @@ export function buildSocialMetadata(input: SocialMetadataInput): Metadata {
       card: "summary_large_image",
       title: safeTitle,
       description: safeDescription,
-      images: [resolvedImage],
+      images: [{ url: resolvedImage, alt }],
     },
   };
 }

@@ -16,6 +16,16 @@ import {
   getCachedSiteSettings,
 } from "@/lib/queries/publicContent";
 import { CANONICAL_SITE_URL, safeJsonLd } from "@/lib/security/safe";
+import {
+  DEFAULT_SITE_DESCRIPTION,
+  DEFAULT_SITE_TITLE,
+  DEFAULT_SOCIAL_IMAGE_ALT,
+  DEFAULT_SOCIAL_IMAGE_HEIGHT,
+  DEFAULT_SOCIAL_IMAGE_TYPE,
+  DEFAULT_SOCIAL_IMAGE_URL,
+  DEFAULT_SOCIAL_IMAGE_WIDTH,
+  SITE_NAME_HI,
+} from "@/lib/seo/socialMetadata";
 
 // Variable fonts for primary Devanagari & Latin families (minimal preload, zero duplicate external CSS @import)
 const notoSansDeva = Noto_Sans_Devanagari({
@@ -70,13 +80,15 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     metadataBase: new URL(CANONICAL_SITE_URL),
     title: {
-      default: "युवाक्षर | लेख, समाचार, विश्लेषण, संस्कृति और समाज",
-      template: "%s | युवाक्षर",
+      default: DEFAULT_SITE_TITLE,
+      template: `%s | ${SITE_NAME_HI}`,
     },
-    description:
-      "युवाक्षर पर पढ़ें लेख, समाचार, विश्लेषण, संस्कृति, समाज और समसामयिक विषयों पर प्रामाणिक एवं विश्वसनीय हिंदी सामग्री।",
+    description: DEFAULT_SITE_DESCRIPTION,
     keywords:
       "युवाक्षर, Hindi पत्रिका, Youth Expression Hub, Hindi Articles, Career Hub, Indian current affairs, Hindi News",
+    alternates: {
+      canonical: CANONICAL_SITE_URL,
+    },
     manifest: manifestUrl,
     icons: {
       icon: [
@@ -92,28 +104,34 @@ export async function generateMetadata(): Promise<Metadata> {
       ],
     },
     openGraph: {
-      title: "युवाक्षर | लेख, समाचार, विश्लेषण, संस्कृति और समाज",
-      description:
-        "युवाक्षर पर पढ़ें लेख, समाचार, विश्लेषण, संस्कृति, समाज और समसामयिक विषयों पर प्रामाणिक एवं विश्वसनीय हिंदी सामग्री।",
+      title: DEFAULT_SITE_TITLE,
+      description: DEFAULT_SITE_DESCRIPTION,
       url: CANONICAL_SITE_URL,
-      siteName: "युवाक्षर",
+      siteName: SITE_NAME_HI,
       locale: "hi_IN",
+      alternateLocale: ["en_US"],
       type: "website",
       images: [
         {
-          url: `${CANONICAL_SITE_URL}/og-default.png`,
-          width: 1200,
-          height: 630,
-          alt: "युवाक्षर — स्वतंत्र हिंदी पत्रकारिता एवं डिजिटल पत्रिका",
+          url: DEFAULT_SOCIAL_IMAGE_URL,
+          secureUrl: DEFAULT_SOCIAL_IMAGE_URL,
+          width: DEFAULT_SOCIAL_IMAGE_WIDTH,
+          height: DEFAULT_SOCIAL_IMAGE_HEIGHT,
+          type: DEFAULT_SOCIAL_IMAGE_TYPE,
+          alt: DEFAULT_SOCIAL_IMAGE_ALT,
         },
       ],
     },
     twitter: {
       card: "summary_large_image",
-      title: "युवाक्षर | लेख, समाचार, विश्लेषण, संस्कृति और समाज",
-      description:
-        "युवाक्षर पर पढ़ें लेख, समाचार, विश्लेषण, संस्कृति, समाज और समसामयिक विषयों पर प्रामाणिक एवं विश्वसनीय हिंदी सामग्री।",
-      images: [`${CANONICAL_SITE_URL}/og-default.png`],
+      title: DEFAULT_SITE_TITLE,
+      description: DEFAULT_SITE_DESCRIPTION,
+      images: [
+        {
+          url: DEFAULT_SOCIAL_IMAGE_URL,
+          alt: DEFAULT_SOCIAL_IMAGE_ALT,
+        },
+      ],
     },
   };
 }
