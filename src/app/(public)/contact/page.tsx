@@ -34,13 +34,6 @@ import { GuestPrivacyComplaintCard } from "@/components/privacy/GuestPrivacyComp
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
-const INSTITUTIONAL_LINKS = [
-  { href: "/editorial-policy", labelHi: "संपादकीय नीति", labelEn: "Editorial Policy" },
-  { href: "/advertising-policy", labelHi: "विज्ञापन नीति", labelEn: "Advertising Policy" },
-  { href: "/privacy-policy", labelHi: "गोपनीयता नीति", labelEn: "Privacy Policy" },
-  { href: "/about", labelHi: "हमारे बारे में", labelEn: "About Us" },
-] as const;
-
 export default function ContactPage() {
   const { currentUser } = useCms();
   const { locale } = useLanguage();
@@ -932,22 +925,6 @@ export default function ContactPage() {
             )}
           </div>
         </section>
-
-        {/* Compact Shared Bottom Institutional Links Strip */}
-        <nav
-          aria-label={isEn ? "Policies and institutional links" : "नीतियाँ एवं संस्थागत लिंक"}
-          className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 border-t border-[#E4DFD5] dark:border-[#272A31] pt-4 text-[13px] font-medium text-zinc-600 dark:text-[#A1A1AA]"
-        >
-          {INSTITUTIONAL_LINKS.map((item) => (
-            <Link
-              key={item.href}
-              href={item.href}
-              className="hover:text-[#C2410C] dark:hover:text-[#FB923C] transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F97316] rounded"
-            >
-              {isEn ? item.labelEn : item.labelHi}
-            </Link>
-          ))}
-        </nav>
       </div>
     </div>
   );

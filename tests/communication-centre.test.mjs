@@ -96,6 +96,11 @@ test("Public /contact implements final 40:60 Editorial Bento layout with left-co
   assert.match(page, /openFaqId/);
   assert.match(page, /handleFaqCategoryAction/);
   assert.match(page, /motion-reduce:transition-none/);
+  assert.equal(page.includes("INSTITUTIONAL_LINKS"), false);
+  assert.equal(page.includes("/editorial-policy"), false);
+  assert.equal(page.includes("/advertising-policy"), false);
+  assert.equal(page.includes("Policies and institutional links"), false);
+  assert.match(page, /href="\/privacy-policy"/);
 });
 
 test("contactActions enforces honeypot, rate limiting, URL validation, legacy filter mapping, and admin-only notes", () => {
