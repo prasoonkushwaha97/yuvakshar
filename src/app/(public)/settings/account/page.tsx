@@ -8,9 +8,11 @@ import AvatarUploader from "@/components/yuvakshar/AvatarUploader";
 import BannerUploader from "@/components/yuvakshar/BannerUploader";
 import { validateUsername, RESERVED_USERNAMES } from "@/utils/username";
 import { SOCIAL_PLATFORMS } from "@/config/socialPlatforms";
+import { useLanguage } from "@/store/LanguageContext";
 
 export default function AccountSettingsPage() {
   const { currentUser, users } = useCms();
+  const { t } = useLanguage();
   
   const [name, setName] = useState("");
   const [username, setUsername] = useState("");
@@ -160,31 +162,36 @@ export default function AccountSettingsPage() {
 
   return (
     <div className="max-w-2xl">
-      <div className="mb-6">
-        <h2 className="text-xl font-serif font-bold text-slate-900 dark:text-white">अकाउंट सेटिंग्स</h2>
-        <p className="text-sm text-slate-500 mt-1">अपनी प्रोफ़ाइल जानकारी प्रबंधित करें।</p>
+      <div className="mb-5 border-b border-zinc-200 pb-4 dark:border-[#303238]">
+        <h2 className="font-serif text-xl font-bold text-zinc-900 dark:text-[#F5F5F5]">
+          {t("settings.account.title")}
+        </h2>
+        <p className="mt-1 text-sm text-zinc-600 dark:text-[#A1A1AA]">
+          {t("settings.account.subtitle")}
+        </p>
       </div>
 
       {showWarning && (
-        <div className="p-4 bg-amber-50 dark:bg-amber-950/20 text-amber-800 dark:text-amber-300 rounded-xl text-sm flex gap-3 border border-amber-200 dark:border-amber-900/50 mb-6">
-          <AlertCircle className="w-5 h-5 shrink-0 text-amber-600 dark:text-amber-500" />
+        <div className="mb-5 flex gap-3 rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-sm text-amber-800 dark:border-amber-900/50 dark:bg-amber-950/20 dark:text-amber-300">
+          <AlertCircle className="h-5 w-5 shrink-0 text-amber-600 dark:text-amber-500" />
           <div>
-            <p className="font-bold">अधूरी प्रोफ़ाइल (Profile Incomplete)</p>
-            <p className="mt-1">यूट्यूब और अन्य सार्वजनिक सुविधाओं का उपयोग जारी रखने के लिए कृपया एक यूज़रनेम (Username) सेट करें।</p>
+            <p className="font-semibold">{t("settings.account.incompleteTitle")}</p>
+            <p className="mt-0.5 text-xs">{t("settings.account.incompleteDesc")}</p>
           </div>
         </div>
       )}
 
-      <form onSubmit={handleSave} className="space-y-6">
-        
+      <form onSubmit={handleSave} className="space-y-5">
         {/* 1. Avatar Upload System */}
         <div className="space-y-2">
-          <label className="text-sm font-bold text-slate-700 dark:text-slate-300">प्रोफ़ाइल फ़ोटो</label>
+          <label className="block text-sm font-semibold text-zinc-800 dark:text-[#F5F5F5]">
+            {t("settings.account.photo")}
+          </label>
           <AvatarUploader currentAvatarUrl={currentUser.avatar_url || ""} />
         </div>
 
-        {/* 2. Profile Banner Section */}
-        <div className="space-y-2 pt-4 border-t border-slate-200 dark:border-[#303238]">
+        {/* 2. Profile Banner Section (3:1 preserved) */}
+        <div className="space-y-2 border-t border-zinc-200 pt-4 dark:border-[#303238]">
           <BannerUploader
             customBannerUrl={customBannerUrl}
             selectedGalleryBannerId={selectedGalleryBannerId}
@@ -196,23 +203,27 @@ export default function AccountSettingsPage() {
         </div>
 
         {/* Name Field */}
-        <div className="space-y-2 pt-4 border-t border-slate-200 dark:border-[#303238]">
-          <label className="text-sm font-bold text-slate-700 dark:text-slate-300">प्रदर्शन नाम (Display Name) *</label>
+        <div className="space-y-1.5 border-t border-zinc-200 pt-4 dark:border-[#303238]">
+          <label className="block text-sm font-semibold text-zinc-800 dark:text-[#F5F5F5]">
+            {t("settings.account.displayName")} *
+          </label>
           <input
             type="text"
             value={name}
             onChange={(e) => setName(e.target.value)}
-            className="w-full bg-white dark:bg-[#1C1E22] border border-slate-300 dark:border-slate-700 rounded-xl p-3 focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary text-slate-900 dark:text-white"
-            placeholder="आपका पूरा नाम"
+            className="w-full rounded-xl border border-zinc-300 bg-white px-3 py-2.5 text-sm text-zinc-900 focus:border-[#F97316] focus:outline-none focus:ring-1 focus:ring-[#F97316] dark:border-[#303238] dark:bg-[#23252A] dark:text-[#F5F5F5]"
+            placeholder={t("settings.account.displayNamePlaceholder")}
             required
           />
         </div>
 
         {/* Username Field */}
-        <div className="space-y-2">
-          <label className="text-sm font-bold text-slate-700 dark:text-slate-300">यूज़रनेम (Username) *</label>
+        <div className="space-y-1.5">
+          <label className="block text-sm font-semibold text-zinc-800 dark:text-[#F5F5F5]">
+            {t("settings.account.username")} *
+          </label>
           <div className="relative">
-            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 font-mono">@</span>
+            <span className="absolute left-3 top-1/2 -translate-y-1/2 font-mono text-zinc-400">@</span>
             <input
               type="text"
               value={username}
@@ -221,110 +232,120 @@ export default function AccountSettingsPage() {
                 setUsername(val);
                 validateAndCheck(val);
               }}
-              className={`w-full bg-white dark:bg-[#1C1E22] border ${
+              className={`w-full rounded-xl border bg-white py-2.5 pl-8 pr-3 font-mono text-sm text-zinc-900 focus:outline-none focus:ring-1 dark:bg-[#23252A] dark:text-[#F5F5F5] ${
                 usernameError
                   ? "border-red-500 focus:border-red-500 focus:ring-red-500"
                   : usernameSuccess
-                  ? "border-green-500 focus:border-green-500 focus:ring-green-500"
-                  : "border-slate-300 dark:border-slate-700 focus:border-primary focus:ring-primary"
-              } rounded-xl p-3 pl-8 focus:outline-none focus:ring-1 text-slate-900 dark:text-white font-mono`}
+                  ? "border-emerald-500 focus:border-emerald-500 focus:ring-emerald-500"
+                  : "border-zinc-300 focus:border-[#F97316] focus:ring-[#F97316] dark:border-[#303238]"
+              }`}
               placeholder="username"
               required
             />
           </div>
-          
-          {/* Live Profile Preview */}
-          <div className="mt-2 text-xs text-slate-500">
-            Your Public Profile:{" "}
-            <span className="font-mono text-primary font-semibold select-all break-all">
-              https://yuvakshar.tech/u/{username.trim() ? username.toLowerCase() : "username"}
+
+          <div className="text-xs text-zinc-500 dark:text-[#A1A1AA]">
+            {t("settings.account.publicProfile")}:{" "}
+            <span className="select-all break-all font-mono font-semibold text-[#F97316]">
+              https://www.yuvakshar.tech/u/{username.trim() ? username.toLowerCase() : "username"}
             </span>
           </div>
 
-          {/* Validation Messages */}
           {usernameError && (
-            <p className="text-xs text-red-500 font-medium mt-1 flex items-center gap-1">
-              <span className="w-1.5 h-1.5 rounded-full bg-red-500 inline-block" />
+            <p className="flex items-center gap-1 text-xs font-medium text-red-600 dark:text-red-400">
+              <span className="inline-block h-1.5 w-1.5 rounded-full bg-red-500" />
               {usernameError}
             </p>
           )}
           {usernameSuccess && (
-            <p className="text-xs text-green-500 font-medium mt-1 flex items-center gap-1">
-              <span className="w-1.5 h-1.5 rounded-full bg-green-500 inline-block" />
+            <p className="flex items-center gap-1 text-xs font-medium text-emerald-600 dark:text-emerald-400">
+              <span className="inline-block h-1.5 w-1.5 rounded-full bg-emerald-500" />
               {usernameSuccess}
             </p>
           )}
         </div>
 
         {/* Bio Field */}
-        <div className="space-y-2">
-          <label className="text-sm font-bold text-slate-700 dark:text-slate-300">बायो (Bio)</label>
+        <div className="space-y-1.5">
+          <label className="block text-sm font-semibold text-zinc-800 dark:text-[#F5F5F5]">
+            {t("settings.account.bio")}
+          </label>
           <textarea
             value={bio}
             onChange={(e) => setBio(e.target.value)}
-            className="w-full bg-white dark:bg-[#1C1E22] border border-slate-300 dark:border-slate-700 rounded-xl p-3 focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary text-slate-900 dark:text-white h-24"
-            placeholder="अपने बारे में कुछ बताएं..."
+            className="h-24 w-full rounded-xl border border-zinc-300 bg-white p-3 text-sm text-zinc-900 focus:border-[#F97316] focus:outline-none focus:ring-1 focus:ring-[#F97316] dark:border-[#303238] dark:bg-[#23252A] dark:text-[#F5F5F5]"
+            placeholder={t("settings.account.bioPlaceholder")}
           />
         </div>
 
         {/* Location Section */}
-        <div className="space-y-4 pt-4 border-t border-slate-200 dark:border-[#303238]">
-          <label className="text-sm font-bold text-slate-700 dark:text-slate-300 flex items-center gap-2">
-            <MapPin className="w-4 h-4 text-[#F97316]" />
-            <span>स्थान (Location)</span>
+        <div className="space-y-3 border-t border-zinc-200 pt-4 dark:border-[#303238]">
+          <label className="flex items-center gap-2 text-sm font-semibold text-zinc-800 dark:text-[#F5F5F5]">
+            <MapPin className="h-4 w-4 text-[#F97316]" aria-hidden="true" />
+            <span>{t("settings.account.location")}</span>
           </label>
-          
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <div className="space-y-1">
-              <label className="text-xs font-semibold text-slate-500 dark:text-[#A1A1AA]">देश (Country)</label>
+              <label className="text-xs font-medium text-zinc-600 dark:text-[#A1A1AA]">
+                {t("settings.account.country")}
+              </label>
               <input
                 type="text"
                 value={country}
                 onChange={(e) => setCountry(e.target.value)}
                 maxLength={100}
-                className="w-full bg-white dark:bg-[#1C1E22] border border-slate-300 dark:border-slate-700 rounded-xl p-3 text-sm focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary text-slate-900 dark:text-white"
-                placeholder="उदा. भारत"
+                className="w-full rounded-xl border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 focus:border-[#F97316] focus:outline-none focus:ring-1 focus:ring-[#F97316] dark:border-[#303238] dark:bg-[#23252A] dark:text-[#F5F5F5]"
+                placeholder={t("settings.account.countryPlaceholder")}
               />
             </div>
 
             <div className="space-y-1">
-              <label className="text-xs font-semibold text-slate-500 dark:text-[#A1A1AA]">राज्य (State)</label>
+              <label className="text-xs font-medium text-zinc-600 dark:text-[#A1A1AA]">
+                {t("settings.account.state")}
+              </label>
               <input
                 type="text"
                 value={state}
                 onChange={(e) => setState(e.target.value)}
                 maxLength={100}
-                className="w-full bg-white dark:bg-[#1C1E22] border border-slate-300 dark:border-slate-700 rounded-xl p-3 text-sm focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary text-slate-900 dark:text-white"
-                placeholder="उदा. मध्य प्रदेश"
+                className="w-full rounded-xl border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 focus:border-[#F97316] focus:outline-none focus:ring-1 focus:ring-[#F97316] dark:border-[#303238] dark:bg-[#23252A] dark:text-[#F5F5F5]"
+                placeholder={t("settings.account.statePlaceholder")}
               />
             </div>
 
             <div className="space-y-1">
-              <label className="text-xs font-semibold text-slate-500 dark:text-[#A1A1AA]">शहर (City)</label>
+              <label className="text-xs font-medium text-zinc-600 dark:text-[#A1A1AA]">
+                {t("settings.account.city")}
+              </label>
               <input
                 type="text"
                 value={city}
                 onChange={(e) => setCity(e.target.value)}
                 maxLength={100}
-                className="w-full bg-white dark:bg-[#1C1E22] border border-slate-300 dark:border-slate-700 rounded-xl p-3 text-sm focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary text-slate-900 dark:text-white"
-                placeholder="उदा. भोपाल"
+                className="w-full rounded-xl border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 focus:border-[#F97316] focus:outline-none focus:ring-1 focus:ring-[#F97316] dark:border-[#303238] dark:bg-[#23252A] dark:text-[#F5F5F5]"
+                placeholder={t("settings.account.cityPlaceholder")}
               />
             </div>
           </div>
         </div>
 
         {/* Social Links */}
-        <div className="space-y-4 pt-4 border-t border-slate-200 dark:border-[#303238]">
-          <label className="text-sm font-bold text-slate-700 dark:text-slate-300">सोशल लिंक्स (Social Links)</label>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+        <div className="space-y-3 border-t border-zinc-200 pt-4 dark:border-[#303238]">
+          <label className="block text-sm font-semibold text-zinc-800 dark:text-[#F5F5F5]">
+            {t("settings.account.socialLinks")}
+          </label>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             {SOCIAL_PLATFORMS.map((platform) => (
               <div key={platform.key} className="space-y-1">
-                <label className="text-xs font-semibold text-slate-500 dark:text-[#A1A1AA]">{platform.label}</label>
+                <label className="text-xs font-medium text-zinc-600 dark:text-[#A1A1AA]">
+                  {platform.label}
+                </label>
                 <input
                   type="url"
                   value={socialLinks[platform.key] || ""}
                   onChange={(e) => setSocialLinks({ ...socialLinks, [platform.key]: e.target.value })}
-                  className="w-full bg-white dark:bg-[#1C1E22] border border-slate-300 dark:border-slate-700 rounded-xl p-3 text-sm focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary text-slate-900 dark:text-white"
+                  className="w-full rounded-xl border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 focus:border-[#F97316] focus:outline-none focus:ring-1 focus:ring-[#F97316] dark:border-[#303238] dark:bg-[#23252A] dark:text-[#F5F5F5]"
                   placeholder={platform.placeholder}
                 />
               </div>
@@ -333,31 +354,34 @@ export default function AccountSettingsPage() {
         </div>
 
         {errorMsg && (
-          <div className="p-3 bg-red-50 text-red-600 rounded-xl text-sm flex items-center gap-2 border border-red-200">
-            <AlertCircle className="w-4 h-4 shrink-0" />
+          <div
+            role="alert"
+            className="flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700 dark:border-red-900/50 dark:bg-red-950/30 dark:text-red-300"
+          >
+            <AlertCircle className="h-4 w-4 shrink-0" />
             <p>{errorMsg}</p>
           </div>
         )}
 
-        <div className="pt-4 flex items-center justify-between border-t border-slate-200 dark:border-[#303238]">
+        <div className="flex items-center justify-between border-t border-zinc-200 pt-4 dark:border-[#303238]">
           {isSuccess ? (
-            <div className="flex items-center gap-2 text-green-600 font-bold text-sm bg-green-50 px-4 py-2 rounded-xl">
-              <CheckCircle2 className="w-5 h-5" />
-              <span>सेटिंग्स सुरक्षित कर ली गईं</span>
+            <div className="flex items-center gap-2 rounded-xl bg-emerald-50 px-3.5 py-2 text-sm font-medium text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300">
+              <CheckCircle2 className="h-4 w-4" />
+              <span>{t("settings.saved")}</span>
             </div>
           ) : (
-            <div /> // placeholder for spacing
+            <div />
           )}
-          
+
           <button
             type="submit"
             disabled={isLoading || !name.trim() || !username.trim() || !!usernameError}
-            className="bg-primary text-white px-6 py-2.5 rounded-xl font-bold flex items-center gap-2 hover:bg-primary/90 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+            className="inline-flex h-10 items-center gap-2 rounded-xl bg-[#F97316] px-6 text-sm font-semibold text-white transition-colors hover:bg-[#EA580C] disabled:cursor-not-allowed disabled:opacity-50"
           >
             {isLoading ? (
-              <RotateCw className="w-5 h-5 animate-spin" />
+              <RotateCw className="h-4 w-4 animate-spin" />
             ) : (
-              "परिवर्तन सहेजें"
+              t("settings.saveChanges")
             )}
           </button>
         </div>

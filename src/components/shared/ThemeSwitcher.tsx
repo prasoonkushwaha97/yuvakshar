@@ -1,76 +1,47 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React from "react";
 import { Sun, Moon, Laptop } from "lucide-react";
-import { motion } from "framer-motion";
-
-type ThemeOption = "light" | "dark" | "system";
+import { useAppearance } from "@/store/AppearanceContext";
+import { useLanguage } from "@/store/LanguageContext";
+import type { ThemePreference } from "@/lib/preferences/userPreferences";
 
 export default function ThemeSwitcher() {
-  const [theme, setTheme] = useState<ThemeOption>("light");
-  const [mounted, setMounted] = useState(false);
+  const { appearance, setTheme, hydrated } = useAppearance();
+  const { t } = useLanguage();
 
-  useEffect(() => {
-    setMounted(true);
-    const saved = (localStorage.getItem("theme_preference") as ThemeOption) || "system";
-    setTheme(saved);
-    applyTheme(saved);
-  }, []);
+  if (!hydrated) return null;
 
-  const applyTheme = (option: ThemeOption) => {
-    localStorage.setItem("theme_preference", option);
-    if (option === "dark") {
-      document.documentElement.classList.add("dark");
-    } else if (option === "light") {
-      document.documentElement.classList.remove("dark");
-    } else if (option === "system") {
-      const isDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
-      if (isDark) {
-        document.documentElement.classList.add("dark");
-      } else {
-        document.documentElement.classList.remove("dark");
-      }
-    }
-  };
-
-  const handleSelect = (option: ThemeOption) => {
-    setTheme(option);
-    applyTheme(option);
-  };
-
-  if (!mounted) return null;
-
-  const options: { id: ThemeOption; label: string; icon: React.ElementType }[] = [
-    { id: "light", label: "Light", icon: Sun },
-    { id: "dark", label: "Dark", icon: Moon },
-    { id: "system", label: "System", icon: Laptop },
+  const options: { id: ThemePreference; label: string; icon: React.ElementType }[] = [
+    { id: "light", label: t("settings.appearance.themeLight"), icon: Sun },
+    { id: "dark", label: t("settings.appearance.themeDark"), icon: Moon },
+    { id: "system", label: t("settings.appearance.themeSystem"), icon: Laptop },
   ];
 
   return (
-    <div className="relative flex items-center p-1 bg-slate-100 dark:bg-[#131927] border border-slate-200/80 dark:border-[#303238]/80 rounded-2xl w-full">
+    <div
+      role="radiogroup"
+      aria-label={t("settings.appearance.theme")}
+      className="flex w-full items-center gap-1 rounded-xl border border-zinc-200 bg-zinc-100 p-1 dark:border-[#303238] dark:bg-[#23252A]"
+    >
       {options.map((opt) => {
         const Icon = opt.icon;
-        const isSelected = theme === opt.id;
+        const isSelected = appearance.theme === opt.id;
 
         return (
           <button
             key={opt.id}
             type="button"
-            onClick={() => handleSelect(opt.id)}
-            className={`relative flex-1 flex items-center justify-center gap-1.5 py-2 text-xs font-semibold rounded-xl transition-colors z-10 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#F97316] ${
+            role="radio"
+            aria-checked={isSelected}
+            onClick={() => setTheme(opt.id)}
+            className={`flex flex-1 items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F97316] ${
               isSelected
-                ? "text-slate-900 dark:text-white"
-                : "text-slate-500 dark:text-[#A1A1AA] hover:text-slate-700 dark:hover:text-slate-200"
+                ? "bg-white text-zinc-900 shadow-sm dark:bg-[#34363B] dark:text-[#F97316]"
+                : "text-zinc-600 hover:text-zinc-900 dark:text-[#A1A1AA] dark:hover:text-[#F5F5F5]"
             }`}
           >
-            {isSelected && (
-              <motion.div
-                layoutId="theme-switcher-backdrop"
-                className="absolute inset-0 bg-white dark:bg-[#1E293B] rounded-xl shadow-sm border border-slate-200/60 dark:border-slate-700/60 z-[-1]"
-                transition={{ type: "spring", stiffness: 400, damping: 30 }}
-              />
-            )}
-            <Icon className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} />
+            <Icon className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
             <span>{opt.label}</span>
           </button>
         );

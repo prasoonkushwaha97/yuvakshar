@@ -32,7 +32,7 @@ export default function ArticleContent({ article, isPreview = false, inlineAd = 
     : null;
 
   return (
-    <div className="w-full max-w-[720px] mx-auto pt-8 md:pt-12 px-4 md:px-0">
+    <div className="article-reading-surface w-full mx-auto pt-8 md:pt-12 px-4 md:px-0">
       {/* Editorial Column */}
       <article className="w-full">
         {/* Category Tag */}

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import { LanguageProvider } from "@/store/LanguageContext";
+import { AppearanceProvider } from "@/store/AppearanceContext";
 import { CmsProvider } from "@/store/CmsContext";
 import AuthModalLoader from "@/components/yuvakshar/AuthModalLoader";
 import { ToastProvider } from "@/components/ui/ToastProvider";
@@ -195,7 +196,7 @@ export default async function RootLayout({
       <head>
         <script
           dangerouslySetInnerHTML={{
-            __html: `(function(){try{var p=localStorage.getItem('theme_preference')||'system';var d=p==='dark'||(p==='system'&&window.matchMedia('(prefers-color-scheme:dark)').matches);document.documentElement.classList.toggle('dark',d);}catch(e){}})();`,
+            __html: `(function(){try{var r=document.documentElement;var raw=localStorage.getItem('yuvakshar_appearance');var a=raw?JSON.parse(raw):{};var p=a.theme||localStorage.getItem('theme_preference')||'system';var d=p==='dark'||(p==='system'&&window.matchMedia('(prefers-color-scheme:dark)').matches);r.classList.toggle('dark',d);r.setAttribute('data-theme-pref',p);r.setAttribute('data-font-size',a.fontSize||'medium');r.setAttribute('data-reading-width',a.readingWidth||'standard');r.setAttribute('data-reduced-motion',a.reducedMotion?'true':'false');r.setAttribute('data-high-contrast',a.highContrast?'true':'false');var l=localStorage.getItem('yuvakshar_locale');if(l==='en'||l==='hi')r.lang=l;}catch(e){}})();`,
           }}
         />
         <script
@@ -210,11 +211,13 @@ export default async function RootLayout({
           initialHomepageSections={homepageSections}
           initialAds={advertisements}
         >
-          <LanguageProvider>
-            <AuthModalLoader />
-            <main className="flex-grow pt-0">{children}</main>
-            <ToastProvider />
-          </LanguageProvider>
+          <AppearanceProvider>
+            <LanguageProvider>
+              <AuthModalLoader />
+              <main className="flex-grow pt-0">{children}</main>
+              <ToastProvider />
+            </LanguageProvider>
+          </AppearanceProvider>
         </CmsProvider>
 
         <Script

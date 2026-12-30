@@ -630,3 +630,54 @@ html, body {
   height: auto;
   margin: 1.25rem auto;
 }
+
+/* Yuvakshar Unified Appearance Preferences (real scoped CSS effects) */
+.article-reading-surface {
+  margin-left: auto;
+  margin-right: auto;
+  transition: max-width 150ms ease, font-size 150ms ease;
+}
+
+html[data-font-size="small"] .article-reading-surface {
+  font-size: 0.9375rem;
+  line-height: 1.75;
+}
+
+html[data-font-size="medium"] .article-reading-surface {
+  font-size: 1.0625rem;
+  line-height: 1.85;
+}
+
+html[data-font-size="large"] .article-reading-surface {
+  font-size: 1.25rem;
+  line-height: 1.9;
+}
+
+html[data-reading-width="standard"] .article-reading-surface {
+  max-width: 72ch;
+}
+
+html[data-reading-width="wide"] .article-reading-surface {
+  max-width: 96ch;
+}
+
+html[data-reduced-motion="true"] *,
+html[data-reduced-motion="true"] *::before,
+html[data-reduced-motion="true"] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+
+html[data-high-contrast="true"] {
+  --border: #52525b;
+  --input: #52525b;
+  --muted-foreground: #27272a;
+}
+
+html.dark[data-high-contrast="true"] {
+  --border: #71717a;
+  --input: #71717a;
+  --muted-foreground: #e4e4e7;
+}

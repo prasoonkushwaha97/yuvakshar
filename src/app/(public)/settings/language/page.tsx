@@ -1,164 +1,178 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import { getUserSettings, updateUserSettings } from "@/lib/actions/settingsActions";
-import { Globe, Languages, AlertCircle, CheckCircle2, RotateCw } from "lucide-react";
+import { useLanguage } from "@/store/LanguageContext";
+import { normalizeLocale, type AppLocale } from "@/lib/preferences/userPreferences";
+import { Globe, CheckCircle2, AlertCircle, Loader2 } from "lucide-react";
 
 export default function LanguageSettingsPage() {
-  const [language, setLanguage] = useState<any>({
-    interfaceLanguage: "hi",
-    contentLanguage: "hi",
-    bilingualMode: false
-  });
-
+  const { locale, setLocale, t } = useLanguage();
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
-  const [isSuccess, setIsSuccess] = useState(false);
+  const [savedAt, setSavedAt] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState("");
 
   useEffect(() => {
+    let active = true;
     async function load() {
       try {
         const settings = await getUserSettings();
-        if (settings?.language) {
-          setLanguage(settings.language);
+        const serverLang = settings?.language?.interfaceLanguage;
+        if (active && (serverLang === "hi" || serverLang === "en")) {
+          setLocale(normalizeLocale(serverLang));
         }
-      } catch (err) {
-        console.error(err);
+      } catch {
+        // Keep stored local locale if offline
       } finally {
-        setIsLoading(false);
+        if (active) setIsLoading(false);
       }
     }
     load();
-  }, []);
+    return () => {
+      active = false;
+    };
+  }, [setLocale]);
 
-  const handleSave = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setIsSaving(true);
-    setErrorMsg("");
-    try {
-      await updateUserSettings("language", language);
-      setIsSuccess(true);
-      setTimeout(() => setIsSuccess(false), 3000);
-    } catch (error: any) {
-      setErrorMsg(error.message || "Failed to save settings.");
-    } finally {
-      setIsSaving(false);
-    }
-  };
+  const handleSelectLocale = useCallback(
+    async (next: AppLocale) => {
+      setLocale(next);
+      setErrorMsg("");
+      setSavedAt(null);
+      setIsSaving(true);
+      try {
+        await updateUserSettings("language", {
+          interfaceLanguage: next,
+          contentLanguage: next,
+          bilingualMode: false,
+        });
+        setSavedAt(
+          new Date().toLocaleTimeString("en-IN", {
+            hour: "2-digit",
+            minute: "2-digit",
+          })
+        );
+      } catch {
+        setErrorMsg(t("settings.saveError"));
+      } finally {
+        setIsSaving(false);
+      }
+    },
+    [setLocale, t]
+  );
 
   if (isLoading) {
-    return <div className="animate-pulse flex gap-4"><div className="w-8 h-8 bg-slate-200 rounded-full"></div><div className="flex-1 bg-slate-200 h-8 rounded-xl"></div></div>;
+    return (
+      <div className="flex items-center justify-center py-12 text-zinc-400">
+        <Loader2 className="h-5 w-5 animate-spin" />
+      </div>
+    );
   }
 
+  const options: { id: AppLocale; label: string; desc: string }[] = [
+    {
+      id: "hi",
+      label: t("settings.language.hiLabel"),
+      desc: t("settings.language.hiDesc"),
+    },
+    {
+      id: "en",
+      label: t("settings.language.enLabel"),
+      desc: t("settings.language.enDesc"),
+    },
+  ];
+
   return (
-    <div className="max-w-2xl">
-      <div className="mb-6">
-        <h2 className="text-xl font-serif font-bold text-slate-900 dark:text-white flex items-center gap-2">
-          <Globe className="w-5 h-5 text-primary" />
-          भाषा (Language)
-        </h2>
-        <p className="text-sm text-slate-500 mt-1">वेबसाइट की भाषा और पढ़ने के अनुभव को कस्टमाइज़ करें।</p>
+    <div className="max-w-2xl space-y-6">
+      <div className="flex flex-wrap items-start justify-between gap-2 border-b border-zinc-200 pb-4 dark:border-[#303238]">
+        <div>
+          <h2 className="flex items-center gap-2 font-serif text-xl font-bold text-zinc-900 dark:text-[#F5F5F5]">
+            <Globe className="h-5 w-5 text-[#F97316]" aria-hidden="true" />
+            {t("settings.language.title")}
+          </h2>
+          <p className="mt-1 text-sm text-zinc-600 dark:text-[#A1A1AA]">
+            {t("settings.language.subtitle")}
+          </p>
+        </div>
+
+        <div className="flex min-h-[24px] items-center text-xs">
+          {isSaving && (
+            <span className="inline-flex items-center gap-1.5 text-zinc-500 dark:text-[#A1A1AA]">
+              <Loader2 className="h-3.5 w-3.5 animate-spin text-[#F97316]" />
+              {t("settings.saving")}
+            </span>
+          )}
+          {!isSaving && savedAt && (
+            <span className="inline-flex items-center gap-1 text-emerald-700 dark:text-emerald-400">
+              <CheckCircle2 className="h-3.5 w-3.5" />
+              {t("settings.saved")} · {savedAt}
+            </span>
+          )}
+        </div>
       </div>
 
-      <form onSubmit={handleSave} className="space-y-8">
-        
-        {/* Interface Language */}
-        <div className="space-y-4">
-          <label className="text-sm font-bold text-slate-700 dark:text-slate-300">इंटरफ़ेस भाषा (Interface Language)</label>
-          <div className="grid grid-cols-2 gap-4">
-            {[
-              { id: 'hi', label: 'हिंदी', desc: 'डिफ़ॉल्ट' },
-              { id: 'en', label: 'English', desc: 'अंग्रेजी' }
-            ]?.map((opt) => (
+      <section className="space-y-3">
+        <label className="block text-sm font-semibold text-zinc-900 dark:text-[#F5F5F5]">
+          {t("settings.language.interfaceLabel")}
+        </label>
+        <div
+          role="radiogroup"
+          aria-label={t("settings.language.interfaceLabel")}
+          className="grid grid-cols-1 gap-3 sm:grid-cols-2"
+        >
+          {options.map((opt) => {
+            const active = locale === opt.id;
+            return (
               <button
                 key={opt.id}
                 type="button"
-                onClick={() => setLanguage({ ...language, interfaceLanguage: opt.id })}
-                className={`p-4 border rounded-xl text-left transition-all ${
-                  language.interfaceLanguage === opt.id 
-                    ? 'border-primary bg-primary/5' 
-                    : 'border-slate-200 dark:border-[#303238] bg-white dark:bg-[#1C1E22] hover:border-slate-300'
+                role="radio"
+                aria-checked={active}
+                onClick={() => handleSelectLocale(opt.id)}
+                className={`rounded-xl border p-4 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F97316] ${
+                  active
+                    ? "border-[#F97316] bg-[#F97316]/10"
+                    : "border-zinc-200 bg-zinc-50 hover:border-zinc-300 dark:border-[#303238] dark:bg-[#23252A] dark:hover:border-[#40434B]"
                 }`}
               >
-                <div className={`font-bold text-lg ${language.interfaceLanguage === opt.id ? 'text-primary' : 'text-slate-900 dark:text-white'}`}>{opt.label}</div>
-                <div className="text-sm text-slate-500 mt-1">{opt.desc}</div>
+                <div className="flex items-center justify-between gap-2">
+                  <span
+                    className={`text-lg font-bold ${
+                      active
+                        ? "text-[#EA580C] dark:text-[#F97316]"
+                        : "text-zinc-900 dark:text-[#F5F5F5]"
+                    }`}
+                  >
+                    {opt.label}
+                  </span>
+                  {active && (
+                    <span className="rounded-full bg-[#F97316] px-2 py-0.5 text-[11px] font-semibold text-white">
+                      {t("settings.language.activeLabel")}
+                    </span>
+                  )}
+                </div>
+                <p className="mt-1 text-xs text-zinc-600 dark:text-[#A1A1AA]">
+                  {opt.desc}
+                </p>
               </button>
-            ))}
-          </div>
+            );
+          })}
         </div>
 
-        {/* Content Language Preference */}
-        <div className="space-y-4 pt-6 border-t border-slate-200 dark:border-[#303238]">
-          <label className="text-sm font-bold text-slate-700 dark:text-slate-300">सामग्री प्राथमिकता (Content Preference)</label>
-          <div className="grid grid-cols-2 gap-4">
-            {[
-              { id: 'hi', label: 'मुख्य रूप से हिंदी', desc: 'हिंदी लेखों को प्राथमिकता दें' },
-              { id: 'en', label: 'Mainly English', desc: 'Prefer English articles' }
-            ]?.map((opt) => (
-              <button
-                key={opt.id}
-                type="button"
-                onClick={() => setLanguage({ ...language, contentLanguage: opt.id })}
-                className={`p-4 border rounded-xl text-left transition-all ${
-                  language.contentLanguage === opt.id 
-                    ? 'border-primary bg-primary/5' 
-                    : 'border-slate-200 dark:border-[#303238] bg-white dark:bg-[#1C1E22] hover:border-slate-300'
-                }`}
-              >
-                <div className={`font-bold text-lg ${language.contentLanguage === opt.id ? 'text-primary' : 'text-slate-900 dark:text-white'}`}>{opt.label}</div>
-                <div className="text-sm text-slate-500 mt-1">{opt.desc}</div>
-              </button>
-            ))}
-          </div>
-        </div>
+        <p className="rounded-xl border border-zinc-200 bg-zinc-50 p-3 text-xs leading-relaxed text-zinc-600 dark:border-[#303238] dark:bg-[#23252A] dark:text-[#A1A1AA]">
+          {t("settings.language.note")}
+        </p>
+      </section>
 
-        {/* Bilingual Mode */}
-        <div className="bg-white dark:bg-[#1C1E22] border border-slate-200 dark:border-[#303238] rounded-2xl p-6">
-          <div className="flex items-center justify-between">
-            <div className="flex gap-3 pr-4">
-              <Languages className="w-5 h-5 text-slate-400 mt-1" />
-              <div>
-                <h3 className="font-bold text-slate-900 dark:text-white">द्विभाषी मोड (Bilingual Mode)</h3>
-                <p className="text-sm text-slate-500 mt-0.5 leading-relaxed">जहाँ संभव हो, दोनों भाषाओं (हिंदी और अंग्रेजी) में सामग्री प्रदर्शित करें।</p>
-              </div>
-            </div>
-            <label className="relative inline-flex items-center cursor-pointer shrink-0">
-              <input 
-                type="checkbox" 
-                className="sr-only peer"
-                checked={language.bilingualMode}
-                onChange={(e) => setLanguage({...language, bilingualMode: e.target.checked})}
-              />
-              <div className="w-11 h-6 bg-slate-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-primary/20 dark:peer-focus:ring-primary/10 rounded-full peer dark:bg-slate-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-slate-600 peer-checked:bg-primary"></div>
-            </label>
-          </div>
+      {errorMsg && (
+        <div
+          role="alert"
+          className="flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700 dark:border-red-900/50 dark:bg-red-950/30 dark:text-red-300"
+        >
+          <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
+          <p>{errorMsg}</p>
         </div>
-
-        {errorMsg && (
-          <div className="p-3 bg-red-50 text-red-600 rounded-xl text-sm flex items-center gap-2 border border-red-200">
-            <AlertCircle className="w-4 h-4 shrink-0" />
-            <p>{errorMsg}</p>
-          </div>
-        )}
-
-        <div className="pt-4 flex items-center justify-between border-t border-slate-200 dark:border-[#303238]">
-          {isSuccess ? (
-            <div className="flex items-center gap-2 text-green-600 font-bold text-sm bg-green-50 px-4 py-2 rounded-xl">
-              <CheckCircle2 className="w-5 h-5" />
-              <span>सेटिंग्स सुरक्षित कर ली गईं</span>
-            </div>
-          ) : <div />}
-          
-          <button
-            type="submit"
-            disabled={isSaving}
-            className="bg-primary text-white px-6 py-2.5 rounded-xl font-bold flex items-center gap-2 hover:bg-primary/90 transition-all disabled:opacity-50"
-          >
-            {isSaving ? <RotateCw className="w-5 h-5 animate-spin" /> : "परिवर्तन सहेजें"}
-          </button>
-        </div>
-      </form>
+      )}
     </div>
   );
 }
