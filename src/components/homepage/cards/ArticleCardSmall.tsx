@@ -8,6 +8,7 @@ import MetaInfo from "../shared/MetaInfo";
 import { formatDisplayDate } from "@/utils/date";
 import { getArticleUrl } from "@/utils/routes";
 import { getArticleImage, handleImageError } from "@/utils/imageHelper";
+import { useLanguage } from "@/store/LanguageContext";
 
 interface ArticleCardSmallProps {
   article: any;
@@ -22,11 +23,12 @@ export default function ArticleCardSmall({
   indexNumber,
   className = ""
 }: ArticleCardSmallProps) {
+  const { getCategoryLabel } = useLanguage();
   if (!article) return null;
 
   const title = stripMarkdown(article.title || article.title_hi || "");
   const imageUrl = getArticleImage(article);
-  const cleanDate = formatDisplayDate(article.date);
+  const categoryLabel = getCategoryLabel(article.category);
 
   return (
     <div className={`group flex gap-3.5 p-2 rounded-xl bg-transparent hover:bg-stone-50 dark:hover:bg-zinc-900/50 border-b border-slate-100/80 dark:border-[#303238]/60 last:border-b-0 hover:-translate-y-0.5 transition-all duration-200 ${className}`}>
@@ -44,7 +46,7 @@ export default function ArticleCardSmall({
 
       <div className="flex-grow min-w-0">
         <div className="flex items-center text-[10px] uppercase tracking-wider font-extrabold text-[#F97316] mb-1">
-          <span>{article.category}</span>
+          <span>{categoryLabel}</span>
         </div>
 
         <Link href={getArticleUrl(article)} className="block min-h-0">

@@ -9,6 +9,7 @@ import GlassCard from "@/components/yuvakshar/GlassCard";
 import { stripMarkdown } from "@/lib/markdown";
 import { getArticleUrl } from "@/utils/routes";
 import { getArticleImage, handleImageError } from "@/utils/imageHelper";
+import { useLanguage } from "@/store/LanguageContext";
 import type { Article } from "@/store/types";
 
 interface CategoryDetailClientProps {
@@ -33,6 +34,8 @@ export default function CategoryDetailClient({
   sub: subProp,
   initialArticles,
 }: CategoryDetailClientProps) {
+  const { getCategoryLabel } = useLanguage();
+  const localizedCategoryName = getCategoryLabel({ slug, name: categoryName }, categoryName);
   const [clientSub, setClientSub] = useState<string | null>(subProp ?? null);
   useEffect(() => {
     if (subProp !== undefined) {
@@ -89,13 +92,13 @@ export default function CategoryDetailClient({
           {subLabel ? (
             <>
               <Link href={`/category/${encodeURIComponent(slug)}`} className="hover:text-primary transition-colors">
-                {categoryName}
+                {localizedCategoryName}
               </Link>
               <span className="text-slate-400">/</span>
               <span className="text-foreground dark:text-slate-200 font-semibold">{subLabel}</span>
             </>
           ) : (
-            <span className="text-foreground dark:text-slate-200 font-semibold">{categoryName}</span>
+            <span className="text-foreground dark:text-slate-200 font-semibold">{localizedCategoryName}</span>
           )}
         </div>
         <Link href="/" className="inline-flex items-center space-x-1 hover:text-primary transition-colors font-medium">
@@ -106,7 +109,7 @@ export default function CategoryDetailClient({
 
       <header className="space-y-1">
         <h1 className="font-serif text-2xl md:text-3xl font-bold text-foreground font-hindi">
-          {subLabel ? `${categoryName} — ${subLabel}` : categoryName}
+          {subLabel ? `${localizedCategoryName} — ${subLabel}` : localizedCategoryName}
         </h1>
         {categoryDescription && (
           <p className="text-sm text-slate-600 dark:text-[#A1A1AA] font-hindi">{categoryDescription}</p>
@@ -162,7 +165,7 @@ export default function CategoryDetailClient({
                       className="object-cover hover:scale-105 transition-transform duration-500 brightness-95"
                     />
                     <div className="absolute top-3 left-3 bg-background border border-border px-2.5 py-0.5 rounded text-[9px] text-primary font-bold tracking-wider uppercase">
-                      {categoryName}
+                      {localizedCategoryName}
                     </div>
                   </Link>
 

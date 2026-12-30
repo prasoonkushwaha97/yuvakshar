@@ -5,7 +5,7 @@ import path from "node:path";
 
 const read = (rel) => fs.readFileSync(path.resolve(process.cwd(), rel), "utf8");
 
-test("/current-affairs uses compact editorial architecture without legacy GlassCard, gold theme, or fake bookmarks", () => {
+test("/current-affairs uses compact editorial architecture without visible heading, legacy GlassCard, gold theme, or fake bookmarks", () => {
   const page = read("src/app/(public)/current-affairs/page.tsx");
   const layout = read("src/app/(public)/current-affairs/layout.tsx");
 
@@ -16,10 +16,17 @@ test("/current-affairs uses compact editorial architecture without legacy GlassC
   assert.equal(page.includes("ArrowRight"), false);
   assert.equal(page.includes("No analytical papers found"), false);
 
-  // Required editorial structure & localization
+  // Accessible sr-only heading (no visible redundant heading)
+  assert.match(page, /<h1 className="sr-only">/);
+  assert.equal(page.includes("<header>"), false);
   assert.match(page, /समसामयिकी/);
   assert.match(page, /Current Affairs/);
-  assert.match(page, /सभी/);
+
+  // Centralized category localization & locale-aware dates
+  assert.match(page, /getCategoryLabel/);
+  assert.match(page, /formatDisplayDate\(article\.date, locale\)/);
+
+  // Required editorial structure & functionality
   assert.match(page, /toggleBookmark/);
   assert.match(page, /openAuthModal/);
   assert.match(page, /FeaturedEditorialCard/);
@@ -33,4 +40,43 @@ test("/current-affairs uses compact editorial architecture without legacy GlassC
 
   // SEO canonical metadata
   assert.match(layout, /canonical: "https:\/\/www\.yuvakshar\.tech\/current-affairs"/);
+});
+
+test("centralized category localization covers all required Hindi/English mappings and delegates through LanguageContext", () => {
+  const catModule = read("src/lib/i18n/categories.ts");
+  const langCtx = read("src/store/LanguageContext.tsx");
+  const badge = read("src/components/homepage/shared/CategoryBadge.tsx");
+  const dateUtil = read("src/utils/date.ts");
+
+  const requiredPairs = [
+    ["सभी", "All"],
+    ["समाचार", "News"],
+    ["राजनीति", "Politics"],
+    ["पर्यावरण", "Environment"],
+    ["विज्ञान", "Science"],
+    ["तकनीक", "Technology"],
+    ["इतिहास", "History"],
+    ["साहित्य", "Literature"],
+    ["संस्कृति", "Culture"],
+    ["शिक्षा", "Education"],
+    ["विशेष लेख", "Featured Articles"],
+  ];
+
+  for (const [hi, en] of requiredPairs) {
+    assert.ok(catModule.includes(`hi: "${hi}"`), `Missing Hindi category label: ${hi}`);
+    assert.ok(catModule.includes(`en: "${en}"`), `Missing English category label: ${en}`);
+  }
+
+  assert.match(langCtx, /CATEGORY_TRANSLATIONS_HI/);
+  assert.match(langCtx, /CATEGORY_TRANSLATIONS_EN/);
+  assert.match(langCtx, /getCategoryLabel/);
+
+  // CategoryBadge must delegate to LanguageContext without duplicate inline map
+  assert.match(badge, /getCategoryLabel/);
+  assert.equal(badge.includes("categoryTranslations"), false);
+
+  // formatDisplayDate supports locale switching
+  assert.match(dateUtil, /locale: "hi" \| "en" = "hi"/);
+  assert.match(dateUtil, /en-IN/);
+  assert.match(dateUtil, /hi-IN/);
 });

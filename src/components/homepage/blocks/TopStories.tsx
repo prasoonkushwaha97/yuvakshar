@@ -13,7 +13,7 @@ import MetaInfo from "../shared/MetaInfo";
 import { getArticleImage, handleImageError } from "@/utils/imageHelper";
 
 export default function TopStories() {
-  const { locale } = useLanguage();
+  const { locale, getCategoryLabel } = useLanguage();
   const { articles } = useCms();
 
   const published = articles
@@ -68,7 +68,7 @@ export default function TopStories() {
                 <Image src={imageUrl} alt={title} onError={handleImageError} className="w-full h-full object-cover group-hover:scale-[1.01] transition-transform duration-700 ease-out" loading="lazy" fill unoptimized />
                 <div className="absolute top-3 left-3 z-10">
                   <span className="bg-[#f97316] text-white text-[9px] font-sans font-black uppercase tracking-wider px-2 py-0.5 rounded-full">
-                    {art.category || "समाचार"}
+                    {getCategoryLabel(art.category || "समाचार")}
                   </span>
                 </div>
               </Link>

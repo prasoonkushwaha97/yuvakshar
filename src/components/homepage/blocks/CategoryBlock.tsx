@@ -6,6 +6,7 @@ import SectionTitle from "../shared/SectionTitle";
 import ArticleCardLarge from "../cards/ArticleCardLarge";
 import ArticleCardMedium from "../cards/ArticleCardMedium";
 import SectionContainer from "../layout/SectionContainer";
+import { useLanguage } from "@/store/LanguageContext";
 
 interface CategoryBlockProps {
   categoryName: string; // Hindi name matching category field, e.g. "शिक्षा", "साहित्य"
@@ -16,6 +17,7 @@ interface CategoryBlockProps {
 
 export default function CategoryBlock({ categoryName, englishName, limit = 4, excludeIds = [] }: CategoryBlockProps) {
   const { articles } = useCms();
+  const { getCategoryLabel } = useLanguage();
 
   const categoryArticles = articles
     .filter((art: any) => art.status === "Published")
@@ -31,12 +33,13 @@ export default function CategoryBlock({ categoryName, englishName, limit = 4, ex
 
   const featured = categoryArticles[0];
   const secondary = categoryArticles.slice(1, limit);
+  const displayTitle = getCategoryLabel({ name: categoryName, name_en: englishName });
 
   return (
     <SectionContainer bgClassName="bg-[#FAFAF9] dark:bg-[#101114]">
       <div className="w-full py-0.5">
       {/* Category Section Header */}
-      <SectionTitle title={categoryName} link={`/category/${encodeURIComponent(categoryName)}`} />
+      <SectionTitle title={displayTitle} link={`/category/${encodeURIComponent(categoryName)}`} />
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-stretch">
         {/* Left Column: 1 Featured Story */}

@@ -2,6 +2,7 @@
 
 import React, { useState, useMemo } from "react";
 import { useCms } from "@/store/CmsContext";
+import { useLanguage } from "@/store/LanguageContext";
 import { Bookmark, Lock, Search, Filter } from "lucide-react";
 import MetaInfo from "@/components/homepage/shared/MetaInfo";
 import Image from "next/image";
@@ -11,6 +12,8 @@ import { getArticleImage, handleImageError } from "@/utils/imageHelper";
 
 export default function BookmarksPage() {
   const { currentUser, articles, toggleBookmark } = useCms();
+  const { locale, getCategoryLabel } = useLanguage();
+  const isEn = locale === "en";
   const [searchQuery, setSearchQuery] = useState("");
   const [filterCategory, setFilterCategory] = useState("all");
 
@@ -78,9 +81,9 @@ export default function BookmarksPage() {
                   onChange={(e) => setFilterCategory(e.target.value)}
                   className="w-full pl-10 pr-4 py-3 bg-white dark:bg-[#1C1E22] border border-slate-200 dark:border-[#303238] rounded-xl appearance-none focus:ring-2 focus:ring-primary outline-none"
                 >
-                  <option value="all">सभी श्रेणियां</option>
+                  <option value="all">{isEn ? "All Categories" : "सभी श्रेणियां"}</option>
                   {categories?.map(c => (
-                    <option key={c} value={c}>{c}</option>
+                    <option key={c} value={c}>{getCategoryLabel(c)}</option>
                   ))}
                 </select>
               </div>
@@ -102,7 +105,7 @@ export default function BookmarksPage() {
                       <Image src={getArticleImage(article)} alt={article.title} onError={handleImageError} fill className="object-cover group-hover:scale-105 transition-transform duration-500" />
                       {article.category && (
                         <span className="absolute top-3 left-3 bg-primary text-white text-[10px] font-bold uppercase tracking-wider px-2 py-1 rounded">
-                          {article.category}
+                          {getCategoryLabel(article.category)}
                         </span>
                       )}
                     </div>

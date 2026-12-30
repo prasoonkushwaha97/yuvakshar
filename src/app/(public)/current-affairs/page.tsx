@@ -63,15 +63,18 @@ function EditorialBookmarkButton({
 
 function FeaturedEditorialCard({
   article,
+  categoryLabel,
   isBookmarked,
-  isEn,
+  locale,
   onToggleBookmark,
 }: {
   article: Article;
+  categoryLabel: string;
   isBookmarked: boolean;
-  isEn: boolean;
+  locale: "hi" | "en";
   onToggleBookmark: (id: string) => void;
 }) {
+  const isEn = locale === "en";
   const url = getArticleUrl(article);
   const title = stripMarkdown(article.title || "");
   const summary = stripMarkdown(article.summary || "");
@@ -101,9 +104,9 @@ function FeaturedEditorialCard({
 
         <div className="flex flex-col justify-between p-5 sm:p-6 lg:p-7 lg:col-span-5">
           <div className="space-y-2.5">
-            {article.category && (
+            {categoryLabel && (
               <p className="text-[12px] font-semibold tracking-wide text-[#C2410C] dark:text-[#FB923C]">
-                {article.category}
+                {categoryLabel}
               </p>
             )}
 
@@ -136,7 +139,7 @@ function FeaturedEditorialCard({
                 ·
               </span>
               <time dateTime={article.date} className="whitespace-nowrap">
-                {formatDisplayDate(article.date)}
+                {formatDisplayDate(article.date, locale)}
               </time>
             </div>
 
@@ -155,15 +158,18 @@ function FeaturedEditorialCard({
 
 function EditorialArticleCard({
   article,
+  categoryLabel,
   isBookmarked,
-  isEn,
+  locale,
   onToggleBookmark,
 }: {
   article: Article;
+  categoryLabel: string;
   isBookmarked: boolean;
-  isEn: boolean;
+  locale: "hi" | "en";
   onToggleBookmark: (id: string) => void;
 }) {
+  const isEn = locale === "en";
   const url = getArticleUrl(article);
   const title = stripMarkdown(article.title || "");
   const summary = stripMarkdown(article.summary || "");
@@ -192,9 +198,9 @@ function EditorialArticleCard({
 
       <div className="flex flex-1 flex-col p-4">
         <div className="space-y-2">
-          {article.category && (
+          {categoryLabel && (
             <p className="text-[11.5px] font-semibold tracking-wide text-[#C2410C] dark:text-[#FB923C]">
-              {article.category}
+              {categoryLabel}
             </p>
           )}
 
@@ -227,7 +233,7 @@ function EditorialArticleCard({
               ·
             </span>
             <time dateTime={article.date} className="whitespace-nowrap shrink-0">
-              {formatDisplayDate(article.date)}
+              {formatDisplayDate(article.date, locale)}
             </time>
           </div>
 
@@ -246,11 +252,10 @@ function EditorialArticleCard({
 function CurrentAffairsSkeleton() {
   return (
     <div className="bg-[#F7F5F0] dark:bg-[#111214] min-h-[70vh]">
-      <div className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
-        <div className="h-9 w-40 rounded-lg bg-zinc-200/70 dark:bg-[#23252A] animate-pulse" />
-        <div className="flex gap-2 overflow-hidden">
+      <div className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8 pt-4 sm:pt-5 lg:pt-6 pb-8 space-y-5">
+        <div className="flex gap-2 overflow-hidden pb-2 border-b border-[#E4DFD5] dark:border-[#272A31]">
           {Array.from({ length: 6 }).map((_, i) => (
-            <div key={i} className="h-9 w-20 shrink-0 rounded-full bg-zinc-200/70 dark:bg-[#23252A] animate-pulse" />
+            <div key={i} className="h-8 w-20 shrink-0 rounded-full bg-zinc-200/70 dark:bg-[#23252A] animate-pulse" />
           ))}
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 lg:gap-6">
@@ -276,7 +281,7 @@ function CurrentAffairsSkeleton() {
 function CurrentAffairsPageContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { locale } = useLanguage();
+  const { locale, getCategoryLabel } = useLanguage();
   const isEn = locale === "en";
 
   const {
@@ -364,22 +369,19 @@ function CurrentAffairsPageContent() {
 
   return (
     <div className="min-h-[70vh] bg-[#F7F5F0] dark:bg-[#111214] text-zinc-900 dark:text-[#F5F5F5] transition-colors duration-200 motion-reduce:transition-none">
-      <div className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8 py-6 sm:py-8 lg:py-9 space-y-5 sm:space-y-6">
-        {/* Compact Page Heading */}
-        <header>
-          <h1 className="font-serif text-[28px] sm:text-[34px] lg:text-[38px] font-bold tracking-tight leading-[1.15] text-zinc-900 dark:text-[#F5F5F5]">
-            {isEn ? "Current Affairs" : "समसामयिकी"}
-          </h1>
-        </header>
+      <div className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8 pt-4 sm:pt-5 lg:pt-6 pb-8 space-y-5">
+        <h1 className="sr-only">
+          {isEn ? "Current Affairs" : "समसामयिकी"}
+        </h1>
 
         {/* Clean Horizontal Category Navigation */}
         <nav
           aria-label={isEn ? "Article categories" : "लेख श्रेणियाँ"}
-          className="flex items-center gap-2 overflow-x-auto pb-2 border-b border-[#E4DFD5] dark:border-[#272A31] scrollbar-none"
+          className="flex items-center gap-2 overflow-x-auto pb-2.5 border-b border-[#E4DFD5] dark:border-[#272A31] scrollbar-none"
         >
           {categories.map((cat) => {
             const active = selectedCategory === cat;
-            const displayLabel = cat === ALL_CATEGORY ? (isEn ? "All" : "सभी") : cat;
+            const displayLabel = getCategoryLabel(cat);
             return (
               <button
                 key={cat}
@@ -422,8 +424,9 @@ function CurrentAffairsPageContent() {
             {leadArticle && (
               <FeaturedEditorialCard
                 article={leadArticle}
+                categoryLabel={getCategoryLabel(leadArticle.category)}
                 isBookmarked={bookmarkedIds.has(leadArticle.id)}
-                isEn={isEn}
+                locale={locale}
                 onToggleBookmark={handleBookmark}
               />
             )}
@@ -435,8 +438,9 @@ function CurrentAffairsPageContent() {
                   <EditorialArticleCard
                     key={art.id}
                     article={art}
+                    categoryLabel={getCategoryLabel(art.category)}
                     isBookmarked={bookmarkedIds.has(art.id)}
-                    isEn={isEn}
+                    locale={locale}
                     onToggleBookmark={handleBookmark}
                   />
                 ))}

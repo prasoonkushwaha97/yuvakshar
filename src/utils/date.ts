@@ -1,20 +1,25 @@
-export function formatDisplayDate(dateStr: string): string {
+export function formatDisplayDate(
+  dateStr: string,
+  locale: "hi" | "en" = "hi"
+): string {
   if (!dateStr) return "";
-  
-  // If it's a raw ISO date string
-  if (dateStr.includes("-") && dateStr.includes("T")) {
+
+  const intlLocale = locale === "en" ? "en-IN" : "hi-IN";
+
+  // Parse ISO timestamps or YYYY-MM-DD date strings cleanly
+  if (dateStr.includes("-") && (dateStr.includes("T") || /^\d{4}-\d{2}-\d{2}/.test(dateStr))) {
     try {
       const d = new Date(dateStr);
       if (!isNaN(d.getTime())) {
-        return d.toLocaleDateString("hi-IN", {
+        return d.toLocaleDateString(intlLocale, {
           day: "numeric",
           month: "long",
-          year: "numeric"
+          year: "numeric",
         });
       }
     } catch (e) {}
   }
-  
+
   // Otherwise split by comma if formatted previously
   return dateStr.split(",")[0] || "";
 }
