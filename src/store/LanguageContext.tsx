@@ -8,6 +8,12 @@ import {
   readStoredLocale,
   type AppLocale,
 } from "@/lib/preferences/userPreferences";
+import {
+  CATEGORY_TRANSLATIONS_EN,
+  CATEGORY_TRANSLATIONS_HI,
+  getLocalizedCategoryLabel,
+  type CategoryLike,
+} from "@/lib/i18n/categories";
 
 type Locale = AppLocale;
 
@@ -15,11 +21,13 @@ interface LanguageContextProps {
   locale: Locale;
   setLocale: (locale: Locale) => void;
   t: (key: string) => string;
+  getCategoryLabel: (input: string | CategoryLike | null | undefined, fallback?: string) => string;
   hydrated: boolean;
 }
 
 const translations: Record<Locale, Record<string, string>> = {
   hi: {
+    ...CATEGORY_TRANSLATIONS_HI,
     // Nav Links
     "nav.home": "मुख्य पृष्ठ",
     "nav.news": "समाचार",
@@ -278,6 +286,7 @@ const translations: Record<Locale, Record<string, string>> = {
     "settings.security.roleLabel": "वर्तमान भूमिका",
   },
   en: {
+    ...CATEGORY_TRANSLATIONS_EN,
     // Nav Links
     "nav.home": "Home",
     "nav.news": "News",
@@ -576,8 +585,17 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
     [locale]
   );
 
+  const getCategoryLabel = useCallback(
+    (input: string | CategoryLike | null | undefined, fallback = ""): string => {
+      return getLocalizedCategoryLabel(input, locale, fallback);
+    },
+    [locale]
+  );
+
   return (
-    <LanguageContext.Provider value={{ locale, setLocale: changeLocale, t: translate, hydrated }}>
+    <LanguageContext.Provider
+      value={{ locale, setLocale: changeLocale, t: translate, getCategoryLabel, hydrated }}
+    >
       {children}
     </LanguageContext.Provider>
   );

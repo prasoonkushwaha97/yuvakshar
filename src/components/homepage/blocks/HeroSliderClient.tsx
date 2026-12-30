@@ -9,6 +9,7 @@ import { getArticleUrl } from "@/utils/routes";
 import { getArticleImage, handleImageError } from "@/utils/imageHelper";
 import Avatar from "@/components/shared/Avatar";
 import AuthorLink from "@/components/shared/AuthorLink";
+import { useLanguage } from "@/store/LanguageContext";
 
 interface HeroSliderClientProps {
   slides: any[];
@@ -20,6 +21,7 @@ interface HeroSliderClientProps {
  * eliminating client-side loading skeletons, framer-motion LCP delay, and auth blocking.
  */
 export default function HeroSliderClient({ slides, editorialStack }: HeroSliderClientProps) {
+  const { locale, getCategoryLabel } = useLanguage();
   const [currentIndex, setCurrentIndex] = useState(0);
 
   const nextSlide = () => {
@@ -53,7 +55,7 @@ export default function HeroSliderClient({ slides, editorialStack }: HeroSliderC
   const summary = rawSummary.length > 160 ? `${rawSummary.substring(0, 160)}...` : rawSummary;
   const pubDate = currentArticle.published_at || currentArticle.created_at;
   const formattedDate = pubDate
-    ? new Date(pubDate).toLocaleDateString("hi-IN", {
+    ? new Date(pubDate).toLocaleDateString(locale === "en" ? "en-IN" : "hi-IN", {
         year: "numeric",
         month: "long",
         day: "numeric",
@@ -70,7 +72,7 @@ export default function HeroSliderClient({ slides, editorialStack }: HeroSliderC
           {/* Category Badge */}
           <div className="absolute top-5 left-5 md:top-6 md:left-6 lg:top-8 lg:left-8 z-30">
             <span className="bg-[#c2410c] text-white text-[11px] md:text-xs font-sans font-bold uppercase tracking-widest px-4 py-1.5 md:py-2 rounded-lg shadow-md">
-              {currentArticle.category || "मुख्य समाचार"}
+              {getCategoryLabel(currentArticle.category || "मुख्य समाचार")}
             </span>
           </div>
 

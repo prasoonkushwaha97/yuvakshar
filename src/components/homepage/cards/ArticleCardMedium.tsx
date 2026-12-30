@@ -8,6 +8,7 @@ import MetaInfo from "../shared/MetaInfo";
 import { formatDisplayDate } from "@/utils/date";
 import { getArticleUrl } from "@/utils/routes";
 import { getArticleImage, handleImageError } from "@/utils/imageHelper";
+import { useLanguage } from "@/store/LanguageContext";
 
 interface ArticleCardMediumProps {
   article: any;
@@ -15,11 +16,12 @@ interface ArticleCardMediumProps {
 }
 
 export default function ArticleCardMedium({ article, showImage = true }: ArticleCardMediumProps) {
+  const { getCategoryLabel } = useLanguage();
   if (!article) return null;
 
   const title = stripMarkdown(article.title || article.title_hi || "");
   const imageUrl = getArticleImage(article);
-  const cleanDate = formatDisplayDate(article.date);
+  const categoryLabel = getCategoryLabel(article.category || "समाचार");
 
   return (
     <div className="group flex flex-col h-full bg-white dark:bg-[#1C1E22]/40 rounded-2xl p-3 border border-slate-200/60 dark:border-[#303238]/50 hover:border-[#f97316]/30 dark:hover:border-[#f97316]/30 hover:-translate-y-1 hover:shadow-md transition-all duration-300">
@@ -35,7 +37,7 @@ export default function ArticleCardMedium({ article, showImage = true }: Article
         <div className="flex flex-col min-h-0 px-0.5">
           {/* Category Row */}
           <div className="flex items-center mb-1.5 text-[11px] uppercase tracking-wider font-bold text-[#C2410C] dark:text-[#FB923C] w-full overflow-hidden">
-            <span className="truncate">{article.category || "समाचार"}</span>
+            <span className="truncate">{categoryLabel}</span>
           </div>
 
           {/* Title */}
