@@ -13,7 +13,7 @@ import { openCreateSheet } from "./GlobalCreateSheet";
 export default function MobileBottomNav() {
   const pathname = usePathname();
   const router = useRouter();
-  const { locale } = useLanguage();
+  const { locale, t } = useLanguage();
   const { currentUser } = useCms();
 
   const [visible, setVisible] = useState(true);
@@ -97,7 +97,7 @@ export default function MobileBottomNav() {
 
   return (
     <nav
-      aria-label="मोबाइल मुख्य नेविगेशन"
+      aria-label={t("mobileNav.aria")}
       className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 dark:bg-[#101114]/95 border-t border-slate-200/80 dark:border-[#303238] backdrop-blur-md transition-transform duration-200"
       style={{
         transform: visible ? "translateY(0)" : "translateY(100%)",
@@ -119,7 +119,7 @@ export default function MobileBottomNav() {
               }
             }}
             className="flex items-center justify-center w-11 h-11 bg-[#f97316] hover:bg-[#ea580c] text-white rounded-full shadow-sm active:scale-95 transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[#f97316] cursor-pointer"
-            aria-label={isChaupal ? "चौपाल में नई प्रस्तुति बनाएँ" : "नई सामग्री बनाएँ"}
+            aria-label={isChaupal ? t("mobileNav.createChaupal") : t("mobileNav.create")}
           >
             <Plus className="w-5 h-5" strokeWidth={2.25} />
           </button>

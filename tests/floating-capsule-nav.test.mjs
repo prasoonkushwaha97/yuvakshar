@@ -59,7 +59,7 @@ test("AppHeader integrates FloatingCapsuleNav, removes framer-motion, deduplicat
   assert.match(src, /<FloatingCapsuleNav/);
   assert.match(src, /new Set\(/, "Should deduplicate injected categories");
   assert.match(src, /yuvakshar_logo_header\.webp/, "Official logo preserved");
-  assert.match(src, /लिखें/, "Write button preserved");
+  assert.match(src, /t\("header\.write"\)/, "Localized Write button preserved");
   assert.match(src, /<NotificationBell \/>/, "Notification bell preserved");
   assert.match(src, /toggleTheme/, "Theme switcher preserved");
   assert.match(src, /<SearchModal/, "Search modal preserved");

@@ -49,6 +49,7 @@ import {
   MfaStepUpProvider,
   useMfaStepUp,
 } from "@/components/admin/security/MfaStepUpProvider";
+import { useLanguage } from "@/store/LanguageContext";
 
 type PrivacyTab = "visibility" | "consent" | "export" | "requests_new" | "my_requests";
 
@@ -67,6 +68,8 @@ const STATUS_STYLE: Record<string, string> = {
 
 function PrivacyCentreInner() {
   const { runWithMfaRetry } = useMfaStepUp();
+  const { t, locale } = useLanguage();
+  const isHi = locale !== "en";
   const [activeTab, setActiveTab] = useState<PrivacyTab>("visibility");
 
   // Existing visibility settings (preserved 100%)
@@ -261,11 +264,11 @@ function PrivacyCentreInner() {
   };
 
   const tabs: Array<{ id: PrivacyTab; label: string; icon: React.ElementType }> = [
-    { id: "visibility", label: "दृश्यता", icon: Eye },
-    { id: "consent", label: "सहमति प्रबंधन", icon: SlidersHorizontal },
-    { id: "export", label: "डेटा निर्यात", icon: Download },
-    { id: "requests_new", label: "अनुरोध व शिकायत", icon: Send },
-    { id: "my_requests", label: `मेरे अनुरोध (${requests.length})`, icon: ClipboardList },
+    { id: "visibility", label: t("settings.privacy.tab.visibility"), icon: Eye },
+    { id: "consent", label: t("settings.privacy.tab.consent"), icon: SlidersHorizontal },
+    { id: "export", label: t("settings.privacy.tab.export"), icon: Download },
+    { id: "requests_new", label: t("settings.privacy.tab.newRequest"), icon: Send },
+    { id: "my_requests", label: `${t("settings.privacy.tab.myRequests")} (${requests.length})`, icon: ClipboardList },
   ];
 
   return (
@@ -273,12 +276,12 @@ function PrivacyCentreInner() {
       <div className="border-b border-slate-200 dark:border-[#303238] pb-4">
         <h2 className="text-xl font-serif font-bold text-slate-900 dark:text-white flex items-center gap-2">
           <Shield className="w-5 h-5 text-primary" />
-          गोपनीयता एवं डेटा अधिकार
+          {t("settings.privacy.title")}
         </h2>
         <p className="text-sm text-slate-500 mt-1">
-          अपनी दृश्यता प्राथमिकताएँ, वैकल्पिक सहमतियाँ, व्यक्तिगत डेटा प्रति, अधिकार अनुरोध एवं शिकायतें प्रबंधित करें।{" "}
+          {t("settings.privacy.subtitle")}{" "}
           <Link href="/privacy-policy" className="text-primary hover:underline inline-flex items-center gap-1">
-            गोपनीयता नीति पढ़ें <ExternalLink className="w-3 h-3" />
+            {t("footer.privacyPolicy")} <ExternalLink className="w-3 h-3" />
           </Link>
         </p>
       </div>
@@ -287,17 +290,16 @@ function PrivacyCentreInner() {
         <div className="p-4 rounded-2xl border border-amber-200 bg-amber-50 dark:bg-amber-950/30 dark:border-amber-800 text-amber-800 dark:text-amber-200 text-sm flex items-start gap-2.5">
           <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
           <p>
-            गोपनीयता अनुरोध एवं सहमति डेटाबेस तालिकाएँ (Migration 063) अभी उत्पादन डेटाबेस में लागू होने की प्रतीक्षा में हैं। आप दृश्यता सेटिंग्स तुरंत अपडेट कर सकते हैं या{" "}
+            {t("settings.privacy.migrationPending")}{" "}
             <a href={`mailto:${PRIVACY_CONTACT_EMAIL}`} className="underline font-medium">
               {PRIVACY_CONTACT_EMAIL}
-            </a>{" "}
-            पर संपर्क कर सकते हैं।
+            </a>
           </p>
         </div>
       )}
 
       {/* Navigation Tabs */}
-      <div role="tablist" aria-label="गोपनीयता एवं डेटा अधिकार अनुभाग" className="flex flex-wrap gap-1.5 border-b border-slate-200 dark:border-[#303238] pb-3">
+      <div role="tablist" aria-label={t("settings.privacy.title")} className="flex flex-wrap gap-1.5 border-b border-slate-200 dark:border-[#303238] pb-3">
         {tabs.map((tab) => {
           const Icon = tab.icon;
           const active = activeTab === tab.id;
@@ -354,15 +356,17 @@ function PrivacyCentreInner() {
               <div className="flex items-start gap-3 mb-4">
                 <Eye className="w-5 h-5 text-slate-400 mt-0.5" />
                 <div>
-                  <h3 className="font-bold text-slate-900 dark:text-white">प्रोफ़ाइल दृश्यता</h3>
-                  <p className="text-xs text-slate-500 mt-0.5">तय करें कि आपकी प्रोफ़ाइल और बायो कौन देख सकता है।</p>
+                  <h3 className="font-bold text-slate-900 dark:text-white">{t("settings.privacy.profileVis")}</h3>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    {isHi ? "तय करें कि आपकी प्रोफ़ाइल और बायो कौन देख सकता है।" : "Choose who can view your profile and bio."}
+                  </p>
                 </div>
               </div>
               <div className="space-y-2.5">
                 {[
-                  { id: "public", label: "सार्वजनिक", desc: "कोई भी आपकी सार्वजनिक प्रोफ़ाइल देख सकता है।" },
-                  { id: "members", label: "केवल सदस्य", desc: "केवल लॉग-इन उपयोगकर्ता देख सकते हैं।" },
-                  { id: "private", label: "निजी", desc: "अन्य सामान्य उपयोगकर्ताओं से आपकी प्रोफ़ाइल छिपी रहेगी।" },
+                  { id: "public", label: t("settings.privacy.optPublic"), desc: isHi ? "कोई भी आपकी सार्वजनिक प्रोफ़ाइल देख सकता है।" : "Anyone can view your public profile." },
+                  { id: "members", label: t("settings.privacy.optMembers"), desc: isHi ? "केवल लॉग-इन उपयोगकर्ता देख सकते हैं।" : "Only signed-in members can view." },
+                  { id: "private", label: t("settings.privacy.optPrivate"), desc: isHi ? "अन्य सामान्य उपयोगकर्ताओं से आपकी प्रोफ़ाइल छिपी रहेगी।" : "Hidden from other regular users." },
                 ].map((opt) => (
                   <label key={opt.id} className="flex items-start gap-3 p-3 border border-slate-200 dark:border-slate-700 rounded-xl cursor-pointer hover:bg-slate-50 dark:hover:bg-[#23252A]/50">
                     <input
@@ -386,14 +390,16 @@ function PrivacyCentreInner() {
               <div className="flex items-start gap-3 mb-3">
                 <Activity className="w-5 h-5 text-slate-400 mt-0.5" />
                 <div>
-                  <h3 className="font-bold text-slate-900 dark:text-white">गतिविधि दृश्यता</h3>
-                  <p className="text-xs text-slate-500 mt-0.5">आपकी टिप्पणियाँ एवं सार्वजनिक प्रतिक्रियाएँ।</p>
+                  <h3 className="font-bold text-slate-900 dark:text-white">{t("settings.privacy.activityVis")}</h3>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    {isHi ? "आपकी टिप्पणियाँ एवं सार्वजनिक प्रतिक्रियाएँ।" : "Your public comments and reactions."}
+                  </p>
                 </div>
               </div>
               <div className="flex flex-wrap gap-3">
                 {[
-                  { id: "public", label: "सार्वजनिक" },
-                  { id: "private", label: "निजी" },
+                  { id: "public", label: t("settings.privacy.optPublic") },
+                  { id: "private", label: t("settings.privacy.optPrivate") },
                 ].map((opt) => (
                   <label key={opt.id} className="inline-flex items-center gap-2 px-4 py-2 border border-slate-200 dark:border-slate-700 rounded-xl cursor-pointer">
                     <input
@@ -414,8 +420,8 @@ function PrivacyCentreInner() {
               <div className="flex items-start gap-3">
                 <Search className="w-5 h-5 text-slate-400 mt-0.5" />
                 <div>
-                  <h3 className="font-bold text-slate-900 dark:text-white">सर्च इंजन दृश्यता</h3>
-                  <p className="text-xs text-slate-500 mt-0.5">सार्वजनिक प्रोफ़ाइल को खोज परिणामों में प्रदर्शित होने दें।</p>
+                  <h3 className="font-bold text-slate-900 dark:text-white">{t("settings.privacy.searchable")}</h3>
+                  <p className="text-xs text-slate-500 mt-0.5">{t("settings.privacy.searchableDesc")}</p>
                 </div>
               </div>
               <label className="relative inline-flex items-center cursor-pointer shrink-0">
@@ -436,7 +442,7 @@ function PrivacyCentreInner() {
             <div className="flex items-center justify-between pt-2">
               {visSuccess ? (
                 <span className="inline-flex items-center gap-1.5 text-sm font-medium text-emerald-700 dark:text-emerald-300">
-                  <CheckCircle2 className="w-4 h-4" /> सेटिंग्स सुरक्षित कर ली गईं
+                  <CheckCircle2 className="w-4 h-4" /> {t("settings.saved")}
                 </span>
               ) : <span />}
               <button
@@ -445,7 +451,7 @@ function PrivacyCentreInner() {
                 className="bg-primary text-white px-5 py-2.5 rounded-xl text-sm font-bold inline-flex items-center gap-2 hover:bg-primary/90 disabled:opacity-50"
               >
                 {visSaving && <RotateCw className="w-4 h-4 animate-spin" />}
-                परिवर्तन सहेजें
+                {t("settings.saveChanges")}
               </button>
             </div>
           </form>
@@ -456,9 +462,11 @@ function PrivacyCentreInner() {
       {activeTab === "consent" && (
         <div className="space-y-4">
           <p className="text-xs text-slate-500 leading-relaxed">
-            यहाँ आप वैकल्पिक डेटा संसाधन और संचार के लिए अपनी सहमति दे सकते हैं या कभी भी वापस ले सकते हैं। आवश्यक खाता सुरक्षा एवं सेवा संबंधी संदेश इस व्यवस्था से बंद नहीं होते।{" "}
+            {isHi
+              ? "यहाँ आप वैकल्पिक डेटा संसाधन और संचार के लिए अपनी सहमति दे सकते हैं या कभी भी वापस ले सकते हैं। आवश्यक खाता सुरक्षा एवं सेवा संबंधी संदेश इस व्यवस्था से बंद नहीं होते।"
+              : "Manage or withdraw your optional data-processing and communication consents at any time. Essential security and service notices remain active."}{" "}
             <Link href="/settings/notifications" className="text-primary underline">
-              ब्राउज़र पुश डिवाइस सेटिंग्स
+              {t("settings.notif.pushTitle")}
             </Link>
           </p>
           <div className="divide-y divide-slate-200 dark:divide-[#303238] border border-slate-200 dark:border-[#303238] rounded-2xl overflow-hidden bg-white dark:bg-[#1C1E22]">
