@@ -627,21 +627,50 @@ export default function AdManagerV2Client({
                 </div>
 
                 {/* Visual Wireframe Preview */}
-                <div className="rounded-xl border border-dashed border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-[#1C1E22] p-2.5 flex items-center justify-center min-h-[84px]">
-                  {activeCamp ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={activeCamp.desktopImageUrl}
-                      alt={activeCamp.name}
-                      className="max-h-20 w-auto object-contain rounded"
-                    />
-                  ) : (
-                    <span className="text-[11px] font-mono text-zinc-400">
-                      {spec.desktopWidth}×{spec.desktopHeight}px
-                      {spec.mobileSupported ? ` · Mob ${spec.mobileWidth}×${spec.mobileHeight}` : " · Desktop only"}
-                    </span>
-                  )}
-                </div>
+                {(() => {
+                  const assignment = activeCamp?.assignments?.find((a) => a.slotId === id);
+                  const desktopPreviewUrl = assignment?.desktopImageUrl || activeCamp?.desktopImageUrl || null;
+                  const mobilePreviewUrl = spec.mobileSupported
+                    ? assignment?.mobileImageUrl || activeCamp?.mobileImageUrl || null
+                    : null;
+                  return (
+                    <div className="rounded-xl border border-dashed border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-[#1C1E22] p-2.5 flex flex-col items-center justify-center gap-2 min-h-[84px]">
+                      {activeCamp && desktopPreviewUrl ? (
+                        <>
+                          <div className="w-full flex flex-col items-center gap-1">
+                            <span className="text-[9px] uppercase tracking-wider font-semibold text-zinc-400">
+                              {hi ? "डेस्कटॉप" : "Desktop"} · {spec.desktopWidth}×{spec.desktopHeight}
+                            </span>
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img
+                              src={desktopPreviewUrl}
+                              alt={`${activeCamp.name} desktop`}
+                              className="max-h-20 w-auto max-w-full object-contain rounded"
+                            />
+                          </div>
+                          {mobilePreviewUrl && (
+                            <div className="w-full pt-2 border-t border-zinc-200/70 dark:border-zinc-700/60 flex flex-col items-center gap-1">
+                              <span className="text-[9px] uppercase tracking-wider font-semibold text-zinc-400">
+                                {hi ? "मोबाइल" : "Mobile"} · {spec.mobileWidth}×{spec.mobileHeight}
+                              </span>
+                              {/* eslint-disable-next-line @next/next/no-img-element */}
+                              <img
+                                src={mobilePreviewUrl}
+                                alt={`${activeCamp.name} mobile`}
+                                className="max-h-14 w-auto max-w-full object-contain rounded"
+                              />
+                            </div>
+                          )}
+                        </>
+                      ) : (
+                        <span className="text-[11px] font-mono text-zinc-400">
+                          {spec.desktopWidth}×{spec.desktopHeight}px
+                          {spec.mobileSupported ? ` · Mob ${spec.mobileWidth}×${spec.mobileHeight}` : " · Desktop only"}
+                        </span>
+                      )}
+                    </div>
+                  );
+                })()}
 
                 <div className="text-[11px] text-zinc-500 space-y-1">
                   <div>

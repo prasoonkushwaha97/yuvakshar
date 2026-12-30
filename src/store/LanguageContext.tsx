@@ -284,6 +284,9 @@ const translations: Record<Locale, Record<string, string>> = {
     "settings.security.logoutCurrent": "इस डिवाइस से लॉगआउट करें",
     "settings.security.logoutAll": "सभी डिवाइस से लॉगआउट करें",
     "settings.security.roleLabel": "वर्तमान भूमिका",
+
+    // Advertising
+    "ad.disclosure": "विज्ञापन",
   },
   en: {
     ...CATEGORY_TRANSLATIONS_EN,
@@ -543,6 +546,9 @@ const translations: Record<Locale, Record<string, string>> = {
     "settings.security.logoutCurrent": "Sign Out This Device",
     "settings.security.logoutAll": "Sign Out All Devices",
     "settings.security.roleLabel": "Current Role",
+
+    // Advertising
+    "ad.disclosure": "Advertisement",
   },
 };
 

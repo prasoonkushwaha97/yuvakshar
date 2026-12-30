@@ -1,7 +1,14 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
-import { AD_SLOT_SPECS, type PublicAdSlotVariant, type PublicRenderableAd } from "@/lib/ads/adEngine";
+import {
+  AD_SLOT_SPECS,
+  sanitizeAdDestinationUrl,
+  sanitizeAdImageUrl,
+  type PublicAdSlotVariant,
+  type PublicRenderableAd,
+} from "@/lib/ads/adEngine";
+import { useLanguage } from "@/store/LanguageContext";
 
 function createNonce(): string {
   try {
@@ -43,16 +50,25 @@ function sendAdEvent(
  * Zero-footprint, device-aware first-party public ad slot.
  * Evaluates true desktop vs mobile eligibility (including fallback & page caps computed server-side)
  * before rendering or firing any analytics event. Renders literally `null` when ineligible.
+ *
+ * Rendering contract:
+ * - Preserves natural creative aspect ratio (`w-full h-auto max-w-full object-contain`).
+ * - Never crops, stretches, clips, or overflows its parent container.
+ * - Reserves intrinsic aspect ratio via `width`/`height` attributes to prevent CLS.
+ * - Localizes default disclosure label between Hindi (`विज्ञापन`) and English (`Advertisement`).
  */
 export default function PublicAdSlot({
   ad,
   variant,
   className = "",
+  priority = false,
 }: {
   ad?: PublicRenderableAd | null;
   variant?: PublicAdSlotVariant | null;
   className?: string;
+  priority?: boolean;
 }) {
+  const { t } = useLanguage();
   const [viewport, setViewport] = useState<"desktop" | "mobile" | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
   const trackedKeyRef = useRef<string>("");
@@ -128,10 +144,13 @@ export default function PublicAdSlot({
 
   if (!resolvedAd) return null;
 
-  const imgSrc =
+  const rawImgSrc =
     activeDevice === "mobile" && resolvedAd.mobileImageUrl
       ? resolvedAd.mobileImageUrl
       : resolvedAd.desktopImageUrl;
+  const imgSrc = sanitizeAdImageUrl(rawImgSrc);
+  const destinationUrl = sanitizeAdDestinationUrl(resolvedAd.destinationUrl);
+  if (!imgSrc || !destinationUrl) return null;
 
   const spec = AD_SLOT_SPECS[resolvedAd.slotId];
   const specWidth =
@@ -143,22 +162,35 @@ export default function PublicAdSlot({
       ? spec.mobileHeight
       : spec?.desktopHeight || undefined;
 
+  const localizedDefaultLabel = t("ad.disclosure");
+  const rawLabel = resolvedAd.label?.trim();
+  const isDefaultLabel =
+    !rawLabel ||
+    rawLabel === "विज्ञापन" ||
+    rawLabel.toLowerCase() === "advertisement" ||
+    rawLabel.toLowerCase() === "ad";
+  const disclosureLabel = isDefaultLabel ? localizedDefaultLabel : rawLabel;
+
+  const altText = resolvedAd.altText?.trim() || disclosureLabel;
+
   return (
     <div
       ref={containerRef}
       data-ad-slot={resolvedAd.slotId}
       data-ad-campaign={resolvedAd.campaignId}
       data-ad-device={activeDevice}
+      data-ad-orientation={resolvedAd.orientation}
       data-ad-spec={specWidth && specHeight ? `${specWidth}x${specHeight}` : undefined}
-      className={`my-4 flex flex-col items-center justify-center ${className}`}
+      className={`my-4 w-full min-w-0 max-w-full flex flex-col items-center justify-center ${className}`}
     >
-      <span className="mb-1 text-[10px] font-medium tracking-wider uppercase text-zinc-600 dark:text-zinc-400">
-        {resolvedAd.label || "विज्ञापन"}
+      <span className="mb-1.5 text-[10px] font-medium leading-none tracking-[0.08em] uppercase text-zinc-500 dark:text-zinc-400 select-none">
+        {disclosureLabel}
       </span>
       <a
-        href={resolvedAd.destinationUrl}
+        href={destinationUrl}
         target="_blank"
         rel="sponsored noopener noreferrer"
+        aria-label={`${disclosureLabel}: ${altText}`}
         onClick={() =>
           sendAdEvent(
             resolvedAd.campaignId,
@@ -169,18 +201,17 @@ export default function PublicAdSlot({
           )
         }
         style={specWidth ? { maxWidth: `${specWidth}px` } : undefined}
-        className="flex w-full items-center justify-center overflow-hidden rounded-lg border border-zinc-200/80 dark:border-[#303238] bg-white dark:bg-[#1C1E22] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#c2410c]"
+        className="block w-full min-w-0 overflow-hidden rounded-md focus:outline-none focus-visible:ring-2 focus-visible:ring-[#c2410c] focus-visible:ring-offset-2 focus-visible:ring-offset-[#FDFCF7] dark:focus-visible:ring-offset-[#101114]"
       >
         <img
           src={imgSrc}
-          alt={resolvedAd.altText || "विज्ञापन"}
-          loading="lazy"
+          alt={altText}
+          width={specWidth}
+          height={specHeight}
+          loading={priority ? "eager" : "lazy"}
+          fetchPriority={priority ? "high" : undefined}
           decoding="async"
-          style={{
-            maxWidth: specWidth ? `${specWidth}px` : "100%",
-            maxHeight: specHeight ? `${specHeight}px` : undefined,
-          }}
-          className="block h-auto w-auto max-w-full object-contain"
+          className="block h-auto w-full max-w-full object-contain"
         />
       </a>
     </div>
