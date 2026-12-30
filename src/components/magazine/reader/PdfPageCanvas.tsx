@@ -200,6 +200,11 @@ export default function PdfPageCanvas({
     };
   }, [pdfDoc, pageNumber, renderScale, dpr, cache, renderPriority, paintEntry, retryCount]);
 
+  const searchQueryRef = useRef(searchQuery);
+  useEffect(() => {
+    searchQueryRef.current = searchQuery;
+  }, [searchQuery]);
+
   // Selectable PDF.js TextLayer (optional so turning leaf clones skip heavy DOM work)
   useEffect(() => {
     const container = textLayerRef.current;
@@ -209,17 +214,25 @@ export default function PdfPageCanvas({
     let activeLayer: { cancel?: () => void } | null = null;
     container.innerHTML = "";
 
+    const handlePointerDown = () => container.classList.add("selecting");
+    const handlePointerUp = () => container.classList.remove("selecting");
+    container.addEventListener("pointerdown", handlePointerDown);
+    window.addEventListener("pointerup", handlePointerUp);
+
     async function mountTextLayer() {
       if (!container) return;
       try {
         const [pdfjs, page] = await Promise.all([loadPdfJs(), pdfDoc.getPage(pageNumber)]);
         if (cancelled) return;
+        const boxWidth = Math.max(1, Math.round(displayWidth));
         const baseVp = page.getViewport({ scale: 1 });
-        const exactScale = displayWidth / Math.max(1, baseVp.width);
+        const exactScale = boxWidth / Math.max(1, baseVp.width);
         const vp = page.getViewport({ scale: exactScale });
 
         container.style.setProperty("--scale-factor", String(exactScale));
         container.style.setProperty("--total-scale-factor", String(exactScale));
+        container.style.setProperty("--scale-round-x", "1px");
+        container.style.setProperty("--scale-round-y", "1px");
 
         const textContent = await page.getTextContent();
         if (cancelled) return;
@@ -239,17 +252,15 @@ export default function PdfPageCanvas({
           await textLayer.render();
           if (cancelled) return;
 
-          const q = searchQuery.trim().toLowerCase();
-          if (q && container) {
-            const spans = container.querySelectorAll("span");
-            spans.forEach((sp) => {
-              if ((sp.textContent || "").toLowerCase().includes(q)) {
-                sp.classList.add("mag-search-hit");
-              } else {
-                sp.classList.remove("mag-search-hit");
-              }
-            });
-          }
+          const q = searchQueryRef.current.trim().toLowerCase();
+          const spans = container.querySelectorAll("span");
+          spans.forEach((sp) => {
+            if (q && (sp.textContent || "").toLowerCase().includes(q)) {
+              sp.classList.add("mag-search-hit");
+            } else {
+              sp.classList.remove("mag-search-hit");
+            }
+          });
         }
       } catch {
         // TextLayer is progressive enhancement; never block visual page rendering
@@ -259,6 +270,9 @@ export default function PdfPageCanvas({
     mountTextLayer();
     return () => {
       cancelled = true;
+      container.removeEventListener("pointerdown", handlePointerDown);
+      window.removeEventListener("pointerup", handlePointerUp);
+      container.classList.remove("selecting");
       try {
         activeLayer?.cancel?.();
       } catch {
@@ -266,7 +280,7 @@ export default function PdfPageCanvas({
       }
       if (container) container.innerHTML = "";
     };
-  }, [pdfDoc, pageNumber, displayWidth, enableTextLayer, searchQuery, onTextLayerAvailability]);
+  }, [pdfDoc, pageNumber, displayWidth, enableTextLayer, onTextLayerAvailability]);
 
   // Re-apply search highlight cheaply when query changes without re-rendering full TextLayer
   useEffect(() => {

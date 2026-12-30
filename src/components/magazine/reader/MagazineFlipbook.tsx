@@ -337,10 +337,12 @@ export default function MagazineFlipbook({
     if (pinchRef.current.active || isAnimatingRef.current) return;
     if (e.pointerType === "mouse" && e.button !== 0) return;
 
-    // Don't hijack active text selection on desktop mouse drag
+    // Don't hijack desktop text selection (existing selection or dragging directly on text)
     if (e.pointerType === "mouse") {
       const sel = window.getSelection()?.toString();
       if (sel) return;
+      const target = e.target as HTMLElement | null;
+      if (zoom <= 1.02 && target?.closest?.(".pdf-text-layer span")) return;
     }
 
     const mode = zoom > 1.02 ? "pan" : "flip";
