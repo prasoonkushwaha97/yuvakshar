@@ -94,7 +94,9 @@ test("Public /partners showcase uses minimal unified logo-first surface, Poppins
   assert.match(showcase, /href="\/contact\?category=advertising_collaboration"/);
   assert.match(showcase, /क्या आपका संस्थान युवाक्षर के साथ सहयोग करना चाहता है\?/);
   assert.match(showcase, /सहयोग के लिए संपर्क करें/);
-  assert.match(showcase, /max-w-\[820px\]/);
+  assert.match(showcase, /max-w-\[580px\]/);
+  assert.match(showcase, /lg:w-\[240px\] lg:h-\[240px\]/);
+  assert.match(showcase, /lg:text-\[68px\]/);
   assert.match(showcase, /motion-reduce:transition-none/);
   assert.match(page, /getPublicPartners/);
   assert.match(page, /canonical: "https:\/\/www\.yuvakshar\.tech\/partners"/);
