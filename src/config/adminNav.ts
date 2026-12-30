@@ -367,10 +367,7 @@ export const EDITORIAL_WORKSPACE_TABS: AdminWorkspaceTab[] = [
 export const WEBSITE_WORKSPACE_TABS: AdminWorkspaceTab[] = [
   { href: "/admin/cms/homepage", labelKey: "nav.homepage", allowedRoles: ["founder", "admin"] },
   { href: "/admin/cms/navigation", labelKey: "nav.navigation", allowedRoles: ["founder", "admin"] },
-  { href: "/admin/categories", labelKey: "nav.categories", allowedRoles: ["founder", "admin", "editor"] },
   { href: "/admin/media/banners", labelKey: "nav.banners", allowedRoles: ["founder", "admin"] },
-  { href: "/admin/cms/ads", labelKey: "nav.ads", allowedRoles: ["founder", "admin"] },
-  { href: "/admin/cms/partners", labelKey: "nav.partners", allowedRoles: ["founder", "admin"] },
   { href: "/admin/cms/seo", labelKey: "nav.seo", allowedRoles: ["founder", "admin"] },
 ];
 

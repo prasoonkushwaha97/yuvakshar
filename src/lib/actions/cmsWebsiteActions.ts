@@ -206,6 +206,25 @@ export async function reorderHomepageSections(
   return { success: true };
 }
 
+export async function deleteHomepageSection(
+  id: string
+): Promise<{ success: boolean; error?: string }> {
+  if (!isUuid(id)) return { success: false, error: "Invalid section ID" };
+  const isAuthorized = await hasAnyRole(["founder", "admin"]);
+  if (!isAuthorized) return { success: false, error: "Unauthorized" };
+
+  const { error } = await supabaseAdmin
+    .from("homepage_sections")
+    .delete()
+    .eq("id", id);
+  if (error) return { success: false, error: error.message };
+
+  await logGovernanceAction("HOMEPAGE_SECTION_DELETED", "homepage_sections", id);
+  invalidatePublicContent(["homepage"], ["/"]);
+  revalidatePath("/admin/cms/homepage");
+  return { success: true };
+}
+
 export async function getSeoSettingsList(): Promise<SeoSettingRecord[]> {
   const isAuthorized = await hasAnyRole(["founder", "admin"]);
   if (!isAuthorized) throw new Error("Unauthorized");

@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import Link from "next/link";
 import {
   ArrowDown,
   ArrowUp,
@@ -10,6 +11,7 @@ import {
   Plus,
   Search,
   Trash2,
+  Users,
 } from "lucide-react";
 import type { BannerGalleryItem } from "@/store/types";
 import { optimizeImageForUpload } from "@/lib/media/clientUploadOptimize";
@@ -168,10 +170,18 @@ export default function AdminBannerGallery() {
             : "Manage promotional and thematic visual banners."
         }
         actions={
-          <AdminButton variant="primary" onClick={handleOpenAdd}>
-            <Plus className="h-4 w-4" aria-hidden="true" />
-            {locale === "hi" ? "नया बैनर" : "Add Banner"}
-          </AdminButton>
+          <div className="flex items-center gap-2">
+            <Link href="/admin/cms/partners">
+              <AdminButton variant="secondary">
+                <Users className="h-4 w-4" aria-hidden="true" />
+                {locale === "hi" ? "सहयोगी संस्थाएँ" : "Partners"}
+              </AdminButton>
+            </Link>
+            <AdminButton variant="primary" onClick={handleOpenAdd}>
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              {locale === "hi" ? "नया बैनर" : "Add Banner"}
+            </AdminButton>
+          </div>
         }
       />
 
