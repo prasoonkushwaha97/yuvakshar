@@ -30,7 +30,7 @@ export default function ChaupalFeedPage() {
 
   const initialType = (searchParams?.get("type") as ChaupalPostType | "all") || "all";
   const initialTopic = searchParams?.get("topic") || "all";
-  const initialSort = searchParams?.get("sort") === "latest" ? "latest" : "active";
+  const initialSort = searchParams?.get("sort") === "active" ? "active" : "latest";
   const hashtagParam = searchParams?.get("hashtag") || "";
 
   const [postType, setPostType] = useState<ChaupalPostType | "all">(
@@ -57,7 +57,7 @@ export default function ChaupalFeedPage() {
       const sVal = next.sort ?? sort;
       if (tVal !== "all") params.set("type", tVal);
       if (topVal !== "all") params.set("topic", topVal);
-      if (sVal !== "active") params.set("sort", sVal);
+      if (sVal !== "latest") params.set("sort", sVal);
       if (hashtagParam) params.set("hashtag", hashtagParam);
       const qs = params.toString();
       router.replace(qs ? `/community?${qs}` : "/community", { scroll: false });
@@ -118,125 +118,69 @@ export default function ChaupalFeedPage() {
 
   return (
     <div>
-      {/* Compact borderless filter system */}
-      <div className="pt-2.5 pb-2 border-b border-slate-100 dark:border-[#303238]/80 space-y-2">
-        {/* Horizontal scrollable content-type pills (no bulky card, no wrapping) */}
-        <div
-          className="flex items-center gap-1.5 overflow-x-auto pb-0.5 scrollbar-none -mx-4 px-4 sm:mx-0 sm:px-0"
-          role="tablist"
-          aria-label="प्रस्तुति प्रकार फ़िल्टर"
-        >
-          <button
-            type="button"
-            role="tab"
-            aria-selected={postType === "all"}
-            onClick={() => {
-              setPostType("all");
-              updateQuery({ type: "all" });
-            }}
-            className={`shrink-0 px-3 py-1 rounded-full text-xs font-medium transition-colors cursor-pointer whitespace-nowrap min-h-[30px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f97316] ${
-              postType === "all"
-                ? "bg-slate-900 dark:bg-white text-white dark:text-slate-900"
-                : "text-slate-600 dark:text-[#A1A1AA] hover:bg-slate-100 dark:hover:bg-[#23252A]/70"
-            }`}
+      {/* Compact borderless filter system (standalone active/latest sort row removed) */}
+      <div className="pt-2.5 pb-2 border-b border-slate-100 dark:border-[#303238]/80">
+        <div className="flex items-center justify-between gap-2">
+          {/* Horizontal scrollable content-type pills */}
+          <div
+            className="flex items-center gap-1.5 overflow-x-auto pb-0.5 scrollbar-none min-w-0 flex-1"
+            role="tablist"
+            aria-label="प्रस्तुति प्रकार फ़िल्टर"
           >
-            सभी
-          </button>
-          {CHAUPAL_POST_TYPES.map((t) => {
-            const active = postType === t.id;
-            return (
-              <button
-                key={t.id}
-                type="button"
-                role="tab"
-                aria-selected={active}
-                onClick={() => {
-                  setPostType(t.id);
-                  updateQuery({ type: t.id });
-                }}
-                className={`shrink-0 px-3 py-1 rounded-full text-xs font-medium transition-colors cursor-pointer whitespace-nowrap min-h-[30px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f97316] ${
-                  active
-                    ? "bg-[#f97316] text-white"
-                    : "text-slate-600 dark:text-[#A1A1AA] hover:bg-slate-100 dark:hover:bg-[#23252A]/70"
-                }`}
-              >
-                {t.labelHi}
-              </button>
-            );
-          })}
-        </div>
-
-        {/* Compact secondary row: sort links + active filter chip + filter sheet trigger + subtle refresh */}
-        <div className="flex items-center justify-between gap-2 text-xs">
-          <div className="flex items-center gap-3 min-w-0 overflow-x-auto scrollbar-none">
             <button
               type="button"
+              role="tab"
+              aria-selected={postType === "all"}
               onClick={() => {
-                setSort("active");
-                updateQuery({ sort: "active" });
+                setPostType("all");
+                updateQuery({ type: "all" });
               }}
-              className={`shrink-0 py-1 font-medium transition-colors cursor-pointer ${
-                sort === "active"
-                  ? "text-slate-900 dark:text-white underline decoration-[#f97316] decoration-2 underline-offset-4"
-                  : "text-slate-500 dark:text-[#A1A1AA] hover:text-slate-800 dark:hover:text-slate-200"
+              className={`shrink-0 px-3 py-1 rounded-full text-xs font-medium transition-colors cursor-pointer whitespace-nowrap min-h-[30px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f97316] ${
+                postType === "all"
+                  ? "bg-slate-900 dark:bg-white text-white dark:text-slate-900"
+                  : "text-slate-600 dark:text-[#A1A1AA] hover:bg-slate-100 dark:hover:bg-[#23252A]/70"
               }`}
             >
-              सक्रिय चर्चा
+              सभी
             </button>
-            <button
-              type="button"
-              onClick={() => {
-                setSort("latest");
-                updateQuery({ sort: "latest" });
-              }}
-              className={`shrink-0 py-1 font-medium transition-colors cursor-pointer ${
-                sort === "latest"
-                  ? "text-slate-900 dark:text-white underline decoration-[#f97316] decoration-2 underline-offset-4"
-                  : "text-slate-500 dark:text-[#A1A1AA] hover:text-slate-800 dark:hover:text-slate-200"
-              }`}
-            >
-              नवीनतम
-            </button>
-
-            {activeTopicLabel && (
-              <button
-                type="button"
-                onClick={() => {
-                  setTopic("all");
-                  updateQuery({ topic: "all" });
-                }}
-                aria-label={`${activeTopicLabel} फ़िल्टर हटाएँ`}
-                className="shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-orange-50 dark:bg-orange-950/40 text-[#ea580c] dark:text-orange-300 font-medium cursor-pointer"
-              >
-                <span className="truncate max-w-[120px]">{activeTopicLabel}</span>
-                <X className="w-3 h-3 shrink-0" />
-              </button>
-            )}
-
-            {hashtagParam && (
-              <Link
-                href="/community"
-                className="shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-orange-50 dark:bg-orange-950/40 text-[#ea580c] dark:text-orange-300 font-medium"
-              >
-                <span>#{hashtagParam}</span>
-                <X className="w-3 h-3 shrink-0" />
-              </Link>
-            )}
+            {CHAUPAL_POST_TYPES.map((t) => {
+              const active = postType === t.id;
+              return (
+                <button
+                  key={t.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => {
+                    setPostType(t.id);
+                    updateQuery({ type: t.id });
+                  }}
+                  className={`shrink-0 px-3 py-1 rounded-full text-xs font-medium transition-colors cursor-pointer whitespace-nowrap min-h-[30px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f97316] ${
+                    active
+                      ? "bg-[#f97316] text-white"
+                      : "text-slate-600 dark:text-[#A1A1AA] hover:bg-slate-100 dark:hover:bg-[#23252A]/70"
+                  }`}
+                >
+                  {t.labelHi}
+                </button>
+              );
+            })}
           </div>
 
           <div className="flex items-center gap-1 shrink-0">
             <button
               type="button"
               onClick={() => setFilterSheetOpen(true)}
-              aria-label="उन्नत फ़िल्टर खोलें"
+              aria-label="फ़िल्टर और क्रम खोलें"
+              title="फ़िल्टर और क्रम"
               className={`relative p-2 rounded-full transition-colors cursor-pointer min-h-[34px] min-w-[34px] flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f97316] ${
-                hasAdvancedFilter
+                hasAdvancedFilter || sort !== "latest"
                   ? "text-[#f97316] bg-orange-50 dark:bg-orange-950/30"
                   : "text-slate-500 dark:text-[#A1A1AA] hover:bg-slate-100 dark:hover:bg-[#23252A]/70"
               }`}
             >
               <SlidersHorizontal className="w-4 h-4" strokeWidth={1.8} />
-              {hasAdvancedFilter && (
+              {(hasAdvancedFilter || sort !== "latest") && (
                 <span className="absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full bg-[#f97316]" />
               )}
             </button>
@@ -255,6 +199,50 @@ export default function ChaupalFeedPage() {
             </button>
           </div>
         </div>
+
+        {(activeTopicLabel || hashtagParam || sort === "active") && (
+          <div className="flex items-center gap-2 pt-2 text-xs overflow-x-auto scrollbar-none">
+            {sort === "active" && (
+              <button
+                type="button"
+                onClick={() => {
+                  setSort("latest");
+                  updateQuery({ sort: "latest" });
+                }}
+                aria-label="नवीनतम क्रम पर लौटें"
+                className="shrink-0 inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-[#23252A] text-slate-700 dark:text-slate-200 font-medium cursor-pointer"
+              >
+                <span>सक्रिय चर्चा</span>
+                <X className="w-3 h-3 shrink-0" />
+              </button>
+            )}
+
+            {activeTopicLabel && (
+              <button
+                type="button"
+                onClick={() => {
+                  setTopic("all");
+                  updateQuery({ topic: "all" });
+                }}
+                aria-label={`${activeTopicLabel} फ़िल्टर हटाएँ`}
+                className="shrink-0 inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-orange-50 dark:bg-orange-950/40 text-[#ea580c] dark:text-orange-300 font-medium cursor-pointer"
+              >
+                <span className="truncate max-w-[140px]">{activeTopicLabel}</span>
+                <X className="w-3 h-3 shrink-0" />
+              </button>
+            )}
+
+            {hashtagParam && (
+              <Link
+                href="/community"
+                className="shrink-0 inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-orange-50 dark:bg-orange-950/40 text-[#ea580c] dark:text-orange-300 font-medium"
+              >
+                <span>#{hashtagParam}</span>
+                <X className="w-3 h-3 shrink-0" />
+              </Link>
+            )}
+          </div>
+        )}
       </div>
 
       {/* Lightweight Editorial Feed with Subtle Dividers */}
@@ -435,8 +423,8 @@ export default function ChaupalFeedPage() {
                 onClick={() => {
                   setPostType("all");
                   setTopic("all");
-                  setSort("active");
-                  updateQuery({ type: "all", topic: "all", sort: "active" });
+                  setSort("latest");
+                  updateQuery({ type: "all", topic: "all", sort: "latest" });
                 }}
                 className="text-xs font-medium text-slate-500 hover:text-slate-900 dark:hover:text-white cursor-pointer"
               >
