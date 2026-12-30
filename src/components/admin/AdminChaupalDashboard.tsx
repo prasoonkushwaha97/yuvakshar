@@ -9,24 +9,31 @@ import {
   EyeOff,
   Flag,
   History,
+  Image as ImageIcon,
   LayoutGrid,
   LifeBuoy,
   Lock,
   Mail,
   Megaphone,
   MessageSquare,
+  Pencil,
   Pin,
   Plus,
   RefreshCw,
+  RotateCcw,
   Send,
   Unlock,
+  Upload,
 } from "lucide-react";
 import {
   createDiscussionRoom,
   getAdminChaupalDashboard,
   resolveChaupalReport,
   respondToSupportRequest,
+  updateDiscussionRoom,
+  uploadDiscussionRoomCover,
 } from "@/lib/actions/chaupalSupportActions";
+import { getRoomPhotoCover } from "@/lib/chaupal/roomVisuals";
 import {
   getChaupalModerationOverview,
   toggleChaupalPostModeration,
@@ -69,7 +76,15 @@ interface SupportRow {
 interface RoomRow {
   id: string;
   title: string;
+  slug?: string | null;
   description: string | null;
+  rules?: string | null;
+  cover_image_url?: string | null;
+  cover_alt?: string | null;
+  cover_credit?: string | null;
+  cover_source?: string | null;
+  display_order?: number | null;
+  is_active?: boolean | null;
 }
 
 export default function AdminChaupalDashboard() {
@@ -81,6 +96,7 @@ export default function AdminChaupalDashboard() {
   const [overview, setOverview] = useState<ChaupalModerationOverview | null>(null);
   const [supportItems, setSupportItems] = useState<SupportRow[]>([]);
   const [rooms, setRooms] = useState<RoomRow[]>([]);
+  const [hasRoomMetadataSchema, setHasRoomMetadataSchema] = useState(true);
 
   // Split-pane selection (progressive disclosure: controls reveal only when item selected)
   const [selectedReportId, setSelectedReportId] = useState<string | null>(null);
@@ -104,6 +120,19 @@ export default function AdminChaupalDashboard() {
   const [roomTitle, setRoomTitle] = useState("");
   const [roomDesc, setRoomDesc] = useState("");
 
+  // Room cover & metadata editor
+  const [editingRoom, setEditingRoom] = useState<RoomRow | null>(null);
+  const [editTitle, setEditTitle] = useState("");
+  const [editDesc, setEditDesc] = useState("");
+  const [editRules, setEditRules] = useState("");
+  const [editCoverUrl, setEditCoverUrl] = useState("");
+  const [editCoverAlt, setEditCoverAlt] = useState("");
+  const [editCoverCredit, setEditCoverCredit] = useState("");
+  const [editCoverSource, setEditCoverSource] = useState("");
+  const [editDisplayOrder, setEditDisplayOrder] = useState(0);
+  const [editIsActive, setEditIsActive] = useState(true);
+  const [uploadingCover, setUploadingCover] = useState(false);
+
   // Announcement broadcast
   const [annTitle, setAnnTitle] = useState("");
   const [annMsg, setAnnMsg] = useState("");
@@ -120,6 +149,7 @@ export default function AdminChaupalDashboard() {
       setOverview(modData);
       setSupportItems(dashData.supportItems);
       setRooms(dashData.rooms);
+      setHasRoomMetadataSchema(dashData.hasRoomMetadataSchema);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Failed to load moderation center");
     } finally {
@@ -210,6 +240,80 @@ export default function AdminChaupalDashboard() {
       await load();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Failed to create room");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const openRoomEditor = (rm: RoomRow) => {
+    const fallback = getRoomPhotoCover(rm.slug || rm.id);
+    setEditingRoom(rm);
+    setEditTitle(rm.title);
+    setEditDesc(rm.description || "");
+    setEditRules(rm.rules || "");
+    setEditCoverUrl(rm.cover_image_url || "");
+    setEditCoverAlt(rm.cover_alt || (fallback ? (locale === "en" ? fallback.altEn : fallback.altHi) : ""));
+    setEditCoverCredit(rm.cover_credit || (fallback ? `${fallback.credit} (${fallback.license})` : ""));
+    setEditCoverSource(rm.cover_source || fallback?.source || "");
+    setEditDisplayOrder(typeof rm.display_order === "number" ? rm.display_order : 0);
+    setEditIsActive(rm.is_active !== false);
+  };
+
+  const handleCoverFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file || !editingRoom) return;
+    setUploadingCover(true);
+    try {
+      const fd = new FormData();
+      fd.set("roomId", editingRoom.id);
+      fd.set("file", file);
+      const res = await uploadDiscussionRoomCover(fd);
+      if (!res.ok || !res.publicUrl) {
+        toast.error(res.error || (locale === "hi" ? "तस्वीर अपलोड विफल रहा।" : "Cover upload failed."));
+        return;
+      }
+      setEditCoverUrl(res.publicUrl);
+      toast.success(
+        locale === "hi"
+          ? "तस्वीर अपलोड हो गई। सुरक्षित करने के लिए सहेजें दबाएँ।"
+          : "Cover uploaded. Click Save to apply."
+      );
+    } finally {
+      setUploadingCover(false);
+      e.target.value = "";
+    }
+  };
+
+  const handleSaveRoomEdit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingRoom || !editTitle.trim()) return;
+    setBusy(true);
+    try {
+      const res = await updateDiscussionRoom({
+        id: editingRoom.id,
+        title: editTitle.trim(),
+        description: editDesc.trim(),
+        rules: editRules.trim(),
+        coverImageUrl: editCoverUrl.trim() || null,
+        coverAlt: editCoverAlt.trim(),
+        coverCredit: editCoverCredit.trim(),
+        coverSource: editCoverSource.trim(),
+        displayOrder: Number(editDisplayOrder) || 0,
+        isActive: editIsActive,
+      });
+      if (res.migrationPending) {
+        toast.warning(
+          locale === "hi"
+            ? "शीर्षक व विवरण सहेजा गया। कवर मेटाडेटा के लिए Migration 070 स्वीकृति लंबित है।"
+            : "Title & description saved. Migration 070 approval is required to persist cover metadata."
+        );
+      } else {
+        toast.success(locale === "hi" ? "चर्चा कक्ष अपडेट हुआ।" : "Discussion room updated.");
+      }
+      setEditingRoom(null);
+      await load();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Failed to update room");
     } finally {
       setBusy(false);
     }
@@ -548,6 +652,14 @@ export default function AdminChaupalDashboard() {
         )
       ) : tab === "rooms" ? (
         <div className="space-y-6">
+          {!hasRoomMetadataSchema && (
+            <div className="rounded-xl border border-amber-300/70 bg-amber-50/80 dark:border-amber-800/70 dark:bg-amber-950/30 px-4 py-3 text-xs leading-relaxed text-amber-900 dark:text-amber-200">
+              {locale === "hi"
+                ? "Migration 070 अभी इस डेटाबेस में लागू नहीं है। आप नई तस्वीर अपलोड और प्रीव्यू कर सकते हैं, परंतु कवर URL, ऑल्ट टेक्स्ट, क्रेडिट और क्रम को स्थायी रूप से सहेजने के लिए Migration 070 की स्वीकृति आवश्यक है।"
+                : "Migration 070 is not yet applied on this database. You can preview and upload cover photos, but owner approval to apply Migration 070 is required before cover URL, alt text, credit, rules, and display order persist in Postgres."}
+            </div>
+          )}
+
           <AdminDisclosure title={locale === "hi" ? "नया चर्चा कक्ष बनाएँ" : "Create discussion room"}>
             <form onSubmit={handleCreateRoom} className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
               <AdminInput
@@ -568,21 +680,70 @@ export default function AdminChaupalDashboard() {
             </form>
           </AdminDisclosure>
 
-          <div className="grid grid-cols-1 gap-8 md:grid-cols-2">
-            <section className="space-y-2">
+          <section className="space-y-3">
+            <div className="flex items-center justify-between gap-2">
               <h2 className="font-serif text-base font-semibold text-[var(--admin-text)]">
-                {locale === "hi" ? "चर्चा कक्ष" : "Discussion rooms"}
+                {locale === "hi" ? `चर्चा कक्ष (${rooms.length})` : `Discussion rooms (${rooms.length})`}
               </h2>
-              <div className="divide-y divide-[var(--admin-border)] border-t border-[var(--admin-border)]">
-                {rooms.map((rm) => (
-                  <div key={rm.id} className="py-3">
-                    <p className="text-sm font-medium text-[var(--admin-text)]">{rm.title}</p>
-                    {rm.description && <p className="mt-0.5 text-xs text-[var(--admin-text-muted)]">{rm.description}</p>}
+            </div>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {rooms.map((rm) => {
+                const fallbackPhoto = getRoomPhotoCover(rm.slug || rm.id);
+                const thumbSrc = rm.cover_image_url?.trim() || fallbackPhoto?.src || "";
+                const isCustomCover = Boolean(rm.cover_image_url?.trim());
+                return (
+                  <div
+                    key={rm.id}
+                    className="flex flex-col overflow-hidden rounded-xl border border-[var(--admin-border)] bg-[var(--admin-surface)]"
+                  >
+                    <div className="relative aspect-[16/9] w-full overflow-hidden bg-[var(--admin-surface-subtle)]">
+                      {thumbSrc ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={thumbSrc}
+                          alt={rm.cover_alt || rm.title}
+                          loading="lazy"
+                          className="h-full w-full object-cover"
+                        />
+                      ) : (
+                        <div className="flex h-full w-full items-center justify-center text-[var(--admin-text-muted)]">
+                          <ImageIcon className="h-6 w-6" aria-hidden="true" />
+                        </div>
+                      )}
+                      <span className="absolute right-2 top-2 rounded-full bg-black/65 px-2 py-0.5 text-[10px] font-medium text-white backdrop-blur-sm">
+                        {isCustomCover
+                          ? locale === "hi" ? "CMS कवर" : "CMS Cover"
+                          : locale === "hi" ? "डिफ़ॉल्ट" : "Default"}
+                      </span>
+                    </div>
+                    <div className="flex flex-1 flex-col p-3.5">
+                      <div className="flex items-start justify-between gap-2">
+                        <p className="text-sm font-semibold text-[var(--admin-text)] leading-snug">{rm.title}</p>
+                        {rm.is_active === false && (
+                          <AdminBadge status="Draft" label={locale === "hi" ? "छुपा" : "Hidden"} />
+                        )}
+                      </div>
+                      {rm.description && (
+                        <p className="mt-1 line-clamp-2 text-xs text-[var(--admin-text-muted)]">{rm.description}</p>
+                      )}
+                      <div className="mt-auto pt-3 flex items-center justify-between gap-2">
+                        <span className="text-[11px] text-[var(--admin-text-muted)] truncate">
+                          {rm.slug || rm.id.slice(0, 8)}
+                        </span>
+                        <AdminButton size="sm" variant="secondary" onClick={() => openRoomEditor(rm)}>
+                          <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+                          {locale === "hi" ? "कवर व विवरण" : "Edit Cover"}
+                        </AdminButton>
+                      </div>
+                    </div>
                   </div>
-                ))}
-              </div>
-            </section>
-            <section className="space-y-2">
+                );
+              })}
+            </div>
+          </section>
+
+          {(overview?.groups || []).length > 0 && (
+            <section className="space-y-2 pt-2">
               <h2 className="font-serif text-base font-semibold text-[var(--admin-text)]">
                 {locale === "hi" ? "समुदाय समूह" : "Community groups"}
               </h2>
@@ -601,7 +762,7 @@ export default function AdminChaupalDashboard() {
                 ))}
               </div>
             </section>
-          </div>
+          )}
         </div>
       ) : tab === "history" ? (
         (overview?.history.length ?? 0) === 0 ? (
@@ -705,6 +866,163 @@ export default function AdminChaupalDashboard() {
             <AdminButton variant="primary" onClick={submitSupportReply} disabled={busy}>{t("common.save")}</AdminButton>
           </div>
         </div>
+      </AdminModal>
+
+      <AdminModal
+        open={Boolean(editingRoom)}
+        title={
+          locale === "hi"
+            ? `कक्ष प्रबंधन: ${editingRoom?.title || ""}`
+            : `Manage Room: ${editingRoom?.title || ""}`
+        }
+        onClose={() => setEditingRoom(null)}
+        maxWidth="max-w-xl"
+      >
+        {editingRoom && (
+          <form onSubmit={handleSaveRoomEdit} className="space-y-4">
+            {!hasRoomMetadataSchema && (
+              <div className="rounded-lg border border-amber-300/70 bg-amber-50/80 dark:border-amber-800/70 dark:bg-amber-950/30 px-3 py-2 text-[11px] leading-relaxed text-amber-900 dark:text-amber-200">
+                {locale === "hi"
+                  ? "नोट: Migration 070 लागू होने तक केवल शीर्षक और विवरण डेटाबेस में सहेजे जाएँगे।"
+                  : "Note: Until Migration 070 is applied, only title and description will persist in Postgres."}
+              </div>
+            )}
+
+            {/* Cover Photo Upload & Live 16:9 Preview */}
+            <div className="space-y-2">
+              <label className="block text-xs font-semibold text-[var(--admin-text-muted)]">
+                {locale === "hi" ? "कवर फ़ोटो (16:9, JPG/PNG/WebP)" : "Cover Photograph (16:9, JPG/PNG/WebP)"}
+              </label>
+              <div className="relative aspect-[16/9] w-full overflow-hidden rounded-xl border border-[var(--admin-border)] bg-[var(--admin-surface-subtle)]">
+                {(() => {
+                  const previewUrl =
+                    editCoverUrl.trim() ||
+                    getRoomPhotoCover(editingRoom.slug || editingRoom.id)?.src ||
+                    "";
+                  return previewUrl ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={previewUrl}
+                      alt={editCoverAlt || editTitle}
+                      className="h-full w-full object-cover"
+                    />
+                  ) : (
+                    <div className="flex h-full w-full items-center justify-center text-xs text-[var(--admin-text-muted)]">
+                      {locale === "hi" ? "कोई तस्वीर चयनित नहीं" : "No cover selected"}
+                    </div>
+                  );
+                })()}
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--admin-border)] bg-[var(--admin-surface)] px-3 py-1.5 text-xs font-medium text-[var(--admin-text)] hover:bg-[var(--admin-surface-subtle)]">
+                  <Upload className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>
+                    {uploadingCover
+                      ? locale === "hi" ? "अपलोड हो रहा है..." : "Uploading..."
+                      : locale === "hi" ? "नई तस्वीर अपलोड करें" : "Upload new photo"}
+                  </span>
+                  <input
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    className="sr-only"
+                    disabled={uploadingCover}
+                    onChange={handleCoverFileUpload}
+                  />
+                </label>
+                {editCoverUrl.trim() && (
+                  <AdminButton
+                    type="button"
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => setEditCoverUrl("")}
+                  >
+                    <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                    {locale === "hi" ? "डिफ़ॉल्ट पर रीसेट" : "Reset to default"}
+                  </AdminButton>
+                )}
+              </div>
+              <AdminInput
+                value={editCoverUrl}
+                onChange={(e) => setEditCoverUrl(e.target.value)}
+                placeholder={locale === "hi" ? "या कवर छवि URL दर्ज करें (/... या https://...)" : "Or paste cover URL (/... or https://...)"}
+              />
+            </div>
+
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div className="space-y-1">
+                <label className="text-xs font-medium text-[var(--admin-text-muted)]">
+                  {locale === "hi" ? "कक्ष शीर्षक" : "Room title"}
+                </label>
+                <AdminInput required value={editTitle} onChange={(e) => setEditTitle(e.target.value)} />
+              </div>
+              <div className="space-y-1">
+                <label className="text-xs font-medium text-[var(--admin-text-muted)]">
+                  {locale === "hi" ? "प्रदर्शन क्रम" : "Display order"}
+                </label>
+                <AdminInput
+                  type="number"
+                  min={0}
+                  value={editDisplayOrder}
+                  onChange={(e) => setEditDisplayOrder(Number(e.target.value) || 0)}
+                />
+              </div>
+            </div>
+
+            <div className="space-y-1">
+              <label className="text-xs font-medium text-[var(--admin-text-muted)]">
+                {locale === "hi" ? "संक्षिप्त विवरण" : "Description"}
+              </label>
+              <AdminTextarea rows={2} value={editDesc} onChange={(e) => setEditDesc(e.target.value)} />
+            </div>
+
+            <div className="space-y-1">
+              <label className="text-xs font-medium text-[var(--admin-text-muted)]">
+                {locale === "hi" ? "कक्ष नियम (केवल कक्ष विवरण पृष्ठ पर)" : "Room rules (detail page only)"}
+              </label>
+              <AdminTextarea rows={2} value={editRules} onChange={(e) => setEditRules(e.target.value)} />
+            </div>
+
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <div className="space-y-1">
+                <label className="text-xs font-medium text-[var(--admin-text-muted)]">
+                  {locale === "hi" ? "ऑल्ट टेक्स्ट (Alt)" : "Alt text"}
+                </label>
+                <AdminInput value={editCoverAlt} onChange={(e) => setEditCoverAlt(e.target.value)} />
+              </div>
+              <div className="space-y-1">
+                <label className="text-xs font-medium text-[var(--admin-text-muted)]">
+                  {locale === "hi" ? "फ़ोटोग्राफ़र / लाइसेंस" : "Credit / License"}
+                </label>
+                <AdminInput value={editCoverCredit} onChange={(e) => setEditCoverCredit(e.target.value)} />
+              </div>
+              <div className="space-y-1">
+                <label className="text-xs font-medium text-[var(--admin-text-muted)]">
+                  {locale === "hi" ? "स्रोत" : "Source"}
+                </label>
+                <AdminInput value={editCoverSource} onChange={(e) => setEditCoverSource(e.target.value)} />
+              </div>
+            </div>
+
+            <label className="flex items-center gap-2 text-xs font-medium text-[var(--admin-text)] cursor-pointer">
+              <input
+                type="checkbox"
+                checked={editIsActive}
+                onChange={(e) => setEditIsActive(e.target.checked)}
+                className="h-4 w-4 rounded border-[var(--admin-border)] accent-[#f97316]"
+              />
+              {locale === "hi" ? "सार्वजनिक चर्चा कक्ष निर्देशिका में दिखाएँ" : "Show in public Discussion Rooms directory"}
+            </label>
+
+            <div className="flex justify-end gap-2 pt-2 border-t border-[var(--admin-border)]">
+              <AdminButton type="button" variant="secondary" onClick={() => setEditingRoom(null)}>
+                {t("common.cancel")}
+              </AdminButton>
+              <AdminButton type="submit" variant="primary" disabled={busy || uploadingCover}>
+                {t("common.save")}
+              </AdminButton>
+            </div>
+          </form>
+        )}
       </AdminModal>
     </div>
   );
