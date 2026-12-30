@@ -43,6 +43,7 @@ import {
 } from "@/lib/chaupal/types";
 import { batchResolveEditorialSources, resolveEditorialSource } from "./editorialSourceActions";
 import { emitNotificationEvent, emitRoleNotification } from "@/lib/server/notificationEmitter";
+import { getRoomPhotoCover } from "@/lib/chaupal/roomVisuals";
 
 /** Schema capability cache so code works cleanly on BOTH pre-052 production and post-052 staging. */
 let cachedHas052Posts: boolean | null = null;
@@ -1391,6 +1392,8 @@ export async function getDiscussionRooms(): Promise<ChaupalRoomItem[]> {
         (t) => t.key === r.slug || t.labelHi === r.title || t.labelEn === r.title
       );
       const stats = countsByGroupId.get(r.id);
+      const photo = getRoomPhotoCover(r.slug || matched?.key || r.id);
+      const dbCover = typeof r.cover_image_url === "string" && r.cover_image_url.trim() ? r.cover_image_url.trim() : null;
       return {
         id: r.id,
         title: r.title,
@@ -1400,10 +1403,10 @@ export async function getDiscussionRooms(): Promise<ChaupalRoomItem[]> {
         topicKey: matched?.key || null,
         type: r.type,
         createdAt: r.created_at,
-        coverImageUrl: r.cover_image_url || null,
-        coverAlt: r.cover_alt || null,
-        coverCredit: r.cover_credit || null,
-        coverSource: r.cover_source || null,
+        coverImageUrl: dbCover || photo?.src || null,
+        coverAlt: r.cover_alt || photo?.altHi || null,
+        coverCredit: r.cover_credit || (dbCover ? null : photo ? `${photo.credit} (${photo.license})` : null),
+        coverSource: r.cover_source || (dbCover ? null : photo?.source || null),
         displayOrder: typeof r.display_order === "number" ? r.display_order : 0,
         isActive: r.is_active !== false,
         postCount: stats?.count || 0,
@@ -1413,24 +1416,27 @@ export async function getDiscussionRooms(): Promise<ChaupalRoomItem[]> {
   }
 
   // Honest fallback using approved initial 12 taxonomy topics (topic-filtered rooms)
-  return CHAUPAL_TOPICS.map((t, index) => ({
-    id: `topic:${t.key}`,
-    title: t.labelHi,
-    slug: t.key,
-    description: t.descriptionHi,
-    rules: t.rulesHi,
-    topicKey: t.key,
-    type: "topic",
-    createdAt: new Date(0).toISOString(),
-    coverImageUrl: null,
-    coverAlt: null,
-    coverCredit: null,
-    coverSource: null,
-    displayOrder: index,
-    isActive: true,
-    postCount: 0,
-    latestPostAt: null,
-  }));
+  return CHAUPAL_TOPICS.map((t, index) => {
+    const photo = getRoomPhotoCover(t.key);
+    return {
+      id: `topic:${t.key}`,
+      title: t.labelHi,
+      slug: t.key,
+      description: t.descriptionHi,
+      rules: t.rulesHi,
+      topicKey: t.key,
+      type: "topic",
+      createdAt: new Date(0).toISOString(),
+      coverImageUrl: photo?.src || null,
+      coverAlt: photo?.altHi || null,
+      coverCredit: photo ? `${photo.credit} (${photo.license})` : null,
+      coverSource: photo?.source || null,
+      displayOrder: index,
+      isActive: true,
+      postCount: 0,
+      latestPostAt: null,
+    };
+  });
 }
 
 export async function pinPost(postId: string, isPinned: boolean) {

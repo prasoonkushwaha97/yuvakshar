@@ -20,9 +20,9 @@ import { useLanguage } from "@/store/LanguageContext";
 
 /**
  * Minimalist Chaupal shell.
- * - Single-column reading feed (max-w-[680px]) on Main Chaupal; wider editorial grid (max-w-5xl) on Discussion Rooms directory.
- * - Equal-width 50/50 primary tabs on mobile (min-h 48px) with smooth sliding active orange underline; preserved compact desktop layout.
- * - Secondary actions tucked cleanly into an accessible overflow menu.
+ * - Single-column reading feed (max-w-[680px]) on Main Chaupal; balanced editorial grid (max-w-6xl) on Discussion Rooms directory.
+ * - Equal-width 50/50 primary tabs across mobile, tablet, and desktop (centered labels + sliding full-tab orange indicator).
+ * - Redundant standalone Chaupal heading removed; New Post and overflow menu sit in a compact aligned toolbar.
  */
 export default function ChaupalLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname() || "/community";
@@ -69,32 +69,64 @@ export default function ChaupalLayout({ children }: { children: React.ReactNode 
   return (
     <div className="min-h-screen bg-white dark:bg-[#101114] pb-24 lg:pb-14">
       <div
-        className={`mx-auto px-4 sm:px-6 pt-3 sm:pt-5 ${
-          isRoomsDirectory ? "max-w-5xl" : "max-w-[680px]"
+        className={`mx-auto px-4 sm:px-6 lg:px-8 pt-2 sm:pt-3 ${
+          isRoomsDirectory ? "max-w-6xl" : "max-w-[680px]"
         }`}
       >
-        {/* Compact Editorial Header */}
+        {/* Unified Compact Navigation Bar (no redundant Chaupal heading) */}
         {!isComposePage && (
-          <header className="mb-1">
-            <div className="flex items-center justify-between gap-2 pb-2">
-              <Link
-                href="/community"
-                className="font-serif font-bold text-xl sm:text-2xl text-slate-900 dark:text-white tracking-tight hover:text-[#f97316] transition-colors"
+          <header className="mb-1 border-b border-slate-200 dark:border-[#303238]">
+            <div className="flex items-stretch justify-between gap-2 sm:gap-4">
+              {/* Primary Navigation: Equal-width 50/50 tabs on mobile, tablet, and desktop */}
+              <nav
+                aria-label={isEn ? "Chaupal primary sections" : "चौपाल मुख्य अनुभाग"}
+                className="relative grid grid-cols-2 flex-1 min-w-0"
               >
-                {isEn ? "Chaupal" : "चौपाल"}
-              </Link>
+                <Link
+                  href="/community"
+                  aria-current={isMainActive ? "page" : undefined}
+                  className={`relative flex items-center justify-center min-h-[46px] sm:min-h-[48px] px-2 sm:px-4 text-center text-[13.5px] sm:text-sm font-semibold transition-colors duration-200 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#f97316] motion-reduce:transition-none ${
+                    isMainActive
+                      ? "text-slate-900 dark:text-white"
+                      : "text-slate-500 dark:text-[#A1A1AA] hover:text-slate-800 dark:hover:text-slate-200"
+                  }`}
+                >
+                  {isEn ? "Main Chaupal" : "मुख्य चौपाल"}
+                </Link>
 
-              <div className="flex items-center gap-1.5 shrink-0">
-                {/* Desktop compact compose CTA (mobile uses global bottom-nav + button) */}
+                <Link
+                  href="/community/discussion"
+                  aria-current={isRoomsActive ? "page" : undefined}
+                  className={`relative flex items-center justify-center min-h-[46px] sm:min-h-[48px] px-2 sm:px-4 text-center text-[13.5px] sm:text-sm font-semibold transition-colors duration-200 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#f97316] motion-reduce:transition-none ${
+                    isRoomsActive
+                      ? "text-slate-900 dark:text-white"
+                      : "text-slate-500 dark:text-[#A1A1AA] hover:text-slate-800 dark:hover:text-slate-200"
+                  }`}
+                >
+                  {isEn ? "Discussion Rooms" : "चर्चा कक्ष"}
+                </Link>
+
+                {/* Smooth full-tab sliding active orange indicator across all viewports */}
+                {(isMainActive || isRoomsActive) && (
+                  <span
+                    aria-hidden="true"
+                    className={`pointer-events-none absolute -bottom-px left-0 w-1/2 h-[2px] rounded-full bg-[#f97316] transition-transform duration-200 ease-out motion-reduce:transition-none ${
+                      isRoomsActive ? "translate-x-full" : "translate-x-0"
+                    }`}
+                  />
+                )}
+              </nav>
+
+              {/* Compact inline toolbar: New Post (tablet/desktop) + overflow menu */}
+              <div className="flex items-center gap-1.5 shrink-0 py-1.5">
                 <Link
                   href="/community/compose"
-                  className="hidden lg:inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#f97316] hover:bg-[#ea580c] text-white text-xs font-semibold transition-colors min-h-[34px]"
+                  className="hidden sm:inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-1.5 rounded-full bg-[#f97316] hover:bg-[#ea580c] text-white text-xs font-semibold transition-colors duration-200 min-h-[34px] whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f97316] focus-visible:ring-offset-1 dark:focus-visible:ring-offset-[#101114]"
                 >
-                  <PenSquare className="w-3.5 h-3.5" strokeWidth={2} />
+                  <PenSquare className="w-3.5 h-3.5" strokeWidth={2} aria-hidden="true" />
                   <span>{isEn ? "New Post" : "नई प्रस्तुति"}</span>
                 </Link>
 
-                {/* Overflow menu for secondary Chaupal navigation */}
                 <div className="relative" ref={menuRef}>
                   <button
                     type="button"
@@ -102,7 +134,7 @@ export default function ChaupalLayout({ children }: { children: React.ReactNode 
                     aria-expanded={menuOpen}
                     aria-haspopup="menu"
                     aria-label={isEn ? "More Chaupal options" : "चौपाल के अतिरिक्त विकल्प"}
-                    className="p-2 rounded-full text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-[#23252A]/80 transition-colors min-h-[38px] min-w-[38px] flex items-center justify-center cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f97316]"
+                    className="p-1.5 rounded-full text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-[#23252A]/80 transition-colors min-h-[36px] min-w-[36px] flex items-center justify-center cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f97316]"
                   >
                     <MoreHorizontal className="w-5 h-5" strokeWidth={1.8} />
                   </button>
@@ -111,7 +143,7 @@ export default function ChaupalLayout({ children }: { children: React.ReactNode 
                     <div
                       role="menu"
                       aria-label={isEn ? "Chaupal menu" : "चौपाल मेनू"}
-                      className="absolute right-0 mt-1 w-52 bg-white dark:bg-[#1C1E22] border border-slate-200 dark:border-[#303238] rounded-xl shadow-lg py-1.5 z-40 text-sm"
+                      className="absolute right-0 mt-1.5 w-52 bg-white dark:bg-[#1C1E22] border border-slate-200 dark:border-[#303238] rounded-xl shadow-lg py-1.5 z-40 text-sm"
                     >
                       {currentUser && (
                         <>
@@ -184,58 +216,6 @@ export default function ChaupalLayout({ children }: { children: React.ReactNode 
                 </div>
               </div>
             </div>
-
-            {/* Primary Navigation: Equal-width 50/50 tabs on mobile, compact horizontal tabs on desktop */}
-            <nav
-              aria-label={isEn ? "Chaupal primary sections" : "चौपाल मुख्य अनुभाग"}
-              className="relative grid grid-cols-2 w-full lg:flex lg:items-center lg:gap-6 border-b border-slate-200 dark:border-[#303238]"
-            >
-              <Link
-                href="/community"
-                aria-current={isMainActive ? "page" : undefined}
-                className={`relative flex items-center justify-center lg:justify-start min-h-[48px] lg:min-h-0 px-2 lg:px-0 lg:py-2.5 text-center text-sm font-semibold transition-colors duration-200 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#f97316] motion-reduce:transition-none ${
-                  isMainActive
-                    ? "text-slate-900 dark:text-white"
-                    : "text-slate-500 dark:text-[#A1A1AA] hover:text-slate-800 dark:hover:text-slate-200"
-                }`}
-              >
-                {isEn ? "Main Chaupal" : "मुख्य चौपाल"}
-                <span
-                  aria-hidden="true"
-                  className={`hidden lg:block absolute bottom-0 left-0 right-0 h-[2px] rounded-full bg-[#f97316] transition-transform duration-200 ease-out origin-left motion-reduce:transition-none ${
-                    isMainActive ? "scale-x-100" : "scale-x-0"
-                  }`}
-                />
-              </Link>
-
-              <Link
-                href="/community/discussion"
-                aria-current={isRoomsActive ? "page" : undefined}
-                className={`relative flex items-center justify-center lg:justify-start min-h-[48px] lg:min-h-0 px-2 lg:px-0 lg:py-2.5 text-center text-sm font-semibold transition-colors duration-200 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#f97316] motion-reduce:transition-none ${
-                  isRoomsActive
-                    ? "text-slate-900 dark:text-white"
-                    : "text-slate-500 dark:text-[#A1A1AA] hover:text-slate-800 dark:hover:text-slate-200"
-                }`}
-              >
-                {isEn ? "Discussion Rooms" : "चर्चा कक्ष"}
-                <span
-                  aria-hidden="true"
-                  className={`hidden lg:block absolute bottom-0 left-0 right-0 h-[2px] rounded-full bg-[#f97316] transition-transform duration-200 ease-out origin-left motion-reduce:transition-none ${
-                    isRoomsActive ? "scale-x-100" : "scale-x-0"
-                  }`}
-                />
-              </Link>
-
-              {/* Smooth full-width sliding active indicator for mobile 50/50 tabs */}
-              {(isMainActive || isRoomsActive) && (
-                <span
-                  aria-hidden="true"
-                  className={`lg:hidden pointer-events-none absolute bottom-0 left-0 w-1/2 h-[2px] rounded-full bg-[#f97316] transition-transform duration-200 ease-out motion-reduce:transition-none ${
-                    isRoomsActive ? "translate-x-full" : "translate-x-0"
-                  }`}
-                />
-              )}
-            </nav>
           </header>
         )}
 
