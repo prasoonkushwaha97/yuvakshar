@@ -9,6 +9,7 @@ import { checkPublicRateLimit } from "@/lib/security/rateLimit";
 import { logGovernanceAction } from "./governanceAuditActions";
 import {
   formatContactReference,
+  getCategoryFilterLabels,
   getContactCategoryById,
   MAX_CONTACT_EMAIL_LEN,
   MAX_CONTACT_MESSAGE_LEN,
@@ -241,9 +242,11 @@ export async function getContactMessages(options?: {
     }
 
     if (options?.category && options.category.toUpperCase() !== "ALL") {
-      const cat = options.category.trim().slice(0, 100);
-      if (cat) {
-        query = query.eq("category", cat);
+      const labels = getCategoryFilterLabels(options.category);
+      if (labels.length === 1) {
+        query = query.eq("category", labels[0]);
+      } else if (labels.length > 1) {
+        query = query.in("category", labels);
       }
     }
 
