@@ -38,8 +38,9 @@ test("/current-affairs uses compact editorial architecture without visible headi
   assert.match(page, /और लेख लोड करें/);
   assert.match(page, /String\(art\.status\)\.toLowerCase\(\) !== "published"/);
 
-  // SEO canonical metadata
-  assert.match(layout, /canonical: "https:\/\/www\.yuvakshar\.tech\/current-affairs"/);
+  // SEO canonical metadata via centralized engine
+  assert.match(layout, /buildSocialMetadata/);
+  assert.match(layout, /canonicalPath: "\/current-affairs"/);
 });
 
 test("centralized category localization covers all required Hindi/English mappings and delegates through LanguageContext", () => {
