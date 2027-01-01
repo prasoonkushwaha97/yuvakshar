@@ -197,8 +197,8 @@ export default function AdCreativeEditorModal({
       setErrorMsg(hi ? "केवल JPG, JPEG, PNG या WebP चित्र अनुमत हैं।" : "Only JPG, JPEG, PNG, or WebP images are allowed.");
       return;
     }
-    if (file.size > 10 * 1024 * 1024) {
-      setErrorMsg(hi ? "फ़ाइल का आकार 10 MB से कम होना चाहिए।" : "File size must be under 10 MB.");
+    if (file.size > 4 * 1024 * 1024) {
+      setErrorMsg(hi ? "फ़ाइल का आकार 4 MB से कम होना चाहिए।" : "File size must be under 4 MB.");
       return;
     }
 
@@ -476,7 +476,7 @@ export default function AdCreativeEditorModal({
                   {hi ? "चित्र यहाँ ड्रैग-एंड-ड्रॉप करें या चुनें" : "Drag & drop an image or click to browse"}
                 </p>
                 <p className="text-[11px] text-zinc-500 mt-1">
-                  JPG, JPEG, PNG, WebP · {hi ? "अधिकतम 10 MB" : "Max 10 MB"}
+                  JPG, JPEG, PNG, WebP · {hi ? "अधिकतम 4 MB" : "Max 4 MB"}
                 </p>
               </div>
             ) : (

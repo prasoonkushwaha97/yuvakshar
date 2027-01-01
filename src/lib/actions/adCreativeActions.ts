@@ -38,7 +38,7 @@ const CONFIG_KEY = "ad_center_config";
 const PUBLISHED_BUCKET = "yuvakshar-media";
 const PRIVATE_ORIGINALS_BUCKET = "publications-private";
 
-const MAX_ORIGINAL_BYTES = 10 * 1024 * 1024; // 10 MB
+const MAX_ORIGINAL_BYTES = 4 * 1024 * 1024; // request bodies are capped at 4.5 MB on Vercel
 const MAX_PUBLISHED_BYTES = 3 * 1024 * 1024; // 3 MB
 
 async function requireAdAdmin(): Promise<void> {
@@ -124,7 +124,7 @@ export async function uploadAdCreativeOriginal(formData: FormData): Promise<{
     return { success: false, error: "कृपया एक मान्य चित्र फ़ाइल चुनें।" };
   }
   if (file.size <= 0 || file.size > MAX_ORIGINAL_BYTES) {
-    return { success: false, error: "मूल चित्र फ़ाइल 10 MB से छोटी होनी चाहिए।" };
+    return { success: false, error: "मूल चित्र फ़ाइल 4 MB से छोटी होनी चाहिए।" };
   }
 
   const buffer = Buffer.from(await file.arrayBuffer());

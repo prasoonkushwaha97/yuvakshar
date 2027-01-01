@@ -90,12 +90,12 @@ export const getCachedHomepageSections = unstable_cache(
     if (!supabase) return [];
     const { data, error } = await supabase
       .from("homepage_sections")
-      .select("id, section_type, title, sort_order, is_visible, is_active, category_id, article_count")
+      .select("id, section_type, title, subtitle, configuration, sort_order, is_active")
       .order("sort_order", { ascending: true });
     if (error || !data) return [];
     return data;
   },
-  ["public-homepage-sections"],
+  ["public-homepage-sections-v2"],
   { revalidate: 60, tags: ["homepage"] }
 );
 
@@ -380,6 +380,25 @@ export const getSitemapData = unstable_cache(
   },
   ["public-sitemap-data"],
   { revalidate: 1800, tags: ["public-articles", "categories", "magazines"] }
+);
+
+/** Published articles for a homepage section that has a category source. */
+export const getCachedHomepageCategoryArticles = unstable_cache(
+  async (categoryId: string, limit: number): Promise<Article[]> => {
+    const supabase = getPublicSupabaseClient();
+    if (!supabase) return [];
+    const { data, error } = await supabase
+      .from("articles")
+      .select(PUBLIC_ARTICLE_CARD_SELECT)
+      .eq("status", "Published")
+      .eq("category_id", categoryId)
+      .order("created_at", { ascending: false })
+      .limit(limit);
+    if (error || !data) return [];
+    return (data as Record<string, any>[]).map(normalizePublicArticle);
+  },
+  ["public-homepage-category-articles"],
+  { revalidate: 60, tags: ["public-articles", "homepage"] }
 );
 
 /**
