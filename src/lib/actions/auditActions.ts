@@ -15,7 +15,7 @@ export async function getAuditLogsForUser(userId: string) {
 
   const { data, error } = await supabaseAdmin
     .from("role_assignment_logs")
-    .select("id, action, notes, performed_at, roles(id, name, slug), performed_by_user:performed_by(id)")
+    .select("id, action, notes, performed_at, roles(id, name, slug), performed_by_user:performed_by")
     .eq("user_id", userId)
     .order("performed_at", { ascending: false })
     .limit(100);

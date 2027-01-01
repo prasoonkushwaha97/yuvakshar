@@ -1,6 +1,7 @@
 import "server-only";
 import { createClient } from "@/utils/supabase/server";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
+import { isUuid } from "@/lib/security/safe";
 
 /**
  * Internal server-only governance audit logger (not exposed as a public Server Action
@@ -36,13 +37,16 @@ export async function logGovernanceAction(
       ...Object.fromEntries(sanitizedEntries),
       actor_name: profile?.name || "Unknown User",
     };
+    // `entity_id` is a uuid column; keys such as "global" or a slot code go into details.
+    const entityUuid = entity_id && isUuid(entity_id) ? entity_id : null;
+    if (entity_id && !entityUuid) safeDetails.entity_ref = entity_id;
 
     const { error } = await supabaseAdmin.from("governance_audit_logs").insert([
       {
         actor_id: user.id,
         action_type: String(action).slice(0, 100),
         entity_type: String(entity_type).slice(0, 100),
-        entity_id,
+        entity_id: entityUuid,
         details: safeDetails,
       },
     ]);

@@ -30,6 +30,10 @@ const nextConfig: NextConfig = {
   outputFileTracingRoot: path.resolve(__dirname),
   poweredByHeader: false,
   compress: true,
+  experimental: {
+    // Default is 1 MB, which rejects valid image uploads. Vercel caps request bodies at 4.5 MB.
+    serverActions: { bodySizeLimit: "4.4mb" },
+  },
   images: {
     // Keep unoptimized until Supabase Storage custom domain / optimizer IP resolution is verified in prod.
     unoptimized: true,
