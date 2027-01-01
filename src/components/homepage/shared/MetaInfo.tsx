@@ -5,6 +5,7 @@ import BookmarkButton from "./BookmarkButton";
 import ShareButton from "./ShareButton";
 import { formatDisplayDate } from "@/utils/date";
 import UserIdentity from "@/components/shared/UserIdentity";
+import { useLanguage } from "@/store/LanguageContext";
 import { Profile } from "@/store/types";
 
 interface MetaInfoProps {
@@ -26,32 +27,47 @@ export default function MetaInfo({
   date,
   title,
   showActions = false,
-  className = ""
+  className = "",
 }: MetaInfoProps) {
-  const cleanDate = formatDisplayDate(date);
+  const { locale } = useLanguage();
+  const cleanDate = formatDisplayDate(date, locale === "en" ? "en" : "hi");
 
-  // We construct a minimal fallback user to pass to UserIdentity
-  // UserIdentity will automatically resolve the full profile from CmsContext
+  // Minimal fallback user for UserIdentity resolution
   const initialUser = authorProfile || { name: author };
 
   return (
-    <div className={`flex flex-wrap items-center justify-between gap-3 text-xs text-slate-600 dark:text-slate-300 font-sans w-full ${className}`}>
+    <div
+      className={`flex items-center justify-between gap-2 text-xs text-stone-600 dark:text-[#A1A1AA] font-sans w-full min-w-0 ${className}`}
+    >
       {/* Left: Author & Date Block */}
-      <div className="flex items-center space-x-2">
-        <UserIdentity 
-          user={initialUser} 
-          variant="inline"
-          showAvatar={true}
-          showBadge={true}
-          className="text-slate-800 dark:text-slate-200 font-medium"
-        />
-        <span className="text-slate-400 dark:text-slate-600">•</span>
-        <span className="text-slate-500 dark:text-[#A1A1AA]">{cleanDate}</span>
+      <div className="flex items-center gap-1.5 min-w-0 flex-1">
+        <div className="min-w-0 truncate">
+          <UserIdentity
+            user={initialUser}
+            variant="inline"
+            showAvatar={true}
+            showBadge={true}
+            className="text-stone-800 dark:text-stone-200 font-medium"
+          />
+        </div>
+        {cleanDate && (
+          <>
+            <span className="text-stone-400 dark:text-stone-600 shrink-0" aria-hidden="true">
+              •
+            </span>
+            <time
+              dateTime={date || undefined}
+              className="text-stone-500 dark:text-[#A1A1AA] shrink-0 whitespace-nowrap"
+            >
+              {cleanDate}
+            </time>
+          </>
+        )}
       </div>
 
       {/* Right: Actions */}
       {showActions && articleId && (
-        <div className="flex items-center space-x-1 border-l border-slate-200 dark:border-[#303238] pl-2 ml-auto shrink-0">
+        <div className="flex items-center gap-1 border-l border-stone-200 dark:border-[#303238] pl-2 ml-auto shrink-0">
           <BookmarkButton articleId={articleId} />
           <ShareButton articleId={articleId} slug={slug} title={title || ""} />
         </div>
@@ -59,4 +75,3 @@ export default function MetaInfo({
     </div>
   );
 }
-

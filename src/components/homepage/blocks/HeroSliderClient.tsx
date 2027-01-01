@@ -65,10 +65,10 @@ export default function HeroSliderClient({ slides, editorialStack }: HeroSliderC
   const HeadingTag = currentIndex === 0 ? "h1" : "h2";
 
   return (
-    <section className="w-full max-w-[1400px] mx-auto px-4 md:px-8 pt-2 lg:pt-4 pb-0">
-      <div className="w-full grid grid-cols-1 lg:grid-cols-12 gap-6 h-full font-sans">
+    <section className="w-full max-w-[1400px] mx-auto px-4 max-[359px]:px-3 md:px-8 pt-2 lg:pt-4 pb-0">
+      <div className="w-full grid grid-cols-1 lg:grid-cols-12 gap-3.5 sm:gap-4 lg:gap-5 h-full font-sans">
         {/* LEFT COLUMN: HERO SLIDER (70% width -> 8 cols) */}
-        <div className="lg:col-span-8 relative h-[420px] md:h-[480px] rounded-3xl overflow-hidden shadow-[0_12px_40px_rgba(0,0,0,0.06)] dark:shadow-none group bg-stone-100 dark:bg-[#1C1E22] border border-stone-200 dark:border-[#303238]">
+        <div className="lg:col-span-8 relative h-[400px] sm:h-[420px] md:h-[480px] rounded-2xl overflow-hidden shadow-[0_12px_40px_rgba(0,0,0,0.06)] dark:shadow-none group bg-stone-100 dark:bg-[#1C1E22] border border-stone-200 dark:border-[#303238]">
           {/* Category Badge */}
           <div className="absolute top-5 left-5 md:top-6 md:left-6 lg:top-8 lg:left-8 z-30">
             <span className="bg-[#c2410c] text-white text-[11px] md:text-xs font-sans font-bold uppercase tracking-widest px-4 py-1.5 md:py-2 rounded-lg shadow-md">
@@ -193,7 +193,7 @@ export default function HeroSliderClient({ slides, editorialStack }: HeroSliderC
         </div>
 
         {/* RIGHT COLUMN: EDITORIAL STACK (30% width -> 4 cols) */}
-        <div className="lg:col-span-4 flex flex-col justify-between gap-4 h-full">
+        <div className="lg:col-span-4 flex flex-col justify-between gap-3.5 h-full">
           {editorialStack.map(({ title: sectionTitle, article }) => {
             const title = stripMarkdown(article.title || article.title_hi || "");
             const imageUrl = getArticleImage(article);
@@ -201,17 +201,17 @@ export default function HeroSliderClient({ slides, editorialStack }: HeroSliderC
             return (
               <article
                 key={article.id}
-                className="group/card flex items-center gap-4 bg-white dark:bg-[#1C1E22] p-4 rounded-3xl border border-stone-200/80 dark:border-[#303238] shadow-[0_8px_30px_rgba(0,0,0,0.015)] dark:shadow-none hover:shadow-[0_12px_30px_rgba(0,0,0,0.05)] dark:hover:bg-[#23252A] hover:-translate-y-0.5 hover:border-[#F97316]/40 transition-all duration-200 flex-1 min-h-[120px]"
+                className="group/card flex items-center gap-3.5 bg-white dark:bg-[#1C1E22] p-3 sm:p-3.5 rounded-2xl border border-stone-200/80 dark:border-[#303238] hover:shadow-sm dark:hover:bg-[#23252A] active:scale-[0.99] hover:border-[#F97316]/40 transition-all duration-200 flex-1 min-h-[108px]"
               >
                 <Link
                   href={getArticleUrl(article)}
-                  className="block relative w-20 h-20 shrink-0 overflow-hidden bg-stone-100 dark:bg-[#23252A] rounded-2xl border border-stone-200/60 dark:border-[#303238]"
+                  className="block relative w-20 h-20 shrink-0 overflow-hidden bg-stone-100 dark:bg-[#23252A] rounded-xl border border-stone-200/60 dark:border-[#303238]"
                 >
                   <Image
                     src={imageUrl}
                     alt={title}
                     onError={handleImageError}
-                    className="w-full h-full object-cover group-hover/card:scale-105 transition-transform duration-500"
+                    className="w-full h-full object-cover group-hover/card:scale-[1.03] transition-transform duration-300"
                     loading="eager"
                     fill
                     unoptimized
@@ -220,11 +220,11 @@ export default function HeroSliderClient({ slides, editorialStack }: HeroSliderC
                 </Link>
 
                 <div className="flex-grow min-w-0">
-                  <div className="flex items-center space-x-1.5 text-xs tracking-widest font-sans font-medium text-stone-600 dark:text-[#A1A1AA] mb-2">
-                    <span className="uppercase">{sectionTitle}</span>
+                  <div className="flex items-center space-x-1.5 text-[11px] tracking-wider font-sans font-bold text-[#C2410C] dark:text-[#FB923C] mb-1 truncate">
+                    <span className="uppercase truncate">{getCategoryLabel(sectionTitle)}</span>
                   </div>
                   <Link href={getArticleUrl(article)} className="block">
-                    <h2 className="font-serif text-base lg:text-lg leading-[1.5] text-stone-900 dark:text-[#F5F5F5] line-clamp-2 group-hover/card:text-[#F97316] transition-colors">
+                    <h2 className="font-serif font-semibold text-[15px] lg:text-base leading-[1.48] text-stone-900 dark:text-[#F5F5F5] line-clamp-2 group-hover/card:text-[#C2410C] dark:group-hover/card:text-[#FB923C] transition-colors">
                       {title}
                     </h2>
                   </Link>

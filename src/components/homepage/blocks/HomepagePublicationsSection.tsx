@@ -2,6 +2,7 @@ import React from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { ChevronRight } from "lucide-react";
+import SectionTitle from "@/components/homepage/shared/SectionTitle";
 import {
   PUBLICATION_TYPE_LABELS,
   type PublicationType,
@@ -72,31 +73,21 @@ export default function HomepagePublicationsSection({
     items.length === 1
       ? "grid grid-cols-1 max-w-2xl"
       : items.length === 2
-        ? "grid grid-cols-1 md:grid-cols-2 gap-3.5 lg:gap-4"
-        : "grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5 lg:gap-4";
+        ? "grid grid-cols-1 md:grid-cols-2 gap-3.5 sm:gap-4"
+        : "grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5 sm:gap-4";
 
   return (
     <section
       aria-labelledby="homepage-publications-heading"
       className="w-full py-6 lg:py-8 bg-[#FAF8F3] dark:bg-[#151619] border-t border-stone-200/70 dark:border-[#303238]"
     >
-      <div className="max-w-[1400px] mx-auto px-4 md:px-8">
-        {/* Compact Section Header */}
-        <div className="flex items-center justify-between gap-4 mb-4">
-          <h2
-            id="homepage-publications-heading"
-            className="text-xl sm:text-2xl font-serif font-bold text-stone-900 dark:text-[#F5F5F5] leading-tight"
-          >
-            प्रकाशन
-          </h2>
-          <Link
-            href="/publications"
-            className="inline-flex items-center gap-1 min-h-[44px] text-xs font-sans font-bold text-stone-700 dark:text-[#D4D4D8] hover:text-[#C2410C] dark:hover:text-[#FB923C] transition-colors shrink-0"
-          >
-            <span>सभी प्रकाशन देखें</span>
-            <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
-          </Link>
-        </div>
+      <div className="max-w-[1400px] mx-auto px-4 max-[359px]:px-3 md:px-8">
+        <SectionTitle
+          id="homepage-publications-heading"
+          title="प्रकाशन"
+          titleEn="Publications"
+          link="/publications"
+        />
 
         {/* Adaptive Compact Horizontal Editorial Cards */}
         <div className={gridClass}>
@@ -112,7 +103,7 @@ export default function HomepagePublicationsSection({
               <Link
                 key={pub.id}
                 href={href}
-                className="group flex items-start gap-3.5 rounded-xl border border-stone-200/80 dark:border-[#303238] bg-white dark:bg-[#1C1E22] p-3 sm:p-3.5 hover:border-[#F97316]/50 dark:hover:border-[#F97316]/50 transition-colors"
+                className="group flex items-start gap-3.5 rounded-2xl border border-stone-200/80 dark:border-[#303238] bg-white dark:bg-[#1C1E22] p-3 hover:border-[#F97316]/40 dark:hover:border-[#F97316]/40 hover:shadow-sm active:scale-[0.99] transition-all duration-200"
               >
                 {/* Cover preserving original aspect ratio without cropping or distortion */}
                 <div

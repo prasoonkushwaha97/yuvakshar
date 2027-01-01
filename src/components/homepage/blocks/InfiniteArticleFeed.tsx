@@ -64,14 +64,21 @@ export default function InfiniteArticleFeed({
   }
 
   return (
-    <section className="w-full max-w-[1400px] mx-auto px-4 md:px-8 pt-8 pb-8">
+    <section
+      aria-labelledby="homepage-more-feed-heading"
+      className="w-full max-w-[1400px] mx-auto px-4 max-[359px]:px-3 md:px-8 py-6 lg:py-8"
+    >
       {/* Section Header */}
-      <SectionTitle title="और भी पढ़ें" />
+      <SectionTitle
+        id="homepage-more-feed-heading"
+        title="और भी पढ़ें"
+        titleEn="More to Read"
+      />
 
       {/* Article Grid with Slot Insertion */}
       {batches.map((batch, batchIndex) => (
         <React.Fragment key={`batch-${batchIndex}`}>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-8">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5 sm:gap-4 lg:gap-5">
             {batch.map((article) => (
               <ArticleCardMedium key={article.id} article={article} />
             ))}
@@ -79,19 +86,19 @@ export default function InfiniteArticleFeed({
 
           {/* Future-ready slot between batches */}
           {renderSlot && batchIndex < batches.length - 1 && (
-            <div className="my-8">{renderSlot(batchIndex)}</div>
+            <div className="my-6">{renderSlot(batchIndex)}</div>
           )}
 
           {/* Spacer between batches (except last) */}
           {batchIndex < batches.length - 1 && !renderSlot && (
-            <div className="my-8" />
+            <div className="my-4 lg:my-5" />
           )}
         </React.Fragment>
       ))}
 
       {/* Loading Skeletons */}
       {isLoading && (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-8 mt-8">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5 sm:gap-4 lg:gap-5 mt-4">
           {[...Array(6)].map((_, i) => (
             <FeedCardSkeleton key={`skeleton-${i}`} />
           ))}
