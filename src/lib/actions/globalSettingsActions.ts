@@ -181,7 +181,7 @@ export async function updateHomepageSection(id: string, updates: Record<string, 
   if (!isAuthorized) return { success: false, error: "Unauthorized" };
   if (!isUuid(id)) return { success: false, error: "Invalid section ID" };
 
-  const allowedKeys = new Set(["title", "section_type", "sort_order", "is_visible", "is_active", "category_id", "article_count", "config"]);
+  const allowedKeys = new Set(["title", "subtitle", "section_type", "sort_order", "is_active", "configuration"]);
   const filtered: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(updates || {})) {
     if (allowedKeys.has(k)) filtered[k] = v;

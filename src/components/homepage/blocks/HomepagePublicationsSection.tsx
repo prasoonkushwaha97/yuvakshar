@@ -62,8 +62,12 @@ function resolveDescription(pub: HomepagePublicationItem): string | null {
 
 export default function HomepagePublicationsSection({
   publications,
+  title,
+  subtitle,
 }: {
   publications: HomepagePublicationItem[];
+  title?: string;
+  subtitle?: string;
 }) {
   const items = (publications || []).filter((p) => Boolean(p && p.title)).slice(0, 6);
   if (items.length === 0) return null;
@@ -87,7 +91,7 @@ export default function HomepagePublicationsSection({
             id="homepage-publications-heading"
             className="text-xl sm:text-2xl font-serif font-bold text-stone-900 dark:text-[#F5F5F5] leading-tight"
           >
-            प्रकाशन
+            {title || "प्रकाशन"}
           </h2>
           <Link
             href="/publications"
@@ -97,6 +101,10 @@ export default function HomepagePublicationsSection({
             <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
           </Link>
         </div>
+
+        {subtitle && (
+          <p className="-mt-2 mb-4 text-sm font-serif text-stone-600 dark:text-[#A1A1AA]">{subtitle}</p>
+        )}
 
         {/* Adaptive Compact Horizontal Editorial Cards */}
         <div className={gridClass}>

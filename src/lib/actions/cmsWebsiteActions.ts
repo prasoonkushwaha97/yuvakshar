@@ -5,6 +5,7 @@ import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { hasAnyRole } from "@/lib/rbacService";
 import { invalidatePublicContent } from "@/lib/cache/revalidatePublic";
 import { isUuid, safeUrl } from "@/lib/security/safe";
+import { readSectionConfig } from "@/lib/cms/homepagePlan";
 import { logGovernanceAction } from "./governanceAuditActions";
 
 export interface HomepageSectionRecord {
@@ -15,6 +16,8 @@ export interface HomepageSectionRecord {
   sort_order: number;
   is_active: boolean;
   updated_at: string;
+  category_id?: string | null;
+  article_count?: number;
 }
 
 export interface HomepageLayoutRecord {
@@ -45,6 +48,11 @@ export interface FeatureFlagRecord {
   updated_at: string;
 }
 
+function toSectionSource(configuration: unknown) {
+  const { categoryId, articleCount } = readSectionConfig(configuration);
+  return { category_id: categoryId, article_count: articleCount };
+}
+
 export async function getHomepageCmsOverview(): Promise<{
   sections: HomepageSectionRecord[];
   layouts: HomepageLayoutRecord[];
@@ -55,7 +63,7 @@ export async function getHomepageCmsOverview(): Promise<{
   const [secRes, layRes] = await Promise.all([
     supabaseAdmin
       .from("homepage_sections")
-      .select("id, section_type, title, subtitle, sort_order, is_active, updated_at")
+      .select("id, section_type, title, subtitle, configuration, sort_order, is_active, updated_at")
       .order("sort_order", { ascending: true }),
     supabaseAdmin
       .from("homepage_layouts")
@@ -73,6 +81,7 @@ export async function getHomepageCmsOverview(): Promise<{
       sort_order: Number(s.sort_order || 0),
       is_active: Boolean(s.is_active),
       updated_at: String(s.updated_at || ""),
+      ...toSectionSource(s.configuration),
     })),
     layouts: (layRes.data || []).map((l) => ({
       id: String(l.id),
@@ -91,6 +100,8 @@ export async function saveHomepageSection(input: {
   subtitle?: string;
   sort_order: number;
   is_active: boolean;
+  category_id?: string | null;
+  article_count?: number;
 }): Promise<{ success: boolean; section?: HomepageSectionRecord; error?: string }> {
   const isAuthorized = await hasAnyRole(["founder", "admin"]);
   if (!isAuthorized) return { success: false, error: "Unauthorized" };
@@ -103,6 +114,24 @@ export async function saveHomepageSection(input: {
   }
 
   const nowIso = new Date().toISOString();
+
+  // Merge the content source into `configuration` without dropping other keys.
+  let configuration: Record<string, unknown> = {};
+  if (input.id && isUuid(input.id)) {
+    const { data: current, error } = await supabaseAdmin
+      .from("homepage_sections")
+      .select("configuration")
+      .eq("id", input.id)
+      .single();
+    if (error) return { success: false, error: error.message };
+    configuration = { ...((current?.configuration as Record<string, unknown>) || {}) };
+  }
+  if (input.category_id !== undefined) configuration.category_id = input.category_id || null;
+  if (input.article_count !== undefined) configuration.article_count = input.article_count;
+  const source = readSectionConfig(configuration);
+  if (input.category_id !== undefined) configuration.category_id = source.categoryId;
+  if (input.article_count !== undefined) configuration.article_count = source.articleCount;
+
   let savedRow: Record<string, unknown> | null = null;
   if (input.id && isUuid(input.id)) {
     const { data, error } = await supabaseAdmin
@@ -111,6 +140,7 @@ export async function saveHomepageSection(input: {
         section_type: cleanType,
         title: cleanTitle,
         subtitle: cleanSubtitle,
+        configuration,
         sort_order: Math.max(0, Math.floor(Number(input.sort_order) || 0)),
         is_active: Boolean(input.is_active),
         updated_at: nowIso,
@@ -131,7 +161,7 @@ export async function saveHomepageSection(input: {
         section_type: cleanType,
         title: cleanTitle,
         subtitle: cleanSubtitle,
-        configuration: {},
+        configuration,
         sort_order: Math.max(0, Math.floor(Number(input.sort_order) || 0)),
         is_active: Boolean(input.is_active),
         updated_at: nowIso,
@@ -158,6 +188,7 @@ export async function saveHomepageSection(input: {
           sort_order: Number(savedRow.sort_order || 0),
           is_active: Boolean(savedRow.is_active),
           updated_at: String(savedRow.updated_at || nowIso),
+          ...toSectionSource(configuration),
         }
       : undefined,
   };
@@ -193,10 +224,11 @@ export async function reorderHomepageSections(
 
   const valid = orderedIds.filter(isUuid);
   for (let i = 0; i < valid.length; i += 1) {
-    await supabaseAdmin
+    const { error } = await supabaseAdmin
       .from("homepage_sections")
       .update({ sort_order: i + 1, updated_at: new Date().toISOString() })
       .eq("id", valid[i]);
+    if (error) return { success: false, error: error.message };
   }
   await logGovernanceAction("HOMEPAGE_SECTIONS_REORDERED", "homepage_sections", null, {
     count: valid.length,

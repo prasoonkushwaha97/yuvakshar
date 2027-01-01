@@ -54,6 +54,7 @@ import {
   isSingletonSectionBlocked,
   reorderListByIds,
 } from "@/lib/cms/homepageRegistry";
+import { DEFAULT_ARTICLE_COUNT, MAX_ARTICLE_COUNT } from "@/lib/cms/homepagePlan";
 import { useAdmin } from "@/components/admin/providers/AdminProviders";
 import { WEBSITE_WORKSPACE_TABS } from "@/config/adminNav";
 import {
@@ -259,12 +260,16 @@ function SortableSectionRow({
   );
 }
 
+const SOURCE_SECTION_TYPES = ["latest_articles", "featured_grid", "category_strip"];
+
 export default function HomepageCmsClient({
   initialSections,
   layouts,
+  categories,
 }: {
   initialSections: HomepageSectionRecord[];
   layouts: HomepageLayoutRecord[];
+  categories: { id: string; name: string }[];
 }) {
   const { t, locale } = useAdmin();
   const prefersReducedMotion = useReducedMotion();
@@ -335,6 +340,8 @@ export default function HomepageCmsClient({
         subtitle: editing.subtitle || "",
         sort_order: editing.sort_order ?? sections.length + 1,
         is_active: Boolean(editing.is_active),
+        category_id: editing.category_id ?? null,
+        article_count: editing.article_count,
       });
       if (!res.success || !res.section) {
         toast.error(res.error || "Save failed");
@@ -752,6 +759,47 @@ export default function HomepageCmsClient({
               placeholder={locale === "hi" ? "संक्षिप्त विवरण" : "Short description"}
             />
           </div>
+
+          {SOURCE_SECTION_TYPES.includes(editing.section_type || "latest_articles") && (
+            <>
+              <div className="space-y-1">
+                <label className="text-xs font-medium text-[var(--admin-text-muted)]">
+                  {locale === "hi" ? "सामग्री स्रोत (श्रेणी)" : "Content source (category)"}
+                </label>
+                <AdminSelect
+                  className="w-full"
+                  value={editing.category_id || ""}
+                  onChange={(e) => setEditing((prev) => ({ ...prev, category_id: e.target.value || null }))}
+                >
+                  <option value="">{locale === "hi" ? "कोई श्रेणी नहीं" : "No category"}</option>
+                  {categories.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name}
+                    </option>
+                  ))}
+                </AdminSelect>
+                {editing.section_type === "category_strip" && !editing.category_id && (
+                  <p className="text-xs text-[var(--admin-text-muted)]">
+                    {locale === "hi"
+                      ? "श्रेणी चुने बिना यह खंड होमपेज पर नहीं दिखेगा।"
+                      : "This section stays hidden until a category is chosen."}
+                  </p>
+                )}
+              </div>
+              <div className="space-y-1">
+                <label className="text-xs font-medium text-[var(--admin-text-muted)]">
+                  {locale === "hi" ? "लेखों की संख्या" : "Number of articles"}
+                </label>
+                <AdminInput
+                  type="number"
+                  min={1}
+                  max={MAX_ARTICLE_COUNT}
+                  value={editing.article_count ?? DEFAULT_ARTICLE_COUNT}
+                  onChange={(e) => setEditing((prev) => ({ ...prev, article_count: Number(e.target.value) }))}
+                />
+              </div>
+            </>
+          )}
 
           <label className="flex items-center gap-2 text-xs text-[var(--admin-text)] cursor-pointer">
             <input
